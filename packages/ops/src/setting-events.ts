@@ -3,7 +3,8 @@ import { DeviceError } from '@appdyno/protocol';
 import { approve } from './approval.js';
 import { mediaFiles } from './media.js';
 import { unlockAsked } from './passcode.js';
-import { checkApp, noApp, type Policy } from './policy.js';
+import { appFor } from './app-meant.js';
+import type { Policy } from './policy.js';
 import type { Session } from './session.js';
 import { reply, ToolError } from './tool.js';
 
@@ -92,8 +93,7 @@ const EVENTS: Record<OneShot, (a: Asked) => Promise<string>> = {
   },
   memory_warning: async ({ policy, s, value, app }) => {
     if (!s.device.memoryWarning) throw lacks('memory warning');
-    const pkg = checkApp(policy, app ?? s.appId ?? '');
-    if (!pkg) throw noApp();
+    const pkg = await appFor(policy, s, app);
     const said = await s.device.memoryWarning(pkg, value);
     s.acted();
     return and(`sent ${pkg} a memory warning${value ? ` (${value})` : ''}`, said);

@@ -8,6 +8,7 @@ import type { Tree, WireWindow } from '@appdyno/protocol';
 import { describe, expect, it } from 'vitest';
 import { outsideApps } from '../src/apps-guard.js';
 import { DEFAULT_POLICY, ServerContext, type Policy } from '../src/index.js';
+import { DrivenApp } from '../src/session-app.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { linkedClient } from '@appdyno/testing/calls.js';
 
@@ -268,7 +269,7 @@ describe('the use of other apps', () => {
           `lands in ${LAUNCHER}, not the selected app (dev.app), and the use of other apps is turned off`,
         );
         expect(r.hint, tool).toBe(
-          `launch_app selects an app and opens it; the person who runs this server allows it ${how}, and no call can`,
+          `launch_app opens dev.app again, and use_device with app selects another; the person who runs this server allows it ${how}, and no call can`,
         );
         expect(sent(), tool).toEqual([]);
       }
@@ -288,6 +289,34 @@ describe('the use of other apps', () => {
     const { call } = await onDevice(home, { otherApps: false }, undefined, '');
     expect((await call('tap_screen', { x: 540, y: 1000 })).text).toContain(
       `lands in ${LAUNCHER}: no app is selected, and the use of other apps is turned off`,
+    );
+  });
+
+  it('turned off with no app selected, holds to the app launched last, and to none that was only installed', async () => {
+    const { call, device } = await onDevice(home, { otherApps: false }, undefined, '');
+    const tap = async (front: string) => {
+      device.fixture = screen(app(front), bars);
+      await call('read_screen', {});
+      return (await call('tap_screen', { x: 540, y: 1000 })).code;
+    };
+    expect(await tap('dev.shop')).toBe('POLICY_DENIED');
+    await call('launch_app', { app: 'dev.shop', read: 'none' });
+    expect([await tap('dev.shop'), await tap('dev.other')]).toEqual([undefined, 'POLICY_DENIED']);
+    await call('launch_app', { app: 'dev.other', read: 'none' });
+    expect([await tap('dev.shop'), await tap('dev.other')]).toEqual(['POLICY_DENIED', undefined]);
+
+    const s = new DrivenApp(undefined);
+    s.mean('dev.shop', false);
+    expect([s.meantApp, s.openedApp]).toEqual(['dev.shop', undefined]);
+  });
+
+  it('turned off with an app selected, a launch of another opens it to no touch', async () => {
+    const { call, device } = await onDevice(home, { otherApps: false });
+    await call('launch_app', { app: 'dev.shop', read: 'none' });
+    device.fixture = screen(app('dev.shop'), bars);
+    await call('read_screen', {});
+    expect((await call('tap_screen', { x: 540, y: 1000 })).text).toContain(
+      'lands in dev.shop, not the selected app (dev.app)',
     );
   });
 

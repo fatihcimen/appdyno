@@ -13,7 +13,8 @@ import { type MeasureId, store } from '@appdyno/perf';
 import { DeviceError, SETTLE_DEFAULT, type Point } from '@appdyno/protocol';
 import { z } from 'zod';
 import type { ServerContext } from '../context.js';
-import { checkApp, checkLaunch, noApp, type Policy } from '../policy.js';
+import { appFor } from '../app-meant.js';
+import { checkLaunch, type Policy } from '../policy.js';
 import type { Session } from '../session.js';
 import { swipeLine } from '../gesture-paths.js';
 import { scrollArea, strokeCentre } from '../scrollables.js';
@@ -178,11 +179,10 @@ export function perfTools(ctx: ServerContext) {
     return run as unknown as MeasureSource[K];
   };
   /** The app a measure is of, which it may start anew: the next action asks for its process again. */
-  const measuredApp = (s: Session, app?: string) => {
+  const measuredApp = async (s: Session, app?: string) => {
     runnerOnly(s, 'measure_performance');
     s.forgetProcess();
-    const pkg = checkLaunch(ctx.policy, checkApp(ctx.policy, app ?? s.appId ?? ''));
-    if (!pkg) throw noApp();
+    const pkg = checkLaunch(ctx.policy, await appFor(ctx.policy, s, app));
     // one that is not watched may come to the front by its measure
     if (pkg !== s.watchedApp) s.leftTheApp();
     return pkg;

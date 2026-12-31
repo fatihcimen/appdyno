@@ -11,7 +11,6 @@ import type { BaselineSummary } from '@appdyno/protocol';
 import { AUDIT_GATE, selectorLine, type FlowStep } from '@appdyno/flows';
 import { refuseUnread, untilWithout } from '../checks.js';
 import { notificationsOf } from '../notifications.js';
-import { noApp } from '../policy.js';
 import type { Session } from '../session.js';
 import { ToolError, type ToolResult } from '../tool.js';
 import { REPLAY_WAIT_MS } from './op-call.js';
@@ -36,8 +35,12 @@ export const checkedHere = (st: FlowStep) =>
  * fails naming what the app shows.
  */
 async function notified(s: Session, want: string, ms: number, clean: (text: string) => string) {
-  const app = s.appId;
-  if (!app) throw noApp();
+  const app = s.meantApp;
+  if (!app)
+    throw new ToolError(
+      'a notification step needs the app: an app line in the flow, or use_device with app',
+      'INVALID_ARGUMENT',
+    );
   const has = (n: AppNotification) =>
     !n.dismissed && [n.title, n.text].some((w) => w?.includes(want));
   const until = Date.now() + ms;

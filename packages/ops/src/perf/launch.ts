@@ -231,7 +231,7 @@ export function perfLaunchOp(ctx: ServerContext) {
       baseline,
     }) => {
       const s = await ctx.session();
-      const pkg = measuredApp(s, app);
+      const pkg = await measuredApp(s, app);
       if (baselineProfile) {
         if (baseline)
           throw new ToolError(

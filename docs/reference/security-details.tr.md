@@ -84,9 +84,9 @@ O varken uymayan bir bağlantı reddedilir. O yokken:
 
 ### `--no-other-apps`
 
-Siz aksini söyleyene kadar bir yapay zekâ cihazdaki her uygulamayı ve ana ekranı kullanabilir. Bu seçenek onu kapatır: bir dokunuş ya da yazı, `--allow-apps` altındaki gibi, yapay zekânın seçtiği uygulamaya ya da kişinin onun üstünde kullandığı bir şeye düşmelidir.
+Siz aksini söyleyene kadar bir yapay zekâ cihazdaki her uygulamayı ve ana ekranı kullanabilir. Bu seçenek onu kapatır: bir dokunuş ya da yazı, `--allow-apps` altındaki gibi, yapay zekânın seçtiği uygulamaya, seçili uygulama yoksa son açtığına ya da kişinin onun üstünde kullandığı bir şeye düşmelidir.
 
-- `launch_app` ve `use_device` başka bir uygulamayı adıyla yine seçer. Durdurduğu, kimsenin adını vermediği bir uygulamaya düşen dokunuştur; bir bağlantıdan ya da reklamdan sonraki gibi.
+- `use_device` başka bir uygulamayı adıyla yine seçer, `launch_app` ise birini açar: seçili uygulama yoksa dokunuşlar ondan sonra o uygulamayla sınırlıdır. Durdurduğu, kimsenin adını vermediği bir uygulamaya düşen dokunuştur; bir bağlantıdan ya da reklamdan sonraki gibi.
 - Her ekran yine okunabilir, ana ekran da.
 - Mac uygulamasında aynı anahtar var: **Ayarlar › Genel › Diğer uygulamaları kullan**. Bu Mac'te bir yapay zekâ istemcisinin başlattığı her sunucu için geçerlidir, zaten çalışan biri için de. Kendi pencerenizi, `appdyno test`'i ve bir programı sınırlamaz.
 - `--allow-apps` varken onun yerine o liste geçerlidir, anahtar açık da olsa kapalı da olsa.

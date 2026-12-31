@@ -3,7 +3,8 @@ import { AUDIT_TYPES, STANDARDS, SWEEP_SETTINGS, type A11yScan } from '@appdyno/
 import { z } from 'zod';
 import type { Answers } from './answers.js';
 import type { ServerContext } from './context.js';
-import { checkApp, noApp, redactLog } from './policy.js';
+import { appFor } from './app-meant.js';
+import { redactLog } from './policy.js';
 import { AuditOut, CrashesOut, LogsOut, NotificationsOut } from './diagnose-schemas.js';
 import { crashList } from './crash-list.js';
 import { foldRepeats, sharedHead } from './log-heads.js';
@@ -39,12 +40,6 @@ const Since = z
   .max(40)
   .optional()
   .describe('ISO time or 5m; the log: default since the last action');
-
-function appOf(s: Session, ctx: ServerContext, app?: string) {
-  const pkg = checkApp(ctx.policy, app ?? s.appId ?? '');
-  if (!pkg) throw noApp();
-  return pkg;
-}
 
 /** A unit of a time given as how long ago, as `5m`, in ms. */
 const AGO: Record<string, number> = { s: 1_000, m: 60_000, h: 3_600_000 };
@@ -268,7 +263,7 @@ export function diagnoseOps(ctx: ServerContext, { clean }: Answers) {
       annotations: READ,
       run: async ({ app, since, level, maxLines, contains }) => {
         const s = await ctx.session();
-        const pkg = appOf(s, ctx, app);
+        const pkg = await appFor(ctx.policy, s, app);
         const from = sinceOf(since, s);
         const read = await s.device.logs({
           app: pkg,
@@ -294,7 +289,7 @@ export function diagnoseOps(ctx: ServerContext, { clean }: Answers) {
       annotations: READ,
       run: async ({ app, contains, limit }) => {
         const s = await ctx.session();
-        const pkg = appOf(s, ctx, app);
+        const pkg = await appFor(ctx.policy, s, app);
         const { notifications, source, note } = await notificationsOf(s, pkg, (w) =>
           redactLog(ctx.policy, w),
         );
@@ -333,7 +328,7 @@ export function diagnoseOps(ctx: ServerContext, { clean }: Answers) {
       annotations: READ,
       run: async ({ app, since, limit, symbols }) => {
         const s = await ctx.session();
-        const pkg = appOf(s, ctx, app);
+        const pkg = await appFor(ctx.policy, s, app);
         const from = since ? sinceOf(since, s) : undefined;
         // a folder where a tool reads, or one Xcode keeps: the names in it go into the answer
         if (symbols) readInside(ctx.policy, symbols, xcodeFolder());

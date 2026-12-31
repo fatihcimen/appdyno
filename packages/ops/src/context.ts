@@ -36,6 +36,8 @@ const Saved = z.object({
   app: z.string().optional(),
   shown: z.array(z.custom<ScreenElement>()).optional(),
   lastActionAt: z.number().optional(),
+  /** The app a command launched or installed with none selected, which the next command means. */
+  last: z.object({ app: z.string(), launched: z.boolean() }).optional(),
 });
 
 /** The server's devices: the sessions opened so far and which one tools act on by default. */
@@ -434,6 +436,7 @@ export class ServerContext {
       writeState(remember, {
         serial: s.device.serial,
         ...(s.appId && { app: s.appId }),
+        ...(s.lastApp && { last: s.lastApp }),
         ...(s.shown && { shown: s.shown }),
         ...(s.lastActionAt && { lastActionAt: s.lastActionAt }),
       });

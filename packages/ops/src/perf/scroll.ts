@@ -275,7 +275,7 @@ export function perfScrollOp(ctx: ServerContext) {
       // a reading is one round; what is kept under a name is one side of a gate, which calls nothing on fewer samples
       const repeats = asked ?? (scenario ? MIN_SAMPLES : 1);
       const s = await ctx.session();
-      const pkg = measuredApp(s, app);
+      const pkg = await measuredApp(s, app);
       await withProbe(s, pkg, probe);
       // as swipe aims, after the probe's relaunch: the point of the list asked for
       const named = selector ? { selector } : x !== undefined && y !== undefined && { x, y };

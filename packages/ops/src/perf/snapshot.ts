@@ -33,7 +33,7 @@ export function perfSnapshotOp(ctx: ServerContext) {
     annotations: READ,
     run: async ({ app, cpuWindowMs, batteryWindowMs, also = [], scenario }) => {
       const s = await ctx.session();
-      const pkg = measuredApp(s, app);
+      const pkg = await measuredApp(s, app);
       const readCpu = measure(s, 'cpu');
       const readMemory = measure(s, 'memory');
       const cpu = await readCpu(pkg, cpuWindowMs);

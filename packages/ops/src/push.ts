@@ -2,7 +2,8 @@ import { PUSH_TYPES } from '@appdyno/core';
 import { z } from 'zod';
 import type { Answers } from './answers.js';
 import type { ServerContext } from './context.js';
-import { checkApp, noApp } from './policy.js';
+import { noApp } from './app-meant.js';
+import { checkApp } from './policy.js';
 import { ActionOut } from './schemas.js';
 
 /** The answer, and with no type the types this device takes: each with its route and template, or why not. */
@@ -79,7 +80,7 @@ export function pushOps(ctx: ServerContext, { changing, afterChange }: Answers) 
       run: async ({ app, type, title, body, image, data, payload, read }) => {
         const s = await ctx.session();
         // through the allow list for a listing too: the routes are read from the app's build
-        const named = app ?? s.appId;
+        const named = app ?? s.meantApp;
         const pkg = named ? checkApp(ctx.policy, named) : undefined;
         const routes = await s.device.events.pushRoutes(pkg);
         const given = Object.entries({ title, body, image, data }).flatMap(([k, v]) =>
@@ -134,7 +135,7 @@ export function pushOps(ctx: ServerContext, { changing, afterChange }: Answers) 
             'payload replaces the fields: give one or the other',
             'INVALID_ARGUMENT',
           );
-        if (!pkg) throw noApp();
+        if (!pkg) throw await noApp(ctx.policy, s);
         const { result: said, was } = await changing(s, () =>
           s.device.events.push(pkg, {
             type: route.type,

@@ -100,7 +100,7 @@ export const mayTouch =
 export const appsGuard =
   (policy: Policy): InputGuard =>
   async (s, input) => {
-    const held = heldTo(policy, s.appId);
+    const held = heldTo(policy, s.openedApp);
     if (!held) return;
     // what leaves a screen, and the side keys, are the home key's flag's and the power guard's
     if (input.key && (LEAVES.has(input.key) || SIDE_KEYS.has(input.key))) return;
@@ -130,7 +130,7 @@ const BY_NAME_AHEAD = `a press by name has no place on the screen to tell a powe
  * is asked of the person under `--ask`.
  */
 async function pressedByName(policy: Policy, s: Session, name: string) {
-  const held = heldTo(policy, s.appId);
+  const held = heldTo(policy, s.openedApp);
   const [why, how] = held
     ? policy.apps.length > 0
       ? [`it may land outside the allowed apps (${policy.apps.join(', ')})`, held.allow(undefined)]

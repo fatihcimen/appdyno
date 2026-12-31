@@ -292,7 +292,7 @@ describe('report timeline', () => {
     const { call } = connect(new TimedDevice(), { app: undefined });
     await expect(
       call('record_session', { kind: 'timeline', action: 'start', dir }),
-    ).rejects.toThrow(/select an app/);
+    ).rejects.toThrow('give app: dev.app is in front');
   });
 
   it('refuses over a recording it would have to stop', async () => {

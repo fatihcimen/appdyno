@@ -242,9 +242,6 @@ export function checkUrl(policy: Policy, url: string, platform: Platform): strin
 export const NO_APP_HINT =
   'manage_app list names the installed apps by id; use_device with app selects one for the calls after';
 
-export const noApp = () =>
-  new ToolError('give app (or select one with use_device)', 'INVALID_ARGUMENT', NO_APP_HINT);
-
 /** An app's id; anything else is what a person calls it. */
 export const APP_ID = /^[\w-]+(\.[\w-]+)+$/;
 

@@ -51,6 +51,8 @@ Eski bir sürümden geliyorsanız: [1.2'den](../guides/upgrade-1.3.tr.md), [1.3'
 
 Hangi cihaz: `list_devices` ve `use_device` dışındaki her araç `device` alır; bir seri numarası ya da `use_device`'ın `as` ile verdiği ad. Hiçbirini vermeyen bir çağrı seçili cihazda çalışır. Seçili bir cihaz yoksa sunucunun `--device`'ını ya da bağlı tek cihazı alır. Tek bir çağrıda başka bir cihaz vermek seçili olanı değiştirmez.
 
+Hangi uygulama: uygulama vermeyen bir çağrı, `use_device` `app`'in ya da sunucunun `--app`'inin seçtiği uygulama içindir. Seçilen yoksa, `launch_app`'in ya da `manage_app` `build_and_run`'ın son açtığı uygulama içindir; henüz biri açılmadıysa `manage_app` `install`'ın cihaza kurduğu uygulama içindir. Bunu değiştiren yanıt `later calls mean it` der. Böyle bir uygulama yoksa çağrı reddedilir ve ret, öndeki uygulamanın adını verir.
+
 Birkaç cihaz: bir oturum en çok 4 tane tutar. `as` ile `use_device`, seçili olanın yanında, sizin verdiğiniz kısa bir adla bir tane daha tutar ve `list_devices` onu `← held` diye işaretler.
 
 Hangi sırayla: işlem yapan çağrılar geldikleri sırayla, birer birer çalışır. Birlikte gönderilen iki dokunuştan ikincisi, ilkinin bıraktığı ekranla karşılaşır; bu yüzden artık olmayan bir ref `STALE` ile reddedilir. Yalnızca okuyan çağrılar beklemez.

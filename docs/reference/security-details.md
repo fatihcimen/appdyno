@@ -84,9 +84,9 @@ With it, a link that does not match is refused. Without it:
 
 ### `--no-other-apps`
 
-An AI may use every app on the device and its home screen until you say otherwise. This turns that off: a touch or typing has to land in the app the AI selected, or in what a person uses over it, as under `--allow-apps`.
+An AI may use every app on the device and its home screen until you say otherwise. This turns that off: a touch or typing has to land in the app the AI selected, or with none selected the one it opened last, or in what a person uses over it, as under `--allow-apps`.
 
-- `launch_app` and `use_device` still select another app by its name. What it stops is a touch that lands in an app nobody named, as after a link or an advert.
+- `use_device` still selects another app by its name, and `launch_app` opens one: with none selected, that is the app touches are held to from then on. What it stops is a touch that lands in an app nobody named, as after a link or an advert.
 - Every screen can still be read, the home screen's too.
 - The Mac app has the same switch, **Settings › General › Use other apps**. It holds every server an AI client starts on this Mac, one that already runs too. Your own window, `appdyno test` and a program are not held by it.
 - With `--allow-apps`, that list holds instead, whether the switch is on or off.

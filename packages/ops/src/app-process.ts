@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { ServerContext } from './context.js';
-import { checkApp, noApp } from './policy.js';
+import { appFor } from './app-meant.js';
 import { DoneOut } from './schemas.js';
 import type { Session } from './session.js';
 import { restoreCondition, setCondition } from './conditions-change.js';
@@ -76,8 +76,7 @@ export const processOps = (ctx: ServerContext) => [
     annotations: DESTRUCTIVE,
     run: async ({ action, app, args }) => {
       const s = await ctx.session();
-      const pkg = checkApp(ctx.policy, app ?? s.appId ?? '');
-      if (!pkg) throw noApp();
+      const pkg = await appFor(ctx.policy, s, app);
       const said = await act(s, action, pkg, args?.[0]);
       s.acted();
       return reply(said, { done: said });

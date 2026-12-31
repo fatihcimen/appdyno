@@ -274,7 +274,9 @@ export function flowOps(ctx: ServerContext, runner: FlowRunner) {
                 `a recording is running on ${serial}: stop it first`,
                 'INVALID_ARGUMENT',
               );
-            const pkg = s.appId;
+            // selected from here on: the file has one app for its steps that name none, whichever is launched in it
+            const pkg = s.meantApp;
+            if (pkg) s.select(pkg);
             startRecording(ctx, serial, pkg, s.owner, (r) => nameParams(r, params, false));
             return done(`recording on ${serial}${pkg ? ` (${pkg})` : ''}`);
           }

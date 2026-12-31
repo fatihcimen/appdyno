@@ -12,7 +12,7 @@ describe('a refusal of a call that names too little', () => {
       await call('read_logs', { source: 'crashes' }),
     ])
       expect(r.text).toBe(
-        'INVALID_ARGUMENT: give app (or select one with use_device)\nhint: manage_app list names the installed apps by id; use_device with app selects one for the calls after',
+        'INVALID_ARGUMENT: give app: dev.app is in front\nhint: manage_app list names the installed apps by id; use_device with app selects one for the calls after',
       );
   });
 

@@ -3,7 +3,8 @@ import { z } from 'zod';
 import type { Answers } from './answers.js';
 import { setCondition } from './conditions-change.js';
 import type { ServerContext } from './context.js';
-import { APP_ID, checkApp, checkLaunch, noApp } from './policy.js';
+import { appFor, laterCalls } from './app-meant.js';
+import { APP_ID, checkLaunch } from './policy.js';
 import { askLanguage } from './power.js';
 import { ActionOut } from './schemas.js';
 import type { Session } from './session.js';
@@ -75,9 +76,10 @@ export function launchOp(
     run: async ({ app, restart, args, env, language, probe, read }) => {
       const named = app !== undefined && !APP_ID.test(app);
       const s = await ctx.sessionToLaunch(app, { restart, args, env, language, probe });
-      const pkg = checkApp(policy, named ? await appNamed(s, app) : (app ?? s.appId ?? ''));
-      if (!pkg) throw noApp();
-      checkLaunch(policy, pkg);
+      const pkg = checkLaunch(
+        policy,
+        await appFor(policy, s, named ? await appNamed(s, app) : app),
+      );
       const { apps } = s.device;
       // a device that reads its views with no probe launches as asked, so that one call serves either platform
       const unneeded = probe && !apps.viewProbe && !!s.device.views;
@@ -95,7 +97,8 @@ export function launchOp(
       const ran = await ctx.ranBeforeLaunch(s, pkg);
       if (!restart && !args && !env && !language && !withProbe) {
         const { was } = await changing(s, () => s.device.launch(pkg).catch(notThere(s, pkg)));
-        const said = [launchSaid(pkg, ran), noProbe].filter(Boolean).join('; ');
+        const later = laterCalls(ctx, s, pkg, 'launched');
+        const said = [launchSaid(pkg, ran), noProbe].filter(Boolean).join('; ') + later;
         const out = await afterChange(
           s,
           ran === false ? { ...was, started: true } : was,
@@ -126,15 +129,14 @@ export function launchOp(
         held,
         withProbe && `with the view probe in it, kept in its launches ${probeStays(s)}`,
         noProbe,
-      ]
-        .filter(Boolean)
-        .join('; ');
+      ].filter(Boolean);
+      const later = laterCalls(ctx, s, pkg, 'launched');
       // the system's launch returns as the app starts, and the screen shows its switcher's picture of it a while
       const front = {
         met: (x: Screen) => x.foreground === pkg,
         otherwise: `${pkg} is not in front yet`,
       };
-      return afterChange(s, { ...was, started: true }, done, read, pkg, front);
+      return afterChange(s, { ...was, started: true }, done.join('; ') + later, read, pkg, front);
     },
   });
 }

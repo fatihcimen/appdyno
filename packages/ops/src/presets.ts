@@ -9,7 +9,8 @@ import {
 } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { z } from 'zod';
-import { checkApp, checkInSettings, noApp, type Policy } from './policy.js';
+import { noApp } from './app-meant.js';
+import { checkApp, checkInSettings, type Policy } from './policy.js';
 import { askLanguage } from './power.js';
 import type { Session } from './session.js';
 import { asSet, readCondition, setCondition, whenBack, wordOf } from './conditions-change.js';
@@ -55,9 +56,10 @@ export async function conditionApp(
   app: string | undefined,
 ) {
   const own = APP_SETTINGS.includes(name);
-  const pkg = app ?? (name === 'locale' || own ? s.appId : undefined);
+  // a language with no app selected is the whole device's, whichever app was launched
+  const pkg = app ?? (own ? s.meantApp : name === 'locale' ? s.appId : undefined);
   if (pkg) checkApp(policy, pkg);
-  else if (own) throw noApp();
+  else if (own) throw await noApp(policy, s);
   // read and set in the device's Settings app, which the app is left for
   if (s.device.settings.inSettingsApp?.(name, pkg)) checkInSettings(policy, s.device.platform);
   if (name === 'locale' && value) await askLanguage(policy, s, value, pkg);

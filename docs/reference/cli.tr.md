@@ -27,6 +27,7 @@ appdyno --help
 - **Bütün argümanlar** tek seferde JSON olarak verilir: `--json '{...}'`.
 - **Görsel** `--out <file>` ile yazılır.
 - **Cihaz** `--device <serial>` ile seçilir. Aynı klasördeki sonraki komutlar da onu kullanır; böylece iki klasördeki iki terminal aynı cihazı paylaşmaz.
+- **Uygulama** `--app <id>` ile verilir. Vermeyen bir komut, aynı klasörde `use-device --app`'in seçtiği uygulama içindir. Seçilen yoksa, orada `launch-app`'in son açtığı uygulama içindir.
 
 Yanıt, ajanın aldığı metindir, aynı ipuçlarıyla. `read-screen`'in iki seçeneği daha vardır: `--raw` öğeleri her biri bir JSON satırı olarak ekler, `--views` uygulamanın [yerel görünümlerini](screen.tr.md#bir-okuma-satır-satır) yazar.
 

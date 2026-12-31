@@ -28,7 +28,8 @@ import { refuseOwnInside } from './data-inside.js';
 import { checkVirtual, namedVirtual, RanAs, ranAsFile, virtuals } from './device-names.js';
 import { emptyFolder, refusePulled } from './pulled.js';
 import { pastPerson } from './mirror/takeover.js';
-import { byPerson, checkApp, checkCreate, checkLocked, noApp, type Policy } from './policy.js';
+import { appFor, laterCalls } from './app-meant.js';
+import { byPerson, checkCreate, checkLocked, type Policy } from './policy.js';
 import { AppOut, VirtualOut } from './schemas.js';
 import type { Session } from './session.js';
 import { App, Read } from './step-schemas.js';
@@ -49,11 +50,7 @@ const Started = z.array(z.string());
 const startedFile = () => join(stateDir(), 'started.json');
 function appOp(ctx: ServerContext, { changing, afterChange }: Answers) {
   const { policy } = ctx;
-  const appOf = (s: Session, app?: string) => {
-    const pkg = checkApp(policy, app ?? s.appId ?? '');
-    if (!pkg) throw noApp();
-    return pkg;
-  };
+  const appOf = (s: Session, app?: string) => appFor(policy, s, app);
   return definePart({
     name: 'app',
     input: z
@@ -123,7 +120,7 @@ function appOp(ctx: ServerContext, { changing, afterChange }: Answers) {
           );
         }
         case 'state': {
-          const pkg = appOf(s, app);
+          const pkg = await appOf(s, app);
           const state =
             (await s.device.foreground().catch(() => undefined)) === pkg
               ? 'foreground'
@@ -131,7 +128,12 @@ function appOp(ctx: ServerContext, { changing, afterChange }: Answers) {
           return done(`${pkg}: ${state}`, { state });
         }
         case 'install':
-          return billed(s, await installApp(policy, s, { path, files, fresh }));
+          return billed(
+            s,
+            await installApp(policy, s, { path, files, fresh }, (pkg) =>
+              laterCalls(ctx, s, pkg, 'installed'),
+            ),
+          );
         case 'build_and_run': {
           if (!path) throw new ToolError('build_and_run needs path', 'INVALID_ARGUMENT');
           // an Xcode project builds for an iOS device alone
@@ -160,11 +162,12 @@ function appOp(ctx: ServerContext, { changing, afterChange }: Answers) {
           const { was } = await changing(s, () =>
             apps.launchWith(pkg, { ...(args && { args }), ...(env && { env }) }),
           );
-          return afterChange(s, was, `built and launched ${pkg}`, read, pkg);
+          const said = `built and launched ${pkg}${laterCalls(ctx, s, pkg, 'launched')}`;
+          return afterChange(s, was, said, read, pkg);
         }
         case 'grant':
         case 'revoke': {
-          const pkg = appOf(s, app);
+          const pkg = await appOf(s, app);
           if (!service) throw new ToolError(`${action} needs service`, 'INVALID_ARGUMENT');
           if (action === 'revoke' || apps.grantResets)
             await approve(policy, s, `manage_app ${action}`, pkg, service);
@@ -174,9 +177,9 @@ function appOp(ctx: ServerContext, { changing, afterChange }: Answers) {
           );
         }
         case 'reset_permission':
-          return done(await resetPermission(policy, s, appOf(s, app), service));
+          return done(await resetPermission(policy, s, await appOf(s, app), service));
         case 'run_job': {
-          const pkg = appOf(s, app);
+          const pkg = await appOf(s, app);
           if (!apps.runJobs)
             throw new ToolError(
               "run_job is Android's: this device has no job scheduler to run an app's jobs",
@@ -186,7 +189,7 @@ function appOp(ctx: ServerContext, { changing, afterChange }: Answers) {
           return done(await apps.runJobs(pkg, service));
         }
         case 'download_data': {
-          const pkg = appOf(s, app);
+          const pkg = await appOf(s, app);
           const to = emptyFolder(policy, path);
           reportProgress(`copying the data of ${pkg}`);
           await apps.downloadData(pkg, to);
@@ -194,7 +197,7 @@ function appOp(ctx: ServerContext, { changing, afterChange }: Answers) {
           return done(`the data of ${pkg} is in ${to}`);
         }
         case 'replace_data': {
-          const pkg = appOf(s, app);
+          const pkg = await appOf(s, app);
           const from = dataFolder(policy, path);
           await approve(policy, s, 'transfer_files push', pkg);
           reportProgress(`replacing the data of ${pkg}`);
@@ -205,9 +208,10 @@ function appOp(ctx: ServerContext, { changing, afterChange }: Answers) {
         }
         case 'uninstall':
         case 'clear': {
-          const pkg = appOf(s, app);
+          const pkg = await appOf(s, app);
           await approve(policy, s, `manage_app ${action}`, pkg);
           await (action === 'clear' ? apps.clearData(pkg) : apps.uninstall(pkg));
+          if (action === 'uninstall') s.gone(pkg);
           s.acted();
           s.forgetProcess(pkg);
           return done(`${action === 'clear' ? 'cleared the data of' : 'uninstalled'} ${pkg}`);

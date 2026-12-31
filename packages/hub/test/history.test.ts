@@ -264,6 +264,11 @@ describe('what a tool did, as a person reads it', () => {
     expect(spokenDone('brought dev.app to the front, on the screen it was on')).toBe(
       'Brought dev.app to the front',
     );
+    // which app an agent's next calls mean is nothing a person asked
+    for (const later of ['later calls mean it', 'later calls still mean dev.app'])
+      expect(spokenDone(`brought dev.shop to the front, on the screen it was on; ${later}`)).toBe(
+        'Brought dev.shop to the front',
+      );
     expect(spokenDone('tapped 100,200')).toBe('Tapped 100,200');
     expect(
       spokenDone(

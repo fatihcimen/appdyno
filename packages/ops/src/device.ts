@@ -206,12 +206,12 @@ export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: A
         const screen = now ?? h.screen;
         return reply(
           `${selected ? 'selected' : 'held'} ${serial === device ? device : `${device} (${serial})`}${as ? ` as ${as}` : ''}: ${h.model}, ${osName(s.device.platform, h.osVersion)}, ${s.device.cloud && !s.device.agentUp ? NO_SESSION : `screen ${screen.w}x${screen.h}`}` +
-            `${s.device.lastStartWasCold ? ' (agent started)' : ''}${s.appId ? `; app ${s.appId}` : ''}${queuedMs && queuedMs >= 1_000 ? `; waited ${Math.round(queuedMs / 1_000)} s in line` : ''}`,
+            `${s.device.lastStartWasCold ? ' (agent started)' : ''}${s.meantApp ? `; app ${s.meantApp}` : ''}${queuedMs && queuedMs >= 1_000 ? `; waited ${Math.round(queuedMs / 1_000)} s in line` : ''}`,
           {
             ...info(s),
             screen,
             agentStarted: s.device.lastStartWasCold,
-            ...(s.appId && { app: s.appId }),
+            ...(s.meantApp && { app: s.meantApp }),
             ...(queuedMs !== undefined && { queuedMs }),
             ...(as && { as, selected }),
           },

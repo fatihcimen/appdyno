@@ -4,7 +4,8 @@ import { safeName, stateDir } from '@appdyno/core';
 import { z } from 'zod';
 import type { ServerContext } from './context.js';
 import { stepsOf } from './flow/shared.js';
-import { checkApp, NO_APP_HINT, type Policy } from './policy.js';
+import { appFor } from './app-meant.js';
+import type { Policy } from './policy.js';
 import { journaled } from './report-journal.js';
 import { openReports } from './report-state.js';
 import { writeReport } from './report-write.js';
@@ -25,16 +26,13 @@ import { inside } from './writes.js';
 import { runnerOnly } from './runner-only.js';
 
 /** Sources run in this process, so one that ends with the command has nothing to give. */
-function stayingApp(ctx: ServerContext, s: Session, command: 'timeline' | 'flight') {
+async function stayingApp(ctx: ServerContext, s: Session, command: 'timeline' | 'flight') {
   if (!s.owner)
     throw new ToolError(
       `this runs in a process that stays, and a command ends here: \`appdyno ${command}\``,
       'UNSUPPORTED',
     );
-  const app = checkApp(ctx.policy, s.appId ?? '');
-  if (!app)
-    throw new ToolError('select an app with use_device first', 'INVALID_ARGUMENT', NO_APP_HINT);
-  return app;
+  return appFor(ctx.policy, s, undefined);
 }
 
 async function startFlightOn(ctx: ServerContext, s: Session, dir: string | undefined) {
@@ -42,7 +40,7 @@ async function startFlightOn(ctx: ServerContext, s: Session, dir: string | undef
     throw new ToolError(`a flight recorder runs on ${s.device.serial}`, 'INVALID_ARGUMENT');
   const asked = ctx.options.flightSeconds ?? DEFAULT_FLIGHT_SECONDS;
   const seconds = Math.max(MIN_FLIGHT_SECONDS, Math.min(asked, MAX_FLIGHT_SECONDS));
-  const app = stayingApp(ctx, s, 'flight');
+  const app = await stayingApp(ctx, s, 'flight');
   const flight = await startFlight(ctx, s, app, seconds, dir && inside(ctx.policy, dir));
   s.keepFlight(flight);
   const on = `flight recorder on: the last ${seconds} s of ${app}, kept on a crash or a stall; record_session with kind flight and action stop ends it`;
@@ -122,7 +120,7 @@ async function startReport(
       `a report is open on ${serial} since ${new Date(open.since).toISOString()}: stop it first`,
       'INVALID_ARGUMENT',
     );
-  const app = action === 'timeline' ? stayingApp(ctx, s, 'timeline') : undefined;
+  const app = action === 'timeline' ? await stayingApp(ctx, s, 'timeline') : undefined;
   const to = namedDir(ctx.policy, serial, dir);
   ownFolder(dir, to);
   mkdirSync(to, { recursive: true });

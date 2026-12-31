@@ -266,7 +266,7 @@ export function networkOps(ctx: ServerContext) {
         const s = await ctx.session();
         const serial = s.device.serial;
         const now = captures.read(serial);
-        const target = app ?? s.appId;
+        const target = app ?? s.meantApp;
         if (action === 'release') return release(s, ctx.policy, now, id, edit, clean);
         if (action === 'send') return sendAgain(s, ctx.policy, now, { id, edit }, clean);
         if (action === 'paths') {

@@ -28,7 +28,7 @@ export function perfHeapOp(ctx: ServerContext) {
     annotations: SAVES,
     run: async ({ app, profile, seconds }) => {
       const s = await ctx.session();
-      const pkg = measuredApp(s, app);
+      const pkg = await measuredApp(s, app);
       if (profile) {
         const m = await measure(s, 'heapProfile')(pkg, profile, seconds);
         const v = m.value;

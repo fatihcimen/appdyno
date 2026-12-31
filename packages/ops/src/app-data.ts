@@ -13,7 +13,8 @@ import {
   type Given,
 } from './data-prefs.js';
 import { sizeText, treeLines, treeOf } from './data-tree.js';
-import { checkApp, noApp, type Policy } from './policy.js';
+import { appFor } from './app-meant.js';
+import type { Policy } from './policy.js';
 import { AppOut } from './schemas.js';
 import type { Session } from './session.js';
 import { whenBack } from './conditions-change.js';
@@ -36,13 +37,6 @@ export function dataOf(s: Session): AppData {
       'UNSUPPORTED',
     );
   return data;
-}
-
-/** The app whose data it is: the one given, or the session's. */
-function appOf(policy: Policy, s: Session, app: string | undefined) {
-  const pkg = checkApp(policy, app ?? s.appId ?? '');
-  if (!pkg) throw noApp();
-  return pkg;
 }
 
 /** The App Groups the app is in, as an answer's last line, so a read of their data knows the ids to name. */
@@ -172,7 +166,7 @@ export const dataOps = (ctx: ServerContext) => [
         throw new ToolError(`value is ${String(LONGEST)} characters at most`, 'INVALID_ARGUMENT');
       const s = await ctx.session();
       const data = dataOf(s);
-      const pkg = appOf(ctx.policy, s, app);
+      const pkg = await appFor(ctx.policy, s, app);
       const done = (t: string) => reply(t, { done: t });
       if (action === 'list') return done(await listOf(data, pkg, path, value ?? null));
       if (action === 'sql') return done(await sqlOf(ctx.policy, data, pkg, path, value ?? null));

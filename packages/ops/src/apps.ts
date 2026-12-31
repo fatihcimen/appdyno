@@ -6,6 +6,7 @@ import { verifyLinks } from './app-answers.js';
 import { coldStart } from './app-process.js';
 import { type Answers, type ReadMode } from './answers.js';
 import { systemAsks } from './noticed.js';
+import { appFor } from './app-meant.js';
 import type { ServerContext } from './context.js';
 import { approvePower } from './approval.js';
 import { askOfScheme } from './link-asks.js';
@@ -15,7 +16,6 @@ import {
   checkApp,
   checkSettings,
   checkUrl,
-  noApp,
   noSettings,
   SETTINGS_LINK,
 } from './policy.js';
@@ -134,6 +134,9 @@ export function appOps(ctx: ServerContext, { changing, afterChange }: Answers, {
     try {
       return { result: await s.device.openUrl(href, app) };
     } catch (e) {
+      // an iPhone opens a link of no web page only in an app named for it: the one launched here
+      if (!app && s.meantApp && e instanceof DeviceError && e.code === 'UNSUPPORTED')
+        return { result: await s.device.openUrl(href, s.meantApp) };
       if (!(e instanceof DeviceError) || e.code !== 'NOT_FOUND') throw e;
       const held = new DeviceError(
         e.code,
@@ -153,7 +156,8 @@ export function appOps(ctx: ServerContext, { changing, afterChange }: Answers, {
     // Settings' own links are Settings', which checkUrl has held to the list
     if (policy.apps.length === 0 || SETTINGS_LINK.test(href)) return s.appId;
     const held = s.appId ?? (policy.apps.length === 1 ? policy.apps[0] : undefined);
-    const opener = await s.device.apps.opener(href, held);
+    const told = await s.device.apps.opener(href, held);
+    const opener = told ?? (held ? undefined : await s.device.apps.opener(href, s.meantApp));
     if (opener && policy.apps.includes(opener)) return opener;
     throw new ToolError(
       opener
@@ -178,8 +182,7 @@ export function appOps(ctx: ServerContext, { changing, afterChange }: Answers, {
       );
     const app = page
       ? undefined
-      : checkApp(policy, settings === 'app' ? (s.appId ?? '') : settings);
-    if (!page && !app) throw noApp();
+      : await appFor(policy, s, settings === 'app' ? undefined : settings);
     checkSettings(policy, s.device.platform);
     s.leftTheApp();
     const {
@@ -235,7 +238,7 @@ export function appOps(ctx: ServerContext, { changing, afterChange }: Answers, {
         }
         if (settings) return openSettings(s, settings, read);
         const href = checkUrl(policy, must(url, 'url'), s.device.platform);
-        const app = await linkApp(s, href);
+        const app = (await linkApp(s, href)) ?? (restart ? s.meantApp : undefined);
         await askOfScheme(policy, s, href, app);
         if (CALL_LINK.test(href))
           await approvePower(policy, s, `the link ${href}, which places a call`);
@@ -280,8 +283,7 @@ export function appOps(ctx: ServerContext, { changing, afterChange }: Answers, {
       annotations: DESTRUCTIVE,
       run: async ({ app, background }) => {
         const s = await ctx.session();
-        const pkg = checkApp(policy, app ?? s.appId ?? '');
-        if (!pkg) throw noApp();
+        const pkg = await appFor(policy, s, app);
         if (background) return endInBackground(s, pkg);
         await s.device.terminate(pkg);
         s.acted();

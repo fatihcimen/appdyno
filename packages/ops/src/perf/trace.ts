@@ -288,7 +288,7 @@ export function perfTraceOp(ctx: ServerContext) {
         (what === 'frames' && !(probe ?? ctx.openSession?.device.measure.framesByProbe ?? true))),
     run: async ({ app, seconds, scroll, what, dsym, probe, scenario }) => {
       const s = await ctx.session();
-      const pkg = measuredApp(s, app);
+      const pkg = await measuredApp(s, app);
       const away = app ? undefined : await awayNote(s, pkg);
       const name = scenario ?? (what === 'frames' ? 'trace' : what);
       /** A reading saved, its numbers kept, and said: `lines` above the noise, `after` (given the raw file) below it. */

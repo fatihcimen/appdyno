@@ -18,8 +18,42 @@ export class DrivenApp {
     return this.app;
   }
 
+  private last: { app: string; launched: boolean } | undefined;
+
+  /** The app a call that names none means: the selected one, else the one launched, built or installed here last. */
+  get meantApp() {
+    return this.app ?? this.last?.app;
+  }
+
+  /**
+   * The app an input is held to where the use of other apps is off: the selected one, else the one launched here last.
+   * One that was only installed was opened by nobody.
+   */
+  get openedApp() {
+    return this.app ?? (this.last?.launched ? this.last.app : undefined);
+  }
+
+  /** What `meantApp` is by with no app selected, for a command line's next process. */
+  get lastApp() {
+    return this.app === undefined ? this.last : undefined;
+  }
+
+  /**
+   * `app` was launched or installed here: with none selected, the calls after mean it. An install takes no launched
+   * app's place, as the package of an app's own tests is installed after the app.
+   */
+  mean(app: string, launched: boolean) {
+    if (launched || !this.last) this.last = { app, launched };
+  }
+
+  /** `app` was uninstalled: with none selected, no call means it. */
+  gone(app: string) {
+    if (this.last?.app === app) this.last = undefined;
+  }
+
   /** Selects the app this session drives, or none. */
   select(app: string | undefined) {
+    if (app === undefined) this.last = undefined;
     // one a launch started over it is in front on purpose
     if (this.started && this.started !== app) this.left = true;
     this.watch(app);

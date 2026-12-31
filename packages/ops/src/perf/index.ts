@@ -32,7 +32,7 @@ const alone = <P extends Pick<Part, 'handler'>>(ctx: ServerContext, p: P): P => 
     const first = await measuredAlone(ctx, once);
     if (a.baseline === true || typeof a.scenario !== 'string') return first;
     const key = {
-      app: checkApp(ctx.policy, typeof a.app === 'string' ? a.app : (s.appId ?? '')),
+      app: checkApp(ctx.policy, typeof a.app === 'string' ? a.app : (s.meantApp ?? '')),
       scenario: a.scenario,
       deviceClass: deviceClass(deviceInfo(s)),
     };

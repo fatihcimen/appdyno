@@ -119,6 +119,8 @@ export const spokenDone = (done: string | undefined) => {
     // what a typing or a key press adds of how it was read back is the agent's
     .replace(/^typed \((\d+) characters?[^)]*\).*$/, 'typed $1 characters')
     .replace(/^(pressed \S+)(?: \d+ times)? \(.*$/, '$1')
+    // which app the agent's calls mean from here on is the agent's
+    .replace(/; later calls (?:still )?mean \S+$/, '')
     .replace(/^brought (\S+) to the front, on the screen it was on$/, 'brought $1 to the front')
     .replace(/^restarted (\S+), which was running$/, 'restarted $1')
     // the tool that answers a system alert is the agent's: a person answers it on the screen, where it stands

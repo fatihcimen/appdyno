@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { approveExpressions } from '../approval.js';
 import type { ServerContext } from '../context.js';
-import { checkApp, checkLocked, noApp, redactLog } from '../policy.js';
+import { appFor } from '../app-meant.js';
+import { checkLocked, redactLog } from '../policy.js';
 import type { Session } from '../session.js';
 import { defineOp, DESTRUCTIVE, reply } from '../tool.js';
 import { held, heldOn, letGo, on, once, standing } from './held.js';
@@ -86,8 +87,7 @@ export function debugOps(ctx: ServerContext) {
         if (ask.action === 'evaluate' || ask.when) checkLocked(ctx.policy, 'debug_app evaluate');
         checkAsk(ask);
         const s = await ctx.session();
-        const app = checkApp(ctx.policy, given ?? held(s.device.serial)?.app ?? s.appId ?? '');
-        if (!app) throw noApp();
+        const app = await appFor(ctx.policy, s, given ?? held(s.device.serial)?.app);
         return answer(await run(s, app, ask));
       },
     }),

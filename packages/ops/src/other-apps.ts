@@ -40,7 +40,9 @@ export function heldTo(policy: Policy, selected: string | undefined): HeldTo | u
   return {
     apps: selected ? [selected] : [],
     not: selected ? `, not the selected app (${selected}), ${off}` : `: no app is selected, ${off}`,
-    leave: 'launch_app selects an app and opens it',
+    leave: selected
+      ? `launch_app opens ${selected} again, and use_device with app selects another`
+      : 'launch_app opens an app and selects it',
     allow: () =>
       otherApps === false
         ? 'by starting it without --no-other-apps'

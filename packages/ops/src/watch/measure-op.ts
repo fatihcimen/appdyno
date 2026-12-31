@@ -45,7 +45,7 @@ export function measureOps(ctx: ServerContext) {
     const open = ctx.openSession;
     const serial = open?.device.serial ?? (await ctx.defaultSerial());
     if (running.has(serial)) throw new ToolError(`a measure runs on ${serial}`, 'INVALID_ARGUMENT');
-    const named = app ?? open?.appId ?? ctx.options.app;
+    const named = app ?? open?.meantApp ?? ctx.options.app;
     if (!named) throw new ToolError('name the app it watches: app', 'INVALID_ARGUMENT');
     const pkg = checkApp(ctx.policy, named);
     // the session's own driver where one is open: it reads the device the same way, and says whether its agent is up

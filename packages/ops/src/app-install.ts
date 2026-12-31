@@ -70,6 +70,8 @@ export async function installApp(
   policy: Policy,
   s: Session,
   { path, files, fresh }: { path?: string; files?: string[]; fresh?: boolean },
+  /** What the answer adds of the app now installed, by its id. */
+  adds: (app: string) => string = () => '',
 ) {
   if (path && files)
     throw new ToolError('install takes path or files, not both', 'INVALID_ARGUMENT');
@@ -107,8 +109,7 @@ export async function installApp(
     });
   if (said.length > 0 || removed) s.acted();
   // what it answered on the device is part of what happened: no read mode shortens this
-  const t = [removed, `installed ${installed ? `${installed} from ` : ''}${named}`, ...said]
-    .filter(Boolean)
-    .join('\n');
+  const it = `installed ${installed ? `${installed} from ` : ''}${named}${installed ? adds(installed) : ''}`;
+  const t = [removed, it, ...said].filter(Boolean).join('\n');
   return reply(t, { done: t, ...(installed && { app: installed }) });
 }

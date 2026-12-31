@@ -51,6 +51,8 @@ Coming from an older version: [from 1.2](../guides/upgrade-1.3.md), [from 1.3](.
 
 Which device: every tool but `list_devices` and `use_device` takes `device`, a serial or the name `use_device` gave it with `as`. A call that names none acts on the selected device. With none selected, it takes the server's `--device`, or the only device connected. Naming another device in one call does not change the selected one.
 
+Which app: a call that names none is for the app `use_device` `app` or the server's `--app` chose. With none chosen, it is for the app `launch_app` or `manage_app` `build_and_run` opened last, or, before one is opened, the one `manage_app` `install` put on the device. The answer that changes this says `later calls mean it`. With no such app, the call is refused, and the refusal names the app in front.
+
 Several devices: a session holds up to 4. `use_device` with `as` holds one more beside the selected one, under a short name of yours, and `list_devices` marks it `← held`.
 
 In what order: calls that act run one at a time, as they arrive. The second of two taps sent at once meets the screen the first one left, so a ref that is gone is refused as `STALE`. Calls that only read do not wait.

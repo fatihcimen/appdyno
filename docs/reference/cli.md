@@ -27,6 +27,7 @@ appdyno --help
 - **All arguments at once** go as JSON: `--json '{...}'`.
 - **An image** is written to `--out <file>`.
 - **A device** is chosen with `--device <serial>`. The next commands in the same folder use it too, so two terminals in two folders do not share one.
+- **An app** is given with `--app <id>`. A command that gives none is for the app `use-device --app` chose in the same folder. With none chosen, it is for the one `launch-app` opened there last.
 
 The answer is the text an agent gets, with the same hints. `read-screen` has two more: `--raw` adds the elements, one JSON line each, and `--views` prints the app's [native views](screen.md#a-read-line-by-line).
 

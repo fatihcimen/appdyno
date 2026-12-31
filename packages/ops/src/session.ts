@@ -181,9 +181,18 @@ export class Session extends DrivenApp {
   }
 
   /** What a command line's last session was shown and when it acted, carried into this one. */
-  carryOver(saved: { shown?: ScreenElement[] | undefined; lastActionAt?: number | undefined }) {
-    this.told = saved.shown;
-    this.actedAt = saved.lastActionAt;
+  carryOver({
+    shown,
+    lastActionAt,
+    last,
+  }: {
+    shown?: ScreenElement[] | undefined;
+    lastActionAt?: number | undefined;
+    last?: { app: string; launched: boolean } | undefined;
+  }) {
+    this.told = shown;
+    this.actedAt = lastActionAt;
+    if (last) this.mean(last.app, last.launched);
   }
 
   /** Device actions so far. */

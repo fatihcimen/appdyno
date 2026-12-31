@@ -38,7 +38,7 @@ export function perfProfileOp(ctx: ServerContext) {
     readsOnly: ({ scroll }) => !scroll,
     run: async ({ app, seconds, scroll, dsym }) => {
       const s = await ctx.session();
-      const pkg = measuredApp(s, app);
+      const pkg = await measuredApp(s, app);
       const profile = measure(s, 'cpuProfile');
       const during = scroll ? await scroller(s, scroll, 300) : undefined;
       const m = await profile(pkg, seconds * 1000, during, symbolsOf(ctx.policy, s, dsym));

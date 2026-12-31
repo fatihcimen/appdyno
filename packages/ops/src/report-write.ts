@@ -123,7 +123,7 @@ function headSection(
   const hello = s.device.hello;
   return [
     `<header class="bar"><h1>${PAGE_MARK}appdyno <span>${repro ? 'reproduction' : 'report'}</span></h1></header>`,
-    ...(repro ?? [`<p class="who">${esc(s.appId ?? hello?.model ?? s.device.serial)}</p>`]),
+    ...(repro ?? [`<p class="who">${esc(s.meantApp ?? hello?.model ?? s.device.serial)}</p>`]),
     `<p class="facts">${esc(
       [
         `${s.device.serial}${hello ? `: ${hello.model}, ${osName(s.device.platform, hello.osVersion)}` : ''}`,
@@ -240,7 +240,7 @@ function videoSection(steps: Step[], dir: string) {
 }
 
 async function logSection(s: Session, since: number | undefined, clean: Clean) {
-  const app = s.appId;
+  const app = s.meantApp;
   if (!app) return { n: 0, html: [`<h2>Log</h2>`, `<p class="note">no app selected: no log</p>`] };
   const logs = await s.device
     .logs({
@@ -265,7 +265,7 @@ async function logSection(s: Session, since: number | undefined, clean: Clean) {
 }
 
 async function crashSection(s: Session, since: number | undefined, clean: Clean) {
-  const app = s.appId;
+  const app = s.meantApp;
   if (!app)
     return {
       n: 0,
@@ -292,10 +292,10 @@ async function crashSection(s: Session, since: number | undefined, clean: Clean)
 
 /** The reason of the app's newest crash since `since`, where there was one. */
 const crashSince = async (s: Session, since: number | undefined) =>
-  since === undefined || !s.appId
+  since === undefined || !s.meantApp
     ? undefined
-    : (await s.device.crashes({ app: s.appId, since, limit: 1 }).catch(() => undefined))?.reports[0]
-        ?.reason;
+    : (await s.device.crashes({ app: s.meantApp, since, limit: 1 }).catch(() => undefined))
+        ?.reports[0]?.reason;
 
 /** The device's measurements since `since`, as they were stored. */
 function measurementsSince(ctx: ServerContext, since: number) {
