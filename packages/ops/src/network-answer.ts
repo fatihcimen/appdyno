@@ -179,13 +179,16 @@ export function detailLines(
 /** What a request's line ends in where nothing but what its answer held makes it a problem. */
 const INSIDE = ' [errors in its GraphQL answer]';
 
+/** The device a capture is of: nothing else of a session has a part in what is told of it. */
+type Of = Pick<Session, 'device'>;
+
 /**
  * What an answer says beside a list that `status` narrowed by what became of the requests: where none was left without
  * an answer, how many are problems all the same, which a reader of `failed` may have meant; and how many GraphQL answers
  * may hold errors that nothing kept here says.
  */
 function besideStatus(
-  s: Session | undefined,
+  s: Of | undefined,
   c: Capture | undefined,
   held: NetworkEntry[],
   asked: Filter,
@@ -211,9 +214,6 @@ export type Asked = Filter &
 
 /** A save's requests still being read, by device, with the start of the capture they are of. */
 const saving = new Map<string, { since: number; work: Promise<Map<number, NetworkDetail>> }>();
-
-/** The device a capture is of: nothing else of a session has a part in what is told of it. */
-type Of = Pick<Session, 'device'>;
 
 /** What `capture_network` answers with, cleaned as this server's policy has it. */
 export function networkAnswers(ctx: Pick<ServerContext, 'policy'>) {
