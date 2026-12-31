@@ -675,7 +675,7 @@ describe('compare_performance query', () => {
         none.handler({ action: 'query', trace, sql: 'SELECT 1', limit: 5 }),
       ).rejects.toMatchObject({
         code: 'INVALID_ARGUMENT',
-        hint: 'give the file a measure_performance answer names on its "trace (compare_performance query):" line, not a measurement\'s id',
+        hint: 'give the file on the "trace (compare_performance query):" line of a measure\'s answer, not a measurement\'s id',
       });
     const probe = join(stateDir(), 'traces', 'x.jsonl');
     await expect(none.handler({ action: 'query', trace: probe, limit: 5 })).rejects.toMatchObject({

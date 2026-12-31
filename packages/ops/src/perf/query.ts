@@ -44,7 +44,7 @@ export function perfQueryOp(ctx: ServerContext) {
         throw new ToolError(
           `not a kept trace: ${trace}`,
           'INVALID_ARGUMENT',
-          'give the file a measure_performance answer names on its "trace (compare_performance query):" line, not a measurement\'s id',
+          'give the file on the "trace (compare_performance query):" line of a measure\'s answer, not a measurement\'s id',
         );
       let digest: TraceDigest | undefined;
       for (const p of ctx.providers) {
