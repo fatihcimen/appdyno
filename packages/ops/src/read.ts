@@ -397,12 +397,16 @@ export function readOps(
           maxPx: maxPxOf(size, width, points) ?? SHOT_PX,
         });
         // by the picture, as an app changes it with no action of ours and no element of another name: a player's time
-        if (s.shot?.at === s.version && s.shot.data.equals(data))
-          throw new ToolError(
-            'the screen has not changed since the last image: that image still holds',
-            'INVALID_ARGUMENT',
-            'act first, or read_screen for what is there; file, ref and marks give an image all the same',
+        if (s.shot?.at === s.version && !s.shot.told && s.shot.data.equals(data)) {
+          const seconds = Math.round((Date.now() - s.shot.when) / 1000);
+          // the image sent is this server's memory, not the caller's: a client that shortened its conversation has it no
+          // more, and asks once more
+          s.shot.told = true;
+          return reply(
+            `the screen has not changed since the last image, ${seconds} s ago: nothing new to see; asked once more, it is sent`,
+            { unchanged: true, width: meta.w, height: meta.h, warnings: [] },
           );
+        }
         const look = await s.current().catch(() => undefined);
         // a sheet over the app is in the picture: no look past the app on a phone, which took 4.5 s of an iPhone's after
         // typing. A simulator's is quick, and its reads by the helper have no sheet in them: a Face ID sheet went unsaid

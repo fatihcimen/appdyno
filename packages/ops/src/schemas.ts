@@ -219,6 +219,8 @@ export const DeviceOut = z.object({
 });
 
 export const ScreenshotOut = z.object({
+  /** The last image still holds, and none is sent: asked once more, it is. */
+  unchanged: z.literal(true).optional(),
   width: z.number().int(),
   height: z.number().int(),
   scale: z.number().optional(),

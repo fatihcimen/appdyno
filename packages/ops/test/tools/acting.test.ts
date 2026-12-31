@@ -310,13 +310,26 @@ describe('act and read', () => {
     expect(t.device.permissionUp).toBe(false);
   });
 
-  it('sends a screenshot once per screen', async () => {
+  it('sends a screenshot once per screen, says so as an answer, and sends it to one who asks once more', async () => {
     await t.textOf('read_screen');
     const r = await t.call('take_screenshot');
     expect(r.content.map((c) => c.type)).toEqual(['text', 'image']);
     expect(r.content[0]?.text).toContain('its pixel x,y is tapped at x × 2.348, y × 2.348');
-    const again = await t.textOf('take_screenshot');
-    expect(again).toMatchObject({ error: true });
+    const again = await t.call('take_screenshot');
+    expect(again.isError).toBeFalsy();
+    expect(again.content.map((c) => c.type)).toEqual(['text']);
+    expect(again.content[0]?.text).toMatch(
+      /^the screen has not changed since the last image, \d+ s ago: nothing new to see; asked once more, it is sent$/,
+    );
+    expect(again.structuredContent).toMatchObject({ unchanged: true, width: 460, height: 1024 });
+    // the memory is this server's: a client that shortened its conversation has the last image no more
+    const third = await t.call('take_screenshot');
+    expect(third.content.map((c) => c.type)).toEqual(['text', 'image']);
+    expect(third.structuredContent).not.toHaveProperty('unchanged');
+    expect((await t.call('take_screenshot')).content.map((c) => c.type)).toEqual(['text']);
+    // an action between, and the next one is a first again
+    await t.textOf('tap_screen', { x: 1, y: 1, read: 'none' });
+    expect((await t.call('take_screenshot')).content.map((c) => c.type)).toEqual(['text', 'image']);
   });
 
   it('sends one again where the picture changed by itself, as a player it shows runs on', async () => {

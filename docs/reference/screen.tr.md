@@ -80,7 +80,7 @@ Bir resmin yanıtı, pikselinin nereye dokunulacağını söyler: `image 540x120
 
 `ref` ve `marks` birlikte kullanılabilir ve bir PNG verir. İkisi de `watchMs` ya da `strip` ile kullanılmaz.
 
-Değişmemiş bir ekranın ikinci resmi `INVALID_ARGUMENT` ile reddedilir, çünkü sonuncusu hâlâ geçerlidir. `watchMs` cihazın canlı görüntüsünü ister: bir iPhone bunu iOS 27'den itibaren verir; vermeyen cihaz, nedeniyle `UNSUPPORTED` diye reddedilir.
+Değişmemiş bir ekranın ikinci resmi gönderilmez: yanıt bunu ve sonuncusunun ne kadar önce gönderildiğini söyler. Bir kez daha isteyin, gönderilir. `watchMs` cihazın canlı görüntüsünü ister: bir iPhone bunu iOS 27'den itibaren verir; vermeyen cihaz, nedeniyle `UNSUPPORTED` diye reddedilir.
 
 ## Android'de native view'lar
 

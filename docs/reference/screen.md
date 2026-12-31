@@ -80,7 +80,7 @@ A picture's answer says where its pixel is tapped: `image 540x1200 px; its pixel
 
 `ref` and `marks` go together, and give a PNG. Neither goes with `watchMs` or `strip`.
 
-A second picture of a screen that has not changed is refused `INVALID_ARGUMENT`, as the last one still holds. `watchMs` needs the device's live picture: an iPhone gives one from iOS 27, and one that gives none is refused `UNSUPPORTED`, with why.
+A second picture of a screen that has not changed is not sent: the answer says so, with how long ago the last one was. Ask once more and it is sent. `watchMs` needs the device's live picture: an iPhone gives one from iOS 27, and one that gives none is refused `UNSUPPORTED`, with why.
 
 ## Native views on Android
 

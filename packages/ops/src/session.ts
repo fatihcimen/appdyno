@@ -125,7 +125,7 @@ export class Session extends DrivenApp {
   private recording: RunningTimeline | undefined;
   private flying: RunningFlight | undefined;
   private told: ScreenElement[] | undefined;
-  private picture: { at: number; data: Buffer } | undefined;
+  private picture: { at: number; data: Buffer; when: number; told?: boolean } | undefined;
   private actedAt: number | undefined;
 
   /** What is recording for a timeline: its sources run in this process, and end with it. */
@@ -170,14 +170,14 @@ export class Session extends DrivenApp {
   /** The words of the refs the agent was shown, for a refusal of one no longer there. */
   readonly refWords = new Map<string, string>();
 
-  /** The version and picture of the last screenshot sent. */
+  /** The version and picture of the last screenshot sent, and when; `told`: a call was answered that it still holds. */
   get shot() {
     return this.picture;
   }
 
   /** This screenshot was sent now, or with none, the next one is sent whatever it shows. */
   pictured(data?: Buffer) {
-    this.picture = data && { at: this.version, data };
+    this.picture = data && { at: this.version, data, when: Date.now() };
   }
 
   /** What a command line's last session was shown and when it acted, carried into this one. */
