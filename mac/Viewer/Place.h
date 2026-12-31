@@ -87,11 +87,18 @@ void MVSlideIn(NSView *view, double from);
 - (void)welcomeIfWaiting;
 /// Help → Welcome, whenever it is asked for: it plays again, over whatever stood in the room, which stays behind it.
 - (void)openWelcome:(nullable id)sender;
-/// What the welcome's button asked for: `first`, the room's own button, or a place's title.
+/// What the welcome's button asked for: `first`, the room's own button; `open`, the device that runs; a kind to make one
+/// of; or a place's title. A device started or made from it stands behind it.
 - (void)welcomeChose:(NSString *)step;
+- (void)standBehind:(NSDictionary *)device;
+/// The device behind it takes the room, where it stands.
+- (void)leaveWelcome;
+/// What the parent said of the clients, for its second step; and what failed, for its first.
+- (void)welcomeHeard:(NSDictionary *)message;
+- (void)welcomeFailed:(NSString *)said;
 /// The welcome leaves, and the room shows what it would without it.
 - (void)skipWelcome:(nullable id)sender;
-/// Its steps ticked as the list now says, and its first button named as the room's.
+/// Its steps ticked as the list now says, the one to do now open, and its first button named as the room's.
 - (void)tickWelcome;
 /// While it stands in the room, for a test.
 @property(nonatomic, readonly, nullable) NSView *welcomePage;
@@ -229,18 +236,16 @@ NS_SWIFT_UI_ACTOR
 @property(nonatomic, readonly) NSView *view;
 /// Its Build Helper App takes no colour, where the step above asks for it.
 @property(nonatomic) BOOL quiet;
+/// Another step comes first: it does not stand yet.
+@property(nonatomic) BOOL waits;
 - (void)show:(NSDictionary *)guide;
 - (void)heard:(NSDictionary *)run;
 @end
 
-/// Connect a Phone: the phone's current step, moved on by what the parent reads of it.
+/// Connect a Phone: the phone's current step, moved on by what the parent reads of it, over the names of them all.
 @interface MVConnectPane : NSView
 - (void)show:(NSDictionary *)guide;
 - (void)heard:(NSDictionary *)run;
-/// Get Started's steps, as the hub ticks them, with the buttons of `startedEnds` where they are not done.
-- (void)showStarted:(NSArray<NSDictionary *> *)items;
-/// Get Started's buttons for each step: none for the first, as a person stands where it is done.
-@property(nonatomic, readonly) NSArray *startedEnds;
 /// A phone seen unready here got ready.
 @property(nonatomic, copy, nullable) void (^onReady)(NSString *serial);
 /// A person pressed Open.

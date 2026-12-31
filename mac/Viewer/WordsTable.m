@@ -337,7 +337,6 @@ const MVWordRow MVWordTable[] = {
     {"there is no step %@", "%@. adım yok"},
     {"line %@: as= is one name of lowercase words joined by dots, the first starting with a letter: as=checkout.submit, not as=%@", "%1$@. satır: as= tek bir addır, noktayla birleşen küçük harfli sözcüklerden oluşur ve ilki harfle başlar: as=checkout.submit, as=%2$@ değil"},
     {"as=%@ names two steps, %@ and %@: a name is one step's", "as=%1$@ iki adımı adlandırıyor, %2$@ ve %3$@: bir ad tek bir adımındır"},
-    {"Step %@ of %@", "Adım %1$@ / %2$@"},
     {"Step %@", "Adım %@"},
     {"Nothing named here", "Burada adı olan bir şey yok"},
     {"A click here is written as coordinates.", "Buradaki tıklama koordinat olarak yazılır."},

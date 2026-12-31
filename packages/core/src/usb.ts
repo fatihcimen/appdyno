@@ -78,6 +78,8 @@ export type PhoneSteps = {
 export type PhoneLook = {
   phone?: ListedPhone;
   usb: UsbPhone[];
+  /** No phone is there: what one of the driver's kind will ask is told all the same. */
+  ahead?: boolean;
   /** Whether `doctor` found a tool on this Mac. */
   has: (tool: string) => boolean;
 };

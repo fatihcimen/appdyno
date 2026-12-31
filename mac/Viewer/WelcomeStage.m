@@ -12,6 +12,8 @@ const double MVWelcomeWide = 560, MVWelcomeTall = 240, MVWelcomeLow = 96;
 static const NSPoint kMouth = {190, 167};
 /// Where the word stands: from just past the mouth to the stage's edge, its middle a little over the mouth.
 static const double kWordLeft = 214, kWordMiddle = 140, kWordSize = 50, kWordEnd = 28;
+/// The least of its size it is shown at: the word is then as large as a page's title.
+static const double kLeast = 0.4;
 /// When in the movie the fire burns: the clip's own times, from where it starts in the movie.
 static const double kFireFrom = 2.05, kFireUntil = 2.38;
 /// How long the word takes to its new place, where a movie that showed no dragon leaves it alone after it was drawn.
@@ -105,6 +107,8 @@ static NSColor *here(NSColor *color) {
   double up = _low ? kWordMiddle - MVWelcomeTall / 2 : 0;
   _art.position = CGPointMake(NSMidX(self.bounds) + (MVWelcomeWide - from - to) / 2 * scale, NSMidY(self.bounds) + up * scale);
   _art.transform = CATransform3DMakeScale(scale, scale, 1);
+  // past what can be read of it nothing of it stands: a smear over the steps says nothing
+  _art.hidden = scale < kLeast;
   [CATransaction commit];
   _glides = NO;
   _placed = _dim != nil;

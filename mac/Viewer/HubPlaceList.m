@@ -50,8 +50,10 @@ static const NSUInteger kMostOff = 4;
   BOOL place = [key hasPrefix:MVPlaceKey];
   MVList *list = place ? _placeList : _list, *other = place ? _list : _placeList;
   if (_window.firstResponder == other.documentView) [_window makeFirstResponder:list.documentView];
+  _marks = YES;
   [other selectKey:nil];
   [list selectKey:[[list.rows valueForKey:@"key"] containsObject:key ?: @""] ? key : nil scrolls:scrolls];
+  _marks = NO;
 }
 
 - (BOOL)opensWindow:(MVRow *)row {

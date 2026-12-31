@@ -73,7 +73,7 @@ static NSUInteger stepsDone(NSString *said) {
 
 - (void)show:(NSDictionary *)guide {
   _guide = guide;
-  _view.hidden = ![guide[@"maker"] isEqual:@"apple"];
+  _view.hidden = _waits || ![guide[@"maker"] isEqual:@"apple"];
   NSMutableArray<NSString *> *lines = [NSMutableArray array];
   for (NSDictionary *check in guide[@"runner"]) [lines addObject:[NSString stringWithFormat:@"%@: %@", check[@"name"], check[@"detail"]]];
   _lines.stringValue = [lines componentsJoinedByString:@"\n"];

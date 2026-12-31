@@ -45,5 +45,6 @@
 #import "Undo.h"
 #import "Updates.h"
 #import "Viewer.h"
+#import "WelcomeParts.h"
 #import "Window.h"
 #import "Words.h"

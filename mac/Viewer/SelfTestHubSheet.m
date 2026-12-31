@@ -242,7 +242,13 @@ void MVCheckHubDownload(void) {
   MVCheck(@"download: stopped, its row says so, spoken, then goes", [row.detail isEqual:MVWord(@"Download stopped")] && !row.waitsSince && !row.button && [MVLastAnnounced() isEqual:MVWord(@"Download stopped")], row.detail);
   ((MVMaking *)[[hub valueForKey:@"_makings"] objectForKey:ask]).ends = [NSDate dateWithTimeIntervalSinceNow:-1];
   [hub forgetEnded];
-  MVCheck(@"download: gone, the kind says again it has none yet", !MVHubRowTitled(hub, @"Pixel 7") && MVHubRowTitled(hub, MVWord(@"No emulator yet")), [hub.rowTitles componentsJoinedByString:@"|"]);
+  // with no device at all the page beside the list offers the ways to a first one: a kind says so beside the others' devices
+  BOOL gone = !MVHubRowTitled(hub, @"Pixel 7") && !MVHubRowTitled(hub, MVWord(@"No emulator yet"));
+  [hub show:@{@"devices": @[MVHubDevice(@"iPhone 17", @"simulator", @"stopped")],
+              @"kinds": @[@{@"kind": @"emulator"}]}];
+  MVCheck(@"download: gone, the kind says again it has none yet", gone && MVHubRowTitled(hub, MVWord(@"No emulator yet")), [hub.rowTitles componentsJoinedByString:@"|"]);
+  [hub show:@{@"devices": @[],
+              @"kinds": @[@{@"kind": @"emulator"}]}];
   // one that failed says why on its row, whole, with what to do, and goes as well
   if (!openSheet()) return MVCheck(@"download: the sheet stands again", NO, nil);
   ask = pressCreate(hub, @"Mine");

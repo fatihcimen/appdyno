@@ -6,6 +6,8 @@ export type Guide = Partial<PhoneSteps> & {
   ready: boolean;
   serial?: string;
   name?: string;
+  /** With no phone there, what each kind of one will ask: a person sees it all before the cable is in. */
+  plans?: Pick<PhoneSteps, 'hand' | 'steps'>[];
 };
 
 /** A serial as the bus and a driver both write it: a UDID has a dash in one alone. */
@@ -42,7 +44,12 @@ export function guideFor(
       ...(name && { name }),
     };
   }
-  return { steps: [], ready: false };
+  const plans = providers
+    .flatMap((p) => p.guide?.({ usb: [], has: o.has, ahead: true }) ?? [])
+    .map(({ hand, steps }) => ({ hand, steps }))
+    // the phone of this Mac's own maker first
+    .toReversed();
+  return { steps: [], ready: false, ...(plans.length > 0 && { plans }) };
 }
 
 /** Phones in a person's hand: a simulator or an emulator needs none of this, and one away on Wi-Fi is the list's. */

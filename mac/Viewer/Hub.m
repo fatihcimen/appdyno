@@ -188,7 +188,7 @@ static NSString *const kFoldsKept = @"foldedKinds";
   // what stood by itself gives way to the list once there is a device to choose: the window opens on the devices
   if (!left && (!_placeShown || (_placeByItself && (kept || first || [self hasVirtual])))) [self showDevice:kept ?: first];
   _left = left ? _shown : nil;
-  [self standStarted];
+  [self tickWelcome];
   [self fillPlaces];
   [self listDevices];
   [self sayWhatMoved];
@@ -209,8 +209,9 @@ static NSString *const kFoldsKept = @"foldedKinds";
 }
 
 - (void)chose:(nullable MVRow *)row {
-  // the row chosen went from the list, as a phone's place did once one came: nothing was asked
-  if (!row) return;
+  // the row chosen went from the list, as a phone's place did once one came, or was marked under the welcome: nothing
+  // was asked
+  if (!row || (_marks && self.welcomePage)) return;
   // the arrows pass a heading and a line that is no device on their way: Return folds the one and presses the other
   BOOL line = [row.key hasPrefix:MVKindKey] || [row.key hasPrefix:MVSearchKey] || [row.key hasPrefix:MVMakingKey];
   BOOL phone = [row.key isEqual:MVPhoneKey];
@@ -331,9 +332,10 @@ static NSString *const kFoldsKept = @"foldedKinds";
   if (_starting) {
     _starting = nil;
     [self listDevices];
-    if (_shown) [self showDevice:_shown];
+    [self showAgain];
   }
   _about.stringValue = note;
+  [self welcomeFailed:note];
   [self sayOverPicture:note];
 }
 

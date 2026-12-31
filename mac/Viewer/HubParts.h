@@ -189,6 +189,8 @@ NSString *MVProblemWords(NSDictionary *problem);
   MVNetworkPlace *_network;
   NSDictionary *_networkWaits;
   BOOL _placeByItself;
+  /// A row is being marked as chosen, by no person: what stands over the device it names stays.
+  BOOL _marks;
   NSString *_opening;
   NSView *_note;
   NSSplitViewItem *_sidebarItem;
@@ -205,6 +207,8 @@ NSString *MVProblemWords(NSDictionary *problem);
   BOOL _welcomeWaits;
   /// The steps of a first run an AI client ticks, as the parent last said them.
   NSDictionary *_started;
+  /// An AI client of this Mac has Appdyno in its settings, as the clients were last heard.
+  BOOL _clientAdded;
   /// The sidebar's head, and the tip that stands in it under the search, while one does.
   NSStackView *_sideHead;
   NSView *_tip;
@@ -309,6 +313,7 @@ NSString *MVProblemWords(NSDictionary *problem);
 - (void)rowPressed:(MVRow *)row;
 /// Starts a shut-down device, said where its Start was until it runs.
 - (void)start:(NSDictionary *)device;
+- (void)showAgain;
 - (void)togglePower:(nullable id)sender;
 - (void)openWindow:(nullable id)sender;
 - (NSArray<NSDictionary *> *)others;
@@ -325,6 +330,8 @@ NSString *MVProblemWords(NSDictionary *problem);
 - (NSString *)primaryTitle;
 /// The one that button starts; nil where it does something else.
 - (nullable NSDictionary *)leanToStart;
+/// What this Mac can make, a simulator before an emulator.
+@property(nonatomic, readonly, nullable) NSString *newDeviceKind;
 /// The other platform available on this Mac, if any, for the welcome's secondary action.
 @property(nonatomic, readonly, nullable) NSString *otherDeviceKind;
 /// The room's button connects a phone: this Mac has no lean simulator shut down and can make no device.
@@ -332,11 +339,17 @@ NSString *MVProblemWords(NSDictionary *problem);
 - (void)doPrimary:(nullable id)sender;
 /// What the parent said of the first steps, kept once done.
 - (void)heardStarted:(nullable NSDictionary *)started;
-/// Get Started and the welcome, ticked as the list now says.
-- (void)standStarted;
-/// The three first steps, for a stepper: done, the one to do now, or later; each with its button from `ends` where it is
-/// not done (NSNull for none), and what it is for where `detailed`.
-- (NSArray<NSDictionary *> *)startedItems:(NSArray *)ends detailed:(BOOL)detailed;
+/// Which clients have Appdyno, of what the parent said of them.
+- (void)heardClients:(NSDictionary *)message;
+/// The three first steps, for a stepper: done, the one to do now, or later, and what each not done is for.
+@property(nonatomic, readonly) NSArray<NSDictionary *> *startedItems;
+/// A device that runs and needs nothing of a person, the one chosen before another.
+@property(nonatomic, readonly, nullable) NSDictionary *runsNow;
+/// What is on its way to being the first device, in the words of its wait: one that starts, or one that downloads.
+@property(nonatomic, readonly, nullable) NSString *startingSaid;
+@property(nonatomic, readonly, nullable) NSDate *startingSince;
+/// It is a start the hub began, which it can end; a download has its Stop in the sidebar.
+@property(nonatomic, readonly) BOOL canStopStart;
 /// Each step done, by what this Mac said and what the app kept.
 @property(nonatomic, readonly) NSArray<NSNumber *> *startedDone;
 /// No kind is still being listed: what is listed is all there is.
@@ -379,6 +392,8 @@ void MVTipsBehind(BOOL shown);
 - (void)stopMaking:(NSString *)ask;
 /// A kind's rows of what is being made, that a search finds; one whose device the list has gives way to it.
 - (NSArray<MVRow *> *)makingRowsOf:(NSString *)kind words:(NSString *)words;
+/// One that downloads, by its name.
+@property(nonatomic, readonly, nullable) NSString *makingNow;
 /// The rows whose end is past go.
 - (void)forgetEnded;
 @end

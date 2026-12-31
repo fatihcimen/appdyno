@@ -70,6 +70,16 @@ void MVSweepFirstRun(NSAppearanceName appearance, NSSize size, NSURL *_Nullable 
   [hub openWelcome:nil];
   MVPump(0.1);
   MVSweepLook(window, @"first run: welcome, a device running and a client that called");
+  // its second step by what this Mac has, and its third with a client just added
+  MVResetFirstRun();
+  [hub show:@{@"devices": @[simulator(@"running", NO)],
+              @"kinds": kinds}];
+  for (NSArray *one in @[@[@"open", @"welcome, the clients to add"], @[@"added", @"welcome, a client added"]]) {
+    [hub showClients:@{@"rows": @[@{@"name": @"One", @"state": one[0], @"file": @"/x/one"}, @{@"name": @"Two", @"state": @"open", @"file": @"/x/two"}, @{@"name": @"Three", @"state": @"refused", @"file": @"/x/three"}],
+                       @"browser": @[]}];
+    MVPump(0.1);
+    MVSweepLook(window, [@"first run: " stringByAppendingString:one[1]]);
+  }
   [hub skipWelcome:nil];
   if (dragon) {
     // as a person sees it: the sweep holds still, so the stage shows the movie's last frame, taken as a person who asked
@@ -110,7 +120,12 @@ void MVSweepFirstRun(NSAppearanceName appearance, NSSize size, NSURL *_Nullable 
   [hub show:@{@"devices": @[],
               @"kinds": kinds}];
   [hub goTo:@"Connect a Phone"];
-  lookAtConnect(hub, @"looking for a phone", nil);
+  lookAtConnect(hub, @"looking for a phone", @{@"steps": @[],
+                                               @"ready": @NO,
+                                               @"plans": @[@{@"hand": @"ios",
+                                                             @"steps": @[step(@"trust", NO), step(@"developer-mode", NO)]},
+                                                           @{@"hand": @"android",
+                                                             @"steps": @[step(@"get-adb", NO), step(@"developer-options", NO), step(@"usb-debugging", NO), step(@"allow", NO)]}]});
   lookAtConnect(hub, @"a phone found", @{@"hand": @"ios",
                                          @"maker": @"apple",
                                          @"ready": @NO,

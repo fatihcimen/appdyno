@@ -140,6 +140,12 @@ static MVRow *makingRow(MVMaking *making) {
   MVAnnounce(MVWord(@"Stopping…"));
 }
 
+- (nullable NSString *)makingNow {
+  for (MVMaking *making in _makings.allValues)
+    if (!making.ended && !making.stopping) return making.title;
+  return nil;
+}
+
 - (NSArray<MVRow *> *)makingRowsOf:(NSString *)kind words:(NSString *)words {
   NSMutableArray<MVRow *> *rows = [NSMutableArray array];
   NSArray<MVMaking *> *oldest = [_makings.allValues sortedArrayUsingDescriptors:@[[NSSortDescriptor sortDescriptorWithKey:@"since" ascending:YES]]];

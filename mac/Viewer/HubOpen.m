@@ -101,6 +101,10 @@ static const double kBelowLights = 46;
   _list.onSelect = ^(MVRow *row) {
     [weak chose:row];
   };
+  // the device behind the welcome is chosen already, and a click on it changes no choice
+  _list.onClickChosen = ^(__unused MVRow *row) {
+    [weak leaveWelcome];
+  };
   [self makePlaceList];
   _list.onButton = ^(MVRow *row) {
     [weak rowPressed:row];

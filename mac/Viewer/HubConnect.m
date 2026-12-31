@@ -1,7 +1,9 @@
 // Connect a Phone: stands where the hub has nothing to show, and later from the sidebar's + and its section of phones. It
-// holds the phone's current step only, moved on by what the parent reads of the phone. Nothing here is a gate: where the
-// Mac cannot see a step done, a person says so by a word, and every other part of the hub stays open meanwhile.
+// holds the phone's current step, moved on by what the parent reads of the phone, and under it all of them from the start,
+// by their names. Nothing here is a gate: where the Mac cannot see a step done, a person says so by a word, and every other
+// part of the hub stays open meanwhile.
 #import "HubPage.h"
+#import "Inspector.h"
 #import "Place.h"
 #import "Wait.h"
 #import "Window.h"
@@ -9,7 +11,7 @@
 
 // while this place shows; nothing looks at a phone while it does not
 static const double kLookSeconds = 3;
-static const double kPictureWide = 216, kPictureTall = 196, kGroundInset = 12, kGroundRound = 10, kBesides = 24, kSlideFrom = 14, kLookingWide = 300;
+static const double kPictureWide = 216, kPictureTall = 196, kGroundInset = 12, kGroundRound = 10, kBesides = 24, kSlideFrom = 14, kLookingWide = 300, kKindsWide = 240;
 
 /// What a phone of this maker calls a place, for the two steps that differ.
 static NSString *placeOn(NSString *step, NSString *maker) {
@@ -54,11 +56,15 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
 
 @implementation MVConnectPane {
   MVStepPicture *_picture;
-  NSTextField *_count, *_title, *_say, *_where, *_more;
-  NSButton *_terms, *_back, *_toClients, *_detailsOfGet, *_startClients, *_startPrompts;
+  NSTextField *_title, *_say, *_where, *_more;
+  NSButton *_terms, *_back, *_toClients, *_detailsOfGet;
   MVAccentButton *_get, *_next, *_open;
   NSStackView *_body, *_termsLine;
-  MVStepper *_ticks, *_started;
+  MVStepper *_ticks;
+  /// Whose steps are listed before a phone is seen, which says it itself; and the kind chosen, or last seen.
+  MVSegments *_kinds;
+  NSString *_hand;
+  NSView *_path, *_ways;
   NSView *_gotCard;
   NSTextField *_gotText;
   MVRunnerCard *_runner;
@@ -77,13 +83,11 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
   if ((self = [super initWithFrame:frame])) {
     _passed = [NSMutableSet set];
     _unready = [NSMutableSet set];
-    _startClients = MVPlaceButton(@"Open AI Clients", @"startClients", self, @selector(toClients:));
-    _startPrompts = MVPlaceButton(@"Show Examples", @"startPrompts", self, @selector(toClients:));
     NSView *head = MVPageHead(@"Connect a Phone", @"Plug it in, and this window takes you through the rest.");
-    _ticks = MVNewStepper();
+    _ways = [self otherWays];
     _wifi = [MVWifiCard new];
     _runner = [MVRunnerCard new];
-    NSStackView *column = MVPlaceColumn(@[head, [self step], _ticks, _runner.view, _wifi.view, [self otherWays], [self getStarted]], MVPageApart);
+    NSStackView *column = MVPlaceColumn(@[head, [self step], [self path], _runner.view, _wifi.view, _ways], MVPageApart);
     [column setCustomSpacing:16 afterView:head];
     NSScrollView *page = MVPlacePage(column);
     page.frame = self.bounds;
@@ -101,7 +105,6 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
   ground.wantsLayer = YES;
   ground.layer.cornerRadius = kGroundRound;
   ground.layer.cornerCurve = kCACornerCurveContinuous;
-  _count = MVText(@"", MVStyleSub);
   _title = MVParagraph(@"", MVStyleTitle);
   _say = MVParagraph(@"", MVStyleBody);
   _where = MVParagraph(@"", MVStyleCallout);
@@ -121,7 +124,7 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
   _gotCard.hidden = YES;
   _looking = MVNewWait(MVStyleSub, kLookingWide);
   _looking.words = MVWord(@"Looking for a phone…");
-  _body = MVPlaceColumn(@[_count, _title, _say, _where, _more, _looking, buttons, _termsLine, _gotCard], 6);
+  _body = MVPlaceColumn(@[_title, _say, _where, _more, _looking, buttons, _termsLine, _gotCard], 6);
   [_body setCustomSpacing:12 afterView:_more];
   NSView *all = [NSView new];
   for (NSView *part in @[ground, _picture, _body]) {
@@ -156,9 +159,22 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
   return MVPageSection(@"No Phone?", @[MVParagraph(@"A simulator or an emulator needs none of this.", MVStyleBody), MVPageButtons(@[MVPlaceButton(@"New Simulator…", @"newSimulator", self, @selector(newSimulator:)), MVPlaceButton(@"New Emulator…", @"newEmulator", self, @selector(newEmulator:))])]);
 }
 
-- (NSView *)getStarted {
-  _started = MVNewStepper();
-  return MVPageSection(@"Get Started", @[_started]);
+/// Every step by its name, as a person asks first how much there is to do: before a phone is seen, of the kind they choose.
+- (NSView *)path {
+  _ticks = MVNewStepper();
+  _kinds = [[MVSegments alloc] initWithNames:@[@"connect:ios", @"connect:android"] titles:@[@"iPhone", @"Android"]];
+  __weak MVConnectPane *weak = self;
+  _kinds.onChoose = ^(NSInteger at) {
+    [weak choseKind:at ? @"android" : @"ios"];
+  };
+  [_kinds.widthAnchor constraintEqualToConstant:kKindsWide].active = YES;
+  _path = MVPlaceColumn(@[MVPageButtons(@[_kinds]), _ticks], 8);
+  return _path;
+}
+
+- (void)choseKind:(NSString *)hand {
+  _hand = hand;
+  [self drawLists];
 }
 
 - (void)viewDidMoveToWindow {
@@ -230,12 +246,7 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
   _detailsOfGet.hidden = !failed;
   if (!failed) _gotCard.hidden = YES;
   _more.hidden = !_more.stringValue.length;
-  NSArray *steps = _guide[@"steps"];
   NSDictionary *left = [self stepLeft];
-  NSUInteger at = left ? [steps indexOfObject:left] : NSNotFound;
-  BOOL counted = left && steps.count > 1 && !_guide[@"needWords"];
-  _count.hidden = !counted;
-  if (counted) _count.stringValue = MVWord([NSString stringWithFormat:@"Step %lu of %lu", (unsigned long)at + 1, (unsigned long)steps.count]);
   BOOL getting = [step isEqual:@"get-adb"];
   _termsLine.hidden = _get.hidden = !getting;
   _get.enabled = !_getting;
@@ -249,6 +260,8 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
   // one colour on a screen, for the act that comes next: the helper app's build has it at its own step alone, and while
   // the phone waits for a person's hand no button has it
   _runner.quiet = ![step isEqual:@"signing"];
+  // it stands at that step, and once nothing is left to do, for a phone that needs it only to be measured
+  _runner.waits = left && ![step isEqual:@"signing"];
   [self drawLists];
   if (!moved) return;
   MVSlideIn(_body, kSlideFrom);
@@ -256,26 +269,38 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
   MVAnnounce(words[0]);
 }
 
+/// The steps of the phone that is there, or of the kind a person looks up meanwhile.
+- (NSArray<NSDictionary *> *)stepsListed {
+  if (self.seen) return _guide[@"steps"];
+  for (NSDictionary *plan in _guide[@"plans"])
+    if ([plan[@"hand"] isEqual:_hand]) return plan[@"steps"];
+  return @[];
+}
+
+/// A phone is there: each has a step at least.
+- (BOOL)seen {
+  return [_guide[@"steps"] count] > 0;
+}
+
 - (void)drawLists {
-  NSArray *steps = _guide[@"steps"];
-  NSMutableArray<NSDictionary *> *items = [NSMutableArray array];
+  BOOL seen = self.seen;
+  if (seen && _guide[@"hand"]) _hand = _guide[@"hand"];
+  if (!_hand) _hand = [_guide[@"plans"] firstObject][@"hand"];
+  _kinds.chosen = [_hand isEqual:@"android"] ? 1 : 0;
+  _kinds.superview.hidden = seen;
+  _ways.hidden = seen;
+  NSArray<NSDictionary *> *steps = [self stepsListed];
   NSDictionary *left = [self stepLeft];
-  for (NSDictionary *step in steps) {
-    BOOL done = [step[@"done"] boolValue] || (left && [steps indexOfObject:step] < [steps indexOfObject:left]) || (!left && [_passed containsObject:step[@"id"]]);
-    [items addObject:@{@"title": wordsOf(step[@"id"], _guide[@"maker"])[0], @"state": done ? @"done" : step == left ? @"now"
-                                                                                                                    : @"later"}];
-  }
+  NSUInteger now = left ? [steps indexOfObject:left] : NSNotFound;
+  NSMutableArray<NSDictionary *> *items = [NSMutableArray arrayWithObject:@{@"title": wordsOf(@"plug", @"")[0], @"state": seen ? @"done" : @"now"}];
+  [steps enumerateObjectsUsingBlock:^(NSDictionary *step, NSUInteger at, __unused BOOL *stop) {
+    BOOL done = seen && ([step[@"done"] boolValue] || (left ? at < now : [self->_passed containsObject:step[@"id"]]));
+    [items addObject:@{@"title": wordsOf(step[@"id"], self->_guide[@"maker"])[0], @"state": done ? @"done" : at == now ? @"now"
+                                                                                                                       : @"later"}];
+  }];
   [_ticks showItems:items];
-  _ticks.hidden = steps.count == 0;
+  _path.hidden = !steps.count;
   [_runner show:_guide ?: @{}];
-}
-
-- (void)showStarted:(NSArray<NSDictionary *> *)items {
-  [_started showItems:items];
-}
-
-- (NSArray *)startedEnds {
-  return @[NSNull.null, _startClients, _startPrompts];
 }
 
 /// What was run from here came to an end: the next look says what it changed.

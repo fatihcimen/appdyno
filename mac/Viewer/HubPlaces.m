@@ -66,7 +66,6 @@ static const double kRowClickSeconds = 3;
   _connect.onPlace = ^(NSString *title) {
     [weak goTo:title];
   };
-  [_connect showStarted:[self startedItems:_connect.startedEnds detailed:NO]];
   return _connect;
 }
 
@@ -184,8 +183,11 @@ static const double kRowClickSeconds = 3;
 
 /// The device the places act on, as the list now says it is, and the list their heads offer.
 - (void)fillPlaces {
-  for (NSDictionary *device in _devices)
-    if ([device[@"id"] isEqual:_lastDevice[@"id"]]) _lastDevice = device;
+  for (NSDictionary *device in _devices) {
+    // an emulator is listed by its AVD's name while it is shut down, and by its serial once it runs
+    BOOL started = [device[@"kind"] isEqual:@"emulator"] && [_lastDevice[@"kind"] isEqual:@"emulator"] && [device[@"name"] isEqual:_lastDevice[@"name"]];
+    if (started || [device[@"id"] isEqual:_lastDevice[@"id"]]) _lastDevice = device;
+  }
   // a page that keeps the device keeps it as it now is
   if (_placeShown && _shown) _shown = _lastDevice;
   _tools.devices = _devices;
@@ -224,7 +226,12 @@ static const double kRowClickSeconds = 3;
   if ([message[@"update"] isKindOfClass:NSString.class]) return [self heardUpdate:message[@"update"]];
   if (message[@"apps"]) return [self.toolsPane showApps:message];
   if ([message[@"pool"] isKindOfClass:NSDictionary.class]) return [self.toolsPane showPool:message[@"pool"]];
-  if (!message[@"run"]) return [self.clientsPane show:message];
+  if (!message[@"run"]) {
+    [self welcomeHeard:message];
+    // the welcome asks for the clients too: their page is made as it is first wanted
+    return [_clients ?: self.welcomePage ? nil
+                                         : self.clientsPane show:message];
+  }
   // a report written is a file Open… opens: its tip may come
   if ([message[@"run"][@"file"] length]) {
     MVFirstRunMeet(@"madeFile");

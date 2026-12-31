@@ -127,7 +127,8 @@ static void checkRowClick(MVHub *hub) {
   MVPumpUntil(4, answered);
   BOOL keyChosen = window.isKeyWindow;
   MVCheck(@"sidebar: a real click on a row of a window that is not key chooses it, and its answer says so", [said[@"chosen"] isEqual:@YES] && [hub.placeShown isKindOfClass:MVHelpPane.class], said.description);
-  [hub show:@{@"devices": @[],
+  // a line that is no device stands only beside devices: with none at all the page says it
+  [hub show:@{@"devices": @[MVHubDevice(@"iPhone 17", @"simulator", @"stopped")],
               @"kinds": @[@{@"kind": @"emulator"}]}];
   MVPump(0.3);
   said = nil;

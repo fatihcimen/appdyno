@@ -144,7 +144,8 @@ static BOOL whole(MVRowCell *_Nullable cell, NSButton *_Nullable button) {
 }
 
 /// The Phones section says there is none and connects one, as the others say so and make one; not before the list is
-/// heard, nor where the one phone here waits for a person above.
+/// heard, nor where the one phone here waits for a person above, nor with no device at all: the page beside the list has
+/// the three ways to a first one then, and each stood twice.
 static void checkPhones(void) {
   NSMutableArray<NSString *> *cut = [NSMutableArray array];
   for (NSNumber *turkish in @[@NO, @YES]) {
@@ -153,19 +154,23 @@ static void checkPhones(void) {
     BOOL early = [hub.rowTitles containsObject:MVWord(@"Phones")];
     [hub show:@{@"devices": @[],
                 @"kinds": bothKinds()}];
-    [hub.room.window layoutIfNeeded];
+    if (listOf(hub).rows.count) [cut addObject:[NSString stringWithFormat:@"with no device it lists %@", [hub.rowTitles componentsJoinedByString:@", "]]];
     if (early) [cut addObject:@"stood before the list was heard"];
-    for (NSArray<NSString *> *one in @[@[@"No phone yet", @"Connect…:kind:phone"], @[@"No simulator yet", @"New…:kind:simulator"], @[@"No emulator yet", @"New…:kind:emulator"]]) {
+    // each kind's, beside a device of another
+    for (NSArray<NSString *> *one in @[@[@"No phone yet", @"Connect…:kind:phone", @"emulator"], @[@"No simulator yet", @"New…:kind:simulator", @"emulator"], @[@"No emulator yet", @"New…:kind:emulator", @"simulator"]]) {
+      [hub show:@{@"devices": @[MVHubDevice(@"Other", one[2], @"stopped")],
+                  @"kinds": bothKinds()}];
+      [hub.room.window layoutIfNeeded];
       NSButton *button = MVFindControl(listOf(hub), one[1]);
       if (!whole(cellTitled(hub, one[0]), button)) [cut addObject:[NSString stringWithFormat:@"%@ beside %@", MVWord(one[0]), button.title]];
     }
     [hub.room.window orderOut:nil];
   }
   MVTestTurkish(NO);
-  MVCheck(@"sidebar: with no phone the Phones section stands, says so and has a button that connects one, whole in English and in Turkish, as the kinds beneath it", !cut.count, [cut componentsJoinedByString:@"; "]);
+  MVCheck(@"sidebar: with no phone the Phones section stands, says so and has a button that connects one, whole in English and in Turkish, as the kinds beneath it, and with no device at all the list is empty", !cut.count, [cut componentsJoinedByString:@"; "]);
 
   MVHub *hub = MVOpenHub(NO);
-  [hub show:@{@"devices": @[],
+  [hub show:@{@"devices": @[MVHubDevice(@"Other", @"simulator", @"stopped")],
               @"kinds": bothKinds()}];
   MVRow *none = MVHubRowTitled(hub, MVWord(@"No phone yet"));
   if (none) listOf(hub).onButton(none);

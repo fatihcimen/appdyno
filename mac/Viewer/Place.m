@@ -274,8 +274,9 @@ NSView *MVPlaceRow(NSView *words, NSArray<NSView *> *ends) {
   }
   [NSLayoutConstraint activateConstraints:@[
     [words.leadingAnchor constraintEqualToAnchor:row.leadingAnchor],
+    // with nothing at its end the words have the row to themselves
     [words.trailingAnchor constraintEqualToAnchor:end.leadingAnchor
-                                         constant:-kCardInset],
+                                         constant:ends.count ? -kCardInset : 0],
     [end.trailingAnchor constraintEqualToAnchor:row.trailingAnchor],
     [words.centerYAnchor constraintEqualToAnchor:row.centerYAnchor],
     [end.centerYAnchor constraintEqualToAnchor:row.centerYAnchor],

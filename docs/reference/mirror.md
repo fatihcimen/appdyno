@@ -135,7 +135,7 @@ The sidebar lists what needs you first, then phones, simulators and emulators. W
 - A purple sparkle and **In use by an agent** mark a device an agent holds. Window › **Side by Side** opens up to 4 such devices in windows beside the hub.
 - **Workspace**, under the devices, holds Network, Goals, Tools, AI Clients and Help, and stays in sight however long the list is.
 
-The first time, with nothing running, the hub shows a welcome of three steps that tick as you do them. Help → Welcome shows it again.
+The first time, with nothing running, the hub shows a welcome of three steps, each done on that page and ticked as you do it: run a device, add appdyno to your AI client, copy a request. Help → Welcome shows it again.
 
 ### Connect a Phone
 

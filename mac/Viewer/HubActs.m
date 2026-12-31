@@ -61,6 +61,7 @@
   if (!device) return;
   _made = nil;
   _opening = nil;
+  if (self.welcomePage) return [self standBehind:device];
   _placeByItself = NO;
   [self showDevice:device];
 }
@@ -72,7 +73,13 @@
   _startingSince = [NSDate date];
   MVEmit(@{@"op": @"hub", @"action": @"start", @"id": device[@"id"]});
   [self listDevices];
-  if ([_shown[@"id"] isEqual:device[@"id"]]) [self showDevice:_shown];
+  if ([_shown[@"id"] isEqual:device[@"id"]]) [self showAgain];
+}
+
+/// The device chosen, as it now stands: in the room, or behind the welcome, which stays.
+- (void)showAgain {
+  if (self.welcomePage) return [self tickWelcome];
+  if (_shown) [self showDevice:_shown];
 }
 
 /// The wait of a device starting, hidden until one starts, with its Stop: the hub can end any start it began.
@@ -89,7 +96,7 @@
   _starting = nil;
   MVEmit(@{@"op": @"hub", @"action": @"stop", @"id": starting});
   [self listDevices];
-  if (_shown) [self showDevice:_shown];
+  [self showAgain];
 }
 
 - (nullable NSString *)chosenSerial {

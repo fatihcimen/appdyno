@@ -3,7 +3,7 @@
 #import "Place.h"
 #import "Words.h"
 
-static const double kRowHigh = 36, kMarkWide = 24, kRadius = 10, kLine = 2;
+static const double kRowHigh = 36, kMarkWide = 24, kRadius = 10, kLine = 2, kUnderWords = 8;
 static const double kPulseSeconds = 1.4, kPulses = 3, kPulseGrows = 1.7, kPassedSeconds = 0.3;
 
 @interface MVStepMark : NSView
@@ -137,7 +137,7 @@ static const double kPulseSeconds = 1.4, kPulses = 3, kPulseGrows = 1.7, kPassed
 
 - (void)showItems:(NSArray<NSDictionary *> *)items {
   NSMutableArray<NSString *> *key = [NSMutableArray array];
-  for (NSDictionary *item in items) [key addObject:[NSString stringWithFormat:@"%@=%@=%@", item[@"title"], item[@"state"], item[@"detail"] ?: @""]];
+  for (NSDictionary *item in items) [key addObject:[NSString stringWithFormat:@"%@=%@=%@=%p=%p", item[@"title"], item[@"state"], item[@"detail"] ?: @"", (void *)item[@"below"], (void *)item[@"end"]]];
   NSString *drawn = [key componentsJoinedByString:@"|"];
   // a look at a phone that changed nothing changes nothing, a pulse least of all
   if ([drawn isEqual:_drawn]) return;
@@ -191,7 +191,11 @@ static const double kPulseSeconds = 1.4, kPulses = 3, kPulseGrows = 1.7, kPassed
     [words addArrangedSubview:detail];
     [detail.widthAnchor constraintEqualToAnchor:words.widthAnchor].active = YES;
   }
-  if (item[@"below"]) [words addArrangedSubview:item[@"below"]];
+  NSView *below = item[@"below"];
+  if (!below) return words;
+  [words addArrangedSubview:below];
+  [words setCustomSpacing:kUnderWords afterView:words.arrangedSubviews[words.arrangedSubviews.count - 2]];
+  [below.widthAnchor constraintEqualToAnchor:words.widthAnchor].active = YES;
   return words;
 }
 

@@ -135,7 +135,7 @@ Kenar çubuğunda önce sizi bekleyenler, sonra telefonlar, simulator'lar ve emu
 - Mor bir parıltı ve **Bir ajan kullanıyor**, bir ajanın tuttuğu cihazı gösterir. Pencere › **Yan Yana** böyle en çok 4 cihazı hub'ın yanında pencerelerde açar.
 - Cihazların altındaki **Çalışma Alanı**'nda Ağ, Hedefler, Araçlar, Yapay Zekâ İstemcileri ve Yardım vardır; liste ne kadar uzun olursa olsun görünür.
 
-İlk seferde, çalışan bir şey yoksa hub üç adımlı bir karşılama gösterir; adımlar siz yaptıkça işaretlenir. Yardım → Hoş geldiniz onu yeniden gösterir.
+İlk seferde, çalışan bir şey yoksa hub üç adımlı bir karşılama gösterir; her adım o sayfada yapılır ve siz yaptıkça işaretlenir: bir cihaz çalıştırın, appdyno'yu yapay zekâ istemcinize ekleyin, bir istek kopyalayın. Yardım → Hoş geldiniz onu yeniden gösterir.
 
 ### Telefon Bağla
 

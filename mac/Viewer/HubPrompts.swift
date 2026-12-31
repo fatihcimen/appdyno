@@ -77,6 +77,7 @@ private let rowTall = 10.0, underGoal = 2.0
   let ask: Ask
   private let quoted = MVParagraph("", .callout)
   private(set) var words = ""
+  private(set) var copy: NSButton?
 
   init(_ ask: Ask) {
     self.ask = ask
@@ -89,6 +90,7 @@ private let rowTall = 10.0, underGoal = 2.0
 
   func row(_ name: String) -> NSView {
     let copy = MVPlaceButton("Copy", name, self, #selector(copyPressed))
+    self.copy = copy
     let does = ask.does.isEmpty ? [] : [MVParagraph(ask.does, .sub)]
     let text = MVPlaceColumn([MVText(ask.goal, .strong), quoted] + does, underGoal)
     let row = MVPlaceRow(text, [MVSaidOf(copy, MVWord(ask.goal))])
@@ -103,6 +105,23 @@ private let rowTall = 10.0, underGoal = 2.0
   @objc private func copyPressed(_ sender: NSButton) {
     MVCopyText(words, MVPlaceBoard())
     MVSayCopied(sender)
+  }
+}
+
+@objc @implementation extension MVWelcomeAsks {
+  let view: NSView
+  @nonobjc private final let rows: [AskRow]
+  var main: NSButton? { rows.first?.copy }
+
+  override init() {
+    rows = first.map(AskRow.init)
+    view = MVPageRows(rows.enumerated().map { $1.row("welcomeCopy:\($0)") }, 0)
+    super.init()
+    fill(MVFilled(device: nil, app: nil))
+  }
+
+  func fill(_ words: MVFilled) {
+    for row in rows { row.fill(words) }
   }
 }
 

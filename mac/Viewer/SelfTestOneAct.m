@@ -117,11 +117,13 @@ static void checkDoctor(MVHub *hub) {
 static void checkNames(MVHub *hub) {
   NSMutableArray<NSString *> *names = [NSMutableArray array];
   [hub goTo:@"Connect a Phone"];
-  for (NSString *name in @[@"startClients", @"toClients"]) [names addObject:MVFindControl(hub.placeShown, name).title ?: @"none"];
+  [names addObject:MVFindControl(hub.placeShown, @"toClients").title ?: @"none"];
+  // its second step, open once a device ran
+  MVFirstRunMeet(@"ran");
   [hub openWelcome:nil];
   NSView *page = hub.placeShown;
   [names addObject:MVFindControl(page, @"welcomeClients").title ?: @"none"];
-  BOOL alike = names.count == 3;
+  BOOL alike = names.count == 2;
   for (NSString *name in names) alike = alike && [name isEqual:MVWord(@"Open AI Clients")];
   MVCheck(@"acts: the way to AI Clients has one name on every page", alike, [names componentsJoinedByString:@" | "]);
   NSString *words = wordsIn(page);

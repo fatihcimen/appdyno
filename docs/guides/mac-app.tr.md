@@ -19,7 +19,7 @@ Homebrew kullanmıyorsanız `Appdyno-<version>-arm64.dmg` dosyasını [sürümle
 3. Android Studio kurulu değilse, Android için menü çubuğundan Android için adb'yi Edinin'i seçin. Google'ın koşullarını kabul ettiğinizde Google'ın platform-tools paketini (16 MB) indirir ve sabit bir hash ile doğrular.
 4. Kenar çubuğundan bir cihaz seçin. Ekranı açılır; üzerinde tıklayabilir, yazabilir, kaydırabilirsiniz.
 
-Uygulama bir yapay zekâ istemcisi olmadan da çalışır. Hub'daki karşılama aynı adımlardan geçirir; Yardım → Hoş geldiniz onu yeniden gösterir.
+Uygulama bir yapay zekâ istemcisi olmadan da çalışır. Hub'daki karşılama aynı adımları tek sayfada yaptırır; Yardım → Hoş geldiniz onu yeniden gösterir.
 
 <p>
   <img src="../images/window.tr.webp" width="40.8%" alt="Bir iPhone simulator'ının kendi penceresi, açık görünümüyle; az önce gönderdiği push ana ekranda: Order 42 shipped, Arriving today">
@@ -30,7 +30,7 @@ Uygulama bir yapay zekâ istemcisi olmadan da çalışır. Hub'daki karşılama 
 
 ## Telefon bağlayın
 
-Kenar çubuğunun üstündeki + menüsünü açın ve Telefon Bağla'yı seçin. USB hata ayıklama ya da Güven adımlarını, telefonun kendi söylediğine göre tek tek gösterir ve yalnızca bu telefonun gerektirdiğini sorar.
+Kenar çubuğunun üstündeki + menüsünü açın ve Telefon Bağla'yı seçin. Bir iPhone'un ya da bir Android telefonun bütün adımlarını baştan listeler, sonra telefonun kendi söylediğine göre tek tek ilerler ve yalnızca bu telefonun gerektirdiğini sorar.
 
 Her telefonun neye ihtiyacı olduğu kendi sayfasında da yazar: [iPhone](iphone.tr.md), [Android telefon](android-phone.tr.md).
 

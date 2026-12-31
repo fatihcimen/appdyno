@@ -4,6 +4,7 @@
 #import "HubParts.h"
 #import "Place.h"
 #import "SelfTest.h"
+#import "SelfTestHub.h"
 #import "Wait.h"
 #import "Words.h"
 
@@ -52,7 +53,7 @@ static void checkAndroid(MVHub *hub) {
   MVCheck(@"connect: and says it looks for a phone while none is seen", says(hub, @"Looking for a phone…"), wordsOf(hub));
   look(hub, android(@"samsung", NO, NO));
   MVCheck(@"connect: a phone found, it looks no more", !says(hub, @"Looking for a phone…"), wordsOf(hub));
-  MVCheck(@"connect: a Samsung is told where its Build number is", says(hub, @"Settings, About phone, Software information, Build number") && says(hub, @"Step 1 of 3"), wordsOf(hub));
+  MVCheck(@"connect: a Samsung is told where its Build number is", says(hub, @"Settings, About phone, Software information, Build number"), wordsOf(hub));
   look(hub, android(@"google", NO, NO));
   MVCheck(@"connect: a Pixel is told its own way", says(hub, @"Settings, About phone, Build number"), wordsOf(hub));
   look(hub, android(@"other", NO, NO));
@@ -60,14 +61,14 @@ static void checkAndroid(MVHub *hub) {
   look(hub, android(@"xiaomi", NO, NO));
   MVCheck(@"connect: a Xiaomi taps another line", says(hub, @"Tap OS version seven times.") && says(hub, @"Settings, About phone, OS version"), wordsOf(hub));
   MVCheck(@"connect: Next takes no word to the parent", clicked(hub, @"stepNext") == nil, nil);
-  MVCheck(@"connect: a step the Mac cannot see moves on by a person's word", says(hub, @"Find it in Developer options, and turn it on.") && says(hub, @"Step 2 of 3"), wordsOf(hub));
+  MVCheck(@"connect: a step the Mac cannot see moves on by a person's word", says(hub, @"Find it in Developer options, and turn it on."), wordsOf(hub));
   [hub pokeClick:@"stepBack"];
   MVPump(0.1);
   MVCheck(@"connect: and Back takes it back", says(hub, @"Tap OS version seven times."), wordsOf(hub));
   [hub pokeClick:@"stepNext"];
   MVPump(0.1);
   look(hub, android(@"xiaomi", YES, NO));
-  MVCheck(@"connect: when adb hears of it the step moves on by itself", says(hub, @"On the phone, tick Always allow, then tap Allow.") && says(hub, @"Step 3 of 3"), wordsOf(hub));
+  MVCheck(@"connect: when adb hears of it the step moves on by itself", says(hub, @"On the phone, tick Always allow, then tap Allow."), wordsOf(hub));
   MVCheck(@"connect: a dark phone is said, not guessed", says(hub, @"If the screen is dark, wake and unlock it: this Mac cannot see that, and the question waits there."), nil);
   MVCheck(@"connect: a step the Mac sees has no Next", MVFindControl(hub.room.window.contentView, @"stepNext").hidden, nil);
   MVCheck(@"connect: the phone's current step only", !says(hub, @"Tap OS version seven times."), wordsOf(hub));
@@ -107,9 +108,10 @@ static void checkIphone(MVHub *hub) {
                                          @"detail": @"Xcode 27"}]};
   look(hub, trust);
   MVCheck(@"connect: an iPhone is asked for Trust and its passcode", says(hub, @"Unlock the phone, tap Trust, then enter your passcode."), wordsOf(hub));
-  MVCheck(@"connect: and told what appdyno's helper app needs", says(hub, @"To drive an iPhone by its screen, appdyno puts a small helper app on it. That takes Xcode and a signing team.") && [wordsOf(hub) containsString:@"Xcode 27"], wordsOf(hub));
-  MVAccentButton *runner = (MVAccentButton *)MVFindControl(hub.room.window.contentView, @"run:runner");
-  MVCheck(@"connect: Build Helper App waits without the colour while the next act is on the phone", [runner isKindOfClass:MVAccentButton.class] && runner.quiet, MVFoundAs(runner, hub.room.window.contentView));
+  NSMutableDictionary *signing = [trust mutableCopy];
+  signing[@"steps"] = @[step(@"trust", YES, YES), step(@"developer-mode", YES, YES), step(@"signing", NO, YES)];
+  look(hub, signing);
+  MVCheck(@"connect: and told what appdyno's helper app needs, at its step", says(hub, @"To drive an iPhone by its screen, appdyno puts a small helper app on it. That takes Xcode and a signing team.") && [wordsOf(hub) containsString:@"Xcode 27"], wordsOf(hub));
   NSDictionary *build = clicked(hub, @"run:runner");
   MVCheck(@"connect: and can build one from here", [build[@"do"] isEqual:@"run"] && [build[@"name"] isEqual:@"runner"], nil);
   look(hub, @{@"hand": @"ios",
@@ -339,30 +341,14 @@ static void checkWays(MVHub *hub) {
   MVPump(0.2);
   look(hub, @{@"steps": @[],
               @"ready": @NO});
-  [hub pokeClick:@"startClients"];
-  MVPump(0.3);
-  MVCheck(@"started: Open AI Clients goes to AI Clients", [hub.placeShown isKindOfClass:MVClientsPane.class], nil);
-  [hub goTo:@"Connect a Phone"];
-  MVPump(0.3);
-  [hub pokeClick:@"startPrompts"];
-  MVPump(0.3);
-  MVCheck(@"started: and Show Examples too, where the requests to copy are", [hub.placeShown isKindOfClass:MVClientsPane.class], nil);
-  [hub goTo:@"Connect a Phone"];
-  MVPump(0.3);
-  // a client that called, and a prompt tried, as the hub's list says them: their buttons go
-  [hub show:@{@"devices": @[],
-              @"started": @{@"client": @YES, @"tried": @YES}}];
-  MVPump(0.1);
-  MVCheck(@"started: a step done has its button no more", !MVFindControl(hub.room.window.contentView, @"startClients") && !MVFindControl(hub.room.window.contentView, @"startPrompts"), nil);
-  MVResetFirstRun();
   // New Simulator… and New Emulator… are a click away, worded alike: their sheet is checked with the hub's devices
   NSView *page = hub.room.window.contentView;
   NSButton *simulator = MVFindControl(page, @"newSimulator"), *emulator = MVFindControl(page, @"newEmulator");
-  MVCheck(@"started: the two ways to make a device are worded alike", [simulator.title isEqual:MVWord(@"New Simulator…")] && [emulator.title isEqual:MVWord(@"New Emulator…")], [NSString stringWithFormat:@"%@ | %@", simulator.title, emulator.title]);
+  MVCheck(@"ways: the two ways to make a device are worded alike", [simulator.title isEqual:MVWord(@"New Simulator…")] && [emulator.title isEqual:MVWord(@"New Emulator…")], [NSString stringWithFormat:@"%@ | %@", simulator.title, emulator.title]);
   [hub pokeClick:@"newSimulator"];
   // it comes a few passes after it is asked for
   for (int tries = 0; tries < 100 && !hub.room.window.attachedSheet; tries++) MVPump(0.05);
-  MVCheck(@"started: New Simulator asks what to make", hub.room.window.attachedSheet != nil, nil);
+  MVCheck(@"ways: New Simulator asks what to make", hub.room.window.attachedSheet != nil, nil);
   if (hub.room.window.attachedSheet) [hub.room.window endSheet:hub.room.window.attachedSheet];
   MVPump(0.3);
 }
@@ -399,8 +385,7 @@ static void checkNeedsYou(MVHub *hub) {
 }
 
 static void checkWords(void) {
-  MVCheck(@"words: a step's count keeps each number in its place", [MVInTurkish(@"Step 1 of 4") isEqual:@"Adım 1 / 4"], MVInTurkish(@"Step 1 of 4"));
-  MVCheck(@"words: and so does a duration", [MVInTurkish(@"2 min 5 s") isEqual:@"2 dk 5 sn"], MVInTurkish(@"2 min 5 s"));
+  MVCheck(@"words: a duration keeps each number in its place", [MVInTurkish(@"2 min 5 s") isEqual:@"2 dk 5 sn"], MVInTurkish(@"2 min 5 s"));
   MVCheck(@"words: and a count of flows, the other way round", [MVInTurkish(@"2 of 3 flows passed.") isEqual:@"3 flow'dan 2 tanesi geçti."], MVInTurkish(@"2 of 3 flows passed."));
 }
 
@@ -430,6 +415,8 @@ void MVCheckConnect(void) {
   checkNoteLeaves(hub);
   checkPictureMoves(hub);
   checkWays(hub);
+  // on a page of its own: one that has seen an Android phone stays with Android's steps
+  MVCheckConnectSteps(MVOpenHub(NO));
   checkNeedsYou(hub);
   checkPhoneName();
   [hub goTo:@"Connect a Phone"];

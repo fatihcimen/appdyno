@@ -67,8 +67,8 @@ static void checkPlain(MVHub *hub) {
   MVCheck(@"pages: each has one title, its own", [titled isEqual:want], [titled componentsJoinedByString:@" | "]);
 }
 
-/// The welcome is a page of rows as the others, its dragon over them: one button asks to be pressed, and the other ways to a
-/// first device stand on one line under that step's words, where three buttons were stacked.
+/// The welcome is a page of rows as the others, its dragon over them: one button asks to be pressed, the other ways to a
+/// first device stand beside it under that step's words, and the way past the steps is under a line at the foot.
 static void checkWelcome(MVHub *hub) {
   NSWindow *window = hub.room.window;
   NSRect was = window.frame;
@@ -96,13 +96,13 @@ static void checkWelcome(MVHub *hub) {
       return [button convertRect:button.bounds toView:page];
     };
     NSRect first = at(@"welcomeFirst"), other = at(@"welcomeOther"), phone = at(@"welcomePhone"), skip = at(@"welcomeSkip");
-    if (NSMidY(other) != NSMidY(phone) || NSMaxX(other) > NSMinX(phone)) [faults addObject:[NSString stringWithFormat:@"%@: the other ways are not on one line, %@ %@", wide, NSStringFromRect(other), NSStringFromRect(phone)]];
-    if (NSMaxX(phone) > NSMinX(first) || NSMaxX(first) != NSMaxX(skip)) [faults addObject:[NSString stringWithFormat:@"%@: they are not beside the main one, %@ %@", wide, NSStringFromRect(phone), NSStringFromRect(first)]];
-    if (NSMinY(skip) < 0 || NSMaxX(first) > NSWidth(page.bounds)) [faults addObject:[NSString stringWithFormat:@"%@: it does not fit, %@", wide, NSStringFromRect(skip)]];
+    if (NSMidY(first) != NSMidY(other) || NSMidY(other) != NSMidY(phone)) [faults addObject:[NSString stringWithFormat:@"%@: the ways are not on one line, %@ %@ %@", wide, NSStringFromRect(first), NSStringFromRect(other), NSStringFromRect(phone)]];
+    if (NSMaxX(first) > NSMinX(other) || NSMaxX(other) > NSMinX(phone) || NSMaxX(phone) > NSMaxX(skip)) [faults addObject:[NSString stringWithFormat:@"%@: they are not in order, %@ %@ %@", wide, NSStringFromRect(first), NSStringFromRect(other), NSStringFromRect(phone)]];
+    if (NSMinY(skip) < 0 || NSMaxY(skip) > NSMinY(first)) [faults addObject:[NSString stringWithFormat:@"%@: it does not fit, %@", wide, NSStringFromRect(skip)]];
   }
   [hub skipWelcome:nil];
   [window setFrame:was display:YES];
-  MVCheck(@"pages: the welcome's steps stand with no box, one main button and the other ways to a device on one line, down to 520 points", !faults.count, [faults componentsJoinedByString:@"; "]);
+  MVCheck(@"pages: the welcome's steps stand with no box, one main button and the other ways to a device beside it, down to 520 points", !faults.count, [faults componentsJoinedByString:@"; "]);
 }
 
 /// A row that is one button takes a press anywhere on it and says all it shows to VoiceOver; one that folds shows what is

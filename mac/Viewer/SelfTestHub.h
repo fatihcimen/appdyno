@@ -37,6 +37,10 @@ void MVCheckAlerts(void);
 void MVCheckAlertKeys(NSString *name, NSWindow *on, NSString *act, BOOL returnActs);
 /// A page's one main act at most, one name for one act, and its words whole.
 void MVCheckOneAct(void);
+/// SelfTestWelcomeSteps.m's: the welcome's steps, each done where it stands.
+void MVCheckWelcomeSteps(void);
+/// SelfTestConnectSteps.m's: the names of a phone's steps, all of them from the start.
+void MVCheckConnectSteps(MVHub *hub);
 /// SelfTestHelpOpen.m's: Help asked for from a pane of the device in the room, which it then leads with.
 void MVCheckHelpOfOpen(MVHub *hub);
 /// The hub's pages: no tile and no box round words, Goals' choice, and Help's way to one goal.

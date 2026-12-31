@@ -105,7 +105,28 @@ describe('going without a cable', () => {
 
 describe('the phone in a person hand', () => {
   it('has nothing to say of a bus with no phone, which is the cable or the phone itself', () => {
-    expect(guideFor({ usb: [], phones: [], has: all })).toEqual({ steps: [], ready: false });
+    expect(guideFor({ usb: [], phones: [], has: all })).toMatchObject({ steps: [], ready: false });
+  });
+
+  it('says with no phone what each kind will ask, so that a person sees it all from the start', () => {
+    const plans = (has: (tool: string) => boolean) =>
+      guideFor({ usb: [], phones: [], has }).plans?.map((p) => ({
+        hand: p.hand,
+        steps: p.steps.map((s) => s.id),
+      }));
+    const android = ['developer-options', 'usb-debugging', 'allow'];
+    const ios = ['trust', 'developer-mode'];
+    expect(plans(all)).toEqual([
+      { hand: 'ios', steps: ios },
+      { hand: 'android', steps: android },
+    ]);
+    // what this Mac lacks comes first, as it will once the phone is plugged in
+    expect(plans(() => false)).toEqual([
+      { hand: 'ios', steps: ['get-xcode', ...ios] },
+      { hand: 'android', steps: ['get-adb', ...android] },
+    ]);
+    // a phone that is there has its own steps
+    expect(guideFor({ usb: [iphone], phones: [], has: all }).plans).toBeUndefined();
   });
 
   it('asks for adb only of one with an Android, and starts with it', () => {

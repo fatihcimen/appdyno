@@ -158,8 +158,9 @@ const MVWordRow MVWordTableHelp[] = {
     {"Run a device", "Bir cihaz çalıştırın"},
     {"Pick a device and see your app in action.", "Bir cihaz seçin, uygulamanızı çalışırken görün."},
     {"Connect your AI client", "Yapay zekâ istemcinizi bağlayın"},
-    {"Optional. Let your client see and control the device.", "İsterseniz istemciniz de cihazı görüp yönetebilir."},
-    {"Find a prompt in Help and try it in your client.", "Yardım'dan bir örnek seçip istemcinizde deneyin."},
+    {"Your agent sees the device and uses it.", "Ajanınız cihazı görür ve kullanır."},
+    {"Restart %@, then paste one of these into it.", "%@ istemcisini yeniden başlatın, sonra bunlardan birini yapıştırın."},
+    {"Restart the clients you added, then paste one of these into one of them.", "Eklediğiniz istemcileri yeniden başlatın, sonra birine bunlardan birini yapıştırın."},
     {"Skip", "Atla"},
     {"Start %@", "%@ Cihazını Başlat"},
     // the hub's tips, each once

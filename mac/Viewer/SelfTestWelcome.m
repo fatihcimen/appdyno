@@ -1,21 +1,18 @@
 // The first run in the hub's room, kept behind with its hub: the room's own button by what this Mac holds, each step
 // ticked by where it was done, the welcome standing once in the first empty room with its three steps there from the
-// start, each a real click that takes the hub where it says, Skip, Help → Welcome over a device that stays chosen, its
-// row too, and Turkish down to what VoiceOver says of a button. Each sets the first run it needs: nothing here hangs on
+// start, Skip, Help → Welcome over a device that stays chosen, its row too, and Turkish down to what VoiceOver says of a
+// button. Each sets the first run it needs: nothing here hangs on
 // what this Mac's defaults met.
 #import "Defaults.h"
 #import "FirstRun.h"
 #import "HubParts.h"
 #import "SelfTest.h"
+#import "SelfTestHub.h"
 #import "Words.h"
 
 NSURL *MVTestWelcomeMovie(NSString *fixtures) {
   NSString *movie = [fixtures.stringByDeletingLastPathComponent stringByAppendingPathComponent:@"welcome.mov"];
   return movie && [NSFileManager.defaultManager fileExistsAtPath:movie] ? [NSURL fileURLWithPath:movie] : nil;
-}
-
-static NSArray<NSString *> *stepNames(void) {
-  return @[@"welcomeFirst", @"welcomeClients", @"welcomePrompts"];
 }
 
 /// A simulator as the hub's list has it: one made lean says so, and when it was made.
@@ -36,15 +33,13 @@ static NSButton *control(MVHub *hub, NSString *name) {
 }
 
 BOOL MVWelcomeStepsStand(MVHub *hub) {
-  for (NSString *name in stepNames()) {
-    NSButton *step = control(hub, name);
-    if (!step || step.isHiddenOrHasHiddenAncestor) return NO;
-  }
-  return YES;
+  NSStackView *steps = [hub.welcomePage valueForKey:@"_steps"];
+  NSButton *first = control(hub, @"welcomeFirst");
+  return steps.arrangedSubviews.count == 3 && !steps.isHiddenOrHasHiddenAncestor && first && !first.isHiddenOrHasHiddenAncestor;
 }
 
 static NSArray<NSString *> *ticks(MVHub *hub) {
-  return [[hub startedItems:@[] detailed:NO] valueForKey:@"state"];
+  return [hub.startedItems valueForKey:@"state"];
 }
 
 static BOOL sheetStands(MVHub *hub) {
@@ -168,7 +163,7 @@ static void checkStands(void) {
   MVCheck(@"welcome: a first run's empty room has it, a pass after the list, its three steps there at once", waited && hub.welcomePage && MVWelcomeStepsStand(hub) && MVFirstRunMet(@"welcomed"), nil);
   NSButton *first = control(hub, @"welcomeFirst");
   MVCheck(@"welcome: its first step's button is the room's, with Return", [first.title isEqual:MVWord(@"New Simulator…")] && [first.keyEquivalent isEqual:@"\r"], first.title);
-  MVCheck(@"welcome: and Connect a Phone under it, a click away", [MVFoundAs(control(hub, @"welcomePhone"), hub.room.window.contentView) isEqual:@"stands"], MVFoundAs(control(hub, @"welcomePhone"), hub.room.window.contentView));
+  MVCheck(@"welcome: and Connect a Phone beside it, a click away", [MVFoundAs(control(hub, @"welcomePhone"), hub.room.window.contentView) isEqual:@"stands"], MVFoundAs(control(hub, @"welcomePhone"), hub.room.window.contentView));
   NSButton *other = control(hub, @"welcomeOther");
   MVCheck(@"welcome: Android is available alongside iOS without taking Return", other && !other.isHiddenOrHasHiddenAncestor && [other.title isEqual:MVWord(@"New Emulator…")] && !other.keyEquivalent.length, other.title);
   [hub show:@{@"devices": @[],
@@ -181,8 +176,7 @@ static void checkStands(void) {
   [hub show:@{@"devices": @[ran],
               @"kinds": MVTestKinds(YES, YES)}];
   MVPump(0.2);
-  NSButton *clients = control(hub, @"welcomeClients");
-  MVCheck(@"welcome: a device that starts behind it ticks its step there, and the next step takes Return", hub.welcomePage && !control(hub, @"welcomeFirst") && [clients.keyEquivalent isEqual:@"\r"], nil);
+  MVCheck(@"welcome: a device that starts behind it ticks its step there, and the next step opens", hub.welcomePage && !control(hub, @"welcomeFirst") && !control(hub, @"welcomeClients").isHiddenOrHasHiddenAncestor, nil);
   NSDictionary *skipped = MVClickControl(hub.room.window, control(hub, @"welcomeSkip"), @"welcomeSkip");
   MVPump(0.3);
   MVCheck(@"welcome: Skip is a real click, and the room shows the device that runs", [skipped[@"isIt"] boolValue] && !hub.welcomePage && [hub.chosen isEqual:@"Ran"], hub.chosen);
@@ -216,7 +210,7 @@ static void checkStands(void) {
   MVResetFirstRun();
 }
 
-/// A step's button by a real click, from the welcome Help plays: where the hub is after.
+/// A button that leaves the welcome, by a real click, from the one Help plays: where the hub is after.
 static NSView *_Nullable clickStep(MVHub *hub, NSString *name) {
   [hub openWelcome:nil];
   MVPump(0.3);
@@ -247,8 +241,7 @@ static void checkOverDevice(void) {
   MVPump(0.3);
   MVCheck(@"welcome: and Skip gives the room back to it", !hub.welcomePage && hub.placeShown == nil && [hub.chosen isEqual:@"Ran"], hub.chosen);
   MVTapEmits(nil);
-  MVCheck(@"welcome: AI Clients takes the hub to AI Clients", [clickStep(hub, @"welcomeClients") isKindOfClass:MVClientsPane.class], nil);
-  MVCheck(@"welcome: Show Examples takes the hub to AI Clients, where the requests to copy are", [clickStep(hub, @"welcomePrompts") isKindOfClass:MVClientsPane.class], nil);
+  MVCheck(@"welcome: Open AI Clients takes the hub there", [clickStep(hub, @"welcomeClients") isKindOfClass:MVClientsPane.class], nil);
   // a first step not done, which Connect a Phone stands beside
   MVResetFirstRun();
   [hub show:@{@"devices": @[],
@@ -267,8 +260,8 @@ static void checkTurkish(void) {
   MVPump(0.3);
   NSString *first = control(hub, @"welcomeFirst").title;
   MVCheck(@"welcome: says its first step's button in the Mac's language, the device's name as it is", [first isEqual:@"iPhone 17 Pro Cihazını Başlat"], first);
-  NSString *help = control(hub, @"welcomeClients").accessibilityHelp;
-  MVCheck(@"welcome: a button says what it is for to VoiceOver, in the Mac's language", [help isEqual:@"İsterseniz istemciniz de cihazı görüp yönetebilir."], help);
+  NSString *help = control(hub, @"welcomeFirst").accessibilityHelp;
+  MVCheck(@"welcome: a button says what it is for to VoiceOver, in the Mac's language", [help isEqual:@"Bir cihaz seçin, uygulamanızı çalışırken görün."], help);
   NSMutableArray *emitted = [NSMutableArray array];
   MVTapEmits(^(NSDictionary *message) {
     [emitted addObject:message];
@@ -276,7 +269,7 @@ static void checkTurkish(void) {
   NSButton *other = control(hub, @"welcomeOther");
   [other performClick:nil];
   BOOL sheet = sheetStands(hub);
-  MVCheck(@"welcome: the secondary action opens the other platform's sheet without starting the default device", [other.title isEqual:MVWord(@"New Emulator…")] && sheet && !hub.welcomePage && [emitted containsObject:@{@"op": @"hub", @"action": @"choices", @"kind": @"emulator"}] && ![[emitted valueForKey:@"action"] containsObject:@"start"], emitted.description);
+  MVCheck(@"welcome: the secondary action opens the other platform's sheet without starting the default device", [other.title isEqual:MVWord(@"New Emulator…")] && sheet && hub.welcomePage && [emitted containsObject:@{@"op": @"hub", @"action": @"choices", @"kind": @"emulator"}] && ![[emitted valueForKey:@"action"] containsObject:@"start"], emitted.description);
   MVTapEmits(nil);
   MVTestTurkish(NO);
   MVPump(0.2);
@@ -294,6 +287,7 @@ void MVCheckWelcome(NSString *fixtures) {
   checkStands();
   checkOverDevice();
   checkTurkish();
+  MVCheckWelcomeSteps();
   MVCheckWelcomeStage(fixtures);
   MVCheckTips();
   MVPump(0.2);

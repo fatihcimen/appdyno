@@ -204,8 +204,9 @@ static MVRow *noneRow(NSString *kind) {
   NSArray<MVRow *> *making = [self makingRowsOf:kind words:words];
   BOOL empty = !count && !making.count;
   NSDictionary *problem = [about[@"problem"] isKindOfClass:NSDictionary.class] ? about[@"problem"] : nil;
-  // a heading over nothing says a search found something there
-  if (words.length && empty && !problem && ![about[@"waiting"] boolValue]) return;
+  // a heading over nothing says a search found something there; and with no device at all the page beside the list says so,
+  // with the ways to a first one, which stood here a second time
+  if ((words.length || !_devices.count) && empty && !problem && ![about[@"waiting"] boolValue]) return;
   BOOL foldable = count > kFoldPast && !words.length, folded = foldable && [_folds containsObject:kind];
   MVRow *header = [MVRow headerNamed:MVWord(kindTitle(kind))];
   if (foldable) {
@@ -291,9 +292,10 @@ static MVRow *searchRow(NSString *title, NSString *detail, NSString *symbol) {
   if (_left && !hereAnotherWay(_left, _devices)) [needs insertObject:goneRow(_left) atIndex:0];
   if (needs.count) [rows addObject:[MVRow headerNamed:MVWord(@"Needs You")]];
   [rows addObjectsFromArray:needs];
-  // once the list is heard: one that waits for a person above is no phone missing here, nor is one a search leaves out;
-  // as every row moves up with it, it goes a pass after the letter that begins the search
-  if (!phones.count && !needs.count && _devices && !(words.length && _searches)) {
+  // once a device is listed, as with none the page beside the list says how one comes: one that waits for a person above
+  // is no phone missing here, nor is one a search leaves out; as every row moves up with it, it goes a pass after the
+  // letter that begins the search
+  if (!phones.count && !needs.count && _devices.count && !(words.length && _searches)) {
     [phones addObject:noneRow(@"phone")];
     if (words.length) MVInPasses(@[^{
       [self listDevices];

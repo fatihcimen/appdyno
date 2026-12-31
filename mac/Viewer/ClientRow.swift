@@ -93,12 +93,12 @@ private final class KindMark: NSView {
   }
 
   /// The app's own icon, by which a person knows it; one of a terminal has none.
-  var icon: NSView {
+  func icon(_ side: Double = iconSide) -> NSView {
     let image = told.words("app").map { NSImageView(image: NSWorkspace.shared.icon(forFile: $0)) }
     image?.imageScaling = .scaleProportionallyUpOrDown
     let view = image ?? KindMark(isBrowser ? "globe" : "terminal")
-    view.widthAnchor.constraint(equalToConstant: iconSide).isActive = true
-    view.heightAnchor.constraint(equalToConstant: iconSide).isActive = true
+    view.widthAnchor.constraint(equalToConstant: side).isActive = true
+    view.heightAnchor.constraint(equalToConstant: side).isActive = true
     view.setAccessibilityElement(false)
     return view
   }
@@ -215,7 +215,7 @@ enum ClientNews {
       if isFresh, let layer = under.layer { MVFade(layer, 0, 1, showSeconds) }
       parts.append(under)
     }
-    return (lay(client.icon, beside: head, MVPlaceColumn(parts, 8)), stands)
+    return (lay(client.icon(), beside: head, MVPlaceColumn(parts, 8)), stands)
   }
 
   /// The icon on the middle of the row's own two lines, whatever stands under them.

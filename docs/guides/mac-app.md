@@ -19,7 +19,7 @@ With no Homebrew, download `Appdyno-<version>-arm64.dmg` from the [releases](htt
 3. For Android with no Android Studio, choose Get adb for Android in the menu bar. It downloads Google's platform-tools, 16 MB, once you accept Google's terms, and checks them against a pinned hash.
 4. Pick a device in the sidebar. Its screen opens, and you can click, type and scroll on it.
 
-The app works without an AI client too. The welcome in the hub walks through the same steps; Help → Welcome shows it again.
+The app works without an AI client too. The welcome in the hub does the same steps on one page; Help → Welcome shows it again.
 
 <p>
   <img src="../images/window.webp" width="40.8%" alt="An iPhone simulator's own window in its light look, with the push it just sent on the home screen: Order 42 shipped, Arriving today">
@@ -30,7 +30,7 @@ The app works without an AI client too. The welcome in the hub walks through the
 
 ## Connect a phone
 
-Open the + menu over the sidebar and choose Connect a Phone. It goes through USB debugging or Trust one step at a time, by what the phone itself says, and asks only what this phone needs.
+Open the + menu over the sidebar and choose Connect a Phone. It lists every step from the start, for an iPhone or an Android phone, then goes through them one at a time by what the phone itself says, and asks only what this phone needs.
 
 What each phone needs is also on its own page: [an iPhone](iphone.md), [an Android phone](android-phone.md).
 

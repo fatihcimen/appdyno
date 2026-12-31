@@ -1,17 +1,18 @@
 // What the room offers with no device chosen, by what this Mac holds: the newest shut-down simulator made lean started,
 // else the newest such emulator, else a new simulator, else a new emulator, else a phone connected. And the first steps a person takes, each ticked by
-// what is so, wherever it was done: a device runs, an AI client called a tool here, a prompt was tried. The parent says
-// the two a client does with the device list; a device that runs is in the list itself. Each is kept once done.
+// what is so, wherever it was done: a device runs, an AI client has Appdyno, a prompt was tried. The parent says what a
+// client did with the device list, and which has it with the clients; a device that runs is in the list itself. Each is
+// kept once done.
 #import "FirstRun.h"
 #import "HubParts.h"
 #import "Words.h"
 
-/// Each step: what it is called, what it says under that in the welcome, and what is kept once it is done.
+/// Each step: what it is called, what it says under that, and what is kept once it is done.
 static NSArray<NSArray<NSString *> *> *steps(void) {
   return @[
     @[@"Run a device", @"Pick a device and see your app in action.", @"ran"],
-    @[@"Connect your AI client", @"Optional. Let your client see and control the device.", @"client"],
-    @[@"Try a prompt", @"Find a prompt in Help and try it in your client.", @"tried"],
+    @[@"Connect your AI client", @"Your agent sees the device and uses it.", @"client"],
+    @[@"Try a prompt", @"Copy one, and paste it into your AI client.", @"tried"],
   ];
 }
 
@@ -85,19 +86,43 @@ static NSArray<NSArray<NSString *> *> *steps(void) {
   [self goTo:@"Connect a Phone"];
 }
 
+- (void)heardClients:(NSDictionary *)message {
+  for (NSDictionary *row in message[@"rows"])
+    if ([@[@"added", @"connected"] containsObject:row[@"state"] ?: @""]) _clientAdded = YES;
+}
+
 - (void)heardStarted:(NSDictionary *)started {
   if ([started isKindOfClass:NSDictionary.class]) _started = started;
 }
 
-/// A device runs: a simulator or an emulator, or a phone that needs nothing more of a person.
-- (BOOL)oneRuns {
-  for (NSDictionary *device in _devices)
-    if ([device[@"state"] isEqual:@"running"] && !device[@"need"]) return YES;
-  return NO;
+/// A simulator or an emulator, or a phone that needs nothing more of a person: the one chosen before another.
+- (nullable NSDictionary *)runsNow {
+  NSDictionary *first = nil;
+  for (NSDictionary *device in _devices) {
+    if (![device[@"state"] isEqual:@"running"] || device[@"need"]) continue;
+    if ([device[@"id"] isEqual:_shown[@"id"]]) return device;
+    first = first ?: device;
+  }
+  return first;
+}
+
+- (nullable NSString *)startingSaid {
+  NSDictionary *starting = [self deviceKeyed:_starting];
+  if (starting) return MVFormat(@"Starting %@…", @[MVNamedParts(starting[@"name"] ?: @"")[0]]);
+  NSString *made = [self makingNow];
+  return made ? MVFormat(@"%@: the download goes on in the sidebar", @[made]) : nil;
+}
+
+- (nullable NSDate *)startingSince {
+  return _starting ? _startingSince : nil;
+}
+
+- (BOOL)canStopStart {
+  return [self deviceKeyed:_starting] != nil;
 }
 
 - (NSArray<NSNumber *> *)startedDone {
-  NSArray<NSNumber *> *now = @[@([self oneRuns]), @([_started[@"client"] boolValue]), @([_started[@"tried"] boolValue])];
+  NSArray<NSNumber *> *now = @[@(self.runsNow != nil), @(_clientAdded || [_started[@"client"] boolValue]), @([_started[@"tried"] boolValue])];
   NSMutableArray<NSNumber *> *done = [NSMutableArray array];
   [steps() enumerateObjectsUsingBlock:^(NSArray<NSString *> *step, NSUInteger at, __unused BOOL *stop) {
     // a client taken out, a device shut down: what was done stays done
@@ -107,22 +132,14 @@ static NSArray<NSArray<NSString *> *> *steps(void) {
   return done;
 }
 
-- (void)standStarted {
-  [_connect showStarted:[self startedItems:_connect.startedEnds detailed:NO]];
-  [self tickWelcome];
-}
-
-- (NSArray<NSDictionary *> *)startedItems:(NSArray *)ends detailed:(BOOL)detailed {
+- (NSArray<NSDictionary *> *)startedItems {
   NSArray<NSNumber *> *done = self.startedDone;
   NSUInteger now = [done indexOfObject:@NO];
   NSMutableArray<NSDictionary *> *items = [NSMutableArray array];
   [steps() enumerateObjectsUsingBlock:^(NSArray<NSString *> *step, NSUInteger at, __unused BOOL *stop) {
-    NSMutableDictionary *item = [@{@"title": step[0], @"state": done[at].boolValue ? @"done" : at == now ? @"now"
-                                                                                                         : @"later"} mutableCopy];
-    if (detailed) item[@"detail"] = MVWord(step[1]);
-    // a step done needs its button no more
-    if (at < ends.count && [ends[at] isKindOfClass:NSView.class] && !done[at].boolValue) item[@"end"] = ends[at];
-    [items addObject:item];
+    // one done has nothing left to say of what it is for
+    if (done[at].boolValue) [items addObject:@{@"title": step[0], @"state": @"done"}];
+    else [items addObject:@{@"title": step[0], @"state": at == now ? @"now" : @"later", @"detail": MVWord(step[1])}];
   }];
   return items;
 }

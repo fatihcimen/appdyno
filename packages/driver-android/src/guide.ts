@@ -2,11 +2,11 @@ import { needBeside, step, type PhoneLook, type PhoneSteps } from '@appdyno/core
 import { silentNeed } from './unheard.js';
 
 /** An Android's steps: a phone a driver hears of, or one on the USB bus that adb has not heard of. */
-export function androidGuide({ phone, usb, has }: PhoneLook): PhoneSteps | undefined {
+export function androidGuide({ phone, usb, has, ahead }: PhoneLook): PhoneSteps | undefined {
   const ours =
     usb.find((u) => u.serial !== undefined && u.serial === phone?.serial) ??
     usb.find((u) => u.maker !== 'apple');
-  if (!phone && !ours) return undefined;
+  if (!phone && !ours && !ahead) return undefined;
   const maker = ours?.maker ?? 'other';
   // listed by adb: one listed from its cable alone has these steps before it
   const heard = phone !== undefined && !silentNeed(phone.state);

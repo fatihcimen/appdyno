@@ -16,8 +16,8 @@ function signingSteps(serial: string) {
 }
 
 /** An iPhone's steps: one a driver hears of, or one on the USB bus it has not. */
-export function iphoneGuide({ phone, usb, has }: PhoneLook): PhoneSteps | undefined {
-  if (!phone && !usb.some((u) => u.maker === 'apple')) return undefined;
+export function iphoneGuide({ phone, usb, has, ahead }: PhoneLook): PhoneSteps | undefined {
+  if (!phone && !ahead && !usb.some((u) => u.maker === 'apple')) return undefined;
   const trusted =
     phone !== undefined && !['not-connected', 'not-trusted'].includes(phone.need ?? '');
   return {

@@ -87,7 +87,6 @@ const MVWordRow MVWordTableConnect[] = {
     {"Try a prompt", "Bir istem deneyin"},
     {"Open", "Aç"},
     {"Open AI Clients", "Yapay Zekâ İstemcilerini Aç"},
-    {"Show Examples", "Örnekleri Göster"},
     // Tools
     {"Tools", "Araçlar"},
     {"What you can run from here is what appdyno can do at a terminal, and each row says the command.", "Buradan çalıştırdıklarınız appdyno'nun terminalde yaptıklarıdır; her satır komutunu söyler."},
