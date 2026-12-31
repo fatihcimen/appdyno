@@ -44,4 +44,4 @@ Projenizde, hedefin başladığı zamanın adıyla: `appdyno-repro`, `appdyno-pe
 - `check_slowdown`: `device`, `evidence`, `perf`
 - `make_regression_test`: `core`, `device`, `evidence`
 
-Her adım, sizin cihaz türünüzde kaydedilmiş bir çalıştırması olup olmadığını söyler: "verified on an emulator, 2026-11-17" ya da "supported, not yet run on an iPhone". Çalıştırmalar [Araçlar nasıl test edildi](../reference/tools-tested.tr.md) sayfasındadır.
+Bir adım, sizin cihaz türünüzde kaydedilmiş bir çalıştırması yoksa bunu söyler: "supported, not yet run on an iPhone". Çalıştırmalar [Araçlar nasıl test edildi](../reference/tools-tested.tr.md) sayfasındadır.

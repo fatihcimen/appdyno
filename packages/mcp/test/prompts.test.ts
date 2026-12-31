@@ -17,7 +17,10 @@ const PROMPTS: Prompts = {
       name: 'a_goal',
       title: 'A goal',
       description: 'what it is for',
-      arguments: [{ name: 'app', description: 'the app' }],
+      arguments: [
+        { name: 'app', description: 'the app' },
+        { name: 'flow', description: 'the file', required: true },
+      ],
     },
   ],
   get: (name, args) =>

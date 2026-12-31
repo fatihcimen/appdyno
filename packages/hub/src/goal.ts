@@ -9,7 +9,7 @@ import {
   type PathState,
 } from './path-checks.js';
 import { lookOf, openPath, pathOn, pathState, type Opened } from './path-state.js';
-import { cloudLine, deviceKind, seenLine } from './path-verified.js';
+import { cloudLine, deviceKind, unrunLine } from './path-verified.js';
 import { pathOf, paths } from './paths.js';
 
 /** What a goal is asked for with: each may be left out. `new` closes what is open on the device and begins this one. */
@@ -29,12 +29,25 @@ const ARGUMENTS = {
   new: 'yes: close the goal open on the device, and begin this one',
 };
 
-/** What each goal is asked with, as a prompt lists it. */
-const argumentsOf = (id: PathId) => {
-  const names: (keyof typeof ARGUMENTS)[] = ['device', 'app'];
-  if (id === 'make_regression_test') names.push('flow');
-  if (id === 'check_slowdown') names.push('measure');
-  return [...names, 'new' as const].map((name) => ({ name, description: ARGUMENTS[name] }));
+/** What a goal cannot begin without: the file a test is made of, what a slowdown is measured by. */
+const NEEDS: Partial<Record<PathId, 'flow' | 'measure'>> = {
+  make_regression_test: 'flow',
+  check_slowdown: 'measure',
+};
+
+/**
+ * What each goal is asked with, as a prompt lists it: a client asks a person to fill what is `required`, and one that
+ * goes on with a goal open already may leave that out all the same.
+ */
+const argumentsOf = (id: PathId): { name: string; description: string; required?: boolean }[] => {
+  const needs = NEEDS[id];
+  const about = (name: keyof typeof ARGUMENTS) => ({ name, description: ARGUMENTS[name] });
+  return [
+    about('device'),
+    about('app'),
+    ...(needs ? [{ ...about(needs), required: true }] : []),
+    about('new'),
+  ];
 };
 
 /** Where a path keeps what it makes: in the project, else in the state folder where the server may write none there. */
@@ -66,7 +79,7 @@ const since = (o: OpenPath) => new Date(o.began).toISOString();
 function stepsText(
   s: PathState,
   serial: string,
-  seen: (c: Capability) => string,
+  seen: (c: Capability) => string | undefined,
   opened: Extract<Opened, { was: string }>,
 ) {
   const path = pathOf(s.open.path);
@@ -85,6 +98,7 @@ function stepsText(
     const command = st.command?.(c).map(shortened).join(' ');
     const now = st.said?.(s);
     const needs = typeof st.needs === 'function' ? st.needs(c) : st.needs;
+    const ran = needs && seen(needs);
     return [
       `${i + 1}. ${done[i] ? '[done] ' : ''}${st.title}${st.person ? ' (person)' : ''}${st.optional ? ' (optional)' : ''}:`,
       ...(calls.length > 0 ? [`${calls.join('; then ')}.`] : []),
@@ -93,7 +107,7 @@ function stepsText(
       ...(command ? [`Command: ${command}.`] : []),
       `Done when ${st.doneWhen}.`,
       ...(now ? [`Now: ${now}.`] : []),
-      ...(needs ? [`${seen(needs)}.`] : []),
+      ...(ran ? [`${ran}.`] : []),
     ].join(' ');
   });
   return [...head, ...lines].join('\n');
@@ -115,12 +129,6 @@ function leftOpen(
   );
 }
 
-/** What a goal cannot begin without: the file a test is made of, what a slowdown is measured by. */
-const NEEDS: Partial<Record<PathId, { name: 'flow' | 'measure'; what: string }>> = {
-  make_regression_test: { name: 'flow', what: 'the .flow file to make a test of' },
-  check_slowdown: { name: 'measure', what: 'launch, scroll, or a .flow file to measure by' },
-};
-
 /**
  * A goal on a device: opened there, or gone on with where it is open already, with its steps for an agent. What is open
  * there on other terms is left as it is, and said, unless `new` closes it.
@@ -138,11 +146,11 @@ export async function goalText(ctx: ServerContext, id: string, ask: GoalAsk): Pr
   if (none) throw none;
   const needs = NEEDS[goal];
   const goesOn = !ask.new && pathOn(serial)?.path === goal;
-  if (needs && !ask[needs.name] && !goesOn)
+  if (needs && !ask[needs] && !goesOn)
     throw new ToolError(
-      `${goal} begins with ${needs.name}`,
+      `${goal} begins with ${needs}`,
       'INVALID_ARGUMENT',
-      `give ${callsTools() ? '' : '--'}${needs.name}: ${needs.what}`,
+      `give ${callsTools() ? '' : '--'}${needs}: ${ARGUMENTS[needs]}`,
     );
   const look = lookOf(s);
   const opened = await openPath(
@@ -169,7 +177,7 @@ export async function goalText(ctx: ServerContext, id: string, ask: GoalAsk): Pr
   );
   const listed = (await ctx.devices()).find((d) => d.serial === serial) ?? { serial, state: '' };
   const kind = deviceKind(kindOf(listed), s.device.platform);
-  const seen = (c: Capability) => (cloud ? cloudLine(c, cloud.service) : seenLine(c, kind));
+  const seen = (c: Capability) => (cloud ? cloudLine(c, cloud.service) : unrunLine(c, kind));
   return stepsText(state, serial, seen, opened);
 }
 

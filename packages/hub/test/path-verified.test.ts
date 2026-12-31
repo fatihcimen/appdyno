@@ -1,7 +1,14 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { deviceKind, RUNS, SEEN, seenLine, seenOn, type DeviceKind } from '../src/path-verified.js';
+import {
+  deviceKind,
+  RUNS,
+  SEEN,
+  seenOn,
+  unrunLine,
+  type DeviceKind,
+} from '../src/path-verified.js';
 import { paths } from '../src/paths.js';
 
 const root = join(import.meta.dirname, '../../..');
@@ -58,18 +65,16 @@ describe('where each capability was run', () => {
     for (const c of named) expect(SEEN[c]).toBeDefined();
   });
 
-  it('says verified where a run is recorded, and supported where none is', () => {
+  it('says supported where no run is recorded, and nothing where one is', () => {
     expect(seenOn('flight', 'emulator')).toEqual({
       suite: 'timeline',
       section: '1.3.0 on the emulators',
       date: '2026-11-17',
     });
-    expect(seenLine('flight', 'iphone')).toBe(
+    expect(unrunLine('flight', 'iphone')).toBe(
       'the flight recorder: supported, not yet run on an iPhone',
     );
-    expect(seenLine('record', 'iphone')).toBe(
-      'recording a flow: verified on an iPhone, 2026-11-17',
-    );
+    expect(unrunLine('record', 'iphone')).toBeUndefined();
   });
 
   it('tells the kind of a listed device by how it is listed', () => {

@@ -42,8 +42,8 @@ export {
 export {
   CAPABILITY_WORDS,
   deviceKind,
-  seenLine,
   seenOn,
+  unrunLine,
   type DeviceKind,
   type Seen,
 } from './path-verified.js';

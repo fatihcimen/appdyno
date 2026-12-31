@@ -40,26 +40,14 @@ const ABOUT = [
   'With app left out, a tool means the selected app.',
 ];
 
-/** `a`, `a and b`, `a, b and c`. */
-const listed = (names: readonly string[]) =>
-  names.length > 1
-    ? `${names.slice(0, -1).join(', ')} and ${String(names.at(-1))}`
-    : names.join('');
-
 /**
- * What a server serving these tools and prompts tells its client: no tool or prompt it leaves out is named, so a
- * narrowed server's are shorter. Every tool and goal gives `INSTRUCTIONS`. `asks`: the server was started to ask a
- * person first, or has nobody to ask. Where neither is so, these words are what a model has between it and a screen that
- * would have it lose something.
+ * What a server serving these tools tells its client: no tool it leaves out is named, so a narrowed server's are
+ * shorter. Every tool gives `INSTRUCTIONS`. The goals' prompts are not named: a person picks one in the client, and a
+ * model cannot. `asks`: the server was started to ask a person first, or has nobody to ask. Where neither is so, these
+ * words are what a model has between it and a screen that would have it lose something.
  */
-export function instructionsFor(
-  tools: readonly string[],
-  prompts: readonly string[],
-  asks = false,
-) {
+export function instructionsFor(tools: readonly string[], asks = false) {
   const loses = dataLossWords(tools);
-  const goals = GOALS.filter((g) => prompts.includes(g));
-  const one = goals.length === 1;
   return [
     ...ABOUT,
     ...(loses
@@ -72,14 +60,9 @@ export function instructionsFor(
     asks
       ? 'manage_app build_and_run asks each time, unless the server was started with --allow-build.'
       : "Erasing, restarting and calling on a real phone are the person's.",
-    ...(goals.length > 0
-      ? [
-          `For a whole goal, the prompt${one ? '' : 's'} ${listed(goals)} give${one ? 's' : ''} its calls in order for the device in use, and appdyno goal prints the same.`,
-        ]
-      : []),
   ]
     .filter((s) => TOOLS.every((t) => tools.includes(t) || !new RegExp(`\\b${t}\\b`).test(s)))
     .join(' ');
 }
 
-export const INSTRUCTIONS = instructionsFor(TOOLS, GOALS);
+export const INSTRUCTIONS = instructionsFor(TOOLS);

@@ -47,7 +47,8 @@ describe('a goal for an agent', () => {
       // a call names the folder from where the server runs, as it is under it
       `record_session {"kind":"flight","action":"start","dir":"${relative(process.cwd(), String(open?.dir))}"}`,
     );
-    expect(text).toContain('the flight recorder: verified on an emulator, 2026-11-17.');
+    // when a step was last seen to work is a record of ours, and no part of what is asked of an agent
+    expect(text).not.toMatch(/verified on|\b20\d\d-\d\d-\d\d\. /);
     expect(text).toContain('4. Make the bug happen (person):');
     ctx.close();
   });
@@ -192,6 +193,10 @@ describe('a goal for an agent', () => {
       ['check_slowdown', ['device', 'app', 'measure', 'new']],
       ['make_regression_test', ['device', 'app', 'flow', 'new']],
     ]);
+    // what a goal does not begin without has a field a client asks a person to fill
+    expect(
+      list.flatMap((p) => p.arguments.flatMap((a) => (a.required ? [`${p.name} ${a.name}`] : []))),
+    ).toEqual(['check_slowdown measure', 'make_regression_test flow']);
     for (const p of list) expect(p.description.length).toBeGreaterThan(40);
   });
 

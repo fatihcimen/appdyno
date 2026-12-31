@@ -44,4 +44,4 @@ A server started with `--toolsets` offers a goal only if it has the goal's tools
 - `check_slowdown`: `device`, `evidence`, `perf`
 - `make_regression_test`: `core`, `device`, `evidence`
 
-Each step says whether a run of it is recorded for your kind of device: "verified on an emulator, 2026-11-17", or "supported, not yet run on an iPhone". [How the tools were tested](../reference/tools-tested.md) has the runs.
+A step says so where no run of it is recorded on your kind of device: "supported, not yet run on an iPhone". [How the tools were tested](../reference/tools-tested.md) has the runs.

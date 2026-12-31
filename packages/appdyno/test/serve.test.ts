@@ -56,18 +56,17 @@ it("lists in tests' servers the goals it offers with every tool, so what they me
   ctx.close();
 });
 
-it('names in its instructions, whatever groups are listed, only the tools and prompts served, in fewer words', () => {
+it('names in its instructions, whatever groups are listed, only the tools served, in fewer words', () => {
   const ctx = new ServerContext(DEFAULT_POLICY, []);
-  const names = [...Object.values(TOOLSETS).flat(), ...paths.map((p) => p.id)];
+  const names = Object.values(TOOLSETS).flat();
   const every = TOOLSET_NAMES.reduce<Toolset[][]>(
     (all, set) => [...all, ...all.map((some) => [...some, set])],
     [[]],
   );
   for (const sets of every.slice(1)) {
     const ops = inToolsets(opsFor(ctx), sets);
-    const prompts = (goalsOf(ctx, ops)?.list ?? []).map((p) => p.name);
-    const text = instructionsFor(Object.keys(ops), prompts);
-    const served = [...Object.keys(ops), ...prompts];
+    const text = instructionsFor(Object.keys(ops));
+    const served = Object.keys(ops);
     const named = names.filter((n) => new RegExp(`\\b${n}\\b`).test(text));
     expect(
       named.filter((n) => !served.includes(n)),

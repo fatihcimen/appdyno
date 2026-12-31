@@ -1,13 +1,13 @@
 import { ProtocolError, ProtocolErrorCode, type McpServer } from '@modelcontextprotocol/server';
 import { refusalText, ToolError } from '@appdyno/ops';
 
-/** Prompts a server lists and fills in: each by its name, with arguments that are strings and may each be left out. */
+/** Prompts a server lists and fills in: each by its name, with arguments that are strings, each of which may be left out where it is not `required`. */
 export type Prompts = {
   list: {
     name: string;
     title: string;
     description: string;
-    arguments: { name: string; description: string }[];
+    arguments: { name: string; description: string; required?: boolean }[];
   }[];
   get(name: string, args: Record<string, string>): Promise<string>;
 };

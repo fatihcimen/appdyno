@@ -95,10 +95,6 @@ const IN_CLOUD: ReadonlySet<Capability> = new Set<Capability>([
 export const cloudLine = (c: Capability, service: string) =>
   `${CAPABILITY_WORDS[c]}: ${IN_CLOUD.has(c) ? 'supported, not yet run' : 'not'} on a phone of ${service}`;
 
-/** Which it is, in one line: verified on a device, or supported. */
-export const seenLine = (c: Capability, kind: DeviceKind) => {
-  const seen = seenOn(c, kind);
-  return seen
-    ? `${CAPABILITY_WORDS[c]}: verified on ${A_KIND[kind]}, ${seen.date}`
-    : `${CAPABILITY_WORDS[c]}: supported, not yet run on ${A_KIND[kind]}`;
-};
+/** What an agent is told of a capability no run is recorded of on this kind of device; none where one is. */
+export const unrunLine = (c: Capability, kind: DeviceKind) =>
+  seenOn(c, kind) ? undefined : `${CAPABILITY_WORDS[c]}: supported, not yet run on ${A_KIND[kind]}`;
