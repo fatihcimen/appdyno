@@ -17,7 +17,7 @@ DEVICE_GONE: no connected device this server may drive (list_devices)
 hint: manage_simulator list names the simulators and emulators it can start, and boot starts one; a phone is joined by its cable
 ```
 
-A hint names tools and their inputs, as your agent calls them. In a terminal, `use_device` is `--device`, and a tool's name takes dashes: `appdyno manage-simulator list`.
+That is what an agent is told: a hint names tools and their inputs. In a terminal the same hint is a command: `appdyno manage-simulator list`.
 
 ## The client shows no tools
 

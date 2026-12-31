@@ -33,6 +33,11 @@ export type CallScope = {
   op?: { live: boolean };
   /** What says yes ahead on this caller's own line, the command line's --yes: none over MCP, as a model shown it could run that. */
   yes?: string;
+  /**
+   * The caller calls tools by their names, as an agent does over MCP: a next step is told it as a call. A person at a
+   * terminal and a program are told the command.
+   */
+  callsTools?: boolean;
   /** Who what the call sets is said to be by, where that is not its client: a flow's step, by its file. */
   by?: string;
   /** The name a line of the answer about one device leads with, where the call's session holds several. */
@@ -193,6 +198,13 @@ export const callBy = () => scope.getStore()?.by ?? scope.getStore()?.client;
 
 /** How to ask the person behind this request, if anyone can be asked. */
 export const callAsk = () => scope.getStore()?.ask;
+
+/** Whether this caller takes a next step as a tool's call, as an agent does, and not as a command. */
+export const callsTools = () => scope.getStore()?.callsTools === true;
+
+/** `fn` as for a person, whoever asked: a page kept of what was done is read by people, at a terminal's side. */
+export const asForPerson = <T>(fn: () => T): T =>
+  scope.run({ ...scope.getStore(), callsTools: false }, fn);
 
 /** What says yes ahead on this caller's own line, if anything does. */
 export const callYes = () => scope.getStore()?.yes;

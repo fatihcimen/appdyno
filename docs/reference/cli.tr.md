@@ -29,7 +29,7 @@ appdyno help --all
 - **Cihaz** `--device <serial>` ile seçilir. Aynı klasördeki sonraki komutlar da onu kullanır; böylece iki klasördeki iki terminal aynı cihazı paylaşmaz.
 - **Uygulama** `--app <id>` ile verilir. Vermeyen bir komut, aynı klasörde `use-device --app`'in seçtiği uygulama içindir. Seçilen yoksa, orada `launch-app`'in son açtığı uygulama içindir.
 
-Yanıt, ajanın aldığı metindir, aynı ipuçlarıyla. `read-screen`'in iki seçeneği daha vardır: `--raw` öğeleri her biri bir JSON satırı olarak ekler, `--views` uygulamanın [yerel görünümlerini](screen.tr.md#bir-okuma-satır-satır) yazar.
+Yanıt, ajanın aldığı metindir. Sırada ne olduğunu burada bir komutla, ajana bir araç çağrısıyla söyler: `appdyno run-flow run a.flow --from 8` ve `run_flow run with file: "a.flow", from: 8`. `read-screen`'in iki seçeneği daha vardır: `--raw` öğeleri her biri bir JSON satırı olarak ekler, `--views` uygulamanın [yerel görünümlerini](screen.tr.md#bir-okuma-satır-satır) yazar.
 
 Veri kaybettiren bir komut bunu hemen yapar ve yanıtında söyler. `APPDYNO_ASK=1` ile önce terminalde sorar, `--yes` soruyu yanıtlar; terminal de `--yes` de yoksa o zaman reddedilir. Hangileri olduğu [Önce kişiye sorulanlar](tools.tr.md#önce-kişiye-sorulanlar) bölümündedir.
 

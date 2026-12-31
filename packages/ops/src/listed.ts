@@ -1,3 +1,4 @@
+import { asCommands, callsTools } from '@appdyno/core';
 import { inputSchemaOf, type Op } from './tool.js';
 
 /** What an input says in the list on every tool that has it, where the tool's own words below do not say otherwise. */
@@ -280,6 +281,17 @@ export const LISTED: Record<string, Record<string, string>> = {
     seconds: 'wait: at most',
   },
 };
+
+/** Each tool's arguments by name, as a hint names them. */
+const ARGUMENTS = new Map(
+  Object.entries(LISTED).map(([tool, own]) => [
+    tool,
+    [...Object.keys(SHARED), ...Object.keys(own)],
+  ]),
+);
+
+/** What to do next, worded by the tools' names, as whoever reads it takes it: at a terminal by their commands. */
+export const hintSaid = (hint: string) => (callsTools() ? hint : asCommands(hint, ARGUMENTS));
 
 /** An op's arguments as the list has them: `inputSchemaOf`, with the list's words. */
 export function listedSchemaOf(op: Op) {

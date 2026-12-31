@@ -24,6 +24,7 @@ import { exitAs, isInconclusiveAs, isSampleCount, writeDashboard } from '@appdyn
 import {
   checkLine,
   doctor,
+  hintSaid,
   ServerContext,
   opsFor,
   OWN_WAIT_MS,
@@ -413,6 +414,6 @@ endWithHub();
 process.exitCode = await main().catch((e: unknown) => {
   // a failure the user can act on: its message and hint, not a stack trace
   const d = e as { message?: string; hint?: string };
-  err(`appdyno: ${d.message ?? String(e)}${d.hint ? `\n  ${d.hint}` : ''}`);
+  err(`appdyno: ${d.message ?? String(e)}${d.hint ? `\n  ${hintSaid(d.hint)}` : ''}`);
   return 1;
 });

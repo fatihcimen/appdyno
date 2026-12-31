@@ -3,11 +3,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
-import { callBy, callClient, must, type DeviceProvider } from '@appdyno/core';
+import { callBy, callClient, must, nextStep, type DeviceProvider } from '@appdyno/core';
 import { createServer } from '@appdyno/mcp';
 import { DEFAULT_POLICY, opsFor, ServerContext } from '@appdyno/ops';
 import { DeviceError } from '@appdyno/protocol';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { checkedOps } from '@appdyno/testing/calls.js';
 import {
@@ -34,15 +35,16 @@ describe('commands from the operations', () => {
     return { code, out, err };
   };
 
+  const oneDevice = (): DeviceProvider => ({
+    list: () => Promise.resolve([{ serial: device.serial, state: 'device', ready: true }]),
+    handles: () => true,
+    open: () => device,
+  });
+
   beforeEach(() => {
     device = new FakeDevice();
-    const provider: DeviceProvider = {
-      list: () => Promise.resolve([{ serial: device.serial, state: 'device', ready: true }]),
-      handles: () => true,
-      open: () => device,
-    };
     ops = checkedOps(
-      new ServerContext({ ...DEFAULT_POLICY, writeDirs: [tmpdir()] }, [provider], {
+      new ServerContext({ ...DEFAULT_POLICY, writeDirs: [tmpdir()] }, [oneDevice()], {
         app: 'dev.app',
       }),
     );
@@ -62,6 +64,33 @@ describe('commands from the operations', () => {
     expect((await run('manage-app', 'launch')).err.join('')).toMatch(
       /--action: manage_app has no launch: launch_app starts an app, and with restart: true starts it fresh/,
     );
+  });
+
+  it('says what to do next in commands, though a refusal is worded by the names of tools', async () => {
+    ops = checkedOps(new ServerContext(DEFAULT_POLICY, [oneDevice()]));
+    const r = await run('launch-app');
+    expect(r.err.join('\n')).toContain(
+      '  appdyno manage-app list names the installed apps by id; appdyno use-device --app selects one for the calls after',
+    );
+  });
+
+  it('writes a next step with the first words each command takes', async () => {
+    for (const op of Object.values(ops)) {
+      const line = must((await run(op.name.replaceAll('_', '-'), '--help')).out[0], 'its help');
+      const first = must(line.split('\n')[0], 'its first line').split(' ').slice(2, -1);
+      const words = first.map((w) => must(w.split('|')[0], 'a word'));
+      const { properties = {} } = z.toJSONSchema(op.input, { io: 'input' }) as {
+        properties?: Record<string, { enum?: unknown[] }>;
+      };
+      const args = Object.keys(properties).flatMap((k) =>
+        properties[k]?.enum && first.includes(properties[k].enum.join('|'))
+          ? [[k, must(properties[k].enum[0], 'a value')]]
+          : [],
+      );
+      expect(nextStep(op.name, Object.fromEntries(args) as Record<string, unknown>), line).toBe(
+        ['appdyno', op.name.replaceAll('_', '-'), ...words].join(' '),
+      );
+    }
   });
 
   it("exits 1 where a test run's verdict is FAIL, and 0 where it passed", async () => {
@@ -430,7 +459,7 @@ describe('commands from the operations', () => {
       out: [],
       err: [
         'INVALID_ARGUMENT: give a ref, a selector, or x and y',
-        '  read_screen lists the elements, each by its ref, role and words',
+        '  appdyno read-screen lists the elements, each by its ref, role and words',
       ],
     });
   });

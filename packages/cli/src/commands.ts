@@ -3,8 +3,8 @@ import { writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
-import { deviceStateFile, must } from '@appdyno/core';
-import { argumentsFor, DATA_LOSS, inCall, ToolError, type Op } from '@appdyno/ops';
+import { dashed, deviceStateFile, must } from '@appdyno/core';
+import { argumentsFor, DATA_LOSS, hintSaid, inCall, ToolError, type Op } from '@appdyno/ops';
 import { z } from 'zod';
 
 /** `ask`: a person at a terminal, to say yes to what loses data; none where nobody is there to answer. */
@@ -31,8 +31,6 @@ export async function askOnTerminal(
 /** Where a command line keeps its device and diff baseline: by folder, so two terminals are two sessions. */
 export const cliSessionFile = (cwd = process.cwd()) =>
   deviceStateFile('cli', createHash('sha256').update(cwd).digest('hex'));
-
-const dashed = (key: string) => key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
 type FlagSchema = {
   type?: string;
@@ -256,7 +254,7 @@ export function commandsFor(ops: Record<string, Op>): Record<string, Command> {
         } catch (e) {
           if (!(e instanceof ToolError)) throw e;
           io.err(`${name}: ${e.message}`);
-          if (e.hint) io.err(`  ${e.hint}`);
+          if (e.hint) io.err(`  ${hintSaid(e.hint)}`);
           return 2;
         }
         const ask = call.yes ? () => Promise.resolve(true) : io.ask;
@@ -287,7 +285,7 @@ export function commandsFor(ops: Record<string, Op>): Record<string, Command> {
         } catch (e) {
           if (!(e instanceof ToolError)) throw e;
           io.err(`${e.code}: ${e.message}`);
-          if (e.hint && !e.message.endsWith(e.hint)) io.err(`  ${e.hint}`);
+          if (e.hint && !e.message.endsWith(e.hint)) io.err(`  ${hintSaid(e.hint)}`);
           return 1;
         }
       },

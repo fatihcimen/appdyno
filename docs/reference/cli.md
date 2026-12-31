@@ -29,7 +29,7 @@ appdyno help --all
 - **A device** is chosen with `--device <serial>`. The next commands in the same folder use it too, so two terminals in two folders do not share one.
 - **An app** is given with `--app <id>`. A command that gives none is for the app `use-device --app` chose in the same folder. With none chosen, it is for the one `launch-app` opened there last.
 
-The answer is the text an agent gets, with the same hints. `read-screen` has two more: `--raw` adds the elements, one JSON line each, and `--views` prints the app's [native views](screen.md#a-read-line-by-line).
+The answer is the text an agent gets. What it says to do next is a command here, and a tool's call for an agent: `appdyno run-flow run a.flow --from 8`, and `run_flow run with file: "a.flow", from: 8`. `read-screen` has two more: `--raw` adds the elements, one JSON line each, and `--views` prints the app's [native views](screen.md#a-read-line-by-line).
 
 A command that loses data does it at once, and its answer says so. With `APPDYNO_ASK=1` it asks in the terminal first, and `--yes` answers it; with no terminal and no `--yes` it is then refused. [What asks the person first](tools.md#what-asks-the-person-first) lists them.
 

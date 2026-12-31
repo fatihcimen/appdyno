@@ -17,7 +17,7 @@ DEVICE_GONE: no connected device this server may drive (list_devices)
 hint: manage_simulator list names the simulators and emulators it can start, and boot starts one; a phone is joined by its cable
 ```
 
-İpucu, araçları ve girdilerini ajanınızın çağırdığı adlarla söyler. Terminalde `use_device`'ın karşılığı `--device`'tır, araç adları da tireyle yazılır: `appdyno manage-simulator list`.
+Ajana söylenen budur: ipucu, araçları ve girdilerini adlarıyla söyler. Terminalde aynı ipucu bir komuttur: `appdyno manage-simulator list`.
 
 ## İstemci araç göstermiyor
 

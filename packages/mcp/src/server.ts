@@ -157,6 +157,7 @@ export function createServer(
                 {
                   signal,
                   progress,
+                  callsTools: true,
                   // shortcut: from the call's first request; a round brought back after a question has its own, so a
                   // wait after a question answers sooner than it must
                   deadline: started + CALL_MS,
