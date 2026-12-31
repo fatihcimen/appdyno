@@ -169,7 +169,7 @@ Ayrıntısı: [Simulator ve emulator'lar](virtual-devices.tr.md).
 
 #### `show_mirror`
 
-Bir kişi izlemek istediğinde ya da cihaza dokunması gerektiğinde kullanın. Ajan pencerede hiçbir şey görmez; `read_screen` ile okur. Pencere `close`'a ya da kişi onu kapatana kadar kalır.
+Bir kişi izlemek istediğinde ya da cihaza dokunması gerektiğinde kullanın. Ajan pencerede hiçbir şey görmez; `read_screen` ile okur. Pencere `close`'a ya da kişi onu kapatana kadar kalır. `close`, hub'ın penceresini açık bırakır, çünkü orada başka cihazlar da vardır.
 
 | araç          | ne yapar                                                   | girdiler                                                                                                                                     |
 | ------------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |

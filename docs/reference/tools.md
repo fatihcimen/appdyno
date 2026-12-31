@@ -169,7 +169,7 @@ More: [Simulators and emulators](virtual-devices.md).
 
 #### `show_mirror`
 
-Use it when a person wants to watch, or has to touch the device. The agent sees nothing in it: it reads with `read_screen`. The window stays until `close`, or until the person closes it.
+Use it when a person wants to watch, or has to touch the device. The agent sees nothing in it: it reads with `read_screen`. The window stays until `close`, or until the person closes it. `close` leaves the hub's window open, as it holds other devices too.
 
 | tool          | what it does                                                    | inputs                                                                                                                                 |
 | ------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |

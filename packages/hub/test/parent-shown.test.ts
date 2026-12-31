@@ -3,7 +3,13 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { must, type Device, type Mirror, type ViewerLink } from '@appdyno/core';
-import { bringForward, DEFAULT_POLICY, type MirrorFile, ServerContext } from '@appdyno/ops';
+import {
+  bringForward,
+  DEFAULT_POLICY,
+  liveMirror,
+  type MirrorFile,
+  ServerContext,
+} from '@appdyno/ops';
 import { afterEach, beforeEach, expect, it, type Mock, vi } from 'vitest';
 import { Parent } from '../src/parent.js';
 
@@ -129,5 +135,16 @@ it('asks a device what it is only where the list does not know it: an iPhone tak
   expect(hardware).not.toHaveBeenCalled();
   await parent.open('T');
   expect(hardware).toHaveBeenCalledOnce();
+  await parent.stopAll('done');
+});
+
+it("says in its file where a device stands in the hub's window, which no other process may end for one device", async () => {
+  const alone = parentOf().parent;
+  await alone.open('S');
+  expect(liveMirror('S')).not.toHaveProperty('hub');
+  await alone.stopAll('done');
+  const { parent } = parentOf(undefined, { hub: true });
+  await parent.open('T');
+  expect(liveMirror('T')).toMatchObject({ hub: true, pid: process.pid });
   await parent.stopAll('done');
 });

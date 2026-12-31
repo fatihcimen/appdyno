@@ -156,6 +156,7 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
   const quitting = new Map<string, Stage[]>();
   const parent = new Parent(ctx, {
     serials: [],
+    hub: true,
     max: 2,
     options: { quality: 'auto' },
     headless: false,

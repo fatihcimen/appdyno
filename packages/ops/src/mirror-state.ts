@@ -21,6 +21,8 @@ export type MirrorFile = {
   status: MirrorStatus;
   /** A hub keeps it ready out of sight: what asks for the device finds it, and a list of windows leaves it out. */
   kept?: boolean;
+  /** It stands in the hub's window, whose process has other devices in it too. */
+  hub?: boolean;
 };
 
 const fileOf = (serial: string) => deviceStateFile('mirror', serial);

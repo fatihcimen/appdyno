@@ -59,6 +59,8 @@ export type MirrorRun = {
   behind?: boolean;
   /** Where a device's window stands, when it is not a viewer of its own. */
   viewer?: (serial: string) => ViewerStart;
+  /** Its devices stand in the hub's one window. */
+  hub?: boolean;
   /** Two devices side by side, a touch on either going to both. */
   pair?: boolean;
   /** Its place in a row of windows, `k/n`, as Side by Side lays out the devices an agent holds. */
@@ -149,6 +151,7 @@ export class Parent {
       startedUtc: startOf(process.pid, 'UTC'),
       session: randomBytes(4).toString('hex'),
       serial,
+      ...(this.o.hub && { hub: true }),
     };
     let said = '';
     let live = false;

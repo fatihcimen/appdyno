@@ -187,6 +187,10 @@ export function mirrorOps(ctx: ServerContext) {
         'NOT_FOUND',
       );
     leaveToPerson(f.serial);
+    if (f.hub) {
+      const t = `left open: ${f.serial} shows in the hub's window, which holds other devices too and is a person's to close`;
+      return reply(t, { done: t, mirrors: [asData(f)] });
+    }
     // only its own parent, as the file names it with its start time
     process.kill(f.pid, 'SIGTERM');
     const end = Date.now() + CLOSE_MS;
