@@ -375,15 +375,6 @@ static void sweepWindow(NSAppearanceName appearance, NSSize size) {
   [window.nsWindow orderOut:nil];
 }
 
-/// How a variant's name says its look.
-static NSString *lookNamed(NSAppearanceName appearance) {
-  NSDictionary *names = @{NSAppearanceNameAqua: @"light",
-                          NSAppearanceNameDarkAqua: @"dark",
-                          NSAppearanceNameAccessibilityHighContrastAqua: @"contrast",
-                          NSAppearanceNameAccessibilityHighContrastDarkAqua: @"contrast-dark"};
-  return names[appearance] ?: appearance;
-}
-
 void MVCheckSweep(NSString *_Nullable fixtures) {
   NSURL *movie = MVTestWelcomeMovie(fixtures);
   // a cut is judged where things stand: the Inspector slides open as the first pane shows, and a Mac with its cores
@@ -407,26 +398,30 @@ void MVCheckSweep(NSString *_Nullable fixtures) {
     MVTestTurkish(turkish.boolValue);
     gEnglish = !turkish.boolValue;
     for (NSAppearanceName appearance in looks)
-      for (NSValue *size in sizes) {
-        gVariant = [NSString stringWithFormat:@"%@-%@-%.0f", turkish.boolValue ? @"tr" : @"en", lookNamed(appearance), size.sizeValue.width];
-        // a line as each begins: the sweep says nothing else until its end, and a run that hears nothing for long ends
-        MVEmit(@{@"sweep": gVariant});
-        // the app in the look too, as `--look` sets it for a person: a colour taken outside drawing is the app's, which
-        // followed the Mac's own look and turned at dusk; and more contrast as a person who asks for it has it, which no
-        // look of AppKit's gives a window
-        NSApp.appearance = [NSAppearance appearanceNamed:appearance];
-        MVTestStrongContrast([lookNamed(appearance) hasPrefix:@"contrast"]);
-        // a device's window is the one that goes smaller than the hub's least
-        BOOL least = size.sizeValue.width < 520;
-        if (!least) sweepHub(appearance, size.sizeValue);
-        if (!least) MVSweepFirstRun(appearance, size.sizeValue, [@[@"en-light-1240", @"tr-dark-1240"] containsObject:gVariant] ? movie : nil);
-        sweepWindow(appearance, size.sizeValue);
-        MVSweepStates(appearance, size.sizeValue);
-        MVSweepDesign(appearance, size.sizeValue, gVariant);
-        // Settings › Text at Large, in a light look at the least the panes stand at and a dark one at the largest
-        if (!least) MVSweepPanes(appearance, size.sizeValue, [@[@"en-light-520", @"tr-dark-1600"] containsObject:gVariant]);
-        if (!least) MVSweepSettings(appearance, size.sizeValue, gVariant);
-      }
+      // what each let go of goes at its end, and so do the windows it left: kept to the sweep's end they came to 87 in one
+      // look, and with all four a pane took 2.5 s to stand in the last window where it took 0.4 s in the first
+      for (NSValue *size in sizes) @autoreleasepool {
+          NSArray<NSWindow *> *before = NSApp.windows;
+          gVariant = [NSString stringWithFormat:@"%@-%@-%.0f", turkish.boolValue ? @"tr" : @"en", MVSweepLookNamed(appearance), size.sizeValue.width];
+          // a line as each begins: the sweep says nothing else until its end, and a run that hears nothing for long ends
+          MVEmit(@{@"sweep": gVariant});
+          // the app in the look too, as `--look` sets it for a person: a colour taken outside drawing is the app's, which
+          // followed the Mac's own look and turned at dusk; and more contrast as a person who asks for it has it, which no
+          // look of AppKit's gives a window
+          NSApp.appearance = [NSAppearance appearanceNamed:appearance];
+          MVTestStrongContrast([MVSweepLookNamed(appearance) hasPrefix:@"contrast"]);
+          // a device's window is the one that goes smaller than the hub's least
+          BOOL least = size.sizeValue.width < 520;
+          if (!least) sweepHub(appearance, size.sizeValue);
+          if (!least) MVSweepFirstRun(appearance, size.sizeValue, [@[@"en-light-1240", @"tr-dark-1240"] containsObject:gVariant] ? movie : nil);
+          sweepWindow(appearance, size.sizeValue);
+          MVSweepStates(appearance, size.sizeValue);
+          MVSweepDesign(appearance, size.sizeValue, gVariant);
+          // Settings › Text at Large, in a light look at the least the panes stand at and a dark one at the largest
+          if (!least) MVSweepPanes(appearance, size.sizeValue, [@[@"en-light-520", @"tr-dark-1600"] containsObject:gVariant]);
+          if (!least) MVSweepSettings(appearance, size.sizeValue, gVariant);
+          MVCloseLeft(before);
+        }
   }
   MVTestTurkish(NO);
   MVTestStrongContrast(-1);

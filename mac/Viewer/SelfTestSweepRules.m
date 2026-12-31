@@ -84,3 +84,11 @@ id _Nullable MVAnswer(id element, SEL question, Class kind) {
   id said = [element respondsToSelector:question] ? ((id (*)(id, SEL))objc_msgSend)(element, question) : nil;
   return [said isKindOfClass:kind] ? said : nil;
 }
+
+NSString *MVSweepLookNamed(NSAppearanceName appearance) {
+  NSDictionary *names = @{NSAppearanceNameAqua: @"light",
+                          NSAppearanceNameDarkAqua: @"dark",
+                          NSAppearanceNameAccessibilityHighContrastAqua: @"contrast",
+                          NSAppearanceNameAccessibilityHighContrastDarkAqua: @"contrast-dark"};
+  return names[appearance] ?: appearance;
+}

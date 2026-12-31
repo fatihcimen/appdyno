@@ -24,6 +24,8 @@ NSDictionary *MVTestClients(void);
 /// A Test of the second of them, a line for each step, its screen's as named: `going`, `open` with a device to read, or `failed`.
 NSDictionary *MVTestSteps(NSString *screen);
 
+/// How a picture's name says its look.
+NSString *MVSweepLookNamed(NSAppearanceName appearance);
 /// The numbers beside a device in a window of its own, awaited and then read.
 void MVSweepNumbers(MVWindow *window);
 /// SelfTestLighter.m's: a light device's features, open in the sheet that makes one, and in the sheet of one that exists.
