@@ -68,7 +68,8 @@ static void checkOrder(void) {
   MVCheck(@"sidebar: devices stand over the workspace, what waits for a person first, and connecting a phone is no place", !wrong.count, [wrong componentsJoinedByString:@" / "]);
 }
 
-/// One plain mark a row: the Mac's accent for a place and a device that runs, quiet ink for one shut down, and no tile.
+/// One plain mark a row: the window's accent for a place and a device that runs, quiet ink for one shut down, and no
+/// tile.
 static void checkMarks(void) {
   MVHub *hub = MVOpenHub(NO);
   [hub show:@{@"devices": someOfEach(),
@@ -77,13 +78,13 @@ static void checkMarks(void) {
   for (MVRow *row in listOf(hub).rows)
     if (row.tile) [tiled addObject:row.title];
   MVCheck(@"sidebar: no row has a coloured tile", !tiled.count, [tiled componentsJoinedByString:@"|"]);
-  NSColor *accent = NSColor.controlAccentColor;
+  NSColor *accent = MVAccent();
   NSMutableArray<NSString *> *off = [NSMutableArray array];
   for (NSString *title in @[@"Network", @"Goals", @"Tools", @"AI Clients", @"Help", @"Galaxy S25", @"iPhone 17 Pro"])
     if (!same(MVHubRowTitled(hub, title).tint, accent)) [off addObject:title];
   for (NSString *title in @[@"iPhone 16e", @"Pixel 9 Pro XL", @"iPhone 15"])
     if (!same(MVHubRowTitled(hub, title).tint, MVQuietColor())) [off addObject:title];
-  MVCheck(@"sidebar: a place's mark and a running device's take the Mac's accent colour, and one that cannot be used yet is quiet", !off.count, [off componentsJoinedByString:@"|"]);
+  MVCheck(@"sidebar: a place's mark and a running device's take the accent the buttons beside them wear, and one that cannot be used yet is quiet", !off.count, [off componentsJoinedByString:@"|"]);
   MVRow *needs = MVHubRowTitled(hub, @"iPhone 15");
   MVCheck(@"sidebar: a phone that waits for a person has that mark at its end, not the green of one that runs", same(needs.dot, MVMarkAmber()) && [needs.dotShape isEqual:@"exclamationmark.triangle.fill"], needs.dotShape);
   [hub.room.window orderOut:nil];

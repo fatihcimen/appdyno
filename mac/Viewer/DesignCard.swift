@@ -91,7 +91,7 @@ private final class CommentSheet: NSWindow {
     cancel.keyEquivalent = "\u{1b}"
     post.identifier = .init("designCommentPost")
     // Return writes a line, so ⌘↩ posts, and AppKit draws only Return's button as the main one
-    post.bezelColor = .controlAccentColor
+    post.bezelColor = MVAccent()
     post.keyEquivalent = "\r"
     post.keyEquivalentModifierMask = .command
     let column = MVPaneStack([title, well, MVPaneNote(pinned), answer, MVPaneFoot([], [cancel, post])], 10)

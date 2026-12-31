@@ -35,7 +35,7 @@ static const NSUInteger kMostOff = 4;
     row.title = place.title;
     row.detail = @"";
     row.symbol = place.symbol;
-    row.tint = NSColor.controlAccentColor;
+    row.tint = MVAccent();
     row.key = [NSString stringWithFormat:@"%@%lu", MVPlaceKey, (unsigned long)at];
     row.low = YES;
     row.opens = place == self->_networkPlace;

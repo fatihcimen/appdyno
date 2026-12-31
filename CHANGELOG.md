@@ -65,6 +65,7 @@
 - While a device connects, the menu bar's items that need it say so. They said **Choose a running device first.** with one chosen.
 - A capture by appdyno's proxy for a phone starts where another program has its port on the address the phone reaches this Mac at: it takes another port. It ended with "cannot listen".
 - On an iPhone or a simulator, a delete or a tab right after another key is no longer refused with `NO_FOCUS` where the Mac is slow. The runner looked once for a field with the focus; it now looks for up to a second before it says there is none.
+- A place's mark and a running device's in the sidebar wear the window's own accent. They took the Mac's, so that a Mac set to orange had orange places beside indigo buttons, and in dark the mark of the place chosen was hard to see.
 
 ## 1.7.1 - 2026-12-31
 
