@@ -96,8 +96,12 @@ BOOL MVIsDark(NSAppearance *look);
 NSImage *_Nullable MVSystemSymbol(NSString *name, NSString *_Nullable says);
 /// A symbol in its own ink: AppKit dims a template in a window behind others, and leaves this as it is.
 NSImage *_Nullable MVSymbol(NSString *name, NSColor *color, CGFloat size, NSFontWeight weight);
+/// What draws itself in an ink of its own, and in `over` in its place while it stands on a filled ground.
+@protocol MVOver
+@property(nonatomic, nullable) NSColor *over;
+@end
 /// A symbol drawn by itself: in a window behind others AppKit fades every image in the bar, whatever its ink, and not this.
-@interface MVInk : NSView
+@interface MVInk : NSView <MVOver>
 - (instancetype)initWithSymbol:(NSString *)symbol color:(NSColor *)color size:(CGFloat)size;
 - (void)paint:(NSString *)symbol color:(NSColor *)color;
 @property(nonatomic) CGFloat size;

@@ -113,6 +113,7 @@
 - **A symbol means one thing** in the Mac app: a stopwatch is a measure of time, a hare or a tortoise the network's speed, a server a host. One gauge stood for a pane, a measure and the network's speed.
 - **Sentences in the Mac app are a point larger**: what a page, a pane or a sheet explains is 12 points. The smallest size is left to one line of facts, as a time or a size.
 - **A window has one filled button at most**, the act you came for. A pane's own act has a light tint of the accent, and every other is plain, in the sheets too. With Increase Contrast each that is not filled has an outline.
+- **The chosen row looks alike in every list of the Mac app**: the app's accent with white words while the keyboard is in the list, and a neutral ground while it is not. Lists had four looks, one of them in the Mac's own accent.
 
 ### Fixed
 
@@ -148,6 +149,7 @@
 - **A refusal says what to do next.** An argument by a wrong name is answered with the names the action takes, as `break takes at, when, hits, app, device`, and a missing one with what it is. A query on a database the app does not have names those it has, a link whose scheme no app of the simulator holds says that, `manage_app` `stop` says where the app was not running or is not installed, and an `INTERNAL` failure says what the error was.
 - A click or a key in the window can no longer stay held down on a device that fell far behind: with 64 inputs waiting, the oldest was left out, a finger's or a key's way up among them.
 - A button with less room than its words cuts them. In the Data pane, Save with a file of a long name ran over the button beside it.
+- With the keyboard in the **Apps** list in light, the chosen app's ID and the dot of one that runs could hardly be seen. All that a chosen row says now stands out from its ground.
 
 ## 1.7.1 - 2026-12-31
 

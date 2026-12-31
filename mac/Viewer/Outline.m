@@ -390,7 +390,7 @@ static NSUInteger closedUnder(MVOutlineRow *row, NSSet<NSString *> *open, NSMuta
 }
 
 - (nullable NSTableRowView *)outlineView:(NSOutlineView *)outlineView rowViewForItem:(id)item {
-  return self.viewFor ? nil : MVOutlineRowIn(outlineView);
+  return MVOutlineRowIn(outlineView);
 }
 
 #pragma mark - what a person does

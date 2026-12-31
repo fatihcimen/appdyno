@@ -232,7 +232,7 @@ extern const CGFloat MVDesignTagFont;
 @property(nonatomic) MVDesignMode mode;
 /// The bar and its parts, by which a test clicks them.
 @property(nonatomic, readonly) NSView *bar;
-@property(nonatomic, readonly) NSSegmentedControl *modes;
+@property(nonatomic, readonly) MVSegments *modes;
 @property(nonatomic, readonly) NSSlider *opacity;
 @property(nonatomic, readonly) NSButton *close;
 /// The frame's picture over the screen and beside it, once read; and how many outlines Overlay draws.

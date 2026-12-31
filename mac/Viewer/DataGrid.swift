@@ -204,5 +204,7 @@ extension MVDataGrid: NSTableViewDataSource, NSTableViewDelegate, NSMenuItemVali
     return cell
   }
 
+  public func tableView(_ view: NSTableView, rowViewForRow _: Int) -> NSTableRowView? { view.chosenRow() }
+
   public func validateMenuItem(_ item: NSMenuItem) -> Bool { MVCopies(item, tableView) }
 }

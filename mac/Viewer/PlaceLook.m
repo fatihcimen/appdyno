@@ -5,7 +5,7 @@
 #import "Window.h"
 
 static const double kWordsHold = 4.5, kSymbolHolds = 3, kDarkenBy = 0.95, kPressedBy = 0.14, kDisabledWords = 0.4;
-static const double kButtonHigh = 24, kButtonTall = 28, kButtonWide = 12, kButtonRound = 6, kSoftAlpha = 0.14, kWordsLift = 0.5, kDarkSoftAlpha = 0.34, kDarkWordsLift = 0.85, kPlainAlpha = 0.07, kDarkPlainAlpha = 0.1, kRimAlpha = 0.28, kOutlineAlpha = 0.6;
+static const double kButtonHigh = 24, kButtonTall = 28, kButtonWide = 12, kButtonRound = 6, kSoftAlpha = 0.14, kWordsLift = 0.5, kDarkSoftAlpha = 0.34, kDarkWordsLift = 0.85, kPlainAlpha = 0.07, kDarkPlainAlpha = 0.1, kOverAlpha = 0.2, kRimAlpha = 0.28, kOutlineAlpha = 0.6;
 static const double kTileRound = 0.28, kTileLift = 0.14;
 static const double kPlateAlpha = 0.07, kPlateEdge = 0.16, kPlateRound = 6, kFocusEdge = 2;
 static const double kChipHigh = 22, kChipWide = 9, kChipAlpha = 0.14;
@@ -42,6 +42,13 @@ static void fillGradient(NSBezierPath *shape, NSColor *from, NSColor *to, double
 }
 
 @implementation MVAccentButton
+
+@synthesize over = _over;
+
+- (void)setOver:(NSColor *)over {
+  _over = over;
+  self.needsDisplay = YES;
+}
 
 - (void)setQuiet:(BOOL)quiet {
   _quiet = quiet;
@@ -90,6 +97,7 @@ static void fillGradient(NSBezierPath *shape, NSColor *from, NSColor *to, double
 - (NSColor *)wordsColor {
   if (!self.enabled) return [MVSolid(MVInkColor()) colorWithAlphaComponent:kDisabledWords];
   if (!_quiet) return NSColor.whiteColor;
+  if (_over) return _over;
   // on a dark look the accent's blue read dimmer than the ink of one not chosen beside it: there it is lifted nearer the ink
   double lift = MVIsDark(self.effectiveAppearance) ? kDarkWordsLift : kWordsLift;
   return _hue ? [MVSolid(_hue) blendedColorWithFraction:lift ofColor:MVSolid(MVInkColor())] : MVInkColor();
@@ -98,6 +106,8 @@ static void fillGradient(NSBezierPath *shape, NSColor *from, NSColor *to, double
 /// What cannot be pressed has no colour, whatever it is for: a gradient at two thirds of itself still read as lit.
 - (NSColor *)ground {
   BOOL dark = MVIsDark(self.effectiveAppearance);
+  // on the accent of a chosen row a lighter plate left its words short of what a person can read
+  if (_over) return [NSColor.blackColor colorWithAlphaComponent:kOverAlpha];
   if (!self.enabled || (_quiet && !_hue)) return MVRule(dark ? kDarkPlainAlpha : kPlainAlpha);
   if (_quiet) return [_hue colorWithAlphaComponent:dark ? kDarkSoftAlpha : kSoftAlpha];
   return self.hasDestructiveAction ? MVFillFor(MVRed()) : MVFill();

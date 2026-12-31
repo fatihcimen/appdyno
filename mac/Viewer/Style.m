@@ -285,7 +285,11 @@ NSImage *_Nullable MVSymbol(NSString *name, NSColor *color, CGFloat size, NSFont
 
 @implementation MVInk {
   NSImage *_image;
+  NSString *_symbol;
+  NSColor *_color;
 }
+
+@synthesize over = _over;
 
 - (instancetype)initWithSymbol:(NSString *)symbol color:(NSColor *)color size:(CGFloat)size {
   if ((self = [super initWithFrame:NSZeroRect])) {
@@ -296,9 +300,17 @@ NSImage *_Nullable MVSymbol(NSString *name, NSColor *color, CGFloat size, NSFont
 }
 
 - (void)paint:(NSString *)symbol color:(NSColor *)color {
-  _image = MVSymbol(symbol, color, self.size, NSFontWeightRegular);
+  _symbol = [symbol copy];
+  _color = color;
+  _image = MVSymbol(symbol, _over ?: color, self.size, NSFontWeightRegular);
   [self invalidateIntrinsicContentSize];
   self.needsDisplay = YES;
+}
+
+- (void)setOver:(NSColor *)over {
+  if (over == _over) return;
+  _over = over;
+  if (_symbol) [self paint:_symbol color:_color];
 }
 
 - (NSSize)intrinsicContentSize {

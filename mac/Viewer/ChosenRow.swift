@@ -1,11 +1,10 @@
-// The row chosen, alike in every list of the Network window: a neutral ground, and the app's own accent with white
-// words on it while the keyboard is in the list. AppKit's own is the Mac's accent, which had a list blue beside one
-// indigo.
+// The row chosen, alike in every list of the app: a neutral ground, and the app's own accent with white words on it
+// while the keyboard is in the list. AppKit's own is the Mac's accent, which had a list blue beside one indigo, and an
+// app's id on it all but unread.
 import AppKit
 
-/// How far in from its row's sides the ground of a row chosen stands in a sidebar, and how round it is.
-private let sidebarIn = 10.0, round = 6.0
-private let quiet = 0.1
+/// How round the ground of a row chosen is, and how strong without the keyboard.
+private let round = 6.0, quiet = 0.1
 
 extension NSTableRowView {
   /// The ground of a row chosen: a pill `inset` from the row's sides, or with none the whole row, as a table's is.
@@ -25,10 +24,14 @@ extension NSTableRowView {
   }
 }
 
+/// The same, for a list written in Objective-C.
+@_cdecl("MVDrawChosen")
+@MainActor public func drawChosenRow(_ row: NSTableRowView, _ inset: CGFloat) { row.drawChosen(inset: inset) }
+
 extension NSTableView {
-  /// A row of a table of the card, which wears the window's one look where it is chosen, used again as the rows scroll.
+  /// A row of a table with columns, which wears the one look where it is chosen, used again as the rows scroll.
   func chosenRow() -> NSTableRowView {
-    let name = NSUserInterfaceItemIdentifier("networkCardRow")
+    let name = NSUserInterfaceItemIdentifier("tableRow")
     if let row = makeView(withIdentifier: name, owner: nil) as? MVNetworkRowView { return row }
     let row = MVNetworkRowView()
     row.identifier = name
@@ -38,7 +41,7 @@ extension NSTableView {
 
 /// The sidebar's.
 final class SourceRowView: MVNetworkRowView {
-  override func drawSelection(in _: NSRect) { drawChosen(inset: sidebarIn) }
+  override func drawSelection(in _: NSRect) { drawChosen(inset: MVRowInset) }
 }
 
 /// The rules', as wide as the card they stand in leaves them: its words are fields, which hear from their row that it

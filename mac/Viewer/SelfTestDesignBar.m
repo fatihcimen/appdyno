@@ -15,16 +15,15 @@ static const double kFrameSeconds = 1.0 / 60;
 /// chosen over 300 differences, in nine runs: 10.3 to 17.0 ms; and a fifth more. Onion Skin chosen is held to the same.
 static const double kLongListMs = 84, kDragMs = 12, kMovingMs = 6, kOverlayMs = 20.4;
 
-/// A mode chosen by a real click on its segment: each segment is as wide as its words and an equal margin.
+/// A mode of the bar, as its segment has it.
+static NSButton *modeOf(MVDesignShow *show, MVDesignMode mode) {
+  return (NSButton *)MVViewNamed(show.modes, [NSString stringWithFormat:@"designMode:%ld", (long)mode]);
+}
+
+/// A mode chosen by a real click on its segment.
 static void clickMode(MVWindow *window, MVDesignShow *show, MVDesignMode mode) {
-  NSSegmentedControl *modes = show.modes;
-  NSDictionary *font = @{NSFontAttributeName: modes.font ?: [NSFont systemFontOfSize:NSFont.systemFontSize]};
-  double words[8] = {0}, sum = 0, x = 0;
-  for (NSInteger i = 0; i < modes.segmentCount && i < 8; i++) sum += (words[i] = [[modes labelForSegment:i] sizeWithAttributes:font].width);
-  double margin = (NSWidth(modes.bounds) - sum) / modes.segmentCount;
-  for (NSInteger i = 0; i < mode; i++) x += words[i] + margin;
-  x += (words[mode] + margin) / 2;
-  MVRealClick(window.nsWindow, [modes convertPoint:NSMakePoint(x, NSMidY(modes.bounds)) toView:nil]);
+  NSButton *segment = modeOf(show, mode);
+  MVRealClick(window.nsWindow, [segment convertPoint:NSMakePoint(NSMidX(segment.bounds), NSMidY(segment.bounds)) toView:nil]);
 }
 
 /// Every outline stands with a symbol and words over it, not its colour alone.
@@ -119,7 +118,7 @@ void MVCheckDesignBar(MVWindow *window) {
   [window.nsWindow sendEvent:esc];
   MVCheck(@"design bar: Esc, with the keyboard not on the device, closes it, and the device has its room back", show.bar.hidden && !show.compared && window.designRoom == 0, nil);
   [pane show:MVDesignSaid(0, nil)];
-  MVCheck(@"design bar: a frame that came with no picture offers its outlines alone", ![show.modes isEnabledForSegment:MVDesignOnion] && ![show.modes isEnabledForSegment:MVDesignBeside] && show.mode != MVDesignOnion && show.mode != MVDesignBeside, nil);
+  MVCheck(@"design bar: a frame that came with no picture offers its outlines alone", !modeOf(show, MVDesignOnion).enabled && !modeOf(show, MVDesignBeside).enabled && show.mode != MVDesignOnion && show.mode != MVDesignBeside, nil);
   show.mode = MVDesignOverlay;
 }
 

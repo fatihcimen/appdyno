@@ -276,6 +276,10 @@ void MVPaneWatch(NSView<MVAsks> *pane, NSString *name, BOOL on, NSString *_Nulla
 - (void)setCount:(nullable NSString *)count at:(NSInteger)at;
 /// A section offered or not: one not offered takes no room, and the rest share it.
 - (void)setShown:(BOOL)shown at:(NSInteger)at;
+/// A section that stands and cannot be chosen now, which says why under the pointer.
+- (void)setEnabled:(BOOL)enabled at:(NSInteger)at why:(nullable NSString *)why;
+/// How wide it stands with each section's words whole, for a bar that is as wide as what it holds.
+@property(nonatomic, readonly) CGFloat wordsWide;
 @end
 
 @class MVNetworkNarrow;

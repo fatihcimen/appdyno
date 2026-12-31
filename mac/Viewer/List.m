@@ -237,7 +237,7 @@ CGFloat MVWrapWidth(NSTableView *table, MVRow *row) {
 }
 
 - (NSTableRowView *)tableView:(NSTableView *)table rowViewForRow:(NSInteger)at {
-  return _lines || table.style == NSTableViewStyleSourceList ? [MVRowView new] : nil;
+  return [MVRowView new];
 }
 
 - (void)tableView:(NSTableView *)table didAddRowView:(NSTableRowView *)view forRow:(NSInteger)at {

@@ -4,36 +4,34 @@
 #import "Place.h"
 #import "Words.h"
 
-static const double kFloatAlpha = 0.9, kChosenAlpha = 0.2, kChosenRound = 10, kChosenInset = 4;
-static const double kSideAlpha = 0.1, kSideRound = 6, kSideInset = 10;
+static const double kFloatAlpha = 0.9;
+/// How far in from its sides the ground of a line's row stands: a list of lines goes from edge to edge.
+static const double kLineInset = 4;
 
 @implementation MVRowView
 - (void)drawSelectionInRect:(NSRect)dirty {
-  // in a sidebar the accent is its marks', and the row chosen is a neutral ground, as the Mac's own are
   NSTableView *table = (NSTableView *)self.superview;
-  BOOL sidebar = [table isKindOfClass:NSTableView.class] && table.style == NSTableViewStyleSourceList;
-  double round = sidebar ? kSideRound : kChosenRound;
-  NSRect pill = NSInsetRect(self.bounds, sidebar ? kSideInset : kChosenInset, sidebar ? 0 : 1);
-  NSBezierPath *shape = [NSBezierPath bezierPathWithRoundedRect:pill xRadius:round yRadius:round];
-  [sidebar ? MVRule(kSideAlpha) : [MVAccent() colorWithAlphaComponent:kChosenAlpha] setFill];
-  [shape fill];
-  if (!MVWithoutColor()) return;
-  [MVInkColor() setStroke];
-  [shape stroke];
+  MVDrawChosen(self, [table isKindOfClass:NSTableView.class] && table.style == NSTableViewStylePlain ? kLineInset : MVRowInset);
 }
 
+/// Its cells told how it stands, each only as that changes: a row is told many times that it is chosen.
 - (void)weigh {
+  BOOL keyed = self.selected && self.emphasized;
   for (NSView *view in self.subviews)
     if ([view isKindOfClass:MVRowCell.class] && !((MVRowCell *)view).line.header) {
       MVRowCell *cell = (MVRowCell *)view;
       NSFontWeight weight = self.selected ? NSFontWeightSemibold : NSFontWeightRegular;
-      // a line's words are the pane's, at the text size chosen; a sidebar's row is the system's
+      // a line's words are the pane's, at the text size chosen; any other row's are the system's
       NSFont *font = cell.line ? MVPaneFont(13, weight) : [NSFont systemFontOfSize:NSFont.systemFontSize weight:weight];
       if (cell.title && ![cell.title.font isEqual:font]) {
         cell.title.font = font;
         cell.needsLayout = YES;
       }
+      if (cell.chosen == self.selected && cell.keyed == keyed) continue;
+      // its own colours come back before they are changed
+      cell.keyed = NO;
       [cell choose:self.selected];
+      cell.keyed = keyed;
     }
 }
 
@@ -50,6 +48,11 @@ static const double kSideAlpha = 0.1, kSideRound = 6, kSideInset = 10;
 
 - (void)setSelected:(BOOL)selected {
   super.selected = selected;
+  [self weigh];
+}
+
+- (void)setEmphasized:(BOOL)emphasized {
+  super.emphasized = emphasized;
   [self weigh];
 }
 
@@ -70,9 +73,37 @@ static BOOL actedOn(NSView *view) {
   return [view isKindOfClass:NSControl.class];
 }
 
+/// All that says something under a view in one ink; `was` keeps the ink each word had. A symbol to press has the ink of the
+/// look its cell wears.
+static void paintOver(NSView *view, NSColor *ink, NSMapTable<NSTextField *, NSColor *> *was) {
+  if ([view isKindOfClass:NSTextField.class]) {
+    NSTextField *field = (NSTextField *)view;
+    [was setObject:field.textColor forKey:field];
+    field.textColor = ink;
+  } else if ([view conformsToProtocol:@protocol(MVOver)]) {
+    ((NSView<MVOver> *)view).over = ink;
+  } else if (![view isKindOfClass:NSButton.class]) {
+    for (NSView *part in view.subviews) paintOver(part, ink, was);
+  }
+}
+
 @implementation MVRowCell {
-  BOOL _chosen, _over;
+  BOOL _over;
   NSTrackingArea *_hovering;
+  NSMapTable<NSTextField *, NSColor *> *_inks;
+}
+
+/// White on the accent's ground, whatever each was: a mark's colour and the quiet ink fall under what a person can read
+/// there. What has a look of its own, as a spinner, wears the dark one.
+- (void)setKeyed:(BOOL)keyed {
+  if (keyed == _keyed) return;
+  _keyed = keyed;
+  self.appearance = keyed ? [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua] : nil;
+  if (keyed) _inks = [NSMapTable strongToStrongObjectsMapTable];
+  for (NSView *part in self.subviews) paintOver(part, keyed ? NSColor.alternateSelectedControlTextColor : nil, _inks);
+  if (keyed) return;
+  for (NSTextField *field in _inks) field.textColor = [_inks objectForKey:field];
+  _inks = nil;
 }
 
 /// On the mark of a chosen row a colour falls under 3:1, and so does the quiet ink: all of it is the main ink there, and

@@ -4,6 +4,7 @@
 #import "Choices.h"
 #import "FirstRun.h"
 #import "Place.h"
+#import "SelfTestChosen.h"
 #import "SelfTestHub.h"
 #import "SelfTestNetworkRules.h"
 #import "SelfTestParts.h"
@@ -113,7 +114,7 @@ int MVSelfTest(NSString *fixtures) {
   // while the process is young: what it measures is what a long life adds
   group(^{ MVCheckAged(); });
   group(^{ MVCheckFrame(); });
-  group(^{ MVCheckLook(); });
+  group(^{ MVCheckLook(); MVCheckChosen(); });
   group(^{ MVCheckWaits(); });
   group(^{ MVCheckToast(); MVCheckTitles(); });
   group(^{ MVCheckPaneHeads(); });

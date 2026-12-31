@@ -8,11 +8,11 @@ NS_ASSUME_NONNULL_BEGIN
 
 @class MVClientsPane, MVConnectPane, MVHelpPane, MVRow, MVToolRows;
 
-/// A button in a colour of its own in any window. The one a person came for is filled; `begins` gives it the gradient, for
-/// the one act of an empty state, which starts what the rest of the window is for; `quiet` makes it like the rest, and
-/// `hue` gives a quiet one its part's colour; `tall` is for the one act that leads a page. One that cannot be pressed is a
-/// plain plate, whichever it is.
-@interface MVAccentButton : MVBarButton
+/// A button in a colour of its own in any window, in one of three weights. Filled is the one act a page or a window is
+/// for, one in sight at most. On the accent's tint, a quiet one with a `hue`, is the act of a pane beside a window that has
+/// its own. `quiet` alone is every other. `begins` gives a filled one the gradient, which is the first run's; `tall` is for
+/// the one act that leads a page. One that cannot be pressed is a plain plate, whichever it is.
+@interface MVAccentButton : MVBarButton <MVOver>
 @property(nonatomic) BOOL quiet;
 @property(nonatomic) BOOL begins;
 @property(nonatomic) BOOL tall;

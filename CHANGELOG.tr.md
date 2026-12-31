@@ -113,6 +113,7 @@
 - Mac uygulamasında **bir simgenin tek anlamı var**: kronometre bir süre ölçümü, tavşan ya da kaplumbağa ağın hızı, sunucu bir host. Eskiden tek bir gösterge simgesi hem bir bölme, hem bir ölçüm, hem de ağın hızı içindi.
 - **Mac uygulamasındaki cümleler bir punto büyük**: bir sayfanın, bölmenin ya da sheet'in açıkladığı her şey 12 punto. En küçük boy, saat ya da boyut gibi tek satırlık bilgilere kaldı.
 - **Bir pencerede en fazla bir dolu düğme var**: oraya yapmaya geldiğiniz iş. Bir bölmenin kendi işi vurgu renginin açık bir tonunda, diğerleri sade; sheet'lerde de öyle. Kontrastı Artır açıkken dolu olmayan her düğmenin bir çerçevesi var.
+- **Seçili satır Mac uygulamasının her listesinde aynı görünüyor**: klavye listedeyken uygulamanın vurgu renginde ve beyaz yazıyla, değilken nötr bir zeminde. Eskiden dört ayrı görünüm vardı, biri Mac'in kendi vurgu rengindeydi.
 
 ### Düzeltilenler
 
@@ -148,6 +149,7 @@
 - **Bir ret, sonra ne yapılacağını söyler.** Yanlış adla verilen bir argümana, işlemin aldığı adlarla yanıt verilir: `break takes at, when, hits, app, device`. Eksik olan ise ne olduğuyla söylenir. Uygulamada olmayan bir veritabanına yapılan sorgu olanları sayar, simulator'daki hiçbir uygulamanın açmadığı şemalı bir bağlantı bunu söyler, `manage_app` `stop` uygulamanın çalışmadığını ya da kurulu olmadığını söyler ve bir `INTERNAL` hatası hatanın ne olduğunu söyler.
 - Çok geride kalan bir cihazda, penceredeki bir tıklama ya da tuş artık basılı kalamaz: 64 girdi beklerken en eskisi atılıyordu, bir parmağın ya da tuşun kalkışı da bunların arasındaydı.
 - Sözlerine yeri yetmeyen bir düğme onları kısaltır. Veri panelinde, uzun adlı bir dosyayı adıyla söyleyen Kaydet yanındaki düğmenin üstüne taşıyordu.
+- Açık görünümde klavye **Uygulamalar** listesindeyken seçili uygulamanın kimliği ve çalıştığını söyleyen nokta neredeyse görünmüyordu. Artık seçili bir satırın söylediği her şey zemininden ayrılıyor.
 
 ## 1.7.1 - 2026-12-31
 

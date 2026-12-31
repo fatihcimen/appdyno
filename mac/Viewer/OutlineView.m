@@ -1,6 +1,7 @@
 // The outline's own view, whose rows past the deepest step in no further, and its rows' cell: a symbol, a name and,
 // quieter after it, what the row holds.
 #import "OutlineView.h"
+#import "List.h"
 #import "Style.h"
 
 const CGFloat MVOutlineFontSize = 12;
@@ -55,6 +56,8 @@ static const NSInteger kDeepest = 8;
   NSColor *strong = chosen && row.emphasized ? NSColor.alternateSelectedControlTextColor : MVInkColor();
   NSColor *ink = chosen ? strong : MVQuietColor();
   self.textField.textColor = strong;
+  NSFont *font = self.textField.font, *weighed = [NSFont systemFontOfSize:font.pointSize weight:chosen ? NSFontWeightSemibold : NSFontWeightRegular];
+  if (![font isEqual:weighed]) self.textField.font = weighed;
   self.detail.textColor = ink;
   // the quiet colour holds the detail's 4.5:1 and so the symbol's 3:1, where the system's secondary label colour gave 2.5
   self.imageView.contentTintColor = self.tint && !chosen ? self.tint : ink;
@@ -65,6 +68,10 @@ static const NSInteger kDeepest = 8;
 @end
 
 @implementation MVOutlineRowView
+- (void)drawSelectionInRect:(NSRect)dirty {
+  MVDrawChosen(self, MVRowInset);
+}
+
 - (void)setSelected:(BOOL)selected {
   [super setSelected:selected];
   [self shade];

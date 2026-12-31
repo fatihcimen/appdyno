@@ -82,11 +82,18 @@ NSColor *MVMarkRed(void) {
 }
 
 /// Something under way: a part of a ring that turns about its middle, in the quiet ink of the look it stands in.
-@interface MVWheel : NSView
+@interface MVWheel : NSView <MVOver>
 @end
 
 @implementation MVWheel {
   CAShapeLayer *_ring;
+}
+
+@synthesize over = _over;
+
+- (void)setOver:(NSColor *)over {
+  _over = over;
+  self.needsDisplay = YES;
 }
 
 - (instancetype)initWithFrame:(NSRect)frame {
@@ -106,7 +113,7 @@ NSColor *MVMarkRed(void) {
 }
 
 - (void)updateLayer {
-  _ring.strokeColor = MVQuietColor().CGColor;
+  _ring.strokeColor = (_over ?: MVQuietColor()).CGColor;
 }
 
 - (void)layout {
@@ -281,8 +288,9 @@ static void setMark(NSTableCellView *cell, NSView *mark, CGFloat side) {
   } else if (row.symbol) cell.mark = [[MVInk alloc] initWithSymbol:row.symbol color:row.tint ?: MVQuietColor() size:row.tint ? 13 : 12];
   if (cell.mark) setMark(cell, cell.mark, 14);
   NSTextField *code = figure(row.code, row.strong ? NSFontWeightSemibold : NSFontWeightRegular, row.strong ? MVInkColor() : MVQuietColor());
-  NSTextField *method = MVContentText(@"", MVStyleSub);
-  method.attributedStringValue = [[NSAttributedString alloc] initWithString:row.method.uppercaseString ?: @"" attributes:@{NSFontAttributeName: MVPaneFont(10, NSFontWeightSemibold), NSKernAttributeName: @0.2, NSForegroundColorAttributeName: MVQuietColor()}];
+  NSTextField *method = MVContentText(row.method.uppercaseString ?: @"", MVStyleSub);
+  method.font = MVPaneFont(10, NSFontWeightSemibold);
+  method.textColor = MVQuietColor();
   method.allowsDefaultTighteningForTruncation = YES;
   method.maximumNumberOfLines = 1;
   method.lineBreakMode = NSLineBreakByClipping;

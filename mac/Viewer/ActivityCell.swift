@@ -60,7 +60,8 @@ private struct RowFonts {
   override open var shownWords: String { "\(row.title)\n\(row.line)" }
 
   override open func draw(_: NSRect) {
-    let quiet = backgroundStyle == .emphasized ? MVInkColor() : MVQuietColor()
+    let over = backgroundStyle == .emphasized ? NSColor.alternateSelectedControlTextColor : nil
+    let ink = over ?? MVInkColor(), quiet = over ?? MVQuietColor()
     let fonts = RowFonts.of(heading: row.heading)
     let titleHigh = MVLineHeight(fonts.title), lineHigh = MVLineHeight(fonts.line)
     let top = floor((bounds.height - fonts.high) / 2)
@@ -76,7 +77,7 @@ private struct RowFonts {
     }
     let from = row.heading ? headingFrom : wordsFrom
     let title = NSRect(x: from, y: top, width: right - from, height: titleHigh)
-    row.title.drawOnLine(title, look(fonts.title, MVInkColor(), .left))
+    row.title.drawOnLine(title, look(fonts.title, ink, .left))
     let line = NSRect(x: from, y: title.maxY + lineGap, width: edge - from, height: lineHigh)
     row.line.drawOnLine(line, look(fonts.line, quiet, .left))
   }

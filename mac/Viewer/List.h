@@ -16,9 +16,13 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic) BOOL shaped;
 @end
 
-/// A row of a list: the chosen one wears the house's mark, its title weighed, and a heading held at the top has a ground.
+/// A row of a list: the chosen one has the app's one ground, its title weighed, and a heading held at the top has a ground.
 @interface MVRowView : NSTableRowView
 @end
+
+/// The ground of a row chosen, a pill as far in from its row's sides: neutral, and the app's accent while the keyboard is in
+/// its list, where all that stands on it is white.
+void MVDrawChosen(NSTableRowView *row, CGFloat inset);
 
 /// Its title is its own: as a cell's `textField` the table would take over its colour.
 @interface MVRowCell : NSTableCellView
@@ -36,6 +40,9 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, nullable) NSView *rest;
 /// Where its words end at the most, in a row whose end may hold what is done to it.
 @property(nonatomic, weak, nullable) NSLayoutConstraint *wordsEnd;
+/// Its row is chosen; and the keyboard is in its list, which has all it says white on the accent's ground.
+@property(nonatomic, readonly) BOOL chosen;
+@property(nonatomic) BOOL keyed;
 - (void)choose:(BOOL)chosen;
 - (void)hover:(BOOL)over;
 @end

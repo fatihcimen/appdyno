@@ -5,7 +5,7 @@
 #import "Window.h"
 #import "Words.h"
 
-static const double kBand = 24, kTrack = 0.09, kRound = 6, kPlateIn = 2;
+static const double kBand = 24, kTrack = 0.09, kRound = 6, kPlateIn = 2, kOffAlpha = 0.4;
 
 /// One section of a choice: its name, and how many it holds where that is known.
 @interface MVSegmentButton : MVBarButton
@@ -25,7 +25,7 @@ static const double kBand = 24, kTrack = 0.09, kRound = 6, kPlateIn = 2;
 
 - (void)setChosen:(BOOL)chosen {
   _chosen = chosen;
-  self.answersPointer = !chosen;
+  self.answersPointer = self.enabled && !chosen;
   [self tellCell];
   self.needsDisplay = YES;
 }
@@ -37,8 +37,16 @@ static const double kBand = 24, kTrack = 0.09, kRound = 6, kPlateIn = 2;
   self.needsDisplay = YES;
 }
 
+- (void)setEnabled:(BOOL)enabled {
+  super.enabled = enabled;
+  self.answersPointer = enabled && !_chosen;
+  self.needsDisplay = YES;
+}
+
 - (NSAttributedString *)wordsBold:(BOOL)bold {
-  NSMutableAttributedString *words = [[NSMutableAttributedString alloc] initWithString:self.title attributes:@{NSFontAttributeName: [NSFont systemFontOfSize:12 weight:bold ? NSFontWeightSemibold : NSFontWeightMedium], NSForegroundColorAttributeName: _chosen ? MVInkColor() : MVQuietColor()}];
+  NSMutableAttributedString *words = [[NSMutableAttributedString alloc] initWithString:self.title
+                                                                            attributes:@{NSFontAttributeName: [NSFont systemFontOfSize:12 weight:bold ? NSFontWeightSemibold : NSFontWeightMedium], NSForegroundColorAttributeName: !self.enabled ? [MVInkColor() colorWithAlphaComponent:kOffAlpha] : _chosen ? MVInkColor()
+                                                                                                                                                                                                                                                                                                               : MVQuietColor()}];
   if (_count.length) [words appendAttributedString:[[NSAttributedString alloc] initWithString:[@"  " stringByAppendingString:_count] attributes:@{NSFontAttributeName: [NSFont monospacedDigitSystemFontOfSize:11 weight:NSFontWeightRegular], NSForegroundColorAttributeName: MVQuietColor()}]];
   return words;
 }
@@ -179,7 +187,7 @@ static const double kBand = 24, kTrack = 0.09, kRound = 6, kPlateIn = 2;
   NSInteger by = key == NSRightArrowFunctionKey ? 1 : -1;
   for (NSInteger at = _chosen + by; at >= 0 && at < (NSInteger)_buttons.count; at += by) {
     MVSegmentButton *next = _buttons[(NSUInteger)at];
-    if (next.hidden) continue;
+    if (next.hidden || !next.enabled) continue;
     [self pressed:next];
     [self.window makeFirstResponder:next];
     return;
@@ -200,6 +208,20 @@ static const double kBand = 24, kTrack = 0.09, kRound = 6, kPlateIn = 2;
 - (void)setShown:(BOOL)shown at:(NSInteger)at {
   if (at >= 0 && at < (NSInteger)_buttons.count) _buttons[(NSUInteger)at].hidden = !shown;
   self.needsLayout = YES;
+}
+
+- (void)setEnabled:(BOOL)enabled at:(NSInteger)at why:(nullable NSString *)why {
+  if (at < 0 || at >= (NSInteger)_buttons.count) return;
+  MVSegmentButton *button = _buttons[(NSUInteger)at];
+  button.enabled = enabled;
+  button.toolTip = why;
+}
+
+- (CGFloat)wordsWide {
+  CGFloat wide = 0;
+  for (MVSegmentButton *button in _buttons)
+    if (!button.hidden) wide += button.intrinsicContentSize.width;
+  return wide;
 }
 
 - (void)pressed:(NSButton *)sender {

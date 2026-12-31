@@ -31,16 +31,16 @@ static NSString *heightKey(MVRow *row, CGFloat wide) {
 @property(nonatomic, nullable) NSColor *tint;
 @end
 
-static NSDictionary *saidAttributes(BOOL chosen) {
+static NSDictionary *saidAttributes(BOOL chosen, NSColor *ink) {
   NSMutableParagraphStyle *cut = [NSMutableParagraphStyle new];
   cut.lineBreakMode = NSLineBreakByTruncatingTail;
   return @{NSFontAttributeName: [NSFont systemFontOfSize:NSFont.systemFontSize weight:chosen ? NSFontWeightSemibold : NSFontWeightRegular],
-           NSForegroundColorAttributeName: MVInkColor(),
+           NSForegroundColorAttributeName: ink,
            NSParagraphStyleAttributeName: cut};
 }
 
-static NSDictionary *beneathAttributes(void) {
-  return @{NSFontAttributeName: [NSFont systemFontOfSize:11], NSForegroundColorAttributeName: MVQuietColor()};
+static NSDictionary *beneathAttributes(NSColor *ink) {
+  return @{NSFontAttributeName: [NSFont systemFontOfSize:11], NSForegroundColorAttributeName: ink};
 }
 
 @implementation MVWrapCell {
@@ -58,6 +58,11 @@ static NSDictionary *beneathAttributes(void) {
   self.needsDisplay = YES;
 }
 
+- (void)setKeyed:(BOOL)keyed {
+  super.keyed = keyed;
+  self.needsDisplay = YES;
+}
+
 - (void)prepareForReuse {
   [super prepareForReuse];
   _drawnChosen = NO;
@@ -69,7 +74,7 @@ static NSDictionary *beneathAttributes(void) {
 - (void)placeSaid:(NSRect *)said beneath:(NSRect *)beneath {
   NSRect bounds = self.bounds;
   CGFloat words = self.indent + kMarkWide + kMarkGap, wide = MAX(0, NSWidth(bounds) - words - kEndGap);
-  CGFloat title = ceil([@"X" sizeWithAttributes:saidAttributes(_drawnChosen)].height);
+  CGFloat title = ceil([@"X" sizeWithAttributes:saidAttributes(_drawnChosen, MVInkColor())].height);
   CGFloat under = MIN(self.wrapWide, wide), detail = 0;
   if (self.beneath.length) detail = ceil(lineHigh(self.beneath, under));
   CGFloat top = round((NSHeight(bounds) - title - (detail ? kLineGap + detail : 0)) / 2);
@@ -86,9 +91,13 @@ static NSDictionary *beneathAttributes(void) {
 
 - (void)drawRect:(NSRect)dirty {
   NSRect bounds = self.bounds, said, beneath;
+  NSColor *over = self.keyed ? NSColor.alternateSelectedControlTextColor : nil;
+  NSDictionary *quiet = beneathAttributes(over ?: MVQuietColor());
   [self placeSaid:&said beneath:&beneath];
   if (self.symbol) {
-    NSImage *mark = MVSymbol(self.symbol, self.tint ?: MVInkColor(), 15, NSFontWeightRegular);
+    NSImage *mark = MVSymbol(self.symbol, over ?: self.tint ?
+                                                            : MVInkColor(),
+                             15, NSFontWeightRegular);
     NSSize size = mark.size;
     [mark drawInRect:[self backingAlignedRect:NSMakeRect(self.indent + (kMarkWide - size.width) / 2, (NSHeight(bounds) - size.height) / 2, size.width, size.height) options:NSAlignAllEdgesNearest]
               fromRect:NSZeroRect
@@ -98,15 +107,15 @@ static NSDictionary *beneathAttributes(void) {
                  hints:nil];
   }
   if (self.ends.length) {
-    NSSize size = [self.ends sizeWithAttributes:beneathAttributes()];
+    NSSize size = [self.ends sizeWithAttributes:quiet];
     // on the title's own line, its foot at the title's
-    [self.ends drawAtPoint:NSMakePoint(NSMaxX(said) - size.width, NSMaxY(said) - size.height - 1) withAttributes:beneathAttributes()];
+    [self.ends drawAtPoint:NSMakePoint(NSMaxX(said) - size.width, NSMaxY(said) - size.height - 1) withAttributes:quiet];
     said.size.width = MAX(0, NSWidth(said) - ceil(size.width) - kMarkGap);
   }
-  [self.said ?: @"" drawWithRect:said options:NSStringDrawingUsesLineFragmentOrigin | NSStringDrawingTruncatesLastVisibleLine attributes:saidAttributes(_drawnChosen)];
+  [self.said ?: @"" drawWithRect:said options:NSStringDrawingUsesLineFragmentOrigin | NSStringDrawingTruncatesLastVisibleLine attributes:saidAttributes(_drawnChosen, over ?: MVInkColor())];
   // at the width it was measured at, so that it wraps where the row's height counted its lines
   if (NSIsEmptyRect(beneath)) return;
-  [self.beneath drawWithRect:beneath options:NSStringDrawingUsesLineFragmentOrigin attributes:beneathAttributes()];
+  [self.beneath drawWithRect:beneath options:NSStringDrawingUsesLineFragmentOrigin attributes:quiet];
 }
 
 /// Its words as a window's parts read them, for its pictures and the sweep of its words: they are drawn, not held by

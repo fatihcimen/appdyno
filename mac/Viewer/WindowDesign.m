@@ -89,12 +89,20 @@ static NSString *tagOf(NSDictionary *row) {
   if ((self = [super init])) {
     _screen = screen;
     _stage = stage;
-    NSMutableArray<NSString *> *labels = [NSMutableArray array];
-    for (NSInteger i = 0; i < kModeCount; i++) [labels addObject:MVWord(kModeWords[i])];
-    _modes = [NSSegmentedControl segmentedControlWithLabels:labels trackingMode:NSSegmentSwitchTrackingSelectOne target:self action:@selector(modeChosen:)];
+    NSMutableArray<NSString *> *names = [NSMutableArray array], *titles = [NSMutableArray array];
+    for (NSInteger i = 0; i < kModeCount; i++) {
+      [names addObject:[NSString stringWithFormat:@"designMode:%ld", (long)i]];
+      [titles addObject:kModeWords[i]];
+    }
+    _modes = [[MVSegments alloc] initWithNames:names titles:titles];
     _modes.identifier = @"designModes";
-    _modes.toolTip = MVWord(@"How the design stands over the screen");
-    _modes.selectedSegment = MVDesignOverlay;
+    _modes.accessibilityLabel = MVWord(@"How the design stands over the screen");
+    _modes.chosen = MVDesignOverlay;
+    [_modes.widthAnchor constraintEqualToConstant:_modes.wordsWide].active = YES;
+    __weak MVDesignShow *weak = self;
+    _modes.onChoose = ^(NSInteger at) {
+      weak.mode = (MVDesignMode)at;
+    };
     _opacity = [NSSlider sliderWithValue:kHalf minValue:0 maxValue:1 target:self action:@selector(opacityChosen:)];
     _opacity.identifier = @"designOpacity";
     _opacity.continuous = YES;
@@ -113,7 +121,6 @@ static NSString *tagOf(NSDictionary *row) {
     // a stage narrower than the bar lets the slider go first
     [row setVisibilityPriority:NSStackViewVisibilityPriorityDetachOnlyIfNecessary forView:_opacity];
     _holder = [MVDesignBar new];
-    __weak MVDesignShow *weak = self;
     _holder.onEscape = ^{
       [weak closeBar:nil];
     };
@@ -150,8 +157,7 @@ static NSString *tagOf(NSDictionary *row) {
   if (file) [self read:file asked:asked];
   // Onion Skin and Side by Side show the frame's own picture: a frame that came with none has only its outlines
   for (NSInteger mode = MVDesignOnion; mode <= MVDesignBeside; mode++) {
-    [_modes setEnabled:file != nil forSegment:mode];
-    [_modes setToolTip:file ? nil : MVWord(@"The frame came with no picture of its own") forSegment:mode];
+    [_modes setEnabled:file != nil at:mode why:file ? nil : MVWord(@"The frame came with no picture of its own")];
   }
   if (!file && (_mode == MVDesignOnion || _mode == MVDesignBeside)) _mode = MVDesignOverlay;
   _holder.hidden = !compared;
@@ -246,7 +252,7 @@ static NSString *tagOf(NSDictionary *row) {
   _beside.hidden = !shown || _mode != MVDesignBeside;
   [CATransaction commit];
   _opacity.enabled = _mode == MVDesignOnion;
-  _modes.selectedSegment = _mode;
+  _modes.chosen = _mode;
 }
 
 - (void)setMode:(MVDesignMode)mode {
@@ -256,10 +262,6 @@ static NSString *tagOf(NSDictionary *row) {
   [self apply];
   if (moves && self.onMove) self.onMove();
   [self layOut];
-}
-
-- (void)modeChosen:(NSSegmentedControl *)sender {
-  self.mode = sender.selectedSegment;
 }
 
 - (void)opacityChosen:(NSSlider *)sender {
