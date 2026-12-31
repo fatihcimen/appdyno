@@ -29,9 +29,9 @@ export const TRIED = {
   ],
   slow: [
     'It gave no answer in 60 s.',
-    "A first run downloads what it needs. Try again, then read the client's log and run Doctor in Help.",
+    "A first run downloads what it needs. Try again, then read the client's log and check the connection in Help.",
   ],
-  ended: ['It stopped before it answered.', 'Read what it said here, and run Doctor in Help.'],
+  ended: ['It stopped before it answered.', 'Read what it said here, and check the connection in Help.'],
   noServer: ['The server is not running.', 'Start it below, then test again.'],
   serves: [
     'The server answers on this Mac, and lists %@ tools.',
@@ -101,14 +101,14 @@ export const TRIED = {
   notHere: ['No screen read: a call would take the server from your client.', ''],
   refused: [
     'It could not read the screen of %@.',
-    'Read what it said here, and run Doctor in Help.',
+    'Read what it said here, and check the connection in Help.',
   ],
-  noList: ['It could not list the devices.', 'Read what it said here, and run Doctor in Help.'],
+  noList: ['It could not list the devices.', 'Read what it said here, and check the connection in Help.'],
   slowRead: [
     'It did not read the screen of %@ in 60 s.',
     'The first read of a device can take minutes. Ask the client to read it, then test again.',
   ],
-  slowList: ['It did not list the devices in 60 s.', 'Run Doctor in Help, then test again.'],
+  slowList: ['It did not list the devices in 60 s.', 'Check the connection in Help, then test again.'],
 } as const;
 
 /** What a device needs of a person first, where it has words of its own. */

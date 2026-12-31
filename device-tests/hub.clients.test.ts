@@ -342,12 +342,22 @@ describe.runIf(process.env.APPDYNO_HUB_PLACES)('AI Clients and Help', () => {
     await click('foldMore');
   });
 
-  it('holds what Help says, and runs Doctor', async () => {
+  it('holds what Help says, and checks the connection', async () => {
     await clickRow('Help');
     await quiet(200);
     await picture('help');
+    const topics = ['helpPhone', 'helpDrops', 'helpRequests', 'helpClient'];
+    for (const topic of topics) await click(topic);
+    await quiet(200);
+    await picture('help-fails');
+    for (const topic of topics) await click(topic);
+    for (const topic of ['helpNumbers', 'helpKeys', 'helpApp']) await click(topic);
+    await quiet(200);
+    await picture('help-means');
+    for (const topic of ['helpNumbers', 'helpKeys', 'helpApp']) await click(topic);
     await click('runDoctor');
-    await until('doctor', () => sent.some((m) => m.doctor));
+    await until('what the check found', () => sent.some((m) => m.doctor));
+    await quiet(300);
     await picture('help-doctor');
   });
 

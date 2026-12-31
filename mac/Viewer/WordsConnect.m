@@ -174,7 +174,7 @@ const MVWordRow MVWordTableConnect[] = {
     {"Updated.", "Güncellendi."},
     // the longer stands first: the table is searched in order
     {"%@ min %@ s", "%1$@ dk %2$@ sn"},
-    {"What each word means, and what to do when something fails.", "Her sözcüğün anlamı ve bir şey ters gidince ne yapacağınız."},
+    {"What to do when something fails, and what each thing means.", "Bir şey ters gittiğinde ne yapacağınız ve neyin ne anlama geldiği."},
     {"No apps of your own on this device yet.", "Bu cihazda henüz size ait bir uygulama yok."},
     {"Needs an app", "Uygulama gerekli"},
     {"Needs a device", "Cihaz gerekli"},

@@ -14,6 +14,7 @@
 #import "FlowPane.h"
 #import "FoldButton.h"
 #import "HarWindow.h"
+#import "HubHelpParts.h"
 #import "HubNetwork.h"
 #import "HubPage.h"
 #import "HubParts.h"

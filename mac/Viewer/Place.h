@@ -200,8 +200,11 @@ NSString *MVSaid(NSDictionary *said);
 @property(nonatomic, copy, nullable) void (^onDoctor)(NSArray<NSDictionary *> *checks);
 @end
 
-/// Help: what appdyno is, what every word means, and what to do when something fails.
+/// Help: what to do when something fails, and what each thing means, a topic a row that opens in place.
+NS_SWIFT_UI_ACTOR
 @interface MVHelpPane : NSView
+/// Goes to another place of the hub, by its title.
+@property(nonatomic, copy, nullable) void (^onPlace)(NSString *title);
 /// The device and the app a request names; nil for each that is not known.
 - (void)fillDevice:(nullable NSDictionary *)device app:(nullable NSString *)app;
 /// The Inspector's pane that stood open as Help was asked for, which leads the page; -1 for none.

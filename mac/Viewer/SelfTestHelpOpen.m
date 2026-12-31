@@ -4,6 +4,7 @@
 #import "Place.h"
 #import "SelfTest.h"
 #import "SelfTestHub.h"
+#import "SelfTestPlaces.h"
 #import "Words.h"
 
 static void wordsUnder(NSView *view, NSMutableArray<NSString *> *into) {
@@ -84,6 +85,92 @@ static void checkOfAdded(MVHub *hub) {
   MVCheck(@"clients: come back to, the page has a restart still to do, and no test that is over", tested && ![words containsString:MVWord(@"It started, and lists 28 tools.")] && [words containsString:MVWord(@"Updated. Restart it to see the change.")], words);
 }
 
+/// Help was one page of everything it had to say, some fifty lines to read for one: its topics are rows of their names
+/// now, and what a topic says stands under it once it is opened.
+static void checkTopics(MVHub *hub) {
+  NSArray<NSArray<NSString *> *> *topics = @[
+    @[@"helpPhone", @"My phone is not in the list", @"Connect a Phone looks at the phone as you plug it in, and shows the next step."],
+    @[@"helpDrops", @"The connection drops", @"If a phone keeps dropping, try another cable, or another port of this Mac."],
+    @[@"helpRequests", @"Requests do not show", @"Only the host is shown"],
+    @[@"helpClient", @"The AI does not see the device", @"no connected device this server may drive"],
+    @[@"helpPanels", @"What each panel shows", @"The app's own views in 3D, and what places the one chosen."],
+    @[@"helpNumbers", @"What the numbers mean", @"The share of frames that came late while scrolling."],
+    @[@"helpKeys", @"Keyboard shortcuts", @"Edit › Search Devices. Return chooses the first one found."],
+    @[@"helpApp", @"What appdyno does", @"Everything runs on this Mac, with no account and no telemetry."],
+  ];
+  [hub goTo:@"Help"];
+  MVPump(0.3);
+  MVPumpUntil(5, ^BOOL {
+    return !MVPassesDue();
+  });
+  NSString *closed = MVPlaceSays(hub);
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  for (NSArray<NSString *> *topic in topics) {
+    if (![closed containsString:MVWord(topic[1])]) [wrong addObject:[@"not named: " stringByAppendingString:topic[1]]];
+    if ([closed containsString:MVWord(topic[2])]) [wrong addObject:[@"said while closed: " stringByAppendingString:topic[2]]];
+  }
+  MVCheck(@"help: its topics stand closed, each by its name", !wrong.count, [wrong componentsJoinedByString:@" | "]);
+  [wrong removeAllObjects];
+  for (NSArray<NSString *> *topic in topics) {
+    [hub pokeClick:topic[0]];
+    MVPump(0.05);
+    if (![MVPlaceSays(hub) containsString:MVWord(topic[2])]) [wrong addObject:[@"not said: " stringByAppendingString:topic[2]]];
+  }
+  MVCheck(@"help: one opened says what it holds, in place", !wrong.count, [wrong componentsJoinedByString:@" | "]);
+  NSArray<NSString *> *alike = MVHeardAlike(hub.placeShown);
+  MVCheck(@"help: with every topic open a screen reader still tells each button from the others", !alike.count, [alike componentsJoinedByString:@", "]);
+  for (NSArray<NSString *> *topic in topics) [hub pokeClick:topic[0]];
+  MVPump(0.05);
+  MVCheck(@"help: and closed again they are names alone", [MVPlaceSays(hub) isEqual:closed], MVPlaceSays(hub));
+  // where a topic's answer is a page of the app's, the way there stands in it
+  NSDictionary<NSString *, NSArray *> *ways = @{@"helpPhone": @[@"helpConnect", MVConnectPane.class],
+                                                @"helpClient": @[@"helpClients", MVClientsPane.class]};
+  for (NSString *topic in ways) {
+    [hub goTo:@"Help"];
+    MVPump(0.1);
+    [hub pokeClick:topic];
+    MVPump(0.05);
+    [hub pokeClick:ways[topic][0]];
+    MVPump(0.2);
+    MVCheckRowClick([@"help: a topic leads to the page that answers it: " stringByAppendingString:topic], [hub.placeShown isKindOfClass:ways[topic][1]], hub.placeShown.className);
+    [hub goTo:@"Help"];
+    MVPump(0.1);
+    [hub pokeClick:topic];
+  }
+}
+
+/// What a check of this Mac found: what is wrong first, and what is fine put away under one line.
+static void checkFound(MVHub *hub) {
+  [hub goTo:@"Help"];
+  MVPump(0.3);
+  NSDictionary *node = @{@"name": @"node",
+                         @"ok": @YES,
+                         @"detail": @"v22.1.0"},
+               *xcode = @{@"name": @"xcode",
+                          @"ok": @YES,
+                          @"detail": @"Xcode 27.2"};
+  NSDictionary *disk = @{@"name": @"disk",
+                         @"ok": @NO,
+                         @"warn": @YES,
+                         @"detail": @"4 GB free"},
+               *adb = @{@"name": @"adb",
+                        @"ok": @NO,
+                        @"detail": @"not found",
+                        @"fix": @"get it"};
+  [hub showClients:@{@"doctor": @[node, disk, xcode, adb]}];
+  MVPump(0.1);
+  NSString *words = MVPlaceSays(hub);
+  NSUInteger wrong = [words rangeOfString:@"adb: not found"].location, warned = [words rangeOfString:@"disk: 4 GB free"].location;
+  MVCheck(@"help: what is wrong leads what was found, then what is only warned of", wrong < warned && warned != NSNotFound, words);
+  MVCheck(@"help: and what is fine is one line of names", [words containsString:@"node, xcode"] && ![words containsString:@"v22.1.0"] && ![words containsString:MVWord(@"Nothing is missing.")], words);
+  [hub pokeClick:@"foldFine"];
+  MVPump(0.05);
+  MVCheck(@"help: which opens to each in full", [MVPlaceSays(hub) containsString:@"node: v22.1.0"], MVPlaceSays(hub));
+  [hub showClients:@{@"doctor": @[node, xcode]}];
+  MVPump(0.1);
+  MVCheck(@"help: with nothing wrong it says so", [MVPlaceSays(hub) containsString:MVWord(@"Nothing is missing.")], MVPlaceSays(hub));
+}
+
 /// Help began with what appdyno is, whatever a person had open as they asked for it: the pane they left leads it, with
 /// what it is for and one thing to ask of it.
 void MVCheckHelpOfOpen(MVHub *hub) {
@@ -125,9 +212,11 @@ void MVCheckHelpOfOpen(MVHub *hub) {
   MVCheck(@"help: opened from another page it leads with no pane", MVViewNamed(hub.placeShown, @"helpOpen").hiddenOrHasHiddenAncestor, nil);
   NSMutableArray<NSString *> *unsaid = [NSMutableArray array];
   for (NSInteger pane = 0; pane < MVPanes; pane++)
-    if ([MVHelpMeanings() indexOfObjectPassingTest:^BOOL(NSArray<NSString *> *pair, __unused NSUInteger at, __unused BOOL *stop) {
+    if ([MVHelpPanels() indexOfObjectPassingTest:^BOOL(NSArray<NSString *> *pair, __unused NSUInteger at, __unused BOOL *stop) {
           return [pair.firstObject isEqual:MVWord(MVPaneTitle(pane))];
         }] == NSNotFound) [unsaid addObject:MVPaneTitle(pane)];
   MVCheck(@"help: says what each of the Inspector's panes is for", !unsaid.count, [unsaid componentsJoinedByString:@", "]);
+  checkTopics(hub);
+  checkFound(hub);
   checkOfAdded(hub);
 }

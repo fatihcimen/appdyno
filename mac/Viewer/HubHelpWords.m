@@ -3,7 +3,7 @@
 #import "HubHelpParts.h"
 #import "Words.h"
 
-NSArray<NSArray<NSString *> *> *MVHelpMeanings(void) {
+NSArray<NSArray<NSString *> *> *MVHelpPanels(void) {
   return @[
     @[MVWord(@"Performance"), MVWord(@"How the screen moves, what the app in front uses, and what was measured on this device before.")],
     @[MVWord(@"Network"), MVWord(@"The app's requests as it makes them. Where this device cannot show them, it says what it needs.")],
@@ -18,6 +18,11 @@ NSArray<NSArray<NSString *> *> *MVHelpMeanings(void) {
     @[MVWord(@"Push"), MVWord(@"Sends the app a push of each kind the device takes.")],
     @[MVWord(@"Data"), MVWord(@"The app's own files, preferences and databases. A value that looks secret stays hidden until you ask for real values.")],
     @[MVWord(@"Design"), MVWord(@"The screen beside its frame in Figma, with what differs marked on both.")],
+  ];
+}
+
+NSArray<NSArray<NSString *> *> *MVHelpNumbers(void) {
+  return @[
     @[MVWord(@"Frame rate"), MVWord(@"New pictures the device sends each second. A still screen sends none, and that is no fault.")],
     @[MVWord(@"CPU"), MVWord(@"What the app in front uses of the device's processor, read with a stream running, which costs the device too.")],
     @[MVWord(@"Memory"), MVWord(@"What the app in front holds on the device.")],
@@ -30,6 +35,14 @@ NSArray<NSArray<NSString *> *> *MVHelpMeanings(void) {
     @[MVWord(@"mirrored"), MVWord(@"A stream, a recording or a timeline ran during the measure. An encoder at work on the device can move the number, so appdyno does not judge that run.")],
     @[MVWord(@"modelled"), MVWord(@"An estimate from CPU time and bytes, for a device with no energy reading of its own. It tells runs on one device apart, and is no real figure.")],
   ];
+}
+
+NSString *MVHelpReal(void) {
+  return MVWord(@"A real device is needed for real measurement. A simulator or an emulator measures this Mac, so its numbers compare only with themselves. Real frame rates, frozen frames, hitches and energy need a phone.");
+}
+
+NSString *MVHelpApp(void) {
+  return MVWord(@"appdyno lets an AI client see and drive your iPhones, Android phones, simulators and emulators from this Mac. It taps, types, reads the screen and measures how fast your app really is, and it shows all of that here as it happens. Everything runs on this Mac, with no account and no telemetry.");
 }
 
 NSString *_Nullable MVHelpAsked(NSInteger pane, MVFilled *f) {
@@ -68,13 +81,15 @@ NSArray<NSArray<NSString *> *> *MVHelpKeys(void) {
     @[MVWord(@"⌘1 to ⌘8"), MVWord(@"Chooses one of the first eight devices in the sidebar, from any of the app's windows.")],
     @[@"⌥⌘F", MVWord(@"Edit › Search Devices. Return chooses the first one found.")],
     @[@"⌘O", MVWord(@"File › Open…: a run's report or a HAR file, and with a device open a flow too.")],
+    @[@"⇧⌘N", MVWord(@"Opens the device in a window of its own.")],
+    @[@"⌃⌘T", MVWord(@"Takes the device over from an agent, and hands it back.")],
     @[@"⌃⇥  ⌃⇧⇥", MVWord(@"Leaves the device's screen for the window's next part, or the one before. ⇥ alone goes to the device while it has the keyboard.")],
   ];
 }
 
 NSArray<NSArray<NSString *> *> *MVHelpFailures(void) {
   return @[
-    @[MVWord(@"The client lists no tools, and shows no error"), MVWord(@"Restart it: most read their list once. Then look in its log, and run Doctor.")],
+    @[MVWord(@"The client lists no tools, and shows no error"), MVWord(@"Restart it: most read their list once. Then test it in AI Clients.")],
     @[MVWord(@"no connected device this server may drive"), MVWord(@"adb or Xcode does not see one, or the server was started with a list of allowed devices that leaves it out.")],
     @[MVWord(@"more than one device"), MVWord(@"Ask your client to use the device you mean.")],
     @[MVWord(@"The client says another program is using the device"), MVWord(@"Another program drives that device. Stop it, then try again.")],
@@ -82,5 +97,13 @@ NSArray<NSArray<NSString *> *> *MVHelpFailures(void) {
     @[MVWord(@"An app cannot find npx or adb"), MVWord(@"An app opened from the Dock has a short PATH. AI Clients tests this, and says what to change.")],
     @[MVWord(@"401 on the HTTP server"), MVWord(@"No token, or the wrong one.")],
     @[MVWord(@"409 on the HTTP server"), MVWord(@"Another client holds the server. Wait 10 minutes from its last call, or stop the server.")],
+  ];
+}
+
+NSArray<NSArray<NSString *> *> *MVHelpUnseen(void) {
+  return @[
+    @[MVWord(@"Nothing is listed"), MVWord(@"Start a capture in Network, then use the app. Where the app has to be opened again, Network says so.")],
+    @[MVWord(@"Only the host is shown"), MVWord(@"The app does not trust the capture's certificate, so HTTPS stays unread. On Android 14 and later a debug build needs none.")],
+    @[MVWord(@"Some requests are missing"), MVWord(@"A capture does not see what iOS sends for the app, such as background downloads and video.")],
   ];
 }

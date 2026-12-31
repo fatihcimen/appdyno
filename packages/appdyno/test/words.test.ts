@@ -554,7 +554,7 @@ describe('the table of words', () => {
       'RowMenu.swift',
       'HubServer.swift',
       'SettingsMac.swift',
-      'HubHelp.m',
+      'HubHelp.swift',
       'HubConnect.m',
       'HubTools.m',
       'HubGoals.m',

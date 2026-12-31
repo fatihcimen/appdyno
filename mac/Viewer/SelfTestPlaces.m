@@ -37,11 +37,14 @@ BOOL MVPlaceHas(MVHub *hub, NSString *name) {
   return MVFindControl(hub.room.window.contentView, name) != nil;
 }
 
-/// A real click, and the one word it asked of the parent.
+/// A real click, and the one word it asked of the parent. AI Clients reads its list again every 2 s, on whose turn that is
+/// the last thing asked.
 NSDictionary *_Nullable MVPlaceClicked(MVHub *hub, NSString *name) {
   [gAsked removeAllObjects];
   [hub pokeClick:name];
   MVPump(0.1);
+  for (NSDictionary *asked in gAsked.reverseObjectEnumerator)
+    if (![asked[@"do"] isEqual:@"list"]) return asked;
   return gAsked.lastObject;
 }
 
@@ -62,9 +65,12 @@ static void checkHelp(MVHub *hub) {
   NSArray<NSString *> *alike = MVHeardAlike(help);
   MVCheck(@"help: a screen reader tells each of its buttons from the others", !alike.count, [alike componentsJoinedByString:@", "]);
   [help fillOpen:-1];
+  [hub pokeClick:@"helpNumbers"];
+  MVPump(0.05);
   NSString *words = MVPlaceSays(hub);
+  [hub pokeClick:@"helpNumbers"];
   for (NSString *word in @[@"could not judge", @"noisy", @"mirrored", @"modelled"]) MVCheck([@"help: says what this means: " stringByAppendingString:word], [words containsString:MVWord(word)], nil);
-  MVCheck(@"help: Run Doctor asks for it", [MVPlaceClicked(hub, @"runDoctor")[@"do"] isEqual:@"doctor"], nil);
+  MVCheck(@"help: Check the Connection asks for it", [MVPlaceClicked(hub, @"runDoctor")[@"do"] isEqual:@"doctor"], nil);
   [hub showClients:@{@"doctor": @[@{@"name": @"adb",
                                     @"ok": @NO,
                                     @"detail": @"not found",

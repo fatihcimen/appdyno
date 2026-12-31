@@ -46,7 +46,7 @@ NSDictionary *MVTestSteps(NSString *screen) {
                                    @"said": failed ? said : server,
                                    @"steps": steps} mutableCopy];
   if ([screen isEqual:@"going"]) tested[@"going"] = @YES;
-  if (failed) [tested addEntriesFromDictionary:used ? @{@"next": @"It is free when that session ends. Then read its screen."} : @{@"next": @"Read what it said here, and run Doctor in Help.", @"tail": @"DEVICE_CLAIMED: another process holds it"}];
+  if (failed) [tested addEntriesFromDictionary:used ? @{@"next": @"It is free when that session ends. Then read its screen."} : @{@"next": @"Read what it said here, and check the connection in Help.", @"tail": @"DEVICE_CLAIMED: another process holds it"}];
   return @{@"tested": tested};
 }
 
@@ -348,7 +348,7 @@ static void checkTest(MVHub *hub) {
   NSDictionary *test = MVPlaceClicked(hub, @"test:One");
   MVCheck(@"clients: Test asks for that client", [test[@"do"] isEqual:@"test"] && [test[@"client"] isEqual:@"One"], nil);
   MVCheck(@"clients: a test under way says so and takes no second click", !itemOf(hub, @"test:One").enabled && [itemOf(hub, @"test:One").title isEqual:MVWord(@"Testing…")], nil);
-  [hub showClients:@{@"tested": @{@"client": @"One", @"ok": @NO, @"said": @"It stopped before it answered.", @"next": @"Read what it said here, and run Doctor in Help.", @"tail": @"npm error boom"}}];
+  [hub showClients:@{@"tested": @{@"client": @"One", @"ok": @NO, @"said": @"It stopped before it answered.", @"next": @"Read what it said here, and check the connection in Help.", @"tail": @"npm error boom"}}];
   NSString *words = MVPlaceSays(hub);
   MVCheck(@"clients: a failed test says what it found and what to do next", [words containsString:MVWord(@"It stopped before it answered.")] && [words containsString:@"npm error boom"], words);
   checkSteps(hub);

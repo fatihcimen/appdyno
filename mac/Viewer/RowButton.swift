@@ -3,7 +3,7 @@
 import AppKit
 
 private let markSize = 16.0, markWide = 20.0, wordsAt = 32.0, chevronSize = 11.0
-private let tall = 11.0, foldTall = 6.0, foldWords = 20.0, apart = 12.0, underTitle = 1.0
+private let tall = 11.0, foldTall = 10.0, underFold = 10.0, foldWords = 20.0, apart = 12.0, underTitle = 1.0
 /// A plate reaches this far past the row's words, on both sides.
 private let past = 8.0, round = 6.0, pressed = 0.08
 
@@ -21,6 +21,7 @@ private let past = 8.0, round = 6.0, pressed = 0.08
   @nonobjc private final let folds: Bool
   @nonobjc private final let named: String
   @nonobjc private final let about = MVText("", .sub)
+  @nonobjc private final var titled: NSTextField?
   @nonobjc private final let telling = MVText("", .sub)
   @nonobjc private final let chevron: MVInk
 
@@ -53,7 +54,9 @@ private let past = 8.0, round = 6.0, pressed = 0.08
     dress(name)
     about.lineBreakMode = .byTruncatingTail
     about.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-    let text = NSStackView(views: [MVText(title, .body), about])
+    let words = MVText(title, .body)
+    titled = words
+    let text = NSStackView(views: [words, about])
     text.spacing = apart
     text.alignment = .firstBaseline
     lay(chevron, text, foldWords, foldTall)
@@ -106,6 +109,8 @@ private let past = 8.0, round = 6.0, pressed = 0.08
   @nonobjc private final func turn() {
     // what it holds, in a few words, stands under it whole now
     about.isHidden = folds && open
+    // the one that is open is what a person reads now
+    titled?.font = MVText("", open ? .strong : .body).font
     chevron.paint(open ? "chevron.down" : "chevron.right", color: MVQuietColor())
     NSAccessibility.post(element: self, notification: .valueChanged)
   }
@@ -138,9 +143,9 @@ private let past = 8.0, round = 6.0, pressed = 0.08
   override public func isAccessibilityExpanded() -> Bool { open }
 
   func over(_ under: NSView) -> NSStackView {
-    let kept = MVInsetIn(NSView(), under, NSEdgeInsets(top: 0, left: foldWords, bottom: foldTall, right: 0))
+    let kept = MVInsetIn(NSView(), under, NSEdgeInsets(top: 0, left: foldWords, bottom: underFold, right: 0))
     kept.isHidden = !open
     onPress = { [weak self, weak kept] in kept?.isHidden = self?.open != true }
-    return MVPlaceColumn([self, kept], foldTall)
+    return MVPlaceColumn([self, kept], 0)
   }
 }

@@ -88,6 +88,11 @@ NSStackView *MVPageButtons(NSArray<NSView *> *buttons) {
   return row;
 }
 
+NSButton *MVSaidOf(NSButton *button, NSString *what) {
+  button.accessibilityLabel = [NSString stringWithFormat:@"%@, %@", button.title, what];
+  return button;
+}
+
 NSView *MVPairRow(NSString *word, NSString *meaning) {
   NSView *row = [NSView new];
   NSTextField *name = MVParagraph(word, MVStyleStrong), *means = MVParagraph(meaning, MVStyleBody);

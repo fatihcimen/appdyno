@@ -73,6 +73,10 @@ static const double kRowClickSeconds = 3;
 - (MVHelpPane *)helpPane {
   if (_help) return _help;
   _help = [MVHelpPane new];
+  __weak MVHub *weak = self;
+  _help.onPlace = ^(NSString *title) {
+    [weak goTo:title];
+  };
   return _help;
 }
 
