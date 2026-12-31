@@ -54,8 +54,8 @@ private let fadeSeconds = 0.2, riseSeconds = 0.18, riseFrom = -8.0
   at as? NSWindow ?? (at as? NSView)?.window
 }
 
-/// The view of a window's content where it is split, as the hub's room and a device's own window are, past a sidebar and
-/// short of an Inspector; else its one view, as the Network window's.
+/// The view of a window's content where it is split, as the hub's room and a device's own window are, past a sidebar
+/// and short of an Inspector; else its one view, as the Network window's.
 @MainActor private func host(of window: NSWindow) -> NSView? {
   let split = window.contentViewController as? NSSplitViewController
   let content = split?.splitViewItems.first { $0.behavior == .default }
@@ -155,16 +155,18 @@ private func named(_ words: String) -> (words: String, path: String?) {
     let mark = column.flatMap { $0.shows ? $0 : nil }, edge = mark?.edge ?? side
     // over a column that went, the foot of what holds it
     let ground = mark?.superview ?? host, safe = ground.safeAreaLayoutGuide
-    // as low as it may stand: at the column's foot, and above each thing that stands there
-    let low = bottomAnchor.constraint(equalTo: safe.bottomAnchor, constant: -edge)
-    low.priority = .defaultLow
+    // over the highest of what stands at that foot, as that is laid out now. Tied to one, and asking for nothing: a
+    // wish to stand low pressed what it stood on down, which sprang back under a person's pointer as the toast went
+    ground.layoutSubtreeIfNeeded()
+    let feet = ToastMark.all.allObjects.filter { $0.isFoot && $0.shows && $0.isDescendant(of: ground) }
+    let top = { (view: NSView) in view.convert(view.bounds, to: nil).maxY }
+    let under = feet.compactMap(\.superview).max { top($0) < top($1) }
     placed = [
-      low, bottomAnchor.constraint(lessThanOrEqualTo: safe.bottomAnchor, constant: -edge),
+      under.map { bottomAnchor.constraint(equalTo: $0.topAnchor, constant: -gap) }
+        ?? bottomAnchor.constraint(equalTo: safe.bottomAnchor, constant: -edge),
       centerXAnchor.constraint(equalTo: safe.centerXAnchor),
       widthAnchor.constraint(lessThanOrEqualTo: safe.widthAnchor, constant: -2 * edge)
     ]
-    placed += ToastMark.all.allObjects.filter { $0.isFoot && $0.shows && $0.isDescendant(of: ground) }
-      .compactMap(\.superview).map { bottomAnchor.constraint(lessThanOrEqualTo: $0.topAnchor, constant: -gap) }
     NSLayoutConstraint.activate(placed)
   }
 

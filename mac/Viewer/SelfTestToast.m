@@ -4,6 +4,7 @@
 // its own pane, and what the parent says a press came to with the stage that hears it.
 #import "AgentStrip.h"
 #import "HubParts.h"
+#import "Inspector.h"
 #import "SelfTest.h"
 #import "Toast.h"
 #import "Undo.h"
@@ -174,6 +175,44 @@ static void checkColumn(MVWindow *window) {
   [toast leave];
 }
 
+/// It stands on a foot and never moves it: a line at a pane's foot is as high under a toast as with none, and what stands
+/// over that line is not pressed down, to jump up under a person's pointer as the toast goes.
+static void checkPushes(void) {
+  NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(-20000, -20000, 600, 400) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
+  window.releasedWhenClosed = NO;
+  MVAnswerView *foot = [MVAnswerView new];
+  foot.edgeInsets = NSEdgeInsetsMake(0, 14, 14, 14);
+  MVToastAbove(foot);
+  NSView *list = [NSView new];
+  [list setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
+  NSStackView *column = [NSStackView stackViewWithViews:@[list, foot]];
+  column.orientation = NSUserInterfaceLayoutOrientationVertical;
+  MVPinEdges(column, window.contentView);
+  [foot show:@{@"ok": @YES,
+               @"text": @"Saved"}];
+  double high = NSHeight(inWindow(foot)), low = NSMinY(inWindow(list));
+  MVToastView *toast = MVToast(window.contentView, MVWord(@"Copied"), nil, nil);
+  NSRect at = inWindow(toast), under = inWindow(foot);
+  MVCheck(@"toast: it stands over a line at the foot, which keeps its height, as what stands over that keeps its place", NSMinY(at) >= NSMaxY(under) + 8 && NSMinY(at) <= NSMaxY(under) + 12 && fabs(NSHeight(under) - high) < 0.5 && fabs(NSMinY(inWindow(list)) - low) < 0.5, [NSString stringWithFormat:@"%.1f high, then %@ under %@; the list from %.1f, then %.1f", high, NSStringFromRect(under), NSStringFromRect(at), low, NSMinY(inWindow(list))]);
+  // two columns with a line between them that a person set: a long result wraps in its own
+  NSSplitView *split = [[NSSplitView alloc] initWithFrame:NSMakeRect(0, 0, 600, 400)];
+  split.vertical = YES;
+  for (int i = 0; i < 2; i++) [split addSubview:[[NSView alloc] initWithFrame:NSMakeRect(0, 0, 300, 400)]];
+  window.contentView = [NSView new];
+  MVPinEdges(split, window.contentView);
+  [window layoutIfNeeded];
+  [split setPosition:240 ofDividerAtIndex:0];
+  NSView *narrow = split.subviews[0];
+  MVToastColumn(narrow, 12);
+  [window layoutIfNeeded];
+  double wide = NSWidth(narrow.frame);
+  MVToastView *longer = MVToast(narrow, @"Copied without headers or body. They were not saved, as this capture began with neither of them.", MVWord(@"Undo"), nil);
+  NSRect held = inWindow(longer), room = inWindow(narrow);
+  MVCheck(@"toast: a long one wraps in its column and moves no line between two", fabs(NSWidth(narrow.frame) - wide) < 0.5 && NSContainsRect(room, held) && NSHeight(held) > 40, [NSString stringWithFormat:@"%.1f wide, then %@ in %@", wide, NSStringFromRect(held), NSStringFromRect(room)]);
+  [longer leave];
+  [window close];
+}
+
 /// A file is said by its name, its path under the pointer: a whole path is a line nobody reads in the time it stands.
 static void checkNames(MVWindow *window) {
   NSWindow *nsWindow = window.nsWindow;
@@ -240,6 +279,7 @@ void MVCheckToast(void) {
   checkUndo(window);
   checkMotion(window);
   checkStrip(window);
+  checkPushes();
   checkNames(window);
   checkFromParent(window);
   checkColumn(window);
