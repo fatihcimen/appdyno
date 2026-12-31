@@ -63,13 +63,21 @@
 - `compare_performance` and a launch kept under a scenario say once that there is no baseline and how to keep one. Before, both said it twice, the launch with two different calls.
 - The prompts `check_slowdown` and `make_regression_test` mark `measure` and `flow` as required, so a client asks for them. Before, a client could show no field to fill, and the goal was then refused.
 - A goal's text no longer says when each step was last seen to work, and the server's instructions no longer name the prompts, which a person picks and a model cannot.
-- The list of tools an agent reads no longer has the `dashboard`, `functions`, `prune` and `query` of `compare_performance`, nor the eight arguments only they take: 36,373 characters. They stay commands, as `appdyno perf dashboard`, and an older call that names one is answered as before.
+- The list of tools an agent reads no longer has the `dashboard`, `functions`, `prune` and `query` of `compare_performance`, nor the eight arguments only they take: 36,325 characters. They stay commands, as `appdyno perf dashboard`, and an older call that names one is answered as before.
 - A client that searches for its tools finds `inspect_app` by "webview" and "javascript", `check_screen` by "screenshot" and `swipe_screen` by "scroll a list".
 - **Tests takes the place of Goals and Tools** in the Mac app. One page asks for the device and the app once, and has four things to do on them: **Catch a Bug**, **Record a Test**, **Run My Tests** and **Did the App Get Slower?** Two pages held a dozen and more rows, each with its command's name, and each page asked for the device by itself.
 - **Recent Results** on Tests has the newest five runs, bugs caught and measures of this Mac, with how each came out, and a click opens its page. What was done before stood on no page of the hub.
 - **Did the App Get Slower?** says its answer first once both builds are measured: slower, faster, not slower, or that it could not tell and why, with both numbers and how many measures each is of. It was a line under a row, and the numbers were in the report alone.
 - **Run My Tests** runs the folder's flows on the device chosen or on several, says how many flows the folder has, and keeps the folder from one launch to the next. **Run on Several Devices** was **Run Flows in Lanes**.
 - The hub keeps a device's picture as a person measures and runs flows from its page. Only **Measure While I Test** lets the device go, as your own tests need it. The page Tools let it go as it was opened.
+- `run_steps` and `open_link` tell a client that they may lose data, as the most a step or a link of theirs does. A client that asks before such a tool now asks for these two as well.
+- The first `type_text` on a simulator and the put-back at a session's end are faster: the keyboard's settings are read and set by one process each, not by six and eight.
+- `capture_network` `start` with the probe answers once the app stands again, with its screen, as `launch_app` does. The next read found the home screen once, as if the app had crashed. A first `mock` or `throttle` that starts the capture does the same.
+- A second `take_screenshot` of a screen that has not changed is an answer and no error: `the screen has not changed since the last image, 12 s ago`. Asked once more, the picture is sent.
+- **`list_devices` under `--allow-devices` names only the devices on your list.** The others are counted: `2 more, not allowed on this server`. It gave the serial and the model of each.
+- A client of the 2026-07-28 revision may keep the list of tools for an hour. It was told to fetch its 37 KB each time.
+- `compare_performance` `baseline` says a line that several scenarios share once.
+- The hub does less while nothing changes: a simulator's live numbers cost this Mac one `ps` a second, not two, and its CPU is that of the whole second. A window's file on disk is written every 10 s for its numbers, not each second.
 
 ### Fixed
 
@@ -96,6 +104,14 @@
 - `appdyno launch-app --device B` with no `--app` starts nothing on B when the folder's remembered app was chosen on another device. Before, it started that app on B and then refused the command.
 - What the Mac app measures and compares is held to the performance baselines its window shows: those of the goal open on the device, else those of the folder the hub was opened in. In a hub opened in a project, a run saved and compared baselines in your home folder, and **Find Out Why** then had nothing to go by.
 - A goal that was done begins anew when it is opened again on the same device. It opened with every step ticked, the old folder with it.
+- **A launch loads no library that a call names.** `launch_app`, `manage_app` `build_and_run` and a flow's `launch` refuse a name in `env` that starts with `DYLD_` or `__XPC_DYLD_`, with `POLICY_DENIED`: on a simulator such a library ran on this Mac as your user, under `--locked` too. `--allow-build` lets it, `--locked` never does.
+- A client that crashes or is force-quit in the middle of a call no longer leaves the device changed. Dark mode, a language or a location stayed on it until the next session.
+- **An app cannot make up a line of an answer** with its clipboard, a log line, a crash's reason, a notification, a preference, a database row, a file's name, a request, a page's answer or a debugger's value either. A line break in one is shown as `\n`, in quotes; a stack trace and a network body keep their lines, each marked with a bar, `|`.
+- When a step of `run_steps` fails after others acted, the answer says so: `dispatched` is `true`, with `step 3 sent nothing; steps 1 and 2 did, and stand`. It said `no touch was sent`, so an agent could send an order twice.
+- `open_link` to a web page on an iPhone or a simulator returns in 2 to 3 s where the browser was in front already and another app was selected. It took 11 to 12 s.
+- The Mac app opens the hub again at once after its window was closed. For up to 3 s Open Hub, Settings… and a device chosen in the menu bar did nothing.
+- **A refusal says what to do next.** An argument by a wrong name is answered with the names the action takes, as `break takes at, when, hits, app, device`, and a missing one with what it is. A query on a database the app does not have names those it has, a link whose scheme no app of the simulator holds says that, `manage_app` `stop` says where the app was not running or is not installed, and an `INTERNAL` failure says what the error was.
+- A click or a key in the window can no longer stay held down on a device that fell far behind: with 64 inputs waiting, the oldest was left out, a finger's or a key's way up among them.
 
 ## 1.7.1 - 2026-12-31
 

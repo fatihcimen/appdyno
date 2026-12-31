@@ -34,6 +34,7 @@ Use a test phone and test accounts. An agent can be misled by what an app or a p
 - **The download of an Android emulator or system image,** until you accept Google's terms on this Mac. Once is enough: in the Mac app, by [**New Emulator**](../reference/mirror.md#new-simulator-new-emulator), or by `appdyno tools accept-license`. Terms accepted in Android Studio count.
 - **Building from a folder an app's data was copied into,** and trusting a certificate from there. An app on the device wrote what is in it.
 - **The power controls under `--locked`,** on a simulator and an emulator too.
+- **A library that a launch's `env` names,** by `DYLD_INSERT_LIBRARIES` or its like. 1.7 loaded it with no question, and on a simulator it runs on this Mac. `--allow-build` lets it.
 
 [What goes ahead](../reference/approvals.md) has each act, and the flags that change it.
 

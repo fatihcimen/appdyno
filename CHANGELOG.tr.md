@@ -63,13 +63,21 @@
 - `compare_performance` ve bir senaryo altında saklanan bir açılış, baseline olmadığını ve nasıl saklanacağını bir kez söyler. Önceden ikisi de iki kez söylerdi; açılış iki ayrı çağrıyla.
 - `check_slowdown` ve `make_regression_test` istemleri `measure` ve `flow` için zorunlu der, böylece istemci bunları sorar. Önceden istemci doldurulacak bir alan göstermeyebilir, hedef de sonra reddedilirdi.
 - Bir hedefin metni artık her adımın en son ne zaman sınandığını yazmaz. Sunucunun talimatları da istemlerin adını anmaz: onları bir kişi seçer, model seçemez.
-- Bir ajanın okuduğu araç listesinde artık `compare_performance`'ın `dashboard`, `functions`, `prune` ve `query` eylemleri ile yalnız onların aldığı sekiz argüman yoktur; liste 36.373 karakterdir. `appdyno perf dashboard` gibi komut olarak kalırlar ve bunlardan birini anan eski bir çağrı yine yanıtlanır.
+- Bir ajanın okuduğu araç listesinde artık `compare_performance`'ın `dashboard`, `functions`, `prune` ve `query` eylemleri ile yalnız onların aldığı sekiz argüman yoktur; liste 36.325 karakterdir. `appdyno perf dashboard` gibi komut olarak kalırlar ve bunlardan birini anan eski bir çağrı yine yanıtlanır.
 - Araçlarını arayarak bulan bir istemci `inspect_app`'i "webview" ve "javascript", `check_screen`'i "screenshot", `swipe_screen`'i "scroll a list" ile bulur.
 - Mac uygulamasında **Testler, Hedefler ile Araçlar'ın yerini alır.** Tek sayfa cihazı ve uygulamayı bir kez sorar ve onlarla yapılacak dört iş sunar: **Bir Hatayı Yakala**, **Test Kayda Al**, **Testlerimi Çalıştır** ve **Uygulama Yavaşladı mı?** İki sayfada, her biri komutunun adını taşıyan bir düzineden çok satır vardı ve her sayfa cihazı ayrıca soruyordu.
 - Testler'deki **Son Sonuçlar**, bu Mac'teki en yeni beş çalıştırmayı, yakalanan hatayı ve ölçümü nasıl bittiğiyle gösterir; bir tıklama sayfasını açar. Daha önce yapılanlar hub'ın hiçbir sayfasında durmuyordu.
 - **Uygulama Yavaşladı mı?**, iki derleme de ölçülünce önce yanıtını söyler: yavaşladı, hızlandı, yavaşlamadı ya da neden karar verilemediği; iki sayıyla ve her birinin kaç ölçümden geldiğiyle. Yanıt bir satırın altındaki bir cümleydi, sayılar da yalnızca rapordaydı.
 - **Testlerimi Çalıştır**, klasörün flow'larını seçili cihazda ya da birkaç cihazda çalıştırır, klasörde kaç flow olduğunu söyler ve klasörü bir açılıştan ötekine saklar. **Birkaç Cihazda Çalıştır**'ın adı **Flow'ları Lane'lerde Çalıştır** idi.
 - Hub, bir kişi sayfasından ölçerken ve flow çalıştırırken cihazın görüntüsünü tutar. Cihazı yalnızca **Ben Test Ederken Ölç** bırakır, çünkü kendi testlerinizin ona ihtiyacı vardır. Araçlar sayfası onu açıldığı anda bırakıyordu.
+- `run_steps` ve `open_link` bir istemciye veri kaybettirebileceklerini söyler; bir adımlarının ya da bir bağlantının yapabileceğinin en çoğu budur. Böyle bir araçtan önce soran bir istemci artık bu ikisi için de sorar.
+- Bir simulator'daki ilk `type_text` ve oturum sonundaki geri alma daha hızlıdır: klavyenin ayarları altı ve sekiz süreçle değil, birer süreçle okunur ve yazılır.
+- Probe ile `capture_network` `start`, uygulama yeniden ayağa kalkınca, `launch_app` gibi, onun ekranıyla yanıt verir. Sonraki okuma bir kez, uygulama çökmüş gibi ana ekranı bulmuştu. Yakalamayı başlatan ilk `mock` ya da `throttle` da aynısını yapar.
+- Değişmemiş bir ekranın ikinci `take_screenshot`'ı artık bir hata değil, bir yanıttır: `the screen has not changed since the last image, 12 s ago`. Bir kez daha istenirse resim gönderilir.
+- **`list_devices`, `--allow-devices` altında yalnızca listenizdeki cihazların adını verir.** Ötekiler sayılır: `2 more, not allowed on this server`. Eskiden her birinin seri numarasını ve modelini veriyordu.
+- 2026-07-28 revizyonundaki bir istemci araç listesini bir saat saklayabilir. Eskiden 37 KB'lik listeyi her seferinde yeniden alması söyleniyordu.
+- `compare_performance` `baseline`, birkaç senaryonun paylaştığı bir satırı bir kez söyler.
+- Hub, hiçbir şey değişmezken daha az iş yapar: bir simulator'ın canlı sayıları bu Mac'e saniyede iki değil bir `ps`'e mal olur ve CPU'su bütün saniyenindir. Bir pencerenin diskteki dosyası, sayıları için her saniye değil, 10 s'de bir yazılır.
 
 ### Düzeltilenler
 
@@ -96,6 +104,14 @@
 - `--app` verilmeden `appdyno launch-app --device B`, klasörün hatırladığı uygulama başka bir cihazda seçildiyse B'de hiçbir şey başlatmaz. Önceden o uygulamayı B'de başlatır, sonra komutu reddederdi.
 - Mac uygulamasının ölçüp karşılaştırdıkları, penceresinin gösterdiği performans baseline'larına göre değerlendirilir: cihazda açık olan hedefinkilere, yoksa hub'ın açıldığı klasördekilere. Bir projede açılan hub'da bir çalıştırma baseline'ları ev klasörünüzde saklıyor ve oradakilerle karşılaştırıyordu; **Nedenini Bul**'un da dayanacağı bir şey kalmıyordu.
 - Tamamlanmış bir hedef, aynı cihazda yeniden açılınca baştan başlar. Bütün adımları işaretli olarak, eski klasörüyle açılıyordu.
+- **Bir başlatma, çağrının adını verdiği bir kütüphaneyi yüklemez.** `launch_app`, `manage_app` `build_and_run` ve bir flow'un `launch` adımı, `env` içinde `DYLD_` ya da `__XPC_DYLD_` ile başlayan bir adı `POLICY_DENIED` ile reddeder: bir simulator'da böyle bir kütüphane, `--locked` ile bile, bu Mac'te sizin kullanıcınızla çalışıyordu. `--allow-build` buna izin verir, `--locked` hiçbir zaman vermez.
+- Bir çağrının ortasında çöken ya da zorla kapatılan bir istemci artık cihazı değişmiş bırakmaz. Karanlık mod, dil ya da konum bir sonraki oturuma kadar öyle kalıyordu.
+- **Bir uygulama yanıta sahte bir satır ekleyemez**: bunu artık panosuyla, bir log satırıyla, bir çökmenin nedeniyle, bir bildirimle, bir tercihle, bir veritabanı satırıyla, bir dosya adıyla, bir istekle, bir sayfanın yanıtıyla ya da debugger'daki bir değerle de yapamaz. Bunlardaki satır sonu tırnak içinde `\n` olarak gösterilir; bir stack trace ve bir ağ gövdesi satırlarını korur, her biri bir çubukla, `|`, işaretlenir.
+- `run_steps`'in bir adımı, başkaları bir şey yaptıktan sonra başarısız olursa yanıt bunu söyler: `dispatched` `true` olur, yanında `step 3 sent nothing; steps 1 and 2 did, and stand` yazar. Eskiden `no touch was sent` diyordu ve bir ajan bir siparişi iki kez gönderebiliyordu.
+- `open_link`, bir iPhone'da ya da simulator'da tarayıcı zaten öndeyken ve başka bir uygulama seçiliyken bir web sayfasını 2 ile 3 s arasında açar. Eskiden 11 ile 12 s sürüyordu.
+- Mac uygulaması, penceresi kapatılan hub'ı hemen yeniden açar. Eskiden 3 s'ye kadar menü çubuğundaki Open Hub, Settings… ve seçilen bir cihaz hiçbir şey yapmıyordu.
+- **Bir ret, sonra ne yapılacağını söyler.** Yanlış adla verilen bir argümana, işlemin aldığı adlarla yanıt verilir: `break takes at, when, hits, app, device`. Eksik olan ise ne olduğuyla söylenir. Uygulamada olmayan bir veritabanına yapılan sorgu olanları sayar, simulator'daki hiçbir uygulamanın açmadığı şemalı bir bağlantı bunu söyler, `manage_app` `stop` uygulamanın çalışmadığını ya da kurulu olmadığını söyler ve bir `INTERNAL` hatası hatanın ne olduğunu söyler.
+- Çok geride kalan bir cihazda, penceredeki bir tıklama ya da tuş artık basılı kalamaz: 64 girdi beklerken en eskisi atılıyordu, bir parmağın ya da tuşun kalkışı da bunların arasındaydı.
 
 ## 1.7.1 - 2026-12-31
 

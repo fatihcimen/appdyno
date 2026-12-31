@@ -34,6 +34,7 @@ Test telefonu ve test hesapları kullanın. Bir uygulamanın ya da sayfanın gö
 - **Bir Android emulator'ı ya da system image'ı indirmek,** siz bu Mac'te Google'ın koşullarını kabul edene dek. Bir kez yeter: Mac uygulamasında [**Yeni Emulator**](../reference/mirror.tr.md#yeni-simulator-yeni-emulator) ile ya da `appdyno tools accept-license` ile. Android Studio'da kabul edilen koşullar da sayılır.
 - **Bir uygulamanın verisinin kopyalandığı klasörden derlemek** ve oradaki bir sertifikaya güvenmek. İçindekini cihazdaki bir uygulama yazmıştır.
 - **`--locked` altında güç denetimleri,** simulator'da ve emulator'da da.
+- **Bir başlatmanın `env`'inde adı geçen bir kütüphane,** `DYLD_INSERT_LIBRARIES` ya da benzeriyle. 1.7 onu sormadan yüklüyordu ve bir simulator'da bu Mac'te çalışır. `--allow-build` buna izin verir.
 
 Her işlem ve onu değiştiren bayraklar [Hemen yapılanlar](../reference/approvals.tr.md) sayfasındadır.
 
