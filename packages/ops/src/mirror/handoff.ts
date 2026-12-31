@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { rmSync } from 'node:fs';
 import {
+  callClient,
   callDeadline,
   deviceStateFile,
   pause,
@@ -16,21 +17,26 @@ import { liveMirror } from '../mirror-state.js';
 import { afterActions } from '../turn.js';
 
 const POLL_MS = 250;
+/** A screen that changed is an answer once it is this long the same: a person who types an address changes it each letter. */
+const STILL_MS = 3_000;
 const PROGRESS_MS = 5_000;
 const DEFAULT_S = 300;
 const MAX_S = 3_600;
 
 /**
  * `silent`: the server that asks is run --silent, so a window shows it with no sound. `until`: when it is over, so that
- * one a call left standing is shown no more once its time is up, whether or not a call waits for it then.
+ * one a call left standing is shown no more once its time is up, whether or not a call waits for it then. `client`: who
+ * asks, as a person knows it.
  */
 const Request = z.object({
   id: z.string(),
   reason: z.string(),
   silent: z.boolean().optional(),
   until: z.number().optional(),
+  client: z.string().optional(),
 });
-const Done = z.object({ id: z.string() });
+/** `cannot`: the person could not do it, and why in their words, which may be none. */
+const Done = z.object({ id: z.string(), cannot: z.string().optional() });
 
 /** The state folder's folder where a server and a window say what concerns a person: no tool call writes in it. */
 export const HANDOFF = 'handoff';
@@ -38,16 +44,36 @@ export const HANDOFF = 'handoff';
 const requestFile = (serial: string) => deviceStateFile(HANDOFF, serial);
 const doneFile = (serial: string) => `${requestFile(serial)}.done`;
 
-/** What a mirror's parent shows: the request on this device, if one is open. */
-export function handoffRequest(serial: string) {
+/** The request on this device, until its time is up. */
+function standsOn(serial: string) {
   const r = readState(requestFile(serial), Request);
-  if (!r || (r.until ?? Infinity) <= Date.now()) return undefined;
-  const { until: _, ...shown } = r;
-  return shown;
+  return r && (r.until ?? Infinity) > Date.now() ? r : undefined;
 }
 
-/** A person said they are done, by the window. */
-export const handoffDone = (serial: string, id: string) => writeState(doneFile(serial), { id });
+const answerTo = (serial: string, id: string) => {
+  const said = readState(doneFile(serial), Done);
+  return said?.id === id ? said : undefined;
+};
+
+/** What a mirror's parent shows: the request on this device, until the person answers it or its time is up. */
+export function handoffRequest(serial: string) {
+  const r = standsOn(serial);
+  return r && !answerTo(serial, r.id) ? r : undefined;
+}
+
+/** The most characters a person says to an agent at once. */
+const SAID_CHARS = 1_000;
+
+/** What a person wrote for an agent, on one line. */
+export const personWords = (words: string) =>
+  words.replace(/\s+/g, ' ').trim().slice(0, SAID_CHARS);
+
+/** A person said by the window that they are done; with `cannot`, that they cannot, and why where they wrote it. */
+export const handoffDone = (serial: string, id: string, cannot?: string) =>
+  writeState(doneFile(serial), {
+    id,
+    ...(cannot !== undefined && { cannot: personWords(cannot) }),
+  });
 
 /** A request as a call put it to the person: its id, what for, from when to when, and the screen it found. */
 type Asked = { id: string; reason: string; started: number; end: number; before?: string };
@@ -55,20 +81,22 @@ type Asked = { id: string; reason: string; started: number; end: number; before?
 /** Requests a call left standing past its client's time, by device: the same reason asked again waits on for one. */
 const standing = new Map<string, Asked>();
 
-/** A request put to the person, said once: in the window's banner, or with none by a sound and a notification. */
+/** A request put to the person, said once: in the window, or with none by a sound and a notification. */
 async function ask(ctx: ServerContext, serial: string, reason: string, timeoutS: number) {
   const id = randomBytes(4).toString('hex');
   const started = Date.now();
   const end = started + timeoutS * 1000;
+  const client = callClient();
   rmSync(doneFile(serial), { force: true });
   writeState(requestFile(serial), {
     id,
     reason,
     ...(ctx.person.silent && { silent: true }),
     until: end,
+    ...(client && { client: ctx.person.clientNamed?.(client) ?? client }),
   });
   const window = liveMirror(serial) !== undefined;
-  // with a window, its parent shows the banner and sounds it, unless silent; with none, a sound and a notification
+  // with a window, its parent shows the request and sounds it, unless silent; with none, a sound and a notification
   if (!window) ctx.person.alertPerson?.(reason);
   // the screen as the actions sent before the ask left it: their own change is no answer of the person's
   const before = window ? undefined : await afterActions(ctx.acting, () => screenSign(ctx));
@@ -81,7 +109,7 @@ export function handoffOps(ctx: ServerContext) {
       name: 'ask_person',
       title: 'Ask the person',
       description:
-        'Ask your person to do what no tool can, as Face ID on a phone or a passcode, and wait until done. They read reason on this Mac. A system alert: answer_alert. On TIMEOUT call again: it waits on. Returns when done or unanswered.',
+        'Ask your person to do what no tool can, as Face ID on a phone or a passcode, and wait. They read reason on this Mac. A system alert: answer_alert. On TIMEOUT call again: that waits on. Returns when done, refused or unanswered.',
       words: {
         reason: 'what to do, as they read it',
         timeoutS: 'seconds to wait, 1 to 3600',
@@ -103,7 +131,7 @@ export function handoffOps(ctx: ServerContext) {
         standing.delete(serial);
         // the same request asked again waits on for it: what the person did meanwhile is taken, and nothing is said twice
         const asked =
-          was?.reason === reason && handoffRequest(serial)?.id === was.id
+          was?.reason === reason && standsOn(serial)?.id === was.id
             ? was
             : await ask(ctx, serial, reason, timeoutS);
         const { id, started, end, before } = asked;
@@ -111,16 +139,30 @@ export function handoffOps(ctx: ServerContext) {
         const waited = () => Math.round((Date.now() - started) / 1000);
         let saidAt = Date.now();
         let left = false;
+        let seen = before;
+        let since = 0;
         try {
           while (Date.now() < answerBy) {
-            if (readState(doneFile(serial), Done)?.id === id) {
-              const t = `a person said done after ${waited()} s`;
-              return reply(t, { done: t, by: 'person', waitedMs: Date.now() - started });
+            const said = answerTo(serial, id);
+            if (said) {
+              const t = answered(said.cannot, waited());
+              return reply(t, {
+                done: t,
+                by: 'person',
+                ...(said.cannot !== undefined && { cannot: true }),
+                waitedMs: Date.now() - started,
+              });
             }
-            // a read that failed, as of a runner starting again, tells no change
-            const now = before === undefined ? undefined : await screenSign(ctx);
-            if (now !== undefined && now !== before) {
-              const t = `the screen changed after ${waited()} s`;
+            // a window opened since has the person's word, and a read that failed, as of a runner starting again, tells
+            // no change
+            const now =
+              before === undefined || liveMirror(serial) ? undefined : await screenSign(ctx);
+            if (now !== undefined && now !== seen) {
+              seen = now;
+              since = Date.now();
+            }
+            if (now !== undefined && now !== before && Date.now() - since >= STILL_MS) {
+              const t = `the screen changed after ${waited()} s; read it to see whether it is done`;
               return reply(t, { done: t, by: 'screen', waitedMs: Date.now() - started });
             }
             if (Date.now() - saidAt >= PROGRESS_MS) {
@@ -149,6 +191,12 @@ export function handoffOps(ctx: ServerContext) {
       },
     }),
   ];
+}
+
+/** What a person said: that it is done, or that they cannot, with why where they wrote it. */
+function answered(cannot: string | undefined, after: number) {
+  if (cannot === undefined) return `a person said done after ${after} s`;
+  return cannot ? `a person said they cannot: ${cannot}` : 'a person said they cannot';
 }
 
 /** What tells a change on the screen, from a device with a tree; none where there is no way to read one. */

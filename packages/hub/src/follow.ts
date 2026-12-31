@@ -40,9 +40,9 @@ export function pausedWhenAsked(serial: string, stream: Pick<MirrorSession, 'pau
   };
 }
 
-/** What a window's person said back: I'm Done to a request, or Allow Once or Deny to the app's question. */
-export const answerOf = (serial: string) => (id: string, allow?: boolean) =>
-  allow === undefined ? handoffDone(serial, id) : approvalAnswer(serial, id, allow);
+/** What a window's person said back: I'm Done or I Can't… to a request, or Allow Once or Deny to the app's question. */
+export const answerOf = (serial: string) => (id: string, allow?: boolean, cannot?: string) =>
+  allow === undefined ? handoffDone(serial, id, cannot) : approvalAnswer(serial, id, allow);
 
 /** What a window has done as its device is followed. */
 type Beside = {
@@ -118,6 +118,8 @@ export function followDevice(
               text: request.reason,
               needsDone: true,
               sound: request.silent !== true,
+              ...(request.client && { client: request.client }),
+              ...(request.until !== undefined && { until: request.until }),
             }
           : notice
             ? {

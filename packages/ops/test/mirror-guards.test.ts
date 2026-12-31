@@ -206,16 +206,107 @@ describe('hand_off', () => {
     }
   }, 30_000);
 
-  it('with no window: alerts by itself, and goes on when the screen changes', async () => {
-    const alert = vi.fn();
-    let hash = 'before';
-    const ctx = context(() => hash, alert);
-    const asked = handOff(ctx).handler({ reason: 'the passcode', timeoutS: 30 });
-    await new Promise((r) => setTimeout(r, 400));
-    expect(alert).toHaveBeenCalledWith('the passcode');
-    hash = 'after';
-    await expect(asked).resolves.toMatchObject({ data: { by: 'screen' } });
-  }, 30_000);
+  it(
+    'takes a person’s word that they cannot for an answer, with why where they say it',
+    fakeTimed(async () => {
+      const ctx = context();
+      const answer = async (why: string) => {
+        const asked = handOff(ctx).handler({ reason: 'Sign in', timeoutS: 300 });
+        await vi.advanceTimersByTimeAsync(300);
+        handoffDone('guarded', must(handoffRequest('guarded'), 'the request').id, why);
+        return asked;
+      };
+      expect(await answer(' No account\nof that name here ')).toMatchObject({
+        data: {
+          by: 'person',
+          cannot: true,
+          done: 'a person said they cannot: No account of that name here',
+        },
+        blocks: [{ text: 'a person said they cannot: No account of that name here' }],
+      });
+      expect(handoffRequest('guarded')).toBeUndefined();
+      expect(await answer('')).toMatchObject({ data: { done: 'a person said they cannot' } });
+    }),
+    30_000,
+  );
+
+  it(
+    'says who asks and until when, for a window to show',
+    fakeTimed(async () => {
+      const ctx = new ServerContext(DEFAULT_POLICY, [], {
+        device: 'guarded',
+        person: { clientNamed: (s) => `${s} by name` },
+      });
+      const until = Date.now() + 1_000;
+      const asked = inCall({ client: 'said' }, () =>
+        handOff(ctx).handler({ reason: 'Face ID', timeoutS: 1 }),
+      );
+      await vi.advanceTimersByTimeAsync(100);
+      expect(handoffRequest('guarded')).toMatchObject({ client: 'said by name', until });
+      await asked;
+    }),
+    30_000,
+  );
+
+  it(
+    'with no window: alerts by itself, and goes on once a changed screen is still, not at its first change',
+    fakeTimed(async () => {
+      const alert = vi.fn();
+      let hash = 'before';
+      const ctx = context(() => hash, alert);
+      const asked = handOff(ctx).handler({ reason: 'Sign in', timeoutS: 60 });
+      await vi.advanceTimersByTimeAsync(400);
+      expect(alert).toHaveBeenCalledWith('Sign in');
+      // as the keyboard comes up and an address is typed, a letter each second
+      for (const typed of ['a', 'an', 'ann', 'ann@']) {
+        hash = typed;
+        await vi.advanceTimersByTimeAsync(1_000);
+        expect(handoffRequest('guarded'), typed).toBeDefined();
+      }
+      // back as the ask found it is no change, however long it stands
+      hash = 'before';
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(handoffRequest('guarded')).toBeDefined();
+      hash = 'home';
+      await vi.advanceTimersByTimeAsync(2_500);
+      expect(handoffRequest('guarded')).toBeDefined();
+      await expect(asked).resolves.toMatchObject({
+        data: {
+          by: 'screen',
+          done: expect.stringMatching(
+            /^the screen changed after 1\d s; read it to see whether it is done$/,
+          ) as unknown,
+        },
+      });
+    }),
+    30_000,
+  );
+
+  it(
+    'waits for the person’s word once a window is open on the device, whatever its screen does',
+    fakeTimed(async () => {
+      let hash = 'before';
+      const ctx = context(() => hash);
+      const asked = handOff(ctx).handler({ reason: 'Sign in', timeoutS: 60 });
+      await vi.advanceTimersByTimeAsync(400);
+      writeMirrorFile({
+        pid: process.pid,
+        started: startOf(process.pid),
+        session: 's',
+        serial: 'guarded',
+        status: { state: 'live', since: 1, inputDropped: 0, inputFailed: 0 },
+      });
+      try {
+        hash = 'half typed';
+        await vi.advanceTimersByTimeAsync(10_000);
+        handoffDone('guarded', must(handoffRequest('guarded'), 'the request').id);
+        await expect(asked).resolves.toMatchObject({ data: { by: 'person' } });
+      } finally {
+        removeMirrorFile('guarded');
+      }
+    }),
+    30_000,
+  );
 
   it(
     'on a server run --silent, tells the window to show it with no sound',
@@ -267,6 +358,8 @@ describe('hand_off', () => {
         const { id } = must(handoffRequest('guarded'), 'the request, still shown');
         await vi.advanceTimersByTimeAsync(10_000);
         handoffDone('guarded', id);
+        // answered, it is asked of nobody, though no call has come back for the answer yet
+        expect(handoffRequest('guarded')).toBeUndefined();
         await expect(
           asClient(() => handOff(ctx).handler({ reason: 'Face ID', timeoutS: 300 })),
         ).resolves.toMatchObject({

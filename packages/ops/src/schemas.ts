@@ -351,6 +351,8 @@ export const MirrorOut = z.object({
 export const HandOffOut = z.object({
   done: z.string(),
   by: z.enum(['person', 'screen', 'timeout']),
+  /** The person said that they cannot do it. */
+  cannot: z.boolean().optional(),
   waitedMs: z.number(),
 });
 

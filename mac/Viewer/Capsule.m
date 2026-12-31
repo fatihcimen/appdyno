@@ -48,7 +48,7 @@ static const double kHigh = 28, kMark = 12, kDotMark = 8, kBar = 2, kStepSeconds
   if (self.failing) return self.failing;
   // a person asked for, above a recording or an agent at work: what holds the device up. What for is the banner's, and
   // whole where the pointer rests, as a reason of any length ran past the capsule
-  if (self.waitsFor) return @"Waits for you";
+  if (self.waitsFor) return @"Needs you";
   if (!self.live) return self.state ?: @"Connecting";
   if (self.measuring) return self.measuring;
   // of what: a flow is recorded beside a movie of the screen, and with the Inspector closed nothing else says so
@@ -68,7 +68,7 @@ static NSString *shortNote(NSString *note) {
 - (nullable NSString *)wholeNote {
   // in the window's language, as its short words are
   if (_note) return MVCapitalized(MVSentence(_note));
-  return self.waitsFor && !self.failing ? MVFormat(@"Waits for you: %@", @[self.waitsFor]) : nil;
+  return self.waitsFor && !self.failing ? MVFormat(@"Needs you: %@", @[self.waitsFor]) : nil;
 }
 
 - (nullable NSString *)tipNote {

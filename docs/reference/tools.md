@@ -196,7 +196,7 @@ More: [The window and the hub](mirror.md), [The Mac app](../guides/mac-app.md).
 
 #### `ask_person`
 
-Use it for what no tool can do, as Face ID on an iPhone or a code from another phone. The person sees `reason` in the live window or a notification, and presses done. With no window, a change of the screen ends the wait.
+Use it for what no tool can do, as Face ID on an iPhone or a code from another phone. The person sees `reason` in the live window or a notification, and says that it is done, or that they cannot and why. After an "a person said they cannot", go on another way. With no window, a screen that changed and has been still for 3 s ends the wait: read it to see whether it is done.
 
 | tool         | what it does                                                                             | inputs                                              |
 | ------------ | ---------------------------------------------------------------------------------------- | --------------------------------------------------- |

@@ -242,7 +242,7 @@ Cihazın altındaki şerit ajanın adını ve en son ne yaptığını ya da neyi
 
 Bazı şeyleri yalnızca bir kişi yapabilir: Face ID, parmak izi, parola, bir hesaba giriş, satın alma. Ajana `needs a person: Face ID` denir; size de pencere sesle, pencere yoksa bir bildirim haber verir.
 
-Ajan sizden `ask_person` ile de bir şey isteyebilir. Bir bant ne gerektiğini söyler, siz "Bitti"ye basarsınız. Başka bir süre verilmezse 300 s, en çok 3.600 s bekler.
+Ajan sizden `ask_person` ile de bir şey isteyebilir. Cihazın altındaki şerit sizi kimin, ne için beklediğini söyler ve ekranın hiçbir yerini örtmez. **Bitti**'ye ya da **Yapamıyorum…**'a basın, isterseniz nedenini de yazın: ajan bunu okur ve başka bir yoldan devam eder. Başka bir süre verilmezse 300 s, en çok 3.600 s bekler.
 
 - Parola, Yapıştırmaya İzin Ver, VPN, profil ve satın alma yalnızca sistem uyarısının İngilizce ve Türkçe sözlerinden tanınır. Başka dildeki bir cihazda bunlar haber verilmez.
 - Uygulamanın kendi çizdiği bir istem tanınmaz.

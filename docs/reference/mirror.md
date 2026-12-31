@@ -242,7 +242,7 @@ Both are in the Device menu too, where no agent has been on the device yet.
 
 Some things only a person can do: Face ID, a fingerprint, a passcode, an account sign-in, a purchase. The agent is told `needs a person: Face ID`, and you are told by the window with a sound, or by a notification when there is no window.
 
-An agent can also ask you with `ask_person`. A banner says what it needs, and you press "I'm Done". It waits 300 s unless told otherwise, and 3,600 at most.
+An agent can also ask you with `ask_person`. The strip under the device says who needs you and for what, and covers nothing of the screen. Press **I'm Done**, or **I Can't…** and say why if you like: the agent reads it and goes on another way. It waits 300 s unless told otherwise, and 3,600 at most.
 
 - A passcode, Allow Paste, a VPN, a profile and a purchase are recognised by the words of the system's alert in English and Turkish only. A device in another language is not announced for those.
 - A prompt the app draws itself is not recognised.

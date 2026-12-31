@@ -1,5 +1,6 @@
 // What a test presses on a stage, as a person would: each poke handed to the part of its window it is for, a click, a
 // key, a pane chosen or filled, and the device touched at a point of its picture.
+#import "AgentStrip.h"
 #import "AuditPane.h"
 #import "NetworkPane.h"
 #import "SendPanel.h"
@@ -15,7 +16,7 @@
   if (m[@"key"]) return [_window pokeKey:m[@"key"]];
   if (m[@"text"]) return [_window pokeText:m[@"text"]];
   if (m[@"button"]) return [_window pokeButton:m[@"button"]];
-  if ([m[@"done"] boolValue]) return [_window.overlay done:self];
+  if ([m[@"done"] boolValue]) return [_window.agentStrip finish];
   if (m[@"pane"]) return [_window showPane:[m[@"pane"] integerValue]];
   if (m[@"journey"]) return [self say:@{@"op": @"control", @"name": @"journey", @"file": m[@"journey"]}];
   if (m[@"control"]) return [_window perform:m[@"control"]];

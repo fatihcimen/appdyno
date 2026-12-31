@@ -249,87 +249,87 @@ A viewer and its parent speak one JSON object a line, on the viewer's stdin and 
 
 What it takes:
 
-| Name         | What it asks                                                                                                  |
-| ------------ | ------------------------------------------------------------------------------------------------------------- |
-| `activity`   | Calls for the AI Client pane, as a person reads each; the first holds those the device kept before.           |
-| `agent`      | Who drives the device now, by what tool, and where the client's app is on this Mac.                           |
-| `answer`     | What came of a link, a push, a capture or a check with settings asked for in a pane.                          |
-| `approval`   | The app's question for a client that cannot ask, or its end.                                                  |
-| `apps`       | What the Apps pane lists.                                                                                     |
-| `attach`     | Show this source.                                                                                             |
-| `audit`      | What an audit found on the screen shown, as the rules judge it under the standard chosen, or where it stands. |
-| `banner`     | Ask a person for something, or stop asking.                                                                   |
-| `clients`    | What the AI Clients pane shows.                                                                               |
-| `copied`     | Put this image on the pasteboard.                                                                             |
-| `copyText`   | Put this text on the pasteboard.                                                                              |
-| `crashes`    | The app's crash reports, for the Logs pane.                                                                   |
-| `detach`     | Let the source go; the window stays.                                                                          |
-| `element`    | What is under the pointer.                                                                                    |
-| `flow`       | The steps of the recording.                                                                                   |
-| `hub`        | The hub's list and what the chosen device shows; to Settings, how Figma's token and notices stand.            |
-| `logs`       | New lines of the app's log, or a new start.                                                                   |
-| `mark`       | Time from now to the next changed frame.                                                                      |
-| `measured`   | The result of a measure.                                                                                      |
-| `measuring`  | A line on a measure under way.                                                                                |
-| `network`    | The capture, what it saw and the ways the device has.                                                         |
-| `note`       | How the device stands, for a few seconds in its capsule.                                                      |
-| `notes`      | The words a person left for the agent, each with who read it where one has.                                   |
-| `pair`       | The other device of a pair.                                                                                   |
-| `path`       | Where a device's goal stands, or which goal is open there.                                                    |
-| `perf`       | Live numbers.                                                                                                 |
-| `poke`       | What a test does to the window, as a person would.                                                            |
-| `quit`       | Close and exit.                                                                                               |
-| `raise`      | Come to the front, at a person's word.                                                                        |
-| `record`     | Record the picture to this file.                                                                              |
-| `recording`  | Show that a recording runs.                                                                                   |
-| `recordStop` | End the recording.                                                                                            |
-| `results`    | What was measured on this device before.                                                                      |
-| `snapshot`   | Write the window to this file; with none, say its words only.                                                 |
-| `status`     | The state to show.                                                                                            |
-| `taken`      | Whether a person took the device over in this window.                                                         |
-| `tick`       | A new frame in the shared file.                                                                               |
-| `toast`      | What a press came to, under the toolbar, with the file it wrote where it wrote one.                           |
-| `touchAt`    | Show where a touch landed.                                                                                    |
-| `turns`      | Quarter turns that stand the picture up.                                                                      |
-| `watch`      | Read the motion of the next frames.                                                                           |
+| Name         | What it asks                                                                                                   |
+| ------------ | -------------------------------------------------------------------------------------------------------------- |
+| `activity`   | Calls for the AI Client pane, as a person reads each; the first holds those the device kept before.            |
+| `agent`      | Who drives the device now, by what tool, and where the client's app is on this Mac.                            |
+| `answer`     | What came of a link, a push, a capture or a check with settings asked for in a pane.                           |
+| `approval`   | The app's question for a client that cannot ask, or its end.                                                   |
+| `apps`       | What the Apps pane lists.                                                                                      |
+| `attach`     | Show this source.                                                                                              |
+| `audit`      | What an audit found on the screen shown, as the rules judge it under the standard chosen, or where it stands.  |
+| `banner`     | Say what a device waits for, or with `needsDone` ask for the agent `client` until `until`; with no `id`, stop. |
+| `clients`    | What the AI Clients pane shows.                                                                                |
+| `copied`     | Put this image on the pasteboard.                                                                              |
+| `copyText`   | Put this text on the pasteboard.                                                                               |
+| `crashes`    | The app's crash reports, for the Logs pane.                                                                    |
+| `detach`     | Let the source go; the window stays.                                                                           |
+| `element`    | What is under the pointer.                                                                                     |
+| `flow`       | The steps of the recording.                                                                                    |
+| `hub`        | The hub's list and what the chosen device shows; to Settings, how Figma's token and notices stand.             |
+| `logs`       | New lines of the app's log, or a new start.                                                                    |
+| `mark`       | Time from now to the next changed frame.                                                                       |
+| `measured`   | The result of a measure.                                                                                       |
+| `measuring`  | A line on a measure under way.                                                                                 |
+| `network`    | The capture, what it saw and the ways the device has.                                                          |
+| `note`       | How the device stands, for a few seconds in its capsule.                                                       |
+| `notes`      | The words a person left for the agent, each with who read it where one has.                                    |
+| `pair`       | The other device of a pair.                                                                                    |
+| `path`       | Where a device's goal stands, or which goal is open there.                                                     |
+| `perf`       | Live numbers.                                                                                                  |
+| `poke`       | What a test does to the window, as a person would.                                                             |
+| `quit`       | Close and exit.                                                                                                |
+| `raise`      | Come to the front, at a person's word.                                                                         |
+| `record`     | Record the picture to this file.                                                                               |
+| `recording`  | Show that a recording runs.                                                                                    |
+| `recordStop` | End the recording.                                                                                             |
+| `results`    | What was measured on this device before.                                                                       |
+| `snapshot`   | Write the window to this file; with none, say its words only.                                                  |
+| `status`     | The state to show.                                                                                             |
+| `taken`      | Whether a person took the device over in this window.                                                          |
+| `tick`       | A new frame in the shared file.                                                                                |
+| `toast`      | What a press came to, under the toolbar, with the file it wrote where it wrote one.                            |
+| `touchAt`    | Show where a touch landed.                                                                                     |
+| `turns`      | Quarter turns that stand the picture up.                                                                       |
+| `watch`      | Read the motion of the next frames.                                                                            |
 
 What it says:
 
-| Name        | What it means                                           |
-| ----------- | ------------------------------------------------------- |
-| `app`       | An action from the Apps pane.                           |
-| `board`     | The answer to a test's read of its own pasteboard.      |
-| `button`    | A device button was pressed.                            |
-| `clicked`   | The answer to a test's click.                           |
-| `closed`    | The window closed.                                      |
-| `control`   | A control that is no input.                             |
-| `done`      | A person answered a banner, or the app's question.      |
-| `fired`     | The answer to a test's menu item.                       |
-| `first`     | The first picture of a source.                          |
-| `hover`     | The pointer rests here.                                 |
-| `hub`       | A hub action, as `action` names it, Settings' too.      |
-| `inspect`   | The element inspector went on or off.                   |
-| `key`       | A key went down or up.                                  |
-| `lost`      | The stream was lost, and if it can come back.           |
-| `marked`    | The answer to `mark`.                                   |
-| `needKey`   | The decoder wants a keyframe.                           |
-| `paneWatch` | A pane that reads the device shows, or no longer.       |
-| `perfWatch` | The numbers are wanted, or no longer.                   |
-| `pick`      | A click on an element, in the inspector.                |
-| `picked`    | The answer to a test's choice in the Send panel's Push. |
-| `pushState` | The answer to a test's read of the Send panel's Push.   |
-| `ready`     | The process is up.                                      |
-| `recorded`  | The answer to `recordStop`.                             |
-| `refused`   | It cannot open, and what it needs.                      |
-| `sight`     | A person can see the window, or no longer.              |
-| `sleep`     | The Mac goes to sleep.                                  |
-| `snapped`   | The answer to `snapshot`.                               |
-| `stats`     | The stream's numbers, once a second.                    |
-| `text`      | Typed text.                                             |
-| `touch`     | A finger went down, moved or lifted.                    |
-| `wake`      | The Mac woke.                                           |
-| `watched`   | The answer to `watch`.                                  |
-| `zoom`      | The window's scale changed.                             |
+| Name        | What it means                                                                             |
+| ----------- | ----------------------------------------------------------------------------------------- |
+| `app`       | An action from the Apps pane.                                                             |
+| `board`     | The answer to a test's read of its own pasteboard.                                        |
+| `button`    | A device button was pressed.                                                              |
+| `clicked`   | The answer to a test's click.                                                             |
+| `closed`    | The window closed.                                                                        |
+| `control`   | A control that is no input.                                                               |
+| `done`      | A person did what was asked, or said why not in `cannot`, or answered the app's question. |
+| `fired`     | The answer to a test's menu item.                                                         |
+| `first`     | The first picture of a source.                                                            |
+| `hover`     | The pointer rests here.                                                                   |
+| `hub`       | A hub action, as `action` names it, Settings' too.                                        |
+| `inspect`   | The element inspector went on or off.                                                     |
+| `key`       | A key went down or up.                                                                    |
+| `lost`      | The stream was lost, and if it can come back.                                             |
+| `marked`    | The answer to `mark`.                                                                     |
+| `needKey`   | The decoder wants a keyframe.                                                             |
+| `paneWatch` | A pane that reads the device shows, or no longer.                                         |
+| `perfWatch` | The numbers are wanted, or no longer.                                                     |
+| `pick`      | A click on an element, in the inspector.                                                  |
+| `picked`    | The answer to a test's choice in the Send panel's Push.                                   |
+| `pushState` | The answer to a test's read of the Send panel's Push.                                     |
+| `ready`     | The process is up.                                                                        |
+| `recorded`  | The answer to `recordStop`.                                                               |
+| `refused`   | It cannot open, and what it needs.                                                        |
+| `sight`     | A person can see the window, or no longer.                                                |
+| `sleep`     | The Mac goes to sleep.                                                                    |
+| `snapped`   | The answer to `snapshot`.                                                                 |
+| `stats`     | The stream's numbers, once a second.                                                      |
+| `text`      | Typed text.                                                                               |
+| `touch`     | A finger went down, moved or lifted.                                                      |
+| `wake`      | The Mac woke.                                                                             |
+| `watched`   | The answer to `watch`.                                                                    |
+| `zoom`      | The window's scale changed.                                                               |
 
 Of what the hub's window asks its parent's services with `clients`, `results` is answered from files alone, with no device asked. It gives the page of tests three things. `rows` are the five newest results: a `run` of flows, a `bug` a person caught, or a `measure`, each with when it was (`at`), its device and what it came to. `flows` says how many flows the `folder` asked about holds. `compared` says how far a comparison of two builds is, by the measure asked about (`by`) or by the goal open on the device: the old one measured, or what the new one makes of it. The runs are those this Mac noted as it made them, in `runs.json` of the state folder, each read only while its folder still holds what was noted; a measure is judged by the runs before it, as a device's own Results judges it. What is older than the fifth is neither read nor judged.
 

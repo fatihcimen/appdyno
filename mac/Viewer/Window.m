@@ -1,5 +1,6 @@
 // The window: the device on a flat ground, full bleed, with its status and its controls in the bar over it, and the
 // Inspector beside it. The picture's view is exactly the device's screen, so its maths never hear of a frame.
+#import "AgentStrip.h"
 #import "Choices.h"
 #import "Defaults.h"
 #import "HubParts.h"
@@ -357,11 +358,18 @@ static const double kOpensWide = 780;
   [self setZoom:_zoom > 0 ? _zoom : 1];
 }
 
-/// A request for a person: words over the picture, and orange around it until it is answered.
+/// A request for a person, and orange around the picture until it is answered: an agent's in its strip, which covers
+/// nothing of the device they are to act on, and what the device waits for by itself over the stage.
 - (void)askPerson:(NSDictionary *)message {
   _waitingForPerson = message[@"id"] != nil;
-  if (_waitingForPerson) [_overlay showBanner:message];
+  BOOL asked = _waitingForPerson && [message[@"needsDone"] boolValue];
+  [asked ? self.madeStrip : _agent showAsked:asked ? message : nil];
+  if (_waitingForPerson && !asked) [_overlay showBanner:message];
   else [_overlay hideBanner];
+  if ([message[@"sound"] boolValue]) {
+    [[NSSound soundNamed:@"Glass"] play];
+    [NSApp requestUserAttention:NSCriticalRequest];
+  }
   // an agent's own reason as it came; what a device waits for in the window's language
   _line.waitsFor = !_waitingForPerson ? nil : message[@"text"] ? MVSentence(message[@"text"])
                                                                : MVWord(@"A person is needed");

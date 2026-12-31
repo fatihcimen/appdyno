@@ -380,15 +380,10 @@ void MVTestSlowConnect(double seconds) {
   _bannerSaid = m;
   NSMutableArray<NSView *> *parts = [NSMutableArray arrayWithArray:@[
     symbol(@"hand.raised", MVMarkAmber()),
-    words(m[@"title"] ?: MVWord(@"Waits for you"), 14, NSFontWeightSemibold, MVInkColor()),
+    words(m[@"title"] ?: MVWord(@"Needs you"), 14, NSFontWeightSemibold, MVInkColor()),
     // an agent's own reason as it came; what a device waits for in the window's language
     words(m[@"text"] ? MVSentence(m[@"text"]) : MVWord(@"A person is needed"), 12, NSFontWeightRegular, MVInkColor()),
   ]];
-  if ([m[@"needsDone"] boolValue]) {
-    NSButton *done = MVPlacePrimary(@"I'm Done", @"done", self, @selector(done:));
-    done.keyEquivalent = @"\r";
-    [parts addObject:done];
-  }
   _banner = card(parts, kInset);
   _banner.identifier = MVBannerName;
   // under the toolbar, over the stage, which may run under a toolbar of glass: over the device's foot it hid what a
@@ -397,11 +392,7 @@ void MVTestSlowConnect(double seconds) {
   place(_banner, stage, stage, [_banner.topAnchor constraintEqualToAnchor:stage.safeAreaLayoutGuide.topAnchor constant:12]);
   [MVToastOf(stage.window) stand];
   // said once a request: the same one asked again, as an agent's call that ran out asks, is not said again
-  if (![m[@"id"] isEqual:was]) MVAnnounce(MVFormat(@"Waits for you: %@", @[m[@"text"] ? MVSentence(m[@"text"]) : MVWord(@"A person is needed")]));
-  if ([m[@"sound"] boolValue]) {
-    [[NSSound soundNamed:@"Glass"] play];
-    [NSApp requestUserAttention:NSCriticalRequest];
-  }
+  if (![m[@"id"] isEqual:was]) MVAnnounce(MVFormat(@"Needs you: %@", @[m[@"text"] ? MVSentence(m[@"text"]) : MVWord(@"A person is needed")]));
 }
 
 - (void)hideBanner {
@@ -409,11 +400,6 @@ void MVTestSlowConnect(double seconds) {
   _banner = nil;
   _bannerId = nil;
   _bannerSaid = nil;
-}
-
-- (void)done:(id)sender {
-  if (_bannerId) MVEmitFrom(_view, @{@"op": @"done", @"id": _bannerId});
-  [self hideBanner];
 }
 
 @end

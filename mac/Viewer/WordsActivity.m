@@ -33,6 +33,13 @@ const MVWordRow MVWordTableActivity[] = {
     {"Read: “%@”", "Okudu: “%@”"},
     {"Read by %@", "%@ okudu"},
     {"Delete Note", "Notu Sil"},
+    {"%@ needs you", "%@ sizi bekliyor"},
+    {"Waits until %@", "%@ saatine kadar bekler"},
+    {"I Can't…", "Yapamıyorum…"},
+    {"I'm Done", "Bitti"},
+    {"Why not? The agent reads this.", "Neden? Ajan bunu okur."},
+    {"Why you cannot", "Neden yapamadığınız"},
+    {"Optional", "İsteğe bağlı"},
     // what a tool said it did, as the parent says it
     {"Swiped up", "Yukarı kaydırıldı"},
     {"Swiped down", "Aşağı kaydırıldı"},

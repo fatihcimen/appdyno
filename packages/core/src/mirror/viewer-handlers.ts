@@ -21,7 +21,7 @@ export type ViewerHandlers = {
   /** A control of the window that is no input. */
   control(m: WindowControl): void;
   /** A banner's I'm Done; with `allow`, a click in the app's question. */
-  done(id: string, allow?: boolean): void;
+  done(id: string, allow?: boolean, cannot?: string): void;
   marked(ms: number): void;
   watched(m: ViewerSaid<'watched'>): void;
   closed(): void;
@@ -73,7 +73,7 @@ export function handleViewerMessage(m: ViewerMessage, on: ViewerHandlers) {
       on.control(m);
       break;
     case 'done':
-      on.done(m.id, m.allow);
+      on.done(m.id, m.allow, m.cannot);
       break;
     case 'marked':
       on.marked(m.ms);

@@ -22,7 +22,7 @@ import { z } from 'zod';
 import type { ServerContext } from '../context.js';
 import { STALE_HINT, text, ToolError, type Op } from '../tool.js';
 import { holding } from '../turn.js';
-import { HANDOFF } from './handoff.js';
+import { HANDOFF, personWords } from './handoff.js';
 
 const POLL_MS = 250;
 const PROGRESS_MS = 5_000;
@@ -30,8 +30,6 @@ const PROGRESS_MS = 5_000;
 const TOLD_MS = 30 * 60_000;
 /** A person's word waits this long for an agent: after, it was about another day's screen. */
 const NOTE_MS = 24 * 3_600_000;
-/** The longest a person's word to the agent may be. */
-const NOTE_CHARS = 1_000;
 
 /**
  * A device a person took over in its window, whose process alone writes this. With no `until`, and that process alive, a
@@ -206,8 +204,7 @@ export function tellAgent(serial: string, words: string, owner = thisOwner('wind
   const id = newId();
   // two said in one moment keep their order
   lastAt = Math.max(Date.now(), lastAt + 1);
-  const said = words.replace(/\s+/g, ' ').trim().slice(0, NOTE_CHARS);
-  writeState(noteFile(serial, id), { id, text: said, at: lastAt, owner });
+  writeState(noteFile(serial, id), { id, text: personWords(words), at: lastAt, owner });
   return id;
 }
 

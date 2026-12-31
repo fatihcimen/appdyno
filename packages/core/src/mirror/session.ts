@@ -344,7 +344,7 @@ export class MirrorSession {
       if (m.op === 'sight') this.sight.seen(m.on);
       this.o.onWindow?.(m);
     },
-    done: (id, allow) => this.o.onDone?.(id, allow),
+    done: (id, allow, cannot) => this.o.onDone?.(id, allow, cannot),
     marked: (ms) => this.requests.marked(ms),
     watched: (m) => this.requests.watched(m),
     closed: () => (this.closedByPerson = true),

@@ -47,12 +47,14 @@ final class AgentCard: NSView {
 }
 
 /// Who the strip speaks of: an agent by the icon of its client's app, or by its name's first letter where that app is
-/// not on this Mac; or the person who has the device.
+/// not on this Mac; or the person who has the device, or is needed there.
 final class AgentTile: NSView {
   enum Who: Equatable {
     /// `isHere`: it is at work now, and its letter stands on its colour.
     case agent(name: String, app: String?, isHere: Bool)
     case person
+    /// A person is needed: a hand.
+    case needed
   }
 
   static let side = 28.0
@@ -82,11 +84,12 @@ final class AgentTile: NSView {
   @available(*, unavailable)
   required init?(coder _: NSCoder) { nil }
 
-  /// For a test: the app whose icon stands, the letter, or `person`.
+  /// For a test: the app whose icon stands, the letter, `person` or `needed`.
   @objc var shows: String {
     switch who {
     case let .agent(name, app, _): app ?? Self.letter(of: name)
     case .person: "person"
+    case .needed: "needed"
     }
   }
 
@@ -106,12 +109,17 @@ final class AgentTile: NSView {
       bounds.fill()
       // the agent's colour is a light one in the dark look, where white on it reads at 2:1
       write(Self.letter(of: name), isHere ? (isDark ? MVGroundColor() : .white) : MVQuietColor())
-    case .person:
-      MVAccent().withAlphaComponent(isDark ? 0.24 : 0.14).setFill()
-      bounds.fill()
-      if let person = MVSymbol(MVToneSymbol(.yours), MVAccent(), bounds.width * Self.symbolPart, .semibold) {
-        person.draw(in: middle(person.size))
-      }
+    case .person: mark(.yours, MVAccent(), isDark)
+    case .needed: mark(.you, MVMarkAmber(), isDark)
+    }
+  }
+
+  /// The symbol the toolbar's capsule has for it, on its colour.
+  private func mark(_ tone: MVTone, _ color: NSColor, _ isDark: Bool) {
+    color.withAlphaComponent(isDark ? 0.24 : 0.14).setFill()
+    bounds.fill()
+    if let symbol = MVSymbol(MVToneSymbol(tone), color, bounds.width * Self.symbolPart, .semibold) {
+      symbol.draw(in: middle(symbol.size))
     }
   }
 

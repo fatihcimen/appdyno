@@ -129,8 +129,8 @@ export type ViewerMessage = Staged &
       }
     | { op: 'closed' }
     | ({ op: 'control' } & Control)
-    /** A banner's I'm Done; with `allow`, Allow Once or Deny in the app's question. */
-    | { op: 'done'; id: string; allow?: boolean }
+    /** I'm Done to a request, or with `cannot` why not; with `allow`, Allow Once or Deny in the app's question. */
+    | { op: 'done'; id: string; allow?: boolean; cannot?: string }
     | { op: 'fired'; name: string; found: boolean; enabled: boolean }
     | { op: 'first'; w: number; h: number; codec: string }
     | { op: 'hover'; x: number; y: number }
@@ -240,7 +240,16 @@ export type ViewerOrder = Staged &
         truncated?: boolean;
         why?: string;
       }
-    | { op: 'banner'; id?: string; text?: string; needsDone?: boolean; sound?: boolean }
+    /** What a device waits for, or with `needsDone` what an agent asks: who does, and until when. */
+    | {
+        op: 'banner';
+        id?: string;
+        text?: string;
+        needsDone?: boolean;
+        sound?: boolean;
+        client?: string;
+        until?: number;
+      }
     | ({ op: 'clients' } & Record<string, unknown>)
     | { op: 'copied'; file: string }
     /** `picked`: it names the element a click chose, which ends Select Element; another copy leaves that on. */

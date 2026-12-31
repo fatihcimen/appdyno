@@ -286,10 +286,22 @@ describe('what a window is told', () => {
       const told: Record<string, unknown>[] = [];
       const off = followDevice('guarded', { tell: (m) => told.push(m) });
       mkdirSync(join(dir, 'handoff'), { recursive: true });
-      writeFileSync(file, JSON.stringify({ id: 'r1', reason: 'Face ID' }));
+      const until = Date.now() + 60_000;
+      writeFileSync(
+        file,
+        JSON.stringify({ id: 'r1', reason: 'Face ID', until, client: 'Test Client' }),
+      );
       await vi.advanceTimersByTimeAsync(600);
       expect(told.filter((m) => m.op === 'banner')).toEqual([
-        { op: 'banner', id: 'r1', text: 'Face ID', needsDone: true, sound: true },
+        {
+          op: 'banner',
+          id: 'r1',
+          text: 'Face ID',
+          needsDone: true,
+          sound: true,
+          client: 'Test Client',
+          until,
+        },
       ]);
       rmSync(file);
       await vi.advanceTimersByTimeAsync(300);

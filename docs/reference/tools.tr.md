@@ -196,7 +196,7 @@ Ayrıntısı: [Pencere ve hub](mirror.tr.md), [Mac uygulaması](../guides/mac-ap
 
 #### `ask_person`
 
-Hiçbir aracın yapamadığı için kullanın: bir iPhone'da Face ID ya da başka bir telefona gelen kod gibi. Kişi `reason`'ı canlı pencerede ya da bir bildirimde görür ve bitti der. Pencere yoksa ekranın değişmesi beklemeyi bitirir.
+Hiçbir aracın yapamadığı için kullanın: bir iPhone'da Face ID ya da başka bir telefona gelen kod gibi. Kişi `reason`'ı canlı pencerede ya da bir bildirimde görür ve bittiğini ya da yapamadığını ve nedenini söyler. "a person said they cannot" yanıtından sonra başka bir yoldan devam edin. Pencere yoksa değişmiş ve 3 s boyunca hareketsiz kalmış bir ekran beklemeyi bitirir: bitip bitmediğini görmek için ekranı okuyun.
 
 | araç         | ne yapar                                                                                      | girdiler                                               |
 | ------------ | --------------------------------------------------------------------------------------------- | ------------------------------------------------------ |

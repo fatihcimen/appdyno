@@ -3,6 +3,7 @@
 // the question before the buttons. Then a device that waits for a person, as its banner says it. The switch for those
 // notices is Settings' (SelfTestSettings.m).
 #import "SelfTest.h"
+#import "SelfTestAgent.h"
 #import "SelfTestHub.h"
 #import "SelfTestPanesFed.h"
 #import "Window.h"
@@ -149,9 +150,9 @@ static void checkNotice(MVWindow *window) {
                       @"sound": @NO}];
   NSString *headed = shown([window.overlay valueForKey:@"_banner"]);
   [window askPerson:@{}];
-  MVCheck(@"notice: its banner is headed by the capsule's own words for it", [headed hasPrefix:@"Waits for you"] || [headed containsString:@"\nWaits for you"], headed);
+  MVCheck(@"notice: its banner is headed by the capsule's own words for it", [headed hasPrefix:@"Needs you"] || [headed containsString:@"\nNeeds you"], headed);
   MVCheck(@"notice: a device that waits for a person says so in the window's language", [words containsString:@"Face ID bekliyor"], words);
-  MVCheck(@"notice: its banner stands under the toolbar at the top of the stage, and the capsule says the device waits for you", banner && NSMaxY(at) <= NSMaxY(room) + 0.5 && NSMaxY(room) - NSMaxY(at) < 60 && [capsule isEqual:@"Waits for you"], [NSString stringWithFormat:@"%@ in %@, %@", NSStringFromRect(at), NSStringFromRect(room), capsule]);
+  MVCheck(@"notice: its banner stands under the toolbar at the top of the stage, and the capsule says the device waits for you", banner && NSMaxY(at) <= NSMaxY(room) + 0.5 && NSMaxY(room) - NSMaxY(at) < 60 && [capsule isEqual:@"Needs you"], [NSString stringWithFormat:@"%@ in %@, %@", NSStringFromRect(at), NSStringFromRect(room), capsule]);
 }
 
 void MVCheckAsk(void) {
@@ -169,5 +170,6 @@ void MVCheckAsk(void) {
   MVCheckApprovalFed(window);
   checkNotice(window);
   MVTapEmits(nil);
+  MVCheckAsked();
   MVCheckAlerts();
 }

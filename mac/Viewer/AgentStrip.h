@@ -23,6 +23,11 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)showApps:(NSDictionary *)message;
 - (void)showTaken:(NSDictionary *)message;
 - (void)showNotes:(NSDictionary *)message;
+/// The parent's `banner` with a request of the agent's: who asks, for what and until when, answered with I'm Done or
+/// I Can't…, in place of all else it says; none, and it says that again.
+- (void)showAsked:(nullable NSDictionary *)message;
+/// I'm Done, to what is asked.
+- (void)finish;
 /// Take Over, or Hand Back while a person has the device.
 - (void)turn:(nullable id)sender;
 /// Tell the Agent…: a field over the strip, or over the stage's foot while it is away.
@@ -31,7 +36,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)sitUnder:(NSRect)device;
 /// What it says now, for a test: who, and what under that.
 @property(nonatomic, readonly) NSString *title, *line;
-/// The field, while it asks.
+/// The field of a note, or of why not, while it stands.
 @property(nonatomic, readonly, nullable) NSTextField *field;
 /// The agent is long gone: nothing of it stands, as the strip does by itself minutes after its last call.
 - (void)forget;

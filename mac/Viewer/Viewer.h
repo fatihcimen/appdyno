@@ -189,8 +189,6 @@ BOOL MVIsTypedText(NSString *characters, NSEventModifierFlags flags);
 - (void)hideBanner;
 /// A ring where a touch landed, at these fractions of the screen.
 - (void)showTouchAtX:(double)x y:(double)y agent:(BOOL)agent;
-/// The banner's button.
-- (void)done:(id)sender;
 @end
 
 /// Lays a layer out in its parent's size, stood up from its contents by these quarter turns, counterclockwise.
