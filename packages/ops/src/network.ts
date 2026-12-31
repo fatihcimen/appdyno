@@ -1,12 +1,5 @@
 import { connect } from 'node:net';
-import {
-  callClient,
-  must,
-  noteInAnswer,
-  unreadLog,
-  type NetworkAnswer,
-  type NetworkPath,
-} from '@appdyno/core';
+import { callClient, must, noteInAnswer, unreadLog, type NetworkAnswer } from '@appdyno/core';
 import { STATUS } from '@appdyno/flows';
 import type { ServerContext } from './context.js';
 import { WINDOW } from './context-options.js';
@@ -17,9 +10,7 @@ import {
   setKept,
   startOwn,
   BY_APP,
-  inServer,
   takesRules,
-  VIA,
   type Capture,
 } from './network-capture.js';
 import { endCapture, endedInTime, readToEnd } from './network-end.js';
@@ -29,15 +20,15 @@ import { mustHave, narrowed, readHar, readOne } from './network-read.js';
 import { tieByTime } from './network-ties.js';
 import { notRead } from './network-watch.js';
 import { ownProxyStarted } from './network-own.js';
-import { ownProxyPath, proxyNow, SEES_PROXY, startOwnProxyCapture } from './network-own-start.js';
+import { proxyNow, SEES_PROXY, startOwnProxyCapture } from './network-own-start.js';
 import { NETWORK_WORDS, NetworkIn, NetworkOut } from './network-schemas.js';
 import { release } from './network-hold.js';
 import { countOf, judged, judgeOf } from './network-problems.js';
 import { sendAgain } from './network-send.js';
 import { startedBy } from './network-started.js';
 import { networkSetting, STRICT_ON } from './network-set.js';
-import { appInFront } from './apps-guard.js';
-import { checkApp, NO_APP_HINT, type Policy } from './policy.js';
+import { onlyWay, pathsOf, probeInto } from './network-ways.js';
+import { checkApp } from './policy.js';
 import type { Session } from './session.js';
 import { setCondition } from './conditions-change.js';
 import {
@@ -75,37 +66,6 @@ const listening = (hostPort: string) =>
     c.once('error', () => done(false));
     c.once('timeout', () => done(false));
   });
-
-/** What each way sees on the session's device, or why not: appdyno's proxy first, then the device's own. */
-async function pathsOf(ctx: ServerContext, s: Session): Promise<NetworkPath[]> {
-  const network = s.device.network;
-  // a way that runs in the server's process, as a probe that sends to appdyno's proxy and a trace, has none where that
-  // process is a command line's
-  const own = ((await network?.paths()) ?? []).map((p) => {
-    const held = p.sees && !s.owner ? inServer(p.via, network) : undefined;
-    return held ? { via: p.via, refused: held } : p;
-  });
-  const was = await proxyNow(s).catch((e: unknown) =>
-    e instanceof Error ? e : new Error(String(e)),
-  );
-  const proxy: NetworkPath = await ownProxyPath(s, ctx.policy, was);
-  return [proxy, ...own];
-}
-
-/**
- * The way of a start that names none: the one that lists an app's requests, where the device has one alone. A proxy is
- * never taken so, as it is the device's own setting, nor a count of packets, which lists none.
- */
-async function onlyWay(ctx: ServerContext, s: Session) {
-  const here = (await pathsOf(ctx, s)).filter((p) => p.sees).map((p) => p.via);
-  const [one, ...more] = here.filter((via) => via === 'probe' || via === 'dart' || via === 'trace');
-  if (one && more.length === 0) return one;
-  throw new ToolError(
-    `start needs via: ${here.length ? `this device has ${here.join(', ')}` : `none of ${VIA.join(', ')} works on this device`}`,
-    'INVALID_ARGUMENT',
-    'capture_network paths says what each sees, and what it costs',
-  );
-}
 
 /**
  * Refuses while a capture runs on the device, saying how it ends. One that has ended by itself, a packet trace at its
@@ -148,19 +108,6 @@ async function apartFromRules(
   if ((await s.device.network?.endedAt?.(now.handle)) === undefined) return now;
   noteInAnswer(await endedOnItsOwn(s, now, (end) => show(now, end)));
   return undefined;
-}
-
-/** The one app a probe goes into: the one named or selected, else the one in front on a read now, the home screen aside. */
-async function probeInto(s: Session, policy: Policy, named: string | undefined) {
-  if (named) return named;
-  const screen = await s.current();
-  const app = appInFront(screen.tree, s.device.platformScreen);
-  if (app && !s.device.platformScreen.homeScreen?.(app)) return checkApp(policy, app);
-  throw new ToolError(
-    'the probe goes into one app, and none is named, selected or in front: give app',
-    'INVALID_ARGUMENT',
-    NO_APP_HINT,
-  );
 }
 
 /**
