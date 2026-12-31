@@ -99,8 +99,8 @@ private let controlWide = 320.0, inset = 4.0
     return poolFold.over(holds)
   }
 
-  /// The pool was told anew: its fold says how many are ready, and opens by itself while a run waits for one, as who has
-  /// them is what a person asks then.
+  /// The pool was told anew: its fold says how many are ready, and opens by itself while a run waits for one, as a
+  /// person then asks who has them.
   func poolTold() {
     poolFold.tells = runs.pool.stands
     let waits = runs.pool.isAwaited
