@@ -12,7 +12,7 @@ private let standards = [
   ("wcag22-aaa", "WCAG 2.2 AAA")
 ]
 
-private let listGap = 10.0, cardWide = 264.0, dimmed = 0.5
+private let cardWide = 264.0, dimmed = 0.5
 /// A row that opens or closes the group it heads, by the group's English name after this.
 private let groupKey = "group:"
 private var exports: String { MVWord("Saves the check shown, whole, in a folder on the Desktop") }
@@ -35,20 +35,27 @@ final class KeptSizeChoice: NSPopUpButton {
 @objc @implementation extension MVAuditPane {
   var onSend: (([AnyHashable: Any]) -> Void)?
   var onMark: (([AnyHashable: Any]?) -> Void)?
-  // the head is said whole, on as many lines as it takes; its Refresh checks the screen shown again
+  // what the last check found, counted, or where one stands; its Refresh checks the screen shown again
   let head = MVPaneHead(
     saying: "Checks the screen shown", refresh: "auditAgain", target: nil, action: #selector(checkAgain))
-  /// What the last check found, counted: the head's first line, first and strong, over how much was tested.
-  private final let counts = MVWrappedText("", .strong)
+  // the standard at its own width, with ⋯ at the row's end, over what it judges; Check With Settings, what the pane
+  // does that nothing else does, at the foot's end, and Export at its start with the folder it last wrote beside it
+  lazy var column = MVPaneFrame(
+    in: self, segments: nil, head: head, narrows: [MVPaneFoot([standard], [more])],
+    shows: [tested, checksNow, sweeping, restoring, none, list, room, card, MVPaneGap()],
+    adds: [exporting, revealing], acts: [sweepAll])
+  /// How much the last check tested, that it is no conformance result, and what a baseline file says of it.
+  @objc(_tested) private final let tested = MVPaneNote("")
   /// Check Now, in sight while the screen never stays the same long enough to be checked by itself.
-  private lazy final var checksNow = MVPaneFoot([], [MVPlaceMain("Check Now", "auditNow", self, #selector(checkAgain))])
+  private lazy final var checksNow = MVPaneFoot(
+    [], [MVPlaceButton("Check Now", "auditNow", self, #selector(checkAgain))])
   @objc(_standard) final let standard = KeptSizeChoice()
   /// ⋯: Check With Settings, a setting alone, Baseline… and Update Baseline.
   @objc(_more) final let more: NSPopUpButton = KeptSizeChoice(frame: .zero, pullsDown: true)
   final let sweepOne = NSMenuItem(title: MVWord("Check With One Setting"), action: nil, keyEquivalent: "")
   @objc(_baseline) lazy final var baseline = item("Baseline…", "auditBaselineChoose", #selector(openBaseline))
   @objc(_update) lazy final var update = item("Update Baseline", "auditBaselineUpdate", #selector(updateBaseline))
-  lazy final var sweepAll = MVPlaceButton("Check With Settings", "auditSweep", self, #selector(sweepEach))
+  lazy final var sweepAll = MVPlaceMain("Check With Settings", "auditSweep", self, #selector(sweepEach))
   @objc(_export) private lazy final var exporting = MVPlaceButton("Export", "auditExport", self, #selector(exportCheck))
   @objc(_reveal) lazy final var revealing = MVSymbolButton(
     named: "auditReveal", symbol: "folder", size: 14, label: "Show in Finder", target: self,
@@ -86,8 +93,7 @@ final class KeptSizeChoice: NSPopUpButton {
   override init(frame: NSRect) {
     super.init(frame: frame)
     head.refresh?.target = self
-    counts.isHidden = true
-    head.lead(counts)
+    tested.isHidden = true
     checksNow.isHidden = true
     setUpStandard()
     setUpActs()
@@ -99,12 +105,7 @@ final class KeptSizeChoice: NSPopUpButton {
     none.isHidden = true
     sayUnchecked()
     setUpList()
-    // the standard at its own width, with ⋯ at the row's end, over what it judges; Export, the pane's primary action,
-    // at its foot and trailing, with the folder it last wrote beside it
-    let tops = [head, checksNow, MVPaneFoot([standard], [more]), sweeping, restoring]
-    let foot = MVPaneFoot([sweepAll], [revealing, exporting])
-    let stack = MVPaneFill(self, tops + [none, list, room, card, MVPaneGap(), foot], listGap)
-    card.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+    card.widthAnchor.constraint(equalTo: column.shows.widthAnchor).isActive = true
   }
 
   @available(*, unavailable)
@@ -260,7 +261,7 @@ final class KeptSizeChoice: NSPopUpButton {
       found = now
       listFound()
     }
-    list.alphaValue = isReading ? dimmed : 1
+    for part in [tested, list] { part.alphaValue = isReading ? dimmed : 1 }
     checksNow.isHidden = now.state != .moving
     sayState()
     enableActs()
@@ -294,22 +295,28 @@ final class KeptSizeChoice: NSPopUpButton {
   }
 
   private final func sayState() {
-    // the last check's, over a screen that has kept changing since
-    let done = audit?.state == .done ? audit : audit?.state == .moving ? found : nil
-    counts.stringValue = done?.counted ?? ""
-    counts.isHidden = counts.stringValue.isEmpty
+    let isWhole = found?.isWhole == true, isMoving = audit?.state == .moving
+    if let counted {
+      head.say(counted.failed, then: counted.rest)
+    } else {
+      head.say(isWhole ? audit?.says(over: found) ?? "" : MVWord("Checks the screen shown"))
+    }
+    // it stands, dimmed as the findings are, while the next check runs: they would jump up by its lines and back
+    tested.stringValue = isWhole ? (isMoving ? audit : found)?.says(over: found) ?? "" : ""
+    tested.isHidden = tested.stringValue.isEmpty
     // the baseline file's path is long, and is asked for seldom: under the pointer
-    let file = done?.baselineFile.map { ($0 as NSString).abbreviatingWithTildeInPath }
-    counts.toolTip = file
-    head.line.toolTip = file
-    let isWhole = found?.isWhole == true
+    tested.toolTip = found?.baselineFile.map { ($0 as NSString).abbreviatingWithTildeInPath }
     room.isHidden = isWhole
-    head.say(isWhole ? audit?.says(over: found) ?? "" : MVWord("Checks the screen shown"))
     if !isWhole { sayUnchecked() }
   }
 
+  /// What the check shown found, counted: the last one's, over a screen that has kept changing since.
+  private final var counted: (failed: String, rest: String)? {
+    (audit?.state == .done ? audit : audit?.state == .moving ? found : nil)?.counted
+  }
+
   var rows: [MVRow] { list.rows }
-  var said: String { counts.isHidden ? head.said : "\(counts.stringValue)\n\(head.said)" }
+  var said: String { counted == nil ? head.said : "\(head.said)\n\(tested.stringValue)" }
 
   /// The card's words wrap at the width the pane has: an Inspector beside scroll bars that always show, as a mouse's
   /// Mac has them, is narrower than 288 points, and words wrapped at 288 there were cut. The head's wrap at theirs by

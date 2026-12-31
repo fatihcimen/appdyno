@@ -24,7 +24,7 @@ static const struct {
   /// Its line says nothing before the pane has read something, and stands out of sight: only the tab's own word is left.
   BOOL silent;
 } kHeads[] = {
-    {MVPaneAccessibility, "Accessibility", "auditAgain", "auditExport", YES, "auditNone", NO},
+    {MVPaneAccessibility, "Accessibility", "auditAgain", "auditSweep", YES, "auditNone", NO},
     {MVPaneViews, "Views", NULL, NULL, NO, "viewsNone", YES},
     {MVPaneData, "Data", "dataRead", "dataPull", YES, "dataNone", YES},
     {MVPaneLogs, "Logs", NULL, NULL, NO, NULL, YES},

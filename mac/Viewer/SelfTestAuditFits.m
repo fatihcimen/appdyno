@@ -241,22 +241,23 @@ static void checkHead(void) {
     for (NSDictionary *m in @[audit, noted, plain]) {
       [pane show:m];
       [said addObject:pane.said];
-      NSTextField *counted = (NSTextField *)((NSStackView *)[pane.head valueForKey:@"_words"]).arrangedSubviews.firstObject;
+      NSTextField *counted = pane.head.line, *tested = [pane valueForKey:@"_tested"];
       [pane layoutSubtreeIfNeeded];
-      for (NSTextField *words in @[counted, pane.head.line]) {
-        NSRect at = [words convertRect:[words alignmentRectForFrame:words.bounds] toView:pane.head], by = [pane.head.refresh convertRect:pane.head.refresh.bounds toView:pane.head];
-        if (fabs(NSMinX(at)) > 0.5 || NSMaxX(at) > NSMinX(by)) [uneven addObject:NSStringFromRect(at)];
-      }
-      first = first && [pane.said hasPrefix:[counted.stringValue stringByAppendingString:@"\n"]] && counted.font.pointSize == 13 && ![counted.font isEqual:pane.head.line.font];
-      whole = whole && (m == plain ? !pane.head.line.toolTip : [pane.head.line.toolTip isEqual:file] && [counted.toolTip isEqual:file]);
+      NSRect at = [counted convertRect:[counted alignmentRectForFrame:counted.bounds] toView:pane], by = [pane.head.refresh convertRect:pane.head.refresh.bounds toView:pane], under = [tested convertRect:[tested alignmentRectForFrame:tested.bounds] toView:pane];
+      if (fabs(NSMinX(at)) > 0.5 || NSMaxX(at) > NSMinX(by) || fabs(NSMinX(under)) > 0.5 || NSMaxY(under) > NSMinY(at)) [uneven addObject:[@[NSStringFromRect(at), NSStringFromRect(under)] componentsJoinedByString:@" over "]];
+      NSUInteger failed = [counted.stringValue rangeOfString:@","].location;
+      NSAttributedString *line = counted.attributedStringValue;
+      NSFont *strong = [line attribute:NSFontAttributeName atIndex:0 effectiveRange:NULL], *quiet = [line attribute:NSFontAttributeName atIndex:failed effectiveRange:NULL];
+      first = first && [pane.said hasPrefix:[counted.stringValue stringByAppendingString:@"\n"]] && strong.pointSize == quiet.pointSize && ![strong isEqual:quiet];
+      whole = whole && (m == plain ? !tested.toolTip : [tested.toolTip isEqual:file]);
     }
-    // another check under way says so alone, and takes back what stood under the pointer
+    // another check under way says so alone, what the last one tested staying over its findings
     [pane show:@{@"op": @"audit",
                  @"state": @"reading",
                  @"standard": @"wcag22-aa",
                  @"issues": @[]}];
     [said addObject:pane.said];
-    whole = whole && !pane.head.line.toolTip.length;
+    whole = whole && [[[pane valueForKey:@"_tested"] stringValue] length];
   }
   MVTestTurkish(NO);
   NSArray *want = @[@"2 failed, 2 to check by hand\n8 of 55 criteria tested. Not a conformance result.\n4 new since the baseline",
@@ -269,7 +270,7 @@ static void checkHead(void) {
                     @"Gösterilen ekran denetleniyor"];
   MVCheck(@"audit: its head says what failed and what is to check by hand, then what was tested and that it is no conformance result, and what is new since the baseline, with no path", [said isEqual:want], [said componentsJoinedByString:@" | "]);
   MVCheck(@"audit: what failed stands first and strong, over the rest", first, nil);
-  MVCheck(@"audit: each line of its head begins where the pane does, and ends short of its Refresh", !uneven.count, [uneven componentsJoinedByString:@" "]);
+  MVCheck(@"audit: its line of state and what was tested, under it, begin where the pane does, the first ending short of its Refresh", !uneven.count, [uneven componentsJoinedByString:@" "]);
   MVCheck(@"audit: the baseline file's path stands under the pointer, and nothing does with none", whole, nil);
 }
 

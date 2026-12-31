@@ -1,18 +1,20 @@
 // The one column of the Inspector: in every pane the segments, the line of state, what narrows, what it shows and the foot
 // at one height each, whatever the pane has been told; and the title of a state on one line in all of them.
 #import "SelfTestColumn.h"
+#import "AuditPane.h"
 #import "DataPane.h"
 #import "EmptyState.h"
 #import "PaneFrame.h"
 #import "PaneHead.h"
 #import "SelfTest.h"
+#import "SelfTestAudit.h"
 #import "SelfTestNetworkCompare.h"
 #import "Window.h"
 #import "WindowParts.h"
 #import "Words.h"
 
 /// The panes that stand in it, by the index `showPane:` takes.
-static const NSInteger kPanes[] = {MVPaneLogs, MVPaneData};
+static const NSInteger kPanes[] = {MVPaneLogs, MVPaneData, MVPaneAccessibility};
 static const size_t kPaneCount = sizeof kPanes / sizeof kPanes[0];
 
 /// How far under the top of the row of tabs each part's top is, the tabs 60 points from the window's top with the name in
@@ -118,6 +120,7 @@ static void tell(MVInspector *inspector, NSInteger pane) {
                            @"ok": @NO,
                            @"text": kRefused}];
   }
+  if (pane == MVPaneAccessibility) [inspector.audit show:MVAuditCounted(MVAuditOf(3), 1000, 2000, 8, 4)];
 }
 
 static MVWindow *windowOf(NSSize size) {

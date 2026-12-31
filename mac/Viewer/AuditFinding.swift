@@ -212,14 +212,16 @@ struct Audit {
     why = told.words("why") ?? ""
   }
 
-  /// What the head counts, over what the pane says of where the check stands.
-  var counted: String {
-    guard told.all["counts"] is NSDictionary else { return "" }
+  /// What the head counts: what failed, which a person looks for first, and what is theirs to check.
+  var counted: (failed: String, rest: String)? {
+    guard told.all["counts"] is NSDictionary else { return nil }
     let counts = told["counts"]
-    return MVFormat("%@ failed, %@ to check by hand", [counts.tally("failed"), counts.tally("person")])
+    let said = MVFormat("%@ failed, %@ to check by hand", [counts.tally("failed"), counts.tally("person")])
+    let comma = said.range(of: ",")?.lowerBound ?? said.endIndex
+    return (String(said[..<comma]), String(said[comma...]))
   }
 
-  /// What the pane says of where a check stands, and once done how much was tested, that it is no conformance result,
+  /// What the pane says of where a check stands; once done, how much was tested, that it is no conformance result,
   /// and what a baseline file says of it; `last`: the last check that ended, whose findings stay under a screen that
   /// has changed ever since.
   func says(over last: Audit?) -> String {

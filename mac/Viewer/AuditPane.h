@@ -11,9 +11,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// What `check_screen` finds on the screen shown, by outcome; one chosen is marked on the device's picture and said whole
 /// under the list. Check With Settings checks it again under each setting, as `check_screen` with `settings` does, and
-/// says what was not restored. Its head says where the check stands, with Refresh to check the screen shown again, and
-/// what writing the baseline file came to, or why a check failed, in the band under it; the standard and ⋯ stand in one
-/// row under it, ⋯ holding Check With One Setting and the baseline file's; Export stands at its foot.
+/// says what was not restored. Its head counts what was found, or says where the check stands, with Refresh to check the
+/// screen shown again, and what writing the baseline file came to in the band; the standard and ⋯ stand in one row under
+/// it, ⋯ holding Check With One Setting and the baseline file's; Export and Check With Settings stand at its foot.
 @interface MVAuditPane : NSView <MVWatches, MVHeaded>
 /// A finding was chosen, with where it stands on the picture; nil: none.
 @property(nonatomic, copy, nullable) void (^onMark)(NSDictionary *_Nullable rect);
