@@ -89,6 +89,9 @@ NSColor *MVHueTile(NSInteger at);
 NSColor *MVCardEdge(void);
 /// A line, at a strength.
 NSColor *MVRule(double alpha);
+/// The ground of a row chosen without the keyboard. With more contrast in dark it grows less than a line does: as strong
+/// as one, it left the row's own mark at 2.6:1 and its button's words at 3.6. Its edge tells it there.
+NSColor *MVChosenGround(void);
 BOOL MVIsDark(NSAppearance *look);
 
 /// The system's symbol of that name, and where this Mac's system has none yet, the older one that says the same: asked by

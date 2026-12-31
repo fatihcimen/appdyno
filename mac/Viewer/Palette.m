@@ -6,7 +6,7 @@
 
 enum { kHues = 6 };
 // Increase Contrast: lines stand this much stronger, and marks this much nearer the ink
-static const double kStrongRule = 2.5, kStrongMark = 0.35, kStrongEdge = 0.5;
+static const double kStrongRule = 2.5, kStrongMark = 0.35, kStrongEdge = 0.5, kChosen = 0.1, kStrongChosenDark = 0.14;
 
 typedef struct {
   uint32_t ink, quiet, accent, rule;
@@ -66,7 +66,7 @@ static const MVSide kLight = {
     .surface = 0xE4E6EC,
     .floats = 0xFFFFFF,
     .page = 0xFFFFFF,
-    .group = 0xF7F7F7,
+    .group = 0xF4F5F8,
     .edge = 0xFFFFFF,
     .edgeAlpha = 0.8,
     .hues = {0x2447E0, 0x6A32C8, 0xA8189A, 0x0B6FA8, 0x3A4FC0, 0x7F2AC0},
@@ -205,6 +205,13 @@ NSColor *MVCardEdge(void) {
 NSColor *MVRule(double alpha) {
   return byLook(^NSColor *(const MVSide *side) {
     return hex(side->rule, MIN(1, MVStrongContrast() ? alpha * kStrongRule : alpha));
+  });
+}
+
+NSColor *MVChosenGround(void) {
+  return byLook(^NSColor *(const MVSide *side) {
+    return hex(side->rule, !MVStrongContrast() ? kChosen : side == &kDark ? kStrongChosenDark
+                                                                          : kChosen * kStrongRule);
   });
 }
 

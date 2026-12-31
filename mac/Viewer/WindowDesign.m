@@ -141,6 +141,7 @@ static NSString *tagOf(NSDictionary *row) {
     [_over addSublayer:_outlines];
     _beside = [CALayer layer];
     _beside.contentsGravity = kCAGravityResize;
+    _beside.masksToBounds = YES;
     _over.hidden = _beside.hidden = YES;
     [screen.layer addSublayer:_over];
     [stage.layer addSublayer:_beside];
@@ -307,6 +308,8 @@ static NSString *tagOf(NSDictionary *row) {
   _picture.frame = frame;
   // beside: the frame at the screen's scale, centred in the stage's other half, level with the screen
   _beside.frame = NSMakeRect(round(NSWidth(stage.bounds) * 0.75 - NSWidth(frame) / 2), NSMinY(at) + NSMinY(frame), NSWidth(frame), NSHeight(frame));
+  // a whole screen's has the screen's corners, a part's none: square, it stood as another kind of thing beside the phone
+  _beside.cornerRadius = CGSizeEqualToSize(frame.size, size) ? screen.layer.cornerRadius : 0;
   // the outlines move with the screen's size alone: a pass that keeps it, as each of the window's layouts does, places none
   if (!CGSizeEqualToSize(size, _placedIn)) [self placeIn:size radius:screen.layer.cornerRadius];
   [CATransaction commit];

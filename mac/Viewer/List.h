@@ -163,6 +163,7 @@ NSString *MVRowLooks(MVRow *row);
 /// A list's headings: one with a key folds the rows under it.
 @interface MVList (Heads)
 - (NSView *)headerCell:(MVRow *)row in:(MVRowCell *)cell;
+- (BOOL)headsAt:(NSInteger)row;
 @end
 
 NS_ASSUME_NONNULL_END

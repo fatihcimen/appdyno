@@ -131,6 +131,7 @@ appdyno 1.8.0 lets your agent work without stopping to ask: you see every step i
 - A baseline of launches looks at the Mac's load before each run. Over the limit it waits up to 60 s, then stops: `this Mac's load is 33, and a baseline needs 8 or less: nothing was measured`, and says what to end. Before, it measured all three runs, kept none, and gave neither number.
 - `compare_performance` and a launch kept under a scenario say once that there is no baseline and how to keep one. Before, both said it twice, the launch with two different calls.
 - `compare_performance` `baseline` says a line that several scenarios share once.
+- The Inspector's lists have their headings on the column's edge, in the size of its other headings. A design shown Side by Side has the corners of the device's screen, and with Increase Contrast on, a chosen row has an edge around it.
 
 ### Fixed
 

@@ -78,6 +78,7 @@ extension String {
     // the column was made empty: what it is made with takes its width, and what comes later has to be told
     needs.setContentHuggingPriority(.init(1), for: .horizontal)
     for part in [needs, MVPaneFoot([], [settings])] { token.addArrangedSubview(part) }
+    list.inColumn = true
     list.setAccessibilityLabel(MVWord("Design differences"))
     list.setContentHuggingPriority(.init(1), for: .vertical)
     list.onSelect = { [weak self] row in self?.mark(row?.key) }

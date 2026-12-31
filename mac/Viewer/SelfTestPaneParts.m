@@ -319,7 +319,7 @@ static void checkListsInLine(void) {
                       @"look": @{@"controls": @[@"home"]}}];
   [window.nsWindow setContentSize:NSMakeSize(1100, 800)];
   NSMutableArray<NSString *> *wrong = [NSMutableArray array];
-  for (NSNumber *at in @[@(MVPanePerf), @(MVPaneNetwork), @(MVPaneData), @(MVPaneAccessibility), @(MVPaneViews), @(MVPaneApps), @(MVPaneFlow), @(MVPaneActivity)]) {
+  for (NSNumber *at in @[@(MVPanePerf), @(MVPaneNetwork), @(MVPaneData), @(MVPaneAccessibility), @(MVPaneViews), @(MVPaneDesign), @(MVPaneApps), @(MVPaneFlow), @(MVPaneActivity)]) {
     [window showPane:at.integerValue];
     MVPump(0.1);
     NSView *pane = [window.inspector madePane:at.integerValue];
@@ -340,7 +340,33 @@ static void checkListsInLine(void) {
   [window.nsWindow orderOut:nil];
 }
 
+/// A heading over a list's rows is the pane's own heading: its size, and the column's edge, where the pane's other words
+/// start. It was a size under it and 12 points further in, 22 in Design, over a row's ground with an edge of its own.
+static void checkListHeadings(void) {
+  MVRow *heading = [MVRow headerNamed:@"Differs · 2"], *row = [MVRow new];
+  row.title = @"Sign up";
+  row.detail = @"12 pt lower";
+  row.key = @"a";
+  MVList *list = [MVList new];
+  list.inColumn = YES;
+  list.rows = @[heading, row];
+  [list.heightAnchor constraintEqualToConstant:200].active = YES;
+  NSWindow *window = holding(list, 320);
+  NSTableView *table = (NSTableView *)list.documentView;
+  NSTextField *title = nil;
+  NSView *cell = [table viewAtColumn:0 row:0 makeIfNecessary:YES];
+  [window layoutIfNeeded];
+  for (NSView *sub in cell.subviews)
+    if ([sub isKindOfClass:NSTextField.class]) title = (NSTextField *)sub;
+  // within its cell too: before macOS 14 a view draws nothing past its own edges
+  NSRect words = [title alignmentRectForFrame:title.frame], at = [cell convertRect:words toView:window.contentView];
+  BOOL whole = title && NSContainsRect(cell.bounds, words);
+  MVCheck(@"lists: a heading over rows starts at the column's edge, in the size of the pane's own headings, and is whole", whole && fabs(NSMinX(at)) <= 0.5 && [title.font isEqual:MVPaneHeading(@"").font], [NSString stringWithFormat:@"%@ in %@, at %.1f, %@", NSStringFromRect(words), NSStringFromRect(cell.bounds), NSMinX(at), title.font]);
+  [window close];
+}
+
 void MVCheckPaneParts(void) {
+  checkListHeadings();
   MVCheckColumn();
   checkListsInLine();
   checkReadGround();

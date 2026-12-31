@@ -143,7 +143,7 @@ private let lines = 6.0, parts = 12.0
     let copy = MVSaidOf(MVPlaceButton("Copy", "copyPrompt:open", self, #selector(copyPressed)), title)
     var words: [NSView] = [MVPlaceRow(MVText(title, .strong), ask == nil ? [] : [copy])]
     words += MVHelpPanels().filter { $0[0] == title }.map { MVParagraph($0[1], .body) }
-    if ask != nil { words.append(MVPlaceColumn([MVText("To ask your AI client:", .callout), asked], 1)) }
+    if ask != nil { words.append(MVPlaceColumn([MVText("To ask your AI client:", .note), asked], 1)) }
     open.addArrangedSubview(MVText("What You Have Open", .title))
     open.addArrangedSubview(MVCard(MVPlaceColumn(words, lines), parts))
   }

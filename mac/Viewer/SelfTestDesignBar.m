@@ -110,6 +110,8 @@ void MVCheckDesignBar(MVWindow *window) {
   clickMode(window, show, MVDesignBeside);
   NSRect moved = window.deviceInWindow, beside = [show.bar.superview convertRect:show.beside.frame toView:nil];
   MVCheck(@"design bar: Side by Side stands the frame beside the device, which takes the stage's other half", show.mode == MVDesignBeside && !show.beside.hidden && show.picture.superlayer.hidden && NSMidX(moved) < NSMidX(device) - 1 && NSMinX(beside) > NSMaxX(moved) - 1, NSStringFromRect(beside));
+  double round = show.beside.cornerRadius, screens = ((NSView *)[window valueForKey:@"_view"]).layer.cornerRadius;
+  MVCheck(@"design bar: Side by Side's frame of the whole screen has the screen's corners", round > 0 && fabs(round - screens) < 0.01 && show.beside.masksToBounds, [NSString stringWithFormat:@"%.1f beside %.1f", round, screens]);
   clickMode(window, show, MVDesignOff);
   MVCheck(@"design bar: Off draws nothing over the device, and the bar stays to choose again", show.mode == MVDesignOff && show.picture.superlayer.hidden && show.beside.hidden && !show.bar.hidden, nil);
   // the keyboard in the window and not on the device, as after a click on the bar's modes

@@ -131,6 +131,7 @@ appdyno 1.8.0'da ajanınız size sormadan çalışır: her adımını görür, i
 - Açılışların baseline'ı, her çalıştırmadan önce Mac'in yüküne bakar. Sınırın üstündeyse en çok 60 s bekler, sonra durur: `this Mac's load is 33, and a baseline needs 8 or less: nothing was measured`; neyin sonlandırılacağını da söyler. Önceden üç çalıştırmanın hepsini ölçer, hiçbirini saklamaz ve iki sayıyı da söylemezdi.
 - `compare_performance` ve bir senaryo altında saklanan bir açılış, baseline olmadığını ve nasıl saklanacağını bir kez söyler. Önceden ikisi de iki kez söylerdi; açılış iki ayrı çağrıyla.
 - `compare_performance` `baseline`, birkaç senaryonun paylaştığı bir satırı bir kez söyler.
+- Denetçi'deki listelerin başlıkları sütunun kenarında ve diğer başlıklarla aynı boyda durur. Yan Yana gösterilen tasarımın köşeleri cihaz ekranınınkiyle aynıdır, "Kontrastı artır" açıkken de seçili satırın çevresinde bir çizgi olur.
 
 ### Düzeltilenler
 

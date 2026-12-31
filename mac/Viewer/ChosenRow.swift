@@ -3,8 +3,8 @@
 // app's id on it all but unread.
 import AppKit
 
-/// How round the ground of a row chosen is, and how strong without the keyboard.
-private let round = 6.0, quiet = 0.1
+/// How round the ground of a row chosen is.
+private let round = 6.0
 
 extension NSTableRowView {
   /// The ground of a row chosen: a pill `inset` from the row's sides, or with none the whole row, as a table's is.
@@ -12,10 +12,11 @@ extension NSTableRowView {
     let shape =
       inset.map { NSBezierPath(roundedRect: bounds.insetBy(dx: $0, dy: 0), xRadius: round, yRadius: round) }
       ?? NSBezierPath(rect: bounds)
-    (isEmphasized ? MVFill() : MVRule(quiet)).setFill()
+    (isEmphasized ? MVFill() : MVChosenGround()).setFill()
     shape.fill()
-    if !MVWithoutColor() { return }
-    // told by its edge too, for a person who asked for more than a colour: inside the row, as the next would cover it
+    if !MVWithoutColor(), !MVStrongContrast() { return }
+    // told by its edge too, for a person who asked for more than a colour or for more contrast: inside the row, as the
+    // next would cover it
     let edge =
       inset.map { NSBezierPath(roundedRect: bounds.insetBy(dx: $0 + 0.5, dy: 0.5), xRadius: round, yRadius: round) }
       ?? NSBezierPath(rect: bounds.insetBy(dx: 0.5, dy: 0.5))

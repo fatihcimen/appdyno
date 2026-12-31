@@ -25,6 +25,15 @@ static double from(double at) {
   [super scrollRowToVisible:row];
 }
 
+/// A pane's heading over rows stands in the whole column, whose edge its words start on; a row's cell stands further in,
+/// past the ground of a chosen one.
+- (NSRect)frameOfCellAtColumn:(NSInteger)column row:(NSInteger)row {
+  NSRect cell = [super frameOfCellAtColumn:column row:row];
+  if (self.style != NSTableViewStyleInset || ![self.delegate isKindOfClass:MVList.class] || ![(MVList *)self.delegate headsAt:row]) return cell;
+  NSRect ground = NSInsetRect([self rectOfRow:row], MVRowInset, 0);
+  return NSMakeRect(NSMinX(ground), NSMinY(cell), NSWidth(ground), NSHeight(cell));
+}
+
 - (void)keyDown:(NSEvent *)event {
   NSString *typed = event.charactersIgnoringModifiers;
   unichar c = typed.length ? [typed characterAtIndex:0] : 0;

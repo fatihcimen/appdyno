@@ -58,12 +58,14 @@ void MVChosenLook(NSTableView *table, NSString *name, BOOL pill, NSMutableArray<
   for (NSNumber *keyed in @[@NO, @YES]) {
     row.emphasized = keyed.boolValue;
     MVPump(0.05);
-    __block NSColor *want = nil;
+    // a table's row is told by its edge too with more contrast, which its corner is on
+    __block NSColor *want = nil, *corner = NSColor.clearColor;
     [row.effectiveAppearance performAsCurrentDrawingAppearance:^{
-      want = [keyed.boolValue ? MVFill() : MVRule(0.1) colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+      want = [keyed.boolValue ? MVFill() : MVChosenGround() colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+      if (!pill) corner = MVStrongContrast() ? [MVInkColor() colorUsingColorSpace:NSColorSpace.sRGBColorSpace] : want;
     }];
     NSArray<NSColor *> *ground = groundOf(row);
-    if (!row.selected || !same(ground[0], want) || !same(ground[1], pill ? NSColor.clearColor : want)) [wrong addObject:[NSString stringWithFormat:@"%@%@: %@ for %@", name, keyed.boolValue ? @", keyed" : @"", ground, want]];
+    if (!row.selected || !same(ground[0], want) || !same(ground[1], corner)) [wrong addObject:[NSString stringWithFormat:@"%@%@: %@ for %@", name, keyed.boolValue ? @", keyed" : @"", ground, want]];
     double reads = MVReadsInWindow([table viewAtColumn:MAX(0, [table columnWithIdentifier:@"path"]) row:0 makeIfNecessary:YES]);
     if (reads < 4.5) [wrong addObject:[NSString stringWithFormat:@"%@%@: words at %.2f", name, keyed.boolValue ? @", keyed" : @"", reads]];
     NSMutableDictionary<NSString *, NSNumber *> *weak = [NSMutableDictionary dictionary];
@@ -85,6 +87,7 @@ static MVRow *rowOf(NSString *title, NSString *detail) {
 static NSDictionary<NSString *, NSArray *> *kinds(void) {
   MVRow *runs = rowOf(@"iPhone 17 Pro", @"iOS 27.2 · Acme Agent");
   runs.symbol = @"iphone";
+  runs.tint = MVAccent();
   runs.dot = MVGreen();
   runs.dotShape = @"play.fill";
   MVRow *starts = rowOf(@"Pixel 9", @"Starting");
@@ -131,30 +134,37 @@ static MVOffscreenWindow *windowOf(NSView *view, NSAppearanceName look) {
   return window;
 }
 
-void MVCheckChosen(void) {
-  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
-  for (NSAppearanceName look in @[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]) {
-    NSString *in = [look isEqual:NSAppearanceNameAqua] ? @"light" : @"dark";
-    NSDictionary<NSString *, NSArray *> *all = kinds();
-    for (NSString *kind in all) {
-      MVList *list = [[MVList alloc] initWithFrame:NSZeroRect];
-      if ([all[kind][0] isEqual:@"side"]) [list useSidebarStyle];
-      if ([all[kind][0] isEqual:@"lines"]) [list useLines];
-      list.rows = @[all[kind][1]];
-      MVOffscreenWindow *window = windowOf(list, look);
-      MVChosenLook((NSTableView *)list.documentView, [NSString stringWithFormat:@"%@, %@", kind, in], YES, wrong);
-      [window orderOut:nil];
-    }
-    MVOutline *outline = [[MVOutline alloc] initWithFrame:NSZeroRect];
-    outline.rows = @[[MVOutlineRow rowKeyed:@"a" title:@"notes.json" detail:@"1 KB" symbol:@"doc"]];
-    MVOffscreenWindow *window = windowOf(outline, look);
-    MVChosenLook(outline.outlineView, [@"outline, " stringByAppendingString:in], YES, wrong);
-    [window orderOut:nil];
-    MVDataGrid *grid = [[MVDataGrid alloc] initWithFrame:NSZeroRect];
-    [grid showColumns:@[@"id", @"name"] rows:@[@[@"1", @"Ada"], @[@"2", @"Grace"]]];
-    window = windowOf(grid, look);
-    MVChosenLook(grid.tableView, [@"table, " stringByAppendingString:in], NO, wrong);
+/// Every kind of list with its first row chosen, in one look: what does not read on the row's ground.
+static void chosenIn(NSAppearanceName look, NSString *in, NSMutableArray<NSString *> *wrong) {
+  NSDictionary<NSString *, NSArray *> *all = kinds();
+  for (NSString *kind in all) {
+    MVList *list = [[MVList alloc] initWithFrame:NSZeroRect];
+    if ([all[kind][0] isEqual:@"side"]) [list useSidebarStyle];
+    if ([all[kind][0] isEqual:@"lines"]) [list useLines];
+    list.rows = @[all[kind][1]];
+    MVOffscreenWindow *window = windowOf(list, look);
+    MVChosenLook((NSTableView *)list.documentView, [NSString stringWithFormat:@"%@, %@", kind, in], YES, wrong);
     [window orderOut:nil];
   }
-  MVCheck(@"chosen: the row chosen has one ground in each list of the app, and all it says reads on it, with the keyboard in the list and without, in light and dark", !wrong.count, [wrong componentsJoinedByString:@"; "]);
+  MVOutline *outline = [[MVOutline alloc] initWithFrame:NSZeroRect];
+  outline.rows = @[[MVOutlineRow rowKeyed:@"a" title:@"notes.json" detail:@"1 KB" symbol:@"doc"]];
+  MVOffscreenWindow *window = windowOf(outline, look);
+  MVChosenLook(outline.outlineView, [@"outline, " stringByAppendingString:in], YES, wrong);
+  [window orderOut:nil];
+  MVDataGrid *grid = [[MVDataGrid alloc] initWithFrame:NSZeroRect];
+  [grid showColumns:@[@"id", @"name"] rows:@[@[@"1", @"Ada"], @[@"2", @"Grace"]]];
+  window = windowOf(grid, look);
+  MVChosenLook(grid.tableView, [@"table, " stringByAppendingString:in], NO, wrong);
+  [window orderOut:nil];
+}
+
+void MVCheckChosen(void) {
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  for (NSNumber *strong in @[@NO, @YES]) {
+    MVTestStrongContrast(strong.boolValue);
+    for (NSAppearanceName look in @[NSAppearanceNameAqua, NSAppearanceNameDarkAqua])
+      chosenIn(look, [([look isEqual:NSAppearanceNameAqua] ? @"light" : @"dark") stringByAppendingString:strong.boolValue ? @" with more contrast" : @""], wrong);
+  }
+  MVTestStrongContrast(-1);
+  MVCheck(@"chosen: the row chosen has one ground in each list of the app, and all it says reads on it, with the keyboard in the list and without, in light and dark, with more contrast too", !wrong.count, [wrong componentsJoinedByString:@"; "]);
 }
