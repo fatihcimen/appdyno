@@ -4,6 +4,8 @@
 #import "Activity.h"
 #import "Choices.h"
 #import "Outline.h"
+#import "PaneFrame.h"
+#import "PaneHead.h"
 #import "Poke.h"
 #import "SelfTest.h"
 #import "WindowParts.h"
@@ -41,11 +43,11 @@ void MVCheckActivityRecord(void) {
     return pane.window != nil;
   });
   NSButton *record = (NSButton *)MVFindControl(pane, @"recordFlow");
-  NSTextField *said = [pane valueForKey:@"_recording"];
+  NSTextField *said = pane.head.line;
   [window.nsWindow layoutIfNeeded];
   NSRect at = [record convertRect:record.bounds toView:pane];
   // it stood in bold over the list the pane is for, three lines of words beside it
-  MVCheck(@"activity: Record Flow stands at the pane's foot, trailing, and what it records is under the pointer", [record.title isEqual:MVWord(@"Record Flow")] && !said.stringValue.length && [record.toolTip isEqual:MVWord(@"Records what the client does next on this device")] && NSMinY(at) < 4 && NSMaxX(at) > NSWidth(pane.bounds) - 2, [NSString stringWithFormat:@"%@ in %@: %@", NSStringFromRect(at), NSStringFromRect(pane.bounds), said.stringValue]);
+  MVCheck(@"activity: Record Flow stands at the pane's foot, trailing, and what it records is under the pointer", [record.title isEqual:MVWord(@"Record Flow")] && !said.stringValue.length && [record.toolTip isEqual:MVWord(@"Records what the client does next on this device")] && [record isDescendantOf:pane.column.foot] && NSMinY(at) < 14 && NSMaxX(at) > NSWidth(pane.bounds) - 2, [NSString stringWithFormat:@"%@ in %@: %@", NSStringFromRect(at), NSStringFromRect(pane.bounds), said.stringValue]);
   NSMutableArray<NSDictionary *> *sent = [NSMutableArray array];
   MVTapEmits(^(NSDictionary *message) {
     [sent addObject:message];
@@ -57,8 +59,8 @@ void MVCheckActivityRecord(void) {
   MVTapEmits(nil);
   MVCheck(@"activity: a real click on it asks the parent to record, as the toolbar's does", [sent.lastObject[@"op"] isEqual:@"control"] && [sent.lastObject[@"name"] isEqual:@"recordFlow"], sent.description);
   [window showFlow:recording(YES, 65, 2)];
-  NSString *counted = [NSString stringWithFormat:@"%@ · 1:05", MVFormat(@"Recording this device: %@ steps", @[@"2"])];
-  MVCheck(@"activity: while it records the window stays on the pane, which says what it records, its steps and its time beside Stop", window.inspector.chosen == MVPaneActivity && [record.title isEqual:MVWord(@"Stop")] && [said.stringValue isEqual:counted], [NSString stringWithFormat:@"pane %ld, %@: %@", (long)window.inspector.chosen, record.title, said.stringValue]);
+  NSString *counted = [NSString stringWithFormat:@"%@ · 1:05", MVFormat(@"Recording: %@ steps", @[@"2"])];
+  MVCheck(@"activity: while it records the window stays on the pane, which says what it records, its steps and its time over Stop", window.inspector.chosen == MVPaneActivity && [record.title isEqual:MVWord(@"Stop")] && [said.stringValue isEqual:counted], [NSString stringWithFormat:@"pane %ld, %@: %@", (long)window.inspector.chosen, record.title, said.stringValue]);
   [window showFlow:recording(NO, 0, 0)];
   MVCheck(@"activity: and stopped, it offers Record Flow again", [record.title isEqual:MVWord(@"Record Flow")] && !said.stringValue.length, said.stringValue);
   [window.nsWindow orderOut:nil];
@@ -66,8 +68,8 @@ void MVCheckActivityRecord(void) {
   MVWindow *later = windowOn(MVPaneLogs);
   [later showFlow:recording(YES, 3, 1)];
   MVActivityPane *made = later.inspector.activity;
-  NSString *one = [NSString stringWithFormat:@"%@ · 0:03", MVWord(@"Recording this device: one step")];
-  MVCheck(@"activity: a recording begun elsewhere shows in the Flow pane, and in the AI Client pane made after it", later.inspector.chosen == MVPaneFlow && [((NSButton *)MVFindControl(made, @"recordFlow")).title isEqual:MVWord(@"Stop")] && [[[made valueForKey:@"_recording"] stringValue] isEqual:one], [[made valueForKey:@"_recording"] stringValue]);
+  NSString *one = [NSString stringWithFormat:@"%@ · 0:03", MVWord(@"Recording: one step")];
+  MVCheck(@"activity: a recording begun elsewhere shows in the Flow pane, and in the AI Client pane made after it", later.inspector.chosen == MVPaneFlow && [((NSButton *)MVFindControl(made, @"recordFlow")).title isEqual:MVWord(@"Stop")] && [made.head.said isEqual:one], made.head.said);
   [later showFlow:recording(NO, 0, 0)];
   [later.nsWindow orderOut:nil];
 }

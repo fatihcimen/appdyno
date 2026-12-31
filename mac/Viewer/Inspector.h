@@ -42,7 +42,7 @@ NSTextField *MVPaneNote(NSString *text);
 NSTextField *MVPaneHeading(NSString *text);
 
 /// What an agent did on this device, as runs of work.
-@interface MVActivityPane : NSView
+@interface MVActivityPane : NSView <MVHeaded>
 /// Calls as the parent tells them, under `calls`.
 - (void)add:(NSDictionary *)message;
 /// The newest line, for a look at what it says, how many lines stand, and where the triangle of the first, which opens

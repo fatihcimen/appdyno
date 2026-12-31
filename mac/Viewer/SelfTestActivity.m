@@ -65,7 +65,7 @@ static void checkWords(void) {
   MVCheck(@"activity: an empty pane says what to do, and shows no search", [MVWindowParts(window) indexOfObjectPassingTest:^BOOL(NSDictionary *part, __unused NSUInteger at, __unused BOOL *stop) {
                                                                              return [part[@"text"] hasPrefix:@"Ask an AI client to use this device"];
                                                                            }] != NSNotFound &&
-                                                                               ((NSView *)[pane valueForKey:@"_search"]).hidden,
+                                                                               ((NSView *)[pane valueForKey:@"_search"]).isHiddenOrHasHiddenAncestor,
           nil);
   double at = 1700000000000;
   NSMutableArray *calls = [NSMutableArray array];

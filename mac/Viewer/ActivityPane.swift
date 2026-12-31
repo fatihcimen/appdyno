@@ -30,9 +30,14 @@ private enum ActivityItem {
 }
 
 @objc @implementation extension MVActivityPane {
+  // no Refresh: its calls are listed as they come
+  let head = MVPaneHead(saying: "", refresh: nil, target: nil, action: nil)
+  lazy var column = MVPaneFrame(
+    in: self, segments: nil, head: head, narrows: [search], shows: [outline, room], adds: [], acts: [record])
   /// Oldest first.
   @nonobjc private final var runs: [ActivityRun] = []
-  private final var count: Int { runs.reduce(0) { $0 + $1.calls.count } }
+  final var hasCalls: Bool { !runs.isEmpty }
+  final var count: Int { runs.reduce(0) { $0 + $1.calls.count } }
   /// The device's apps by their ids, as the Apps pane is told them: a call names an app by its name.
   private final var names: [String: String] = [:]
   @nonobjc private final var items: [String: ActivityItem] = [:]
@@ -57,9 +62,8 @@ private enum ActivityItem {
   private final var making = 0
   private final var isDue = false
 
-  /// Record Flow and the words beside it, and while it records its time, counted each second it shows.
+  /// Record Flow, and while it records its time, counted each second it shows.
   lazy final var record = MVPlaceButton("Record Flow", "recordFlow", self, #selector(recordFlow))
-  @objc(_recording) final let recorded = MVPaneNote("")
   @nonobjc final var recording = ActivityRecording(Told(nil))
   final var tick: Timer?
 
@@ -75,7 +79,9 @@ private enum ActivityItem {
     menu.delegate = self
     outline.outlineView.menu = menu
     outline.setContentHuggingPriority(.init(1), for: .vertical)
-    MVPaneFill(self, [search, outline, room, makeRecord()], 10)
+    // its time ticks in place
+    column.head.line.font = .monospacedDigitSystemFont(ofSize: column.head.line.font?.pointSize ?? 0, weight: .regular)
+    showRecording([:])
     listAll()
   }
 
@@ -270,7 +276,8 @@ private enum ActivityItem {
 
   private final func showState() {
     let isAny = !runs.isEmpty, isShown = outline.shown > 0
-    search.isHidden = !isAny
+    column.hasNarrows = isAny
+    sayState()
     outline.isHidden = !isShown
     room.isHidden = isShown
     if isShown { return }

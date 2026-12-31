@@ -323,7 +323,7 @@ static void checkShared(void) {
                                   @"jankyFrames": @2}) == MVLiveNeutral);
   });
   tries(@"a recording's line", ^{
-    return [MVRecordingSaid(@[NSNull.null, @5, @{@"note": @"look"}], nil) isEqual:MVFormat(@"Recording this device: %@ steps, %@ to look at", @[@"3", @"1"])];
+    return [MVRecordingSaid(@[NSNull.null, @5, @{@"note": @"look"}], nil) isEqual:MVFormat(@"Recording: %@ steps, %@ to look at", @[@"3", @"1"])];
   });
   MVCheck(@"panes: an answer, a count of frames and a recording's steps of another kind are as none given", !threw.count, [threw componentsJoinedByString:@"\n"]);
 }

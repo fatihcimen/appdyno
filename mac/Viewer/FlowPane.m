@@ -15,8 +15,8 @@ NSString *MVRecordingSaid(NSArray *steps, NSDate *since) {
                       return [step isKindOfClass:NSDictionary.class] && [step[@"note"] isKindOfClass:NSString.class];
                     }].count;
   NSString *count = @(steps.count).stringValue;
-  NSString *said = look ? MVFormat(@"Recording this device: %@ steps, %@ to look at", @[count, @(look).stringValue]) : steps.count == 1 ? MVWord(@"Recording this device: one step")
-                                                                                                                                        : MVFormat(@"Recording this device: %@ steps", @[count]);
+  NSString *said = look ? MVFormat(@"Recording: %@ steps, %@ to look at", @[count, @(look).stringValue]) : steps.count == 1 ? MVWord(@"Recording: one step")
+                                                                                                                            : MVFormat(@"Recording: %@ steps", @[count]);
   if (!since) return said;
   // as a step's time is said, from the recording's start
   long s = MAX(0, (long)[MVNow() timeIntervalSinceDate:since]);
