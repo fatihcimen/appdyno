@@ -283,12 +283,17 @@ enum ClientNews {
 
   /// The lines a change wrote or took out, their file and its backup: a person need not read them, and can.
   private func written(_ told: Told, _ lines: [String]) -> NSView {
-    let fold = MVRowButton(fold: "lines:\(client.name)", title: "Changed Lines", says: "")
-    fold.setAccessibilityLabel("\(MVWord("Changed Lines")), \(client.shown)")
     var under = [path(short(told.words("file") ?? "")), MVCodeText(lines.joined(separator: "\n"))]
     if let backup = told.words("backup") { under.append(path(MVFormat("Backup: %@", [short(backup)]))) }
+    return folded("Changed Lines", MVPlaceColumn(under, 6))
+  }
+
+  /// What a person need not read, under a line that opens it, and stays as they left it.
+  private func folded(_ title: String, _ under: NSView) -> NSView {
+    let fold = MVRowButton(fold: "lines:\(client.name)", title: title, says: "")
+    fold.setAccessibilityLabel("\(MVWord(title)), \(client.shown)")
     fold.open = isOpen
-    let whole = fold.over(MVPlaceColumn(under, 6)), turn = fold.onPress
+    let whole = fold.over(under), turn = fold.onPress
     fold.onPress = {
       turn?()
       onLines()
@@ -310,8 +315,12 @@ enum ClientNews {
     } else {
       parts.append(MVClientSteps(steps, act))
     }
-    if let next = told.words("next") { parts.append(MVParagraph(next, .callout)) }
-    if let tail = told.words("tail") { parts.append(MVCodeText(tail)) }
+    // why a tool refused, in words: the code it came with is for whoever asks for the details
+    let why = told.words("why").map(MVWord)
+    if let next = told.words("next") {
+      parts.append(MVParagraph(why.map { "\($0). \(MVWord(next))" } ?? next, .callout))
+    }
+    if let tail = told.words("tail").map(MVCodeText) { parts.append(why == nil ? tail : folded("Details", tail)) }
     return isOk && told.flag("going") != true ? parts + check(told) : parts
   }
 }

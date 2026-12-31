@@ -8,6 +8,7 @@
 #import "RowButton.h"
 #import "SelfTest.h"
 #import "SelfTestHub.h"
+#import "SelfTestPlaces.h"
 #import "SelfTestSweepRules.h"
 #import "Words.h"
 
@@ -211,9 +212,36 @@ static void checkChoice(MVHub *hub) {
   MVCheck(@"tests: which goes with the choice", [stands() isEqual:@"1 0 0"] && another.hiddenOrHasHiddenAncestor, stands());
 }
 
+/// A screen a tool refused to read says why in the window's language: the code it came with stands under Details alone,
+/// shut till asked for.
+static void checkRefused(void) {
+  NSString *code = @"DEVICE_CLAIMED";
+  for (NSNumber *turkish in @[@NO, @YES]) {
+    MVTestTurkish(turkish.boolValue);
+    MVHub *hub = MVOpenHub(NO);
+    [hub show:@{@"devices": @[MVHubDevice(@"up", @"simulator", @"running")],
+                @"kinds": @[@{@"kind": @"simulator"}]}];
+    MVChooseHubRowForSetUp(hub, MVWord(@"AI Clients"));
+    [hub showClients:MVTestClients()];
+    [hub showClients:MVTestSteps(@"failed")];
+    MVPumpUntil(5, ^BOOL {
+      return !MVPassesDue() && MVFindControl(hub.room.window.contentView, @"lines:Two");
+    });
+    NSString *shut = MVPlaceSays(hub), *why = turkish.boolValue ? @"Cihazı başka bir program kullanıyordu. Yardım'da bağlantıyı denetleyin, sonra yeniden test edin." : @"Another program was using the device. Check the connection in Help, then test again.";
+    BOOL plain = [shut containsString:why] && ![shut containsString:code];
+    [(NSButton *)MVFindControl(hub.room.window.contentView, @"lines:Two") performClick:nil];
+    MVPump(0.1);
+    NSString *open = MVPlaceSays(hub);
+    MVCheck([@"clients: a screen refused says why in words, and its code under Details alone, in " stringByAppendingString:turkish.boolValue ? @"Turkish" : @"English"], plain && [open containsString:code] && [open containsString:turkish.boolValue ? @"Ayrıntılar" : @"Details"], [@[shut, open] componentsJoinedByString:@" || "]);
+    [hub.room.window orderOut:nil];
+  }
+  MVTestTurkish(NO);
+}
+
 void MVCheckHubPages(void) {
   MVTapEmits(^(__unused NSDictionary *message){});
   MVTapAsks(^(__unused NSDictionary *message){});
+  checkRefused();
   MVHub *hub = MVOpenHub(NO);
   [hub show:@{@"devices": @[MVHubDevice(@"up", @"simulator", @"running")],
               @"kinds": @[@{@"kind": @"simulator"}]}];

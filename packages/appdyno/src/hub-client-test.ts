@@ -1,4 +1,5 @@
 import { ago, type Need } from '@appdyno/core';
+import { REFUSAL_WORDS } from '@appdyno/hub';
 import { clientRows, entryCommand, entryEnv, type Client, type ClientRow } from '@appdyno/cli';
 import {
   lastWords,
@@ -31,7 +32,10 @@ export const TRIED = {
     'It gave no answer in 60 s.',
     "A first run downloads what it needs. Try again, then read the client's log and check the connection in Help.",
   ],
-  ended: ['It stopped before it answered.', 'Read what it said here, and check the connection in Help.'],
+  ended: [
+    'It stopped before it answered.',
+    'Read what it said here, and check the connection in Help.',
+  ],
   noServer: ['The server is not running.', 'Start it below, then test again.'],
   serves: [
     'The server answers on this Mac, and lists %@ tools.',
@@ -103,12 +107,18 @@ export const TRIED = {
     'It could not read the screen of %@.',
     'Read what it said here, and check the connection in Help.',
   ],
-  noList: ['It could not list the devices.', 'Read what it said here, and check the connection in Help.'],
+  noList: [
+    'It could not list the devices.',
+    'Read what it said here, and check the connection in Help.',
+  ],
   slowRead: [
     'It did not read the screen of %@ in 60 s.',
     'The first read of a device can take minutes. Ask the client to read it, then test again.',
   ],
-  slowList: ['It did not list the devices in 60 s.', 'Check the connection in Help, then test again.'],
+  slowList: [
+    'It did not list the devices in 60 s.',
+    'Check the connection in Help, then test again.',
+  ],
 } as const;
 
 /** What a device needs of a person first, where it has words of its own. */
@@ -130,8 +140,18 @@ type Step = {
   said: string;
   read?: string;
 };
-/** `fix`: Update, which writes the command whole, is what makes it work. */
-type Found = { ok: boolean; said: string; next: string; tail?: string; fix?: boolean };
+/**
+ * `fix`: Update, which writes the command whole, is what makes it work. `why`: what `tail` says, in a person's words: the
+ * tail is then only its details.
+ */
+type Found = {
+  ok: boolean;
+  said: string;
+  next: string;
+  why?: string;
+  tail?: string;
+  fix?: boolean;
+};
 /** What a test found, its words those of the first step that failed, else the server's. */
 export type Tried = Found & { steps: Step[]; going?: true };
 
@@ -178,6 +198,10 @@ function unread(screen: ScreenProbe, asked: boolean): [keyof typeof TRIED, devic
   return [slow ? 'slowRead' : 'refused', screen.device];
 }
 
+/** Why a tool refused, by the code its words begin with; none where they begin with no code. */
+const refusal = (words: string) =>
+  (REFUSAL_WORDS as Record<string, string | undefined>)[/^([A-Z_]+): /.exec(words)?.[1] ?? ''];
+
 /**
  * What came of the screen: its step, and where it failed what to do. `read` is the device a person asked for: its screen
  * not read is what the test found then, whatever kept it, and it can be asked for again from there.
@@ -193,10 +217,14 @@ function screenWords(
   if (read === undefined && (screen.state === 'none' || screen.state === 'noTool'))
     return { step: step('screen', 'open', key) };
   const failed = { ...step('screen', 'failed', key, device), ...(read && { read }) };
-  const tail = screen.state === 'refused' ? lastWords(screen.tail) : '';
+  const words = screen.state === 'refused' ? screen.tail : '';
+  const why = refusal(words);
+  const tail = lastWords(words);
+  // with why said in words there is nothing of the tool's to read first
+  const next = why ? TRIED.slowList[1] : TRIED[key][1];
   return {
     step: failed,
-    failed: { ok: false, said: failed.said, next: TRIED[key][1], ...(tail && { tail }) },
+    failed: { ok: false, said: failed.said, next, ...(why && { why }), ...(tail && { tail }) },
   };
 }
 

@@ -46,7 +46,7 @@ NSDictionary *MVTestSteps(NSString *screen) {
                                    @"said": failed ? said : server,
                                    @"steps": steps} mutableCopy];
   if ([screen isEqual:@"going"]) tested[@"going"] = @YES;
-  if (failed) [tested addEntriesFromDictionary:used ? @{@"next": @"It is free when that session ends. Then read its screen."} : @{@"next": @"Read what it said here, and check the connection in Help.", @"tail": @"DEVICE_CLAIMED: another process holds it"}];
+  if (failed) [tested addEntriesFromDictionary:used ? @{@"next": @"It is free when that session ends. Then read its screen."} : @{@"next": @"Check the connection in Help, then test again.", @"why": @"Another program was using the device", @"tail": @"DEVICE_CLAIMED: another process holds it"}];
   return @{@"tested": tested};
 }
 

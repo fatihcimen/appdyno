@@ -421,6 +421,9 @@ describe('Test', () => {
     expect(await tried(place(), client.name, { read: 'E' })).toMatchObject({
       ok: false,
       said: 'It could not read the screen of E.',
+      // why in a person's words, and the refusal as it came for whoever asks for its details
+      why: 'Another program was using the device',
+      next: 'Check the connection in Help, then test again.',
       tail: 'DEVICE_CLAIMED: another has it',
     });
   });
