@@ -6,6 +6,7 @@
 #import "SelfTest.h"
 #import "SelfTestHub.h"
 #import "SelfTestPlaces.h"
+#import "SelfTestSweepRules.h"
 #import "Words.h"
 
 /// The search of the menu bar's Help: "mock", which no menu says, finds what it is called here and opens its page.
@@ -251,4 +252,10 @@ void MVCheckHelpOfOpen(MVHub *hub) {
   checkTopics(hub);
   checkFound(hub);
   checkOfAdded(hub);
+}
+
+void MVSweepTopics(MVHub *hub, NSWindow *window) {
+  for (NSString *topic in @[@"helpPhone", @"helpNumbers"]) [hub pokeClick:topic];
+  MVPump(0.05);
+  MVSweepLook(window, @"hub: Help, two topics open");
 }

@@ -1,8 +1,7 @@
 // Each surface a person meets in the hub and a device's window, in English and Turkish, at each window's smallest and at
 // a large size: no word of the window's own cut, and every control has words for a person who hears the window; the Mac's
-// other rules are SelfTestRules.m's. With
-// APPDYNO_SWEEP_LOOK naming a folder, at the hub's own size too, light, dark and both with more contrast, a picture of
-// each into it to be judged by eye, and nothing else.
+// other rules are SelfTestRules.m's. With APPDYNO_SWEEP_LOOK naming a folder, at the hub's own size too, light, dark and
+// both with more contrast, a picture of each into it to be judged by eye, and nothing else.
 #import "DataPane.h"
 #import "FirstRun.h"
 #import "HubParts.h"
@@ -155,6 +154,7 @@ static void sweepHub(NSAppearanceName appearance, NSSize size) {
     [hub goTo:place];
     MVPump(0.05);
     look(window, [@"hub: " stringByAppendingString:place]);
+    if ([place isEqual:@"Help"]) MVSweepTopics(hub, window);
   }
   MVSweepTests(hub, ^(NSString *page) { look(window, [@"hub: Tests, its page " stringByAppendingString:page]); });
   [hub goTo:@"AI Clients"];

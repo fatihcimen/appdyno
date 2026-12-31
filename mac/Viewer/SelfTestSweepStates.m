@@ -47,6 +47,30 @@ static void sweepCards(MVWindow *window) {
   [window setStatus:@{@"state": @"live"}];
 }
 
+/// The strip under the device, past an agent that only works: a call of its that failed, the device taken over, and a note
+/// that waits for its next call.
+static void sweepStrip(MVWindow *window) {
+  [window addActivity:@{@"calls": @[@{@"at": @1000,
+                                      @"ms": @2001,
+                                      @"ok": @NO,
+                                      @"said": @"Could not tap “%@”",
+                                      @"on": @"Continue",
+                                      @"failure": @"Not on the screen",
+                                      @"client": @"Acme Test Agent"}]}];
+  MVPump(0.05);
+  MVSweepLook(window.nsWindow, @"state: an agent's tap failed");
+  [window showTaken:@{@"on": @YES}];
+  MVPump(0.05);
+  MVSweepLook(window.nsWindow, @"state: the device taken over");
+  [window showTaken:@{@"on": @NO}];
+  [window showNotes:@{@"notes": @[@{@"id": @"n1",
+                                    @"text": @"Use the other account",
+                                    @"at": @(MVNowMs())}]}];
+  MVPump(0.05);
+  MVSweepLook(window.nsWindow, @"state: a note left for the agent");
+  [window showNotes:@{@"notes": @[]}];
+}
+
 /// What stands over a live picture, or around it: a person asked for, an agent, a recording, a toast, a measure, a note.
 static void sweepOverLive(MVWindow *window) {
   [window askPerson:@{@"id": @"p1",
@@ -60,6 +84,7 @@ static void sweepOverLive(MVWindow *window) {
                       @"client": @"Acme Test Agent"}];
   MVPump(0.05);
   MVSweepLook(window.nsWindow, @"state: an agent driving");
+  sweepStrip(window);
   [window showAgent:@{@"driving": @NO}];
   [window setRecording:YES];
   MVPump(0.05);

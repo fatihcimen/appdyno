@@ -28,5 +28,7 @@ NSDictionary *MVTestSteps(NSString *screen);
 void MVSweepNumbers(MVWindow *window);
 /// SelfTestLighter.m's: a light device's features, open in the sheet that makes one, and in the sheet of one that exists.
 void MVSweepLighter(MVHub *hub, NSWindow *window);
+/// Help as it stands with two of its topics open: each is closed until it is pressed.
+void MVSweepTopics(MVHub *hub, NSWindow *window);
 
 NS_ASSUME_NONNULL_END
