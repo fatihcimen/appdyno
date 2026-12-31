@@ -87,6 +87,13 @@ public func tapOnce(synthesized: () throws -> Bool, byXCUI: () -> Void) throws {
 public func regainFocus(waitS: Double, _ field: FocusProbe) throws -> Bool {
     if field.holds() { return true }
     try field.tap()
+    return holdsWithin(waitS, field)
+}
+
+/// Whether the field holds the keyboard focus, looked at again for `waitS` where it does not, with no tap: a key that
+/// takes a focus is refused only then. A hosted Mac's field was read without it just after command+a, by a single look,
+/// and the delete that went on from the selection was refused.
+public func holdsWithin(_ waitS: Double, _ field: FocusProbe) -> Bool {
     let end = field.clock() + waitS
     while !field.holds() {
         if field.clock() >= end || field.over() { return false }

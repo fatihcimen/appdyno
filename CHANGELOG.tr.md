@@ -47,6 +47,7 @@
 - Açılmadan kapanan bir emulator nedenini ve ne yapmanız gerektiğini söyler, Mac uygulamasında da. Bir emulator günlerce açık kaldıktan sonra macOS, yeni açılanın ortak ağ yardımcısını bulduğu dosyayı silebiliyordu: yeni emulator yarım dakika sonra kapanıyor ve yalnızca "exited at once (code null)" deniyordu.
 - Bir ajan `show_mirror` `close` ile ya da bir betik `appdyno mirror close` ile bir cihazın penceresini kapatınca Mac uygulaması açık kalıyor. Cihaz Mac uygulamasındaysa bu, uygulamanın bütün penceresini içindeki öteki cihazlarla birlikte kapatıyordu.
 - Telefonun bu Mac'e ulaştığı adreste appdyno'nun proxy'sinin portunu başka bir program tutuyorsa kayıt yine başlar: proxy başka bir port alır. Eskiden "cannot listen" diyerek bitiyordu.
+- iPhone'da veya simulator'da, başka bir tuştan hemen sonra basılan silme veya sekme tuşu, Mac yavaşken artık `NO_FOCUS` ile reddedilmiyor. Runner odaktaki alanı bir kez arıyordu; artık yok demeden önce bir saniyeye kadar arıyor.
 
 ## 1.7.1 - 2026-12-31
 

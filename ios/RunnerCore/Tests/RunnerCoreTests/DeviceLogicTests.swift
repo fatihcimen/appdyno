@@ -180,6 +180,35 @@ final class RegainFocusTests: XCTestCase {
         return Outcome(held: held, taps: taps, now: now)
     }
 
+    private struct Looked {
+        let held: Bool
+        let looks: Int
+        let now: Double
+    }
+
+    /// A focus looked for with no tap, held from `heldAt` on.
+    private func look(heldAt: Double?, over: Bool = false) -> Looked {
+        var now = 0.0, looks = 0
+        let held = holdsWithin(1, FocusProbe(
+            holds: { looks += 1; return heldAt.map { now >= $0 } == true }, tap: { XCTFail("tapped") },
+            clock: { now }, pause: { now += $0 }, over: { over }))
+        return Looked(held: held, looks: looks, now: now)
+    }
+
+    func testAFocusReadALittleLateIsLookedForAgainWithNoTap() {
+        XCTAssertTrue(look(heldAt: 0.5).held)
+        let once = look(heldAt: 0)
+        XCTAssertEqual(once.looks, 1)
+        XCTAssertEqual(once.now, 0)
+    }
+
+    func testNoFocusIsSaidOnceTheWaitIsOverOrTheCallerHasLeft() {
+        let none = look(heldAt: nil)
+        XCTAssertFalse(none.held)
+        XCTAssertEqual(none.now, 1, accuracy: 0.1)
+        XCTAssertEqual(look(heldAt: 0.5, over: true).looks, 1)
+    }
+
     func testAFieldThatHoldsTheFocusIsNotTapped() {
         let held = regain(heldAt: 0, tapsToTake: 0)
         XCTAssertTrue(held.held)

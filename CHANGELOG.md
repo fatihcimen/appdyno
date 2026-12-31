@@ -47,6 +47,7 @@
 - An emulator that ends before it is up says why and what to do, in the Mac app too. After an emulator had been open for days, macOS could clear the file by which a new one finds the network helper they share: the new one ended after half a minute, and only "exited at once (code null)" was said.
 - The Mac app stays open when an agent closes a device's window with `show_mirror` `close`, or a script does with `appdyno mirror close`. Where the device stood in the Mac app, that closed the whole app window, with every other device in it.
 - A capture by appdyno's proxy for a phone starts where another program has its port on the address the phone reaches this Mac at: it takes another port. It ended with "cannot listen".
+- On an iPhone or a simulator, a delete or a tab right after another key is no longer refused with `NO_FOCUS` where the Mac is slow. The runner looked once for a field with the focus; it now looks for up to a second before it says there is none.
 
 ## 1.7.1 - 2026-12-31
 

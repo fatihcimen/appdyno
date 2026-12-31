@@ -258,7 +258,10 @@ extension Device {
             return
         }
         // nothing takes delete or tab with no field focused and no keyboard up (a hidden code field has the keyboard)
-        guard focusedField(app) != nil || app.keyboards.firstMatch.exists else { throw Device.noFocus }
+        guard holdsWithin(Device.focusAgainS, FocusProbe(
+            holds: { self.focusedField(app) != nil || app.keyboards.firstMatch.exists }, tap: {},
+            clock: { Date().timeIntervalSince1970 }, pause: { Thread.sleep(forTimeInterval: $0) },
+            over: { job.over })) else { throw Device.noFocus }
         try job.stillWaited(before: "the key")
         let text = name == "tab" ? "\t" : XCUIKeyboardKey.delete.rawValue
         if try !EventShim.type(text, orientation: Device.keysOrientation()) { try typeFocused(text, app) }

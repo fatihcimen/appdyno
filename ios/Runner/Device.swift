@@ -35,6 +35,8 @@ import XCTest
     static let animationWaitS = 1.0
     /// How long typed text has to show in its field before it counts as not gone in.
     static let echoWaitS = 1.5
+    /// How long a field may read as without the focus before a delete or a tab is refused for it.
+    static let focusAgainS = 1.0
     /// The most a read-back waits on a field whose text keeps changing: a loaded Mac's app took keys in for seconds
     /// after they went, and a field that changes by itself would hold it to the request's deadline.
     static let echoMostS = 10.0
