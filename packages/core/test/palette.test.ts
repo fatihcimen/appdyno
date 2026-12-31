@@ -148,6 +148,12 @@ describe('the page and the viewer', () => {
     });
   }
 
+  it('sets the sidebar and the bar apart from the stage they float over, in either look', () => {
+    // each has a shadow and an edge as well: the ground alone tells where one ends
+    for (const block of [side('kLight'), side('kDark')])
+      expect(contrast(one(block, 'group'), one(block, 'ground'))).toBeGreaterThanOrEqual(1.1);
+  });
+
   for (const [look, block] of [
     ['light', side('kLight')],
     ['dark', side('kDark')],

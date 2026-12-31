@@ -33,7 +33,7 @@ ${p.head ?? ''}<title>${esc(p.title)}</title><style>${p.style}</style></head>
  * Colors by role, for every page: the hub's palette, as `packages/core/test/palette.test.ts` holds it. Dark is on screen only,
  * so that a page prints as ink on paper. `--s*` are the palette's tiles, which hold white words, and none is a state's colour.
  */
-const COLORS = `:root{color-scheme:light dark;--surface:#fcfcfd;--plane:#f2f3f6;--ink:#1a1c24;--ink2:#4b5062;--muted:#5f6475;--grid:#dfe1e8;--axis:#c0c4d0;--edge:rgba(26,28,36,.1);--series:#2447e0;
+const COLORS = `:root{color-scheme:light dark;--surface:#fcfcfd;--plane:#e8eaef;--ink:#1a1c24;--ink2:#4b5062;--muted:#5f6475;--grid:#dfe1e8;--axis:#c0c4d0;--edge:rgba(26,28,36,.1);--series:#2447e0;
 --good:#0b733c;--warning:#8a4c00;--critical:#c4201a;--fold:#5f6475;--tip:#1a1c24;--tip-ink:#f2f3f7;--tip-ink2:#c6cad6;
 --s1:#3358f0;--s2:#7b3deb;--s3:#c92aa0;--s4:#0e86c9;--s5:#4a55d8;--s6:#9a35d0;--s7:#2a6fc9;--s8:#8a5ae0;--on4:#fff}
 @media screen and (prefers-color-scheme:dark){:root{--surface:#25262c;--plane:#1c1d22;--ink:#f2f3f7;--ink2:#c6cad6;--muted:#a6abba;--grid:#33353e;--axis:#4a4d59;--edge:rgba(255,255,255,.13);--series:#7ea2ff;

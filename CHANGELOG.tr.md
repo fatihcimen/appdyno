@@ -66,6 +66,7 @@
 - Telefonun bu Mac'e ulaştığı adreste appdyno'nun proxy'sinin portunu başka bir program tutuyorsa kayıt yine başlar: proxy başka bir port alır. Eskiden "cannot listen" diyerek bitiyordu.
 - iPhone'da veya simulator'da, başka bir tuştan hemen sonra basılan silme veya sekme tuşu, Mac yavaşken artık `NO_FOCUS` ile reddedilmiyor. Runner odaktaki alanı bir kez arıyordu; artık yok demeden önce bir saniyeye kadar arıyor.
 - Kenar çubuğunda bir yerin ve çalışan bir cihazın simgesi pencerenin kendi vurgu rengini taşıyor. Mac'in rengini alıyorlardı; turuncuya ayarlı bir Mac'te çivit mavisi düğmelerin yanında turuncu yerler vardı ve koyu görünümde seçili yerin simgesi zor görünüyordu.
+- Açık görünümde kenar çubuğu ve araç çubuğu cihazın arkasındaki zeminden ayrılıyor: zemin bir ton koyulaştı, dashboard'un sayfası da onunla birlikte.
 
 ## 1.7.1 - 2026-12-31
 
