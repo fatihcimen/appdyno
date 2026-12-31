@@ -13,6 +13,7 @@
 #import "SelfTestNetworkCompare.h"
 #import "SelfTestSend.h"
 #import "SelfTestSweepRules.h"
+#import "SelfTestTestsPage.h"
 #import "SendPanel.h"
 #import "ViewsPane.h"
 #import "WindowParts.h"
@@ -155,14 +156,7 @@ static void sweepHub(NSAppearanceName appearance, NSSize size) {
     MVPump(0.05);
     look(window, [@"hub: " stringByAppendingString:place]);
   }
-  [hub goTo:@"Tests"];
-  for (NSString *page in @[@"run", @"slower"]) {
-    [hub.testsPane openPage:page];
-    for (NSString *more in @[@"on:several", @"testsRegression", @"testsMeasures"]) [MVFindControl(hub.testsPane, more) performClick:nil];
-    MVPumpUntil(5, ^BOOL { return !MVPassesDue(); });
-    MVPump(0.05);
-    look(window, [@"hub: Tests, its page " stringByAppendingString:page]);
-  }
+  MVSweepTests(hub, ^(NSString *page) { look(window, [@"hub: Tests, its page " stringByAppendingString:page]); });
   [hub goTo:@"AI Clients"];
   [hub showClients:MVTestClients()];
   MVPump(0.05);

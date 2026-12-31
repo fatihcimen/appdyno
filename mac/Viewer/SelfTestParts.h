@@ -13,4 +13,9 @@ BOOL MVPartTakes(void);
 /// The run's last line: whether it passed, and of the self test's groups how many it ran.
 void MVPartDone(int failed);
 
+/// SelfTestStream.m's: a stream's units told apart, real frames decoded, and what no agent should send.
+void MVCheckNals(void);
+void MVCheckCodec(BOOL hevc);
+void MVCheckBroken(void);
+
 NS_ASSUME_NONNULL_END

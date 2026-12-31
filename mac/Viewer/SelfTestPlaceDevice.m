@@ -44,16 +44,7 @@ static void checkBarByPage(void) {
   [hub goTo:@"AI Clients"];
   NSToolbar *fromPage = window.toolbar;
   [hub showDevice:device];
-  MVStage *stage = [[MVStage alloc] initNamed:@"SIM-A" room:hub.room windowless:NO];
-  stage.behind = YES;
-  stage.onGone = ^{
-  };
-  [stage handle:@"attach"
-        message:@{@"stage": @"SIM-A",
-                  @"title": @"iPhone 17",
-                  @"source": @{@"kind": @"pixels", @"file": @"/nonexistent"},
-                  @"look": @{@"frame": @{@"platform": @"ios"}, @"controls": @[@"home"]}}];
-  MVPump(0.1);
+  MVStage *stage = MVStandTests(hub);
   NSToolbar *its = window.toolbar;
   [hub goTo:@"AI Clients"];
   NSToolbar *fromDevice = window.toolbar;

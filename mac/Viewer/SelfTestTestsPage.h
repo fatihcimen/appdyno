@@ -17,6 +17,11 @@ MVTestsHeard *MVHearTests(void);
 NSDictionary *MVTestsDevice(NSString *id, NSString *name, NSString *state);
 /// A run, a bug, a slower launch, a run on several devices and a measure that could not be judged, newest first.
 NSArray<NSDictionary *> *MVTestsResults(void);
+/// Tests' first page, and in SelfTestTestsBehind.m the pages behind it, with what the hub does for them.
+void MVCheckTestsPage(void);
+void MVCheckTestsBehind(void);
+/// Its pages behind the first, each part of them open, shown to `look` by the page's name.
+void MVSweepTests(MVHub *hub, void (^look)(NSString *page));
 /// Tests chosen, with all its parts come.
 void MVOpenTests(MVHub *hub);
 void MVPressTests(MVHub *hub, NSString *name);
