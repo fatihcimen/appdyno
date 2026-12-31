@@ -565,7 +565,7 @@ describe('install', () => {
     rmSync(dir, { recursive: true });
   });
 
-  it('says an uninstall to replace an app of another key loses its data, and asks a person', async () => {
+  it('says an uninstall to replace an app of another key loses its data, and does none by itself', async () => {
     const said = `adb: failed to install ${APK}: Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: Existing package dev.appdyno.fixture signatures do not match newer version; ignoring!]`;
     const uninstall = vi.fn();
     const apps = new AndroidApps(
@@ -576,7 +576,7 @@ describe('install', () => {
     );
     Object.assign(apps, { uninstall });
     const e = (await apps.install(APK).catch((x: unknown) => x)) as DeviceError;
-    expect(e.hint).toContain('all it keeps on the device, so it asks a person');
+    expect(e.hint).toContain('all it keeps on the device; nothing uninstalls it by itself');
     expect(uninstall).not.toHaveBeenCalled();
   });
 

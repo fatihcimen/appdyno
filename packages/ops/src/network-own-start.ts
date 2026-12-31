@@ -68,7 +68,7 @@ export async function ownProxyPath(
     ? `, from the iPhone at ${paired.client}, paired in the Mac app on ${hostPort(paired.address, paired.port)}`
     : policy.proxyAddress
       ? `, on ${policy.proxyAddress}, where a person points this device's Wi-Fi`
-      : "; start sets this phone's Wi-Fi proxy in its Settings once a person says yes, and stop puts it back";
+      : "; start sets this phone's Wi-Fi proxy in its Settings, and stop puts it back";
   return { via: 'proxy', sees: `${SEES_OWN}${from}` };
 }
 

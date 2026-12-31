@@ -10,7 +10,9 @@ const AHEAD =
 
 /**
  * Goes ahead, or once a person said yes under `--ask`; else refuses, with nothing done. A phone is left as it is where
- * the flag names simulators and emulators alone: who gave it meant that, asked or not.
+ * the flag names simulators and emulators alone and nobody is asked: who gave it meant that.
+ *
+ * What is said below to be asked of a person is so under `--ask`; without it each goes ahead, by `settle`.
  */
 export async function approve(policy: Policy, s: Session, action: DataLoss, app = '', also = '') {
   checkLocked(policy, action);
@@ -80,11 +82,11 @@ export const approveLink = (
     `open_link opens any other deep link with nothing asked; ${byPerson('by --allow-urls with a pattern the link matches (APPDYNO_ALLOW_URLS)')}`,
   );
 
-/** As SECURITY.md has it: no tool does any of this, so a person does it, and a touch that would is asked of them. */
 /** How a person lets the power, emergency, erase and call controls be touched with nothing asked. */
 export const ALLOW_POWER =
   '--allow-power virtual for simulators and emulators, all for every device (APPDYNO_ALLOW_POWER)';
 
+/** As SECURITY.md has it: no tool does any of this, and a touch that would is a person's on a real phone. */
 const POWER_AHEAD = `appdyno does not restart, power off, reset or erase a device, nor place a call or call for help: the person does that on the device; press_key back or home leaves this screen; a person allows it ahead in this server's own command line: ${ALLOW_POWER}`;
 
 /** What a person can do in place of a touch on iOS's Control Center, which holds the power button. */

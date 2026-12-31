@@ -14,16 +14,25 @@ import { grantAsInstalled, toolCaller } from './helpers.js';
 import { untilWithin } from './until.js';
 
 /**
- * The built MCP server over stdio, as a client starts it, asks the person before `manage_app clear`: a client that shows the
- * question and says yes, one that says no, and one that cannot ask, whose person the Mac app's window asks in a hub kept
- * off every screen, on the simulator APPDYNO_IOS_UDID names with the
- * fixture installed. A file the fixture keeps says whether its data went. The first three run on the Android device
- * APPDYNO_ANDROID_SERIAL names too, where every other suite is allowed all a device can lose: the fixture's data alone.
+ * The built MCP server over stdio, as a client starts it, does `manage_app clear` at once and says what it cost. Started
+ * with `--ask` it asks the person first: a client that shows the question and says yes, one that says no, and one that
+ * cannot ask, whose person the Mac app's window asks in a hub kept off every screen, on the simulator APPDYNO_IOS_UDID
+ * names with the fixture installed. A file the fixture keeps says whether its data went. All but the window's run on the
+ * Android device APPDYNO_ANDROID_SERIAL names too, where every other suite is allowed all a device can lose: the
+ * fixture's data alone.
  */
 const SIMULATOR = process.env.APPDYNO_IOS_UDID ?? '';
 const ANDROID = process.env.APPDYNO_ANDROID_SERIAL ?? '';
 const APP = 'dev.appdyno.fixture';
 const MAIN = fileURLToPath(new URL('../packages/appdyno/dist/main.js', import.meta.url));
+
+const CLEAR = { action: 'clear', app: APP };
+
+/** The flags are what a test gives, never the shell's. */
+function ownFlags() {
+  const { APPDYNO_ALLOW_DATA_LOSS: _, APPDYNO_ASK: __, ...env } = process.env;
+  return env as Record<string, string>;
+}
 
 const kept = () =>
   join(
@@ -80,10 +89,12 @@ for (const { on, device, virtual, keep, has } of TARGETS)
             return { action: answer };
           });
         const args = [MAIN, 'mcp', '--device', device, '--allow-devices', `^${device}$`];
-        // the flag is what the test gives, never the shell's
-        const { APPDYNO_ALLOW_DATA_LOSS: _, ...env } = process.env as Record<string, string>;
         await client.connect(
-          new StdioClientTransport({ command: process.execPath, args: [...args, ...flags], env }),
+          new StdioClientTransport({
+            command: process.execPath,
+            args: [...args, ...flags],
+            env: ownFlags(),
+          }),
         );
         clients.push(client);
         return toolCaller(() => client);
@@ -101,8 +112,31 @@ for (const { on, device, virtual, keep, has } of TARGETS)
         if (device === ANDROID) grantAsInstalled(ANDROID);
       });
 
+      it('clears it at once with nothing asked, and says that it cannot be undone', async () => {
+        const r = await (await connect('decline'))('manage_app', CLEAR);
+        expect(r.error ? r.text : '').toBe('');
+        expect(r.text).toContain(`cleared the data of ${APP}`);
+        expect(r.text).toContain(`clearing the data of ${APP} cannot be undone`);
+        expect(asked).toEqual([]);
+        expect(has()).toBe(false);
+      }, 120_000);
+
+      // a flag that names simulators and emulators alone keeps a phone's data, with no question
+      it.runIf(!virtual)(
+        'leaves it on a phone where the server was started with --allow-data-loss virtual',
+        async () => {
+          const r = await (
+            await connect('accept', ['--allow-data-loss', 'virtual'])
+          )('manage_app', CLEAR);
+          expect(r.text).toMatch(/^POLICY_DENIED: manage_app clear is off on a real phone/);
+          expect(asked).toEqual([]);
+          expect(has()).toBe(true);
+        },
+        120_000,
+      );
+
       it('leaves the data on a no, never says a person declined, and says how a person allows it ahead', async () => {
-        const r = await (await connect('decline'))('manage_app', { action: 'clear', app: APP });
+        const r = await (await connect('decline', ['--ask']))('manage_app', CLEAR);
         expect(r.error).toBe(true);
         expect(r.text).toMatch(
           new RegExp(
@@ -120,7 +154,7 @@ for (const { on, device, virtual, keep, has } of TARGETS)
       }, 120_000);
 
       it('clears it on the yes of the person the client asked', async () => {
-        const r = await (await connect('accept'))('manage_app', { action: 'clear', app: APP });
+        const r = await (await connect('accept', ['--ask']))('manage_app', CLEAR);
         expect(r.error ? r.text : '').toBe('');
         expect(r.text).toBe(`cleared the data of ${APP}`);
         expect(asked).toHaveLength(1);
@@ -129,11 +163,11 @@ for (const { on, device, virtual, keep, has } of TARGETS)
 
       // a phone is no virtual device, and its fixture's data is asked for under that flag as under none
       it.runIf(virtual)(
-        'clears it with nothing asked on a server a person started with --allow-data-loss virtual',
+        'clears it with nothing asked on a server started with --ask --allow-data-loss virtual',
         async () => {
           const r = await (
-            await connect('decline', ['--allow-data-loss', 'virtual'])
-          )('manage_app', { action: 'clear', app: APP });
+            await connect('decline', ['--ask', '--allow-data-loss', 'virtual'])
+          )('manage_app', CLEAR);
           expect(r.error ? r.text : '').toBe('');
           expect(asked).toEqual([]);
           expect(has()).toBe(false);
@@ -182,9 +216,10 @@ describe.skipIf(!SIMULATOR)("where the client cannot ask, the app's window", () 
       LIVE_MS,
     );
     client = new Client({ name: 'ask-person-test', version: '0' });
-    const args = [MAIN, 'mcp', '--device', SIMULATOR, '--allow-devices', `^${SIMULATOR}$`];
-    const { APPDYNO_ALLOW_DATA_LOSS: _, ...env } = process.env as Record<string, string>;
-    await client.connect(new StdioClientTransport({ command: process.execPath, args, env }));
+    const args = [MAIN, 'mcp', '--ask', '--device', SIMULATOR, '--allow-devices', `^${SIMULATOR}$`];
+    await client.connect(
+      new StdioClientTransport({ command: process.execPath, args, env: ownFlags() }),
+    );
     // its first call opens the session and starts the runner, which a question's wait is not for
     const read = await toolCaller(() => client)('read_screen', {});
     expect(read.error ? read.text : '').toBe('');
@@ -207,7 +242,7 @@ describe.skipIf(!SIMULATOR)("where the client cannot ask, the app's window", () 
     // the hub's room is the window the server finds: with none it would open one in front
     expect(liveMirror(SIMULATOR)?.pid).toBe(process.pid);
     const from = sent.length;
-    const call = toolCaller(() => client)('manage_app', { action: 'clear', app: APP });
+    const call = toolCaller(() => client)('manage_app', CLEAR);
     await until('the question', () => sent.slice(from).some((m) => m.op === 'approval' && m.id));
     const question = sent.slice(from).find((m) => m.op === 'approval' && m.id);
     // the sheet comes on the heels of its order: a click is sent until one lands on its button

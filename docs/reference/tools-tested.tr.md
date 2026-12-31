@@ -376,7 +376,7 @@ Google'ın Android 17 için, bütün uygulamalara ve 37'yi hedefleyen uygulamala
 
 ## Önce kişiye sormak
 
-`device-tests/ask-person.test.ts`, her MCP revizyonunda bir simulator'da stdio üzerinden bir evet, bir hayır ve seçeneği çalıştırır; fixture'ın verisi hayırda yerinde kalır. Soramayan bir istemcinin kişisine, her ekranın dışında tutulan bir hub'da Mac uygulamasının sayfası sorar: Reddet veriyi bırakır, Bir Kez İzin Ver onu temizler. `manage_app install` bir simulator'da kurulu fixture'ın üstüne çalıştırıldı ve fixture'ın tuttuğu bir dosya sonrasında da yerindeydi.
+`device-tests/ask-person.test.ts`, her MCP revizyonunda bir simulator'da stdio üzerinden fixture'ın verisini hemen temizler ve yanıt bunun geri alınamayacağını söyler. `--ask` ile bir evet, bir hayır ve seçeneği çalıştırır; veri hayırda yerinde kalır. Soramayan bir istemcinin kişisine, her ekranın dışında tutulan bir hub'da Mac uygulamasının sayfası sorar: Reddet veriyi bırakır, Bir Kez İzin Ver onu temizler. `manage_app install` bir simulator'da kurulu fixture'ın üstüne çalıştırıldı ve fixture'ın tuttuğu bir dosya sonrasında da yerindeydi.
 
 ## Push bildirimleri
 

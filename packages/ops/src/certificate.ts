@@ -131,7 +131,7 @@ const covered = new WeakMap<Session, string>();
 export const agreeTo = (s: Session, sha256: string | undefined) =>
   sha256 ? covered.set(s, sha256) : covered.delete(s);
 
-/** Puts the CA on the device, written down first so that a crash cannot lose it; asked of the person each time. */
+/** Puts the CA on the device, written down first so that a crash cannot lose it; under `--ask` asked of the person each time. */
 async function trust(policy: Policy, s: Session, value: string) {
   checkLocked(policy, 'set_device certificate');
   const serial = s.device.serial;

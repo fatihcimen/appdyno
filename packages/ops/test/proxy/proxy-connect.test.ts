@@ -132,7 +132,7 @@ describe('capture_network on an iPhone no card has paired', () => {
     const p = phone({ proxy: '192.0.2.7:8080' });
     const s = await server(p);
     expect((await s.net('paths')).text).toMatch(
-      /^proxy: With no proxy given, appdyno's own .*; start sets this phone's Wi-Fi proxy in its Settings once a person says yes, and stop puts it back$/m,
+      /^proxy: With no proxy given, appdyno's own .*; start sets this phone's Wi-Fi proxy in its Settings, and stop puts it back$/m,
     );
     expect(p.done).toEqual([]);
     const started = await s.start();

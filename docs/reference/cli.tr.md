@@ -203,7 +203,7 @@ Hiçbir şey önce bir kişiye sormaz. Bunların her biri neyi değiştirir:
 | seçenek               | değişken                  | ne yapar                                                                                                                                                                           |
 | --------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--ask`               | `APPDYNO_ASK=1`           | veri kaybettiren, projenin kendi betiklerini çalıştıran, bir isteği yeniden gönderen ya da cihazın gücüne dokunan işlemden önce bir kişiye sorar: bkz. [Ne sorar](approvals.tr.md) |
-| `--allow-data-loss V` | `APPDYNO_ALLOW_DATA_LOSS` | `virtual` ile veri kaybettiren işlemler simulator'larda ve emulator'larda yapılır, telefonda reddedilir. `all` ile ya da seçenek yokken: her cihazda                               |
+| `--allow-data-loss V` | `APPDYNO_ALLOW_DATA_LOSS` | `virtual` ile veri kaybettiren işlemler simulator'larda ve emulator'larda yapılır; telefonda reddedilir ya da `--ask` ile sorulur. `all` ile ya da seçenek yokken: her cihazda     |
 | `--allow-power V`     | `APPDYNO_ALLOW_POWER`     | sistemin güç, acil durum ve silme denetimleri ile arama yapmak: `virtual` ile ya da seçenek yokken simulator'larda ve emulator'larda; `all` ile telefonlarda da                    |
 
 Bir kişinin ayrıca izin verdikleri:

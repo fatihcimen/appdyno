@@ -203,7 +203,7 @@ Nothing asks a person first. What each of these changes:
 | flag                  | variable                  | what it does                                                                                                                                           |
 | --------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `--ask`               | `APPDYNO_ASK=1`           | asks a person before what loses data, runs a project's own scripts, sends a request again or acts on the device's power: see [What asks](approvals.md) |
-| `--allow-data-loss V` | `APPDYNO_ALLOW_DATA_LOSS` | with `virtual`, what loses data is done on simulators and emulators, and refused on a phone. `all`, or no flag: on every device                        |
+| `--allow-data-loss V` | `APPDYNO_ALLOW_DATA_LOSS` | with `virtual`, what loses data is done on simulators and emulators, and on a phone refused, or asked with `--ask`. `all`, or no flag: on every device |
 | `--allow-power V`     | `APPDYNO_ALLOW_POWER`     | the system's own power, emergency and erase controls, and placing a call: `virtual`, or no flag, on simulators and emulators; `all` on phones too      |
 
 What a person allows besides:

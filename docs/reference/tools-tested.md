@@ -376,7 +376,7 @@ Of Google's behavior changes for Android 17, for all apps and for apps that targ
 
 ## Asking the person first
 
-`device-tests/ask-person.test.ts` runs a yes, a no and the flag over stdio on a simulator, on each revision of MCP, and the fixture's data stays on the no. For a client that cannot ask, the Mac app's sheet asks its person in a hub kept off every screen: Deny keeps the data, and Allow Once clears it. `manage_app install` was run over an installed fixture on a simulator, and a file the fixture kept was still there after it.
+`device-tests/ask-person.test.ts` clears the fixture's data at once over stdio on a simulator, on each revision of MCP, and the answer says that it cannot be undone. With `--ask` it runs a yes, a no and the flag, and the data stays on the no. For a client that cannot ask, the Mac app's sheet asks its person in a hub kept off every screen: Deny keeps the data, and Allow Once clears it. `manage_app install` was run over an installed fixture on a simulator, and a file the fixture kept was still there after it.
 
 ## Push notifications
 

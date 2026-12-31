@@ -10,8 +10,8 @@ const listed = (parts: string[]) => new Intl.ListFormat('en').format(parts);
 
 /**
  * `manage_simulator create` of an Android emulator: a Pixel 7 where the driver can write its AVD, of the image `image`,
- * else of the newest image this Mac has, else of Google's, downloaded once the person has said yes to its size and
- * terms. Answers the driver that made it, its id, and what to call it.
+ * else of the newest image this Mac has, else of Google's, downloaded once a person has accepted Google's terms on this
+ * Mac, or under `--ask` said yes to them and its size. Answers the driver that made it, its id, and what to call it.
  */
 export async function makeEmulator(ctx: ServerContext, image?: string) {
   const maker = ctx.providers.find((p) => p.virtual?.kind === 'emulator')?.virtual;
