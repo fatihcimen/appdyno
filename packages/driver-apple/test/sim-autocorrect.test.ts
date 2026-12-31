@@ -1,77 +1,89 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { DeviceError } from '@appdyno/protocol';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Simctl } from '../src/simctl.js';
 import { SimulatorSettings } from '../src/sim-settings.js';
 
 const SIM = 'AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE';
+const KEYS = [
+  'KeyboardAutocorrection',
+  'HWKeyboardAutocorrection',
+  'KeyboardPrediction',
+  'KeyboardPeriodShortcut',
+  'HWKeyboardPeriodShortcut',
+  'SmartTyping',
+];
 
 /**
- * A simulator's `defaults`, as `simctl spawn` runs it on iOS 27.2: a key not set is an error to read, and in a domain
- * nothing wrote to yet, as a new simulator's, another; `notifyutil` is heard.
+ * A simulator's keyboard, as the helper inside it reads and sets it on iOS 27.2: a line of each correction by its key,
+ * `-` for one not set, after any change; `asked` is each process it took.
  */
 const simulator = (set: Record<string, string> = {}, failing?: string) => {
   const store = new Map(Object.entries(set));
-  const told: string[] = [];
+  const asked: string[][] = [];
   const simctl = {
     exec: (args: string[]) => {
-      const [, , tool, verb, domain = '', key = '', , value] = args;
-      if (tool === 'notifyutil') told.push(String(args[4]));
-      if (tool !== 'defaults') return Promise.resolve('');
-      const at = `${domain} ${key}`;
-      if (verb === 'read') {
-        if (failing) return Promise.reject(new Error(failing));
-        const v = store.get(at);
-        if (v !== undefined) return Promise.resolve(`${v}\n`);
-        const written = [...store.keys()].some((k) => k.startsWith(`${domain} `));
-        const why = written
-          ? `Could not find key '${key}' in domain '${domain}'.`
-          : `Domain '${domain}' not found.`;
-        return Promise.reject(new Error(`simctl spawn: Error: ${why}`));
+      asked.push(args);
+      const [, , tool = '', what, ...changes] = args;
+      if (failing) return Promise.reject(new Error(failing));
+      if (!tool.endsWith('SimAccess') || what !== 'keyboard') return Promise.resolve('');
+      for (const c of changes) {
+        const [key = '', value = ''] = c.split('=');
+        if (value === '-') store.delete(key);
+        else store.set(key, value);
       }
-      if (verb === 'write') store.set(at, value === 'YES' ? '1' : '0');
-      if (verb === 'delete') store.delete(at);
-      return Promise.resolve('');
+      return Promise.resolve(`${KEYS.map((k) => `${k}=${store.get(k) ?? '-'}`).join(' ')}\n`);
     },
   } as unknown as Simctl;
-  return { settings: new SimulatorSettings(simctl, SIM), store, told };
+  return { settings: new SimulatorSettings(simctl, SIM), store, asked };
 };
 
 describe("a simulator keyboard's corrections", () => {
-  it('read as the default where none is set, go off each and tell the keyboard, and go back to the default', async () => {
-    const { settings, store, told } = simulator();
+  beforeEach(() => {
+    // the helper as found built, so that nothing is compiled
+    const helpers = mkdtempSync(join(tmpdir(), 'appdyno-keyboard-'));
+    writeFileSync(join(helpers, 'SimAccess'), '');
+    vi.stubEnv('APPDYNO_HELPERS', helpers);
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('read as the default where none is set, go off each, and go back to the default, by one process each time', async () => {
+    const { settings, store, asked } = simulator();
     expect(await settings.get('autocorrect')).toBe('default');
+    expect(asked).toHaveLength(1);
     await settings.set('autocorrect', 'off');
-    expect([...store.keys()].sort()).toEqual([
-      'com.apple.keyboard.predictive KeyboardPrediction',
-      'com.apple.keyboard.preferences HWKeyboardAutocorrection',
-      'com.apple.keyboard.preferences HWKeyboardPeriodShortcut',
-      'com.apple.keyboard.preferences KeyboardAutocorrection',
-      'com.apple.keyboard.preferences KeyboardPeriodShortcut',
-      'com.apple.keyboard.preferences SmartTyping',
-    ]);
+    expect(asked).toHaveLength(2);
+    expect([...store.keys()].sort()).toEqual([...KEYS].sort());
     expect([...store.values()].every((v) => v === '0')).toBe(true);
-    expect(told).toEqual([
-      'AppleKeyboardsPreferencesChangedNotification',
-      'AppleKeyboardsPredictiveChangedNotification',
-    ]);
     expect(await settings.get('autocorrect')).toBe('off');
     await settings.set('autocorrect', 'default');
     expect(store.size).toBe(0);
+    expect(asked).toHaveLength(4);
   });
 
   it('takes a read that failed for no answer, and never for a key that is not set, which the put back would delete', async () => {
-    const own = { 'com.apple.keyboard.preferences KeyboardAutocorrection': '1' };
+    const own = { KeyboardAutocorrection: '1' };
     const { settings, store } = simulator(own, 'Unable to lookup in current state: Shutting Down');
     for (const name of ['autocorrect', 'locale', 'reduce_motion', 'reduce_transparency'] as const)
       await expect(settings.get(name), name).rejects.toThrow('Unable to lookup in current state');
     expect(Object.fromEntries(store)).toEqual(own);
   });
 
+  it('takes an answer it does not know for no answer: a helper that said nothing read nothing', async () => {
+    for (const said of ['', 'KeyboardAutocorrection=1 SmartTyping=0']) {
+      const simctl = { exec: () => Promise.resolve(`${said}\n`) } as unknown as Simctl;
+      await expect(new SimulatorSettings(simctl, SIM).get('autocorrect'), said).rejects.toThrow(
+        "the keyboard's settings could not be read",
+      );
+    }
+  });
+
   it('puts back what a person set by hand as it was, and leaves unset what they never set', async () => {
-    const own = {
-      'com.apple.keyboard.preferences KeyboardAutocorrection': '1',
-      'com.apple.keyboard.preferences SmartTyping': '0',
-    };
+    const own = { KeyboardAutocorrection: '1', SmartTyping: '0' };
     const { settings, store } = simulator(own);
     const was = await settings.get('autocorrect');
     expect(was).toBe(
@@ -84,7 +96,7 @@ describe("a simulator keyboard's corrections", () => {
   });
 
   it('refuses a value of another shape, and writes nothing', async () => {
-    const { settings, store } = simulator();
+    const { settings, store, asked } = simulator();
     const e = await settings.set('autocorrect', 'on').then(
       () => undefined,
       (x: unknown) => x,
@@ -92,6 +104,7 @@ describe("a simulator keyboard's corrections", () => {
     expect(e).toBeInstanceOf(DeviceError);
     expect((e as DeviceError).code).toBe('INVALID_ARGUMENT');
     expect(store.size).toBe(0);
+    expect(asked).toEqual([]);
   });
 });
 

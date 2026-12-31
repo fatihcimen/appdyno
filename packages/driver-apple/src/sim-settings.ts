@@ -45,22 +45,15 @@ const SIM_READER =
 /** How `defaults` says that a key is not set; the last is of a domain nothing wrote to yet, on iOS 27.2. */
 const NOT_SET = /does not exist|Could not find key|Domain '[^']*' not found/;
 
-const KEYBOARD = 'com.apple.keyboard.preferences';
-const PREDICTIVE = 'com.apple.keyboard.predictive';
-/**
- * What a simulator's keyboard does to text after it is typed, as iOS 26.5 and 27.2 name it, each seen doing it:
- * autocorrection replaces a phrase as its field loses the focus, from what prediction offers; two spaces make a period;
- * smart punctuation curls quotes and makes two hyphens a dash. Autocorrection and the period come twice, the second for a
- * hardware keyboard, which Simulator connects as a person chooses.
- */
+/** What the keyboard does to text after it is typed, by its keys: the helper inside the simulator has what each does. */
 const CORRECTIONS = [
-  [KEYBOARD, 'KeyboardAutocorrection'],
-  [KEYBOARD, 'HWKeyboardAutocorrection'],
-  [PREDICTIVE, 'KeyboardPrediction'],
-  [KEYBOARD, 'KeyboardPeriodShortcut'],
-  [KEYBOARD, 'HWKeyboardPeriodShortcut'],
-  [KEYBOARD, 'SmartTyping'],
-] as const;
+  'KeyboardAutocorrection',
+  'HWKeyboardAutocorrection',
+  'KeyboardPrediction',
+  'KeyboardPeriodShortcut',
+  'HWKeyboardPeriodShortcut',
+  'SmartTyping',
+];
 /** What an iPhone's Settings app has and an iOS 27.2 simulator's has not, each looked for there. */
 const NOT_IN_ITS_SETTINGS = {
   web_inspector:
@@ -398,18 +391,20 @@ export class SimulatorSettings implements DeviceSettings {
 
   /** The corrections as they are set: `default` where none is, `off`, or each by its key, `-` for one not set. */
   private async corrections() {
-    const read = await Promise.all(
-      CORRECTIONS.map(async ([domain, key]) => (await this.read(domain, key)) ?? '-'),
-    );
-    if (read.every((v) => v === '-')) return 'default';
-    if (read.every((v) => v === '0')) return 'off';
-    return CORRECTIONS.map(([, key], i) => `${key}=${read[i] ?? '-'}`).join(' ');
+    const said = (await this.sight('keyboard')).trim();
+    const read = said.split(' ').map((w) => w.split('=') as [string, string?]);
+    // an answer of another shape is a failed read, never one of keys not set, which a put back would delete
+    if (CORRECTIONS.some((key, i) => read[i]?.[0] !== key || !/^[01-]$/.test(read[i][1] ?? '')))
+      throw new DeviceError('INTERNAL', `the keyboard's settings could not be read: ${said}`);
+    if (read.every(([, v]) => v === '-')) return 'default';
+    if (read.every(([, v]) => v === '0')) return 'off';
+    return said;
   }
 
   /** `off`, `default`, or each as `corrections` reads it: one not set is deleted, so that it is the system's again. */
   private async correct(value: string) {
     const said = new Map(value.split(' ').map((w) => w.split('=') as [string, string]));
-    const values = CORRECTIONS.map(([, key]) =>
+    const values = CORRECTIONS.map((key) =>
       value === 'off' ? '0' : value === 'default' ? '-' : said.get(key),
     );
     if (values.some((v) => v !== '-' && v !== '0' && v !== '1'))
@@ -417,14 +412,7 @@ export class SimulatorSettings implements DeviceSettings {
         'INVALID_ARGUMENT',
         `autocorrect: off, default, or as get reads it, not ${value}`,
       );
-    await Promise.all(
-      CORRECTIONS.map(([domain, key], i) =>
-        values[i] === '-'
-          ? this.spawn('defaults', 'delete', domain, key).catch(() => undefined)
-          : this.spawn('defaults', 'write', domain, key, '-bool', values[i] === '1' ? 'YES' : 'NO'),
-      ),
-    );
-    await Promise.all(KEYBOARD_TOLD.map((told) => this.spawn('notifyutil', '-p', told)));
+    await this.sight('keyboard', ...CORRECTIONS.map((key, i) => `${key}=${values[i] ?? '-'}`));
     return undefined;
   }
 
