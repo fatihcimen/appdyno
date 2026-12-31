@@ -83,4 +83,20 @@ describe('a person on the window of a device that fell behind', () => {
     expect(sent.filter((w) => w === 'touch 1').length).toBeLessThanOrEqual(1);
     expect(sent.at(-1)).toBe('touch 2');
   });
+
+  it('has a key held down over a device that fell behind given no more often than what may wait', async () => {
+    const d = await held();
+    // a Mac repeats a held key some 30 times a second: a Delete held for 7 s is no 200 deletes once the device is back
+    for (let i = 0; i < 200; i++) d.viewer().say('key', { page: 7, usage: 42, state: 1 });
+    d.viewer().say('key', { page: 7, usage: 42, state: 2 });
+    d.viewer().say('touch', { p: 0, x: 0.5, y: 0.4 });
+    d.viewer().say('touch', { p: 2, x: 0.5, y: 0.4 });
+    await d.go();
+    await d.clock.advance(1_000);
+    expect(d.mirror.inputs.filter((e) => e.kind === 'key' && e.state === 1).length).toBeLessThan(
+      66,
+    );
+    expect(d.mirror.inputs.filter((e) => e.kind === 'key' && e.state === 2)).toHaveLength(1);
+    expect(d.sent().slice(-2)).toEqual(['touch 0', 'touch 2']);
+  });
 });

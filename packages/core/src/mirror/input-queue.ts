@@ -10,6 +10,15 @@ const PAUSE_KEPT_MS = 1_000;
 
 const isMove = (e: InputEvent | undefined) => e?.kind === 'touch' && e.p === 1;
 
+/** A key's way down the Mac gave again, as it does some 30 times a second while the key is held. */
+const isRepeat = (e: InputEvent, before: InputEvent | undefined) =>
+  e.kind === 'key' &&
+  e.state === 1 &&
+  before?.kind === 'key' &&
+  before.state === 1 &&
+  before.page === e.page &&
+  before.usage === e.usage;
+
 /** An input, and when the person gave it. */
 type Given = { e: InputEvent; at: number };
 
@@ -35,8 +44,8 @@ export function inputOf(m: ViewerSaid<'touch' | 'key' | 'text' | 'button'>): Inp
 }
 
 /**
- * Input to a device, one at a time and in order. Moves are all that may be lost: the newest replaces one
- * still waiting, so that a slow device follows the finger and never replays its path.
+ * Input to a device, one at a time and in order. Moves are all that may be lost, and a held key's repeats where too much
+ * waits: the newest move replaces one still waiting, so that a slow device follows the finger and never replays its path.
  */
 export class InputQueue {
   private readonly queue: Given[] = [];
@@ -72,11 +81,14 @@ export class InputQueue {
       this.queue[this.queue.length - 1] = given;
       this.dropped++;
     } else {
-      // with no move to leave out it grows past its length: a finger's or a key's way up that went missing would leave it
+      // with neither to leave out it grows past its length: a finger's or a key's way up that went missing would leave it
       // down on the device, and a person gives no more of them than they have hands for
-      const move = this.queue.length >= MAX_QUEUED ? this.queue.findIndex((g) => isMove(g.e)) : -1;
-      if (move >= 0) {
-        this.queue.splice(move, 1);
+      const spare =
+        this.queue.length >= MAX_QUEUED
+          ? this.queue.findIndex((g, i) => isMove(g.e) || isRepeat(g.e, this.queue[i - 1]?.e))
+          : -1;
+      if (spare >= 0) {
+        this.queue.splice(spare, 1);
         this.dropped++;
       }
       this.queue.push(given);
