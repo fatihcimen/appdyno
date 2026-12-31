@@ -203,6 +203,7 @@ static void dress(NSTextField *field, MVStyle style) {
       [MVStyleStrong] = {13, NSFontWeightSemibold, NO},
       [MVStyleCallout] = {12, NSFontWeightRegular, NO},
       [MVStyleHeading] = {12, NSFontWeightSemibold, YES},
+      [MVStyleNote] = {12, NSFontWeightRegular, YES},
       [MVStyleSub] = {11, NSFontWeightRegular, YES},
   };
   field.font = [NSFont systemFontOfSize:kStyles[style].size weight:kStyles[style].weight];

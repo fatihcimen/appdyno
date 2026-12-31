@@ -184,7 +184,7 @@ static const double kPulseSeconds = 1.4, kPulses = 3, kPulseGrows = 1.7, kPassed
   // it takes the row's width beside the mark, for what wraps under the title to wrap there
   [words setHuggingPriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
   if ([item[@"detail"] length]) {
-    NSTextField *detail = MVParagraph(@"", MVStyleSub);
+    NSTextField *detail = MVParagraph(@"", MVStyleNote);
     // said where it is made: an app's name in it stays as it came
     MVHoldContent(detail);
     detail.stringValue = item[@"detail"];

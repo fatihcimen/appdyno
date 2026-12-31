@@ -19,7 +19,7 @@ private let sheetWide = 420.0, sheetInset = 20.0
 
   init(device: [AnyHashable: Any]) {
     let told = Told(device), isRunning = told.words("state") == "running"
-    later = MVWrappedText("It is running, so what you change takes effect when it starts next.", .sub)
+    later = MVWrappedText("It is running, so what you change takes effect when it starts next.", .note)
     super.init()
     later.isHidden = !isRunning
     let title = MVContentText(MVFormat("Lighter: %@", [told.words("name") ?? ""]), .strong)

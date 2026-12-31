@@ -8,7 +8,7 @@ private let fromWide = 220.0, waitWide = 320.0
 /// What the pool says of itself where it has no device to list.
 @MainActor private func saying(_ words: String, _ more: String?) -> NSView {
   let line = MVParagraph(words, .body)
-  return MVMarkedRow(nil, line, more.map { MVPlaceColumn([line, MVParagraph($0, .sub)], 1) } ?? line)
+  return MVMarkedRow(nil, line, more.map { MVPlaceColumn([line, MVParagraph($0, .note)], 1) } ?? line)
 }
 
 /// The pool not read yet, as every wait is shown.

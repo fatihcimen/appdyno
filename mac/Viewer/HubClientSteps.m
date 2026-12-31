@@ -29,7 +29,7 @@ NSView *MVClientSteps(NSArray<NSDictionary *> *steps, NSButton *act) {
     // what is not done is no failure, and stands quieter than what is
     BOOL open = [state isEqual:@"open"], failed = [state isEqual:@"failed"];
     MVInk *mark = [[MVInk alloc] initWithSymbol:symbolOf(state) color:colorOf(state) size:kMarkSize];
-    NSTextField *words = MVParagraph(said, open ? MVStyleSub : MVStyleCallout);
+    NSTextField *words = MVParagraph(said, open ? MVStyleNote : MVStyleCallout);
     NSStackView *line = [NSStackView stackViewWithViews:@[mark, words]];
     line.spacing = kMarkGap;
     // as tall as one line, at the top: beside the first of words that wrap

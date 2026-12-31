@@ -109,7 +109,7 @@ static NSPopUpButton *popUp(NSString *name) {
   _lighter.state = NSControlStateValueOn;
   // the least a pointer is sure to land on, its row as tall
   [_lighter.heightAnchor constraintGreaterThanOrEqualToConstant:20].active = YES;
-  _lighterNote = MVWrappedText(@"", MVStyleSub);
+  _lighterNote = MVWrappedText(@"", MVStyleNote);
   _lighterNote.identifier = @"newLighterNote";
   _lighterNote.maximumNumberOfLines = 0;
   _lighterNote.preferredMaxLayoutWidth = 260;
@@ -151,19 +151,19 @@ static NSPopUpButton *popUp(NSString *name) {
   _title = MVText([kind isEqual:@"simulator"] ? @"New Simulator" : @"New Emulator", MVStyleTitle);
   _title.font = [NSFont systemFontOfSize:15 weight:NSFontWeightSemibold];
   // why the hub makes none under an allow list, said before Create is pressed rather than after, behind the sheet
-  _why = MVWrappedText(@"", MVStyleSub);
+  _why = MVWrappedText(@"", MVStyleNote);
   _why.identifier = @"newRefused";
-  _status = MVWrappedText(@"", MVStyleSub);
+  _status = MVWrappedText(@"", MVStyleNote);
   _status.identifier = @"newStatus";
   // what a system to download takes and whose terms, said before Create is pressed, as the press accepts them
-  _fetch = MVWrappedText(@"", MVStyleSub);
+  _fetch = MVWrappedText(@"", MVStyleNote);
   _fetch.identifier = @"newFetch";
   _fetch.selectable = YES;
   // the terms' address is a link to follow: a field shows a link only where it may keep the text's attributes
   _fetch.allowsEditingTextAttributes = YES;
   _fetch.hidden = YES;
   // what is on this Mac already, with the disk each takes and the disk left
-  _here = MVWrappedText(@"", MVStyleSub);
+  _here = MVWrappedText(@"", MVStyleNote);
   _here.identifier = @"newHere";
   _here.hidden = YES;
   for (NSTextField *field in @[_why, _status, _fetch, _here]) {

@@ -149,7 +149,7 @@ static NSString *wordsIn(NSDictionary *m, NSString *key) {
   if ((self = [super initWithFrame:frame])) {
     _mark = [[MVInk alloc] initWithSymbol:kSending color:MVQuietColor() size:kMark];
     _words = wrapped(MVStyleBody);
-    _what = wrapped(MVStyleSub);
+    _what = wrapped(MVStyleNote);
     _lines = [NSStackView stackViewWithViews:@[_words, _what]];
     _lines.orientation = NSUserInterfaceLayoutOrientationVertical;
     _lines.alignment = NSLayoutAttributeLeading;

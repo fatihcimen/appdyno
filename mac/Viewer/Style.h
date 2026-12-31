@@ -21,13 +21,15 @@ NS_SWIFT_UI_ACTOR
 
 @class MVStatusLine;
 
-/// Words of the hub's panes.
+/// Words of the hub's panes. A sentence that is not the first thing to read is a Note; Sub is one line of facts, as a
+/// time, a size or a count, and never a sentence.
 typedef NS_ENUM(NSInteger, MVStyle) { MVStyleHero,
                                       MVStyleTitle,
                                       MVStyleBody,
                                       MVStyleStrong,
                                       MVStyleCallout,
                                       MVStyleHeading,
+                                      MVStyleNote,
                                       MVStyleSub };
 NSTextField *MVText(NSString *text, MVStyle style);
 NSTextField *MVWrappedText(NSString *text, MVStyle style);

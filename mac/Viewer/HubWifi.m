@@ -19,7 +19,7 @@ static const NSUInteger kCodeDigits = 6;
 - (instancetype)init {
   if ((self = [super init])) {
     _say = MVParagraph(@"", MVStyleBody);
-    _said = MVParagraph(@"", MVStyleSub);
+    _said = MVParagraph(@"", MVStyleNote);
     // what pairing says names a phone and its address as they are
     MVHoldContent(_said);
     _address = [NSTextField textFieldWithString:@""];

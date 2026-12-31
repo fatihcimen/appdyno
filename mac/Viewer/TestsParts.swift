@@ -6,7 +6,7 @@ private let backSize = 13.0, markSize = 16.0, markWide = 20.0, wordsAt = 32.0, r
 private let apart = 12.0, round = 6.0, past = 8.0, pressedBy = 0.08
 
 /// Words that are not the first thing to read, wrapped to their page.
-@MainActor func quietParagraph(_ words: String, _ style: MVStyle = .callout) -> NSTextField {
+@MainActor func quietParagraph(_ words: String, _ style: MVStyle = .note) -> NSTextField {
   let field = MVParagraph(words, style)
   field.textColor = MVQuietColor()
   return field

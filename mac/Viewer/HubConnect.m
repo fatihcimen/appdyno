@@ -108,7 +108,7 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
   _title = MVParagraph(@"", MVStyleTitle);
   _say = MVParagraph(@"", MVStyleBody);
   _where = MVParagraph(@"", MVStyleCallout);
-  _more = MVParagraph(@"", MVStyleSub);
+  _more = MVParagraph(@"", MVStyleNote);
   _terms = MVPlaceButton(@"Read Google's Terms", @"terms", self, @selector(readTerms:));
   _get = MVPlacePrimary(@"Accept and Get adb", @"getAdb", self, @selector(getAdb:));
   _detailsOfGet = MVPlaceButton(@"Show Details", @"adbDetails", self, @selector(toggleGot:));
@@ -122,7 +122,7 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
   _gotText = MVCodeText(@"");
   _gotCard = MVCard(_gotText, 8);
   _gotCard.hidden = YES;
-  _looking = MVNewWait(MVStyleSub, kLookingWide);
+  _looking = MVNewWait(MVStyleNote, kLookingWide);
   _looking.words = MVWord(@"Looking for a phone…");
   _body = MVPlaceColumn(@[_title, _say, _where, _more, _looking, buttons, _termsLine, _gotCard], 6);
   [_body setCustomSpacing:12 afterView:_more];

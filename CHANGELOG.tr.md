@@ -111,6 +111,7 @@
 - **Başarısız olan bir yeniden oynatmada, flow'un dosyasını açan Dosyada Göster vardır**; imlecin altında adımın satırını söyler. Önceden panel satırı söylüyor, dosyaya bir yol vermiyordu.
 - **Gönder paneli alanlarını adlandırır, Bağlantı ve Uygulama, ve tuttuğu kadar yüksektir.** Bağlantılar saklandıkça büyür. Önceden yarısı boş açılıyordu.
 - Mac uygulamasında **bir simgenin tek anlamı var**: kronometre bir süre ölçümü, tavşan ya da kaplumbağa ağın hızı, sunucu bir host. Eskiden tek bir gösterge simgesi hem bir bölme, hem bir ölçüm, hem de ağın hızı içindi.
+- **Mac uygulamasındaki cümleler bir punto büyük**: bir sayfanın, bölmenin ya da sheet'in açıkladığı her şey 12 punto. En küçük boy, saat ya da boyut gibi tek satırlık bilgilere kaldı.
 
 ### Düzeltilenler
 

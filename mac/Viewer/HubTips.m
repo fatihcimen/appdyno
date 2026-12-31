@@ -76,7 +76,7 @@ static NSArray<NSArray<NSString *> *> *tips(void) {
   MVTipShownToday();
   MVTipView *tip = [MVTipView new];
   tip.name = name;
-  NSTextField *said = MVParagraph(@"", MVStyleSub);
+  NSTextField *said = MVParagraph(@"", MVStyleNote);
   // its words stand whole, with their keys as they are typed
   MVHoldContent(said);
   said.stringValue = words;

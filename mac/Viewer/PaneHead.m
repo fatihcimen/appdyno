@@ -8,7 +8,7 @@
 static const CGFloat kLineSize = 12, kRefreshSize = 14;
 
 NSTextField *MVPaneNote(NSString *text) {
-  return MVWrappedText(text, MVStyleSub);
+  return MVWrappedText(text, MVStyleNote);
 }
 
 NSTextField *MVPaneHeading(NSString *text) {

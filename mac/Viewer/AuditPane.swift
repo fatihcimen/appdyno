@@ -62,7 +62,7 @@ final class KeptSizeChoice: NSPopUpButton {
     action: #selector(showExport))
   /// A check with settings under way: its step now, how long it has taken, and Stop; the rows under say each step as it
   /// came.
-  @objc(_sweeping) final let sweeping = MVNewWait(.sub, MVInspectorWidth)
+  @objc(_sweeping) final let sweeping = MVNewWait(.note, MVInspectorWidth)
   @objc(_restore) lazy final var restoring = MVPlaceButton(
     "Restore Settings", "auditRestore", self, #selector(restoreLeft))
   @objc(_list) final let list = MVList()

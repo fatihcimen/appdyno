@@ -79,7 +79,7 @@ static NSString *_Nullable durationOf(double seconds) {
     _details = MVPlaceButton(@"Show Details", [@"details:" stringByAppendingString:name], self, @selector(toggleDetails:));
     _open.hidden = _details.hidden = YES;
     _title = MVText(about[1], MVStyleBody);
-    _hint = MVParagraph(about[2], MVStyleSub);
+    _hint = MVParagraph(about[2], MVStyleNote);
     _mark = [[MVInk alloc] initWithSymbol:@"circle" color:MVQuietColor() size:12];
     [_mark.widthAnchor constraintEqualToConstant:16].active = YES;
     _result = MVParagraph(@"", MVStyleCallout);

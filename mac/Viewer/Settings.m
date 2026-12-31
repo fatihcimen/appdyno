@@ -56,7 +56,7 @@ NSDictionary *MVAboutOptions(void) {
   sysctlbyname("hw.machine", machine, &size, NULL, 0);
   NSString *how = !MVInTheApp() ? @"Updated by appdyno update, from npm." : MVUpdatesByItselfOn() ? @"Updated from appdyno's signed releases on GitHub, looked for as it opens and once a day."
                                                                                                   : @"Updated from appdyno's signed releases on GitHub, looked for when you ask.";
-  NSDictionary *look = @{NSFontAttributeName: [NSFont systemFontOfSize:11], NSForegroundColorAttributeName: NSColor.secondaryLabelColor};
+  NSDictionary *look = @{NSFontAttributeName: [NSFont systemFontOfSize:12], NSForegroundColorAttributeName: MVQuietColor()};
   return @{NSAboutPanelOptionApplicationName: @"Appdyno",
            NSAboutPanelOptionApplicationVersion: version(),
            NSAboutPanelOptionVersion: MVFormat(MVInTheApp() ? @"The app, %@" : @"npm, %@", @[@(machine)]),

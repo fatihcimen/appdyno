@@ -132,7 +132,7 @@ static MVRunPage *gShown;
 - (NSView *)bar {
   _verdict = [NSView new];
   _counted = MVText(@"", MVStyleBody);
-  _wait = MVNewWait(MVStyleSub, kWaitWide);
+  _wait = MVNewWait(MVStyleNote, kWaitWide);
   _wait.hidden = YES;
   // Stop stands with what it stops, the run again under way
   [_wait stopWith:@"Stop" name:@"pageStop" target:self action:@selector(stopClicked:)];

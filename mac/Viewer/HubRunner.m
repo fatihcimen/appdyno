@@ -36,7 +36,7 @@ static NSUInteger stepsDone(NSString *said) {
 
 - (instancetype)init {
   if ((self = [super init])) {
-    _lines = MVParagraph(@"", MVStyleSub);
+    _lines = MVParagraph(@"", MVStyleNote);
     // what the helper app's checks found, as a tool says it
     MVHoldContent(_lines);
     _build = MVPlacePrimary(@"Build Helper App", @"run:runner", self, @selector(build:));
@@ -46,7 +46,7 @@ static NSUInteger stepsDone(NSString *said) {
     _teams.identifier = @"teams";
     _teams.accessibilityLabel = MVWord(@"Signing Team");
     _teamRow = MVFormBox(@[MVFormRow(@"Signing Team", @[_teams, MVPlaceButton(@"Use This Team", @"run:team", self, @selector(useTeam:))])]);
-    _noTeam = MVParagraph(@"Add an Apple ID in Xcode, Settings, Accounts. A free one will do.", MVStyleSub);
+    _noTeam = MVParagraph(@"Add an Apple ID in Xcode, Settings, Accounts. A free one will do.", MVStyleNote);
     // a team's name is a person's or their company's, said as Xcode says it
     _using = MVText(@"", MVStyleSub);
     MVHoldContent(_using);
@@ -54,7 +54,7 @@ static NSUInteger stepsDone(NSString *said) {
     tick.contentTintColor = NSColor.systemGreenColor;
     _usingRow = [NSStackView stackViewWithViews:@[tick, _using]];
     ((NSStackView *)_usingRow).spacing = 4;
-    _wait = MVNewWait(MVStyleSub, kWaitWide);
+    _wait = MVNewWait(MVStyleNote, kWaitWide);
     _wait.identifier = @"runnerWait";
     [_wait stopWith:@"Stop" name:@"runnerStop" target:self action:@selector(stop:)];
     _wait.hidden = YES;

@@ -99,7 +99,7 @@ private let rowTall = 10.0, underGoal = 2.0
   func row(_ name: String) -> NSView {
     let copy = MVPlaceButton("Copy", name, self, #selector(copyPressed))
     self.copy = copy
-    let does = ask.does.isEmpty ? [] : [MVParagraph(ask.does, .sub)]
+    let does = ask.does.isEmpty ? [] : [MVParagraph(ask.does, .note)]
     let text = MVPlaceColumn([MVText(ask.goal, .strong), quoted] + does, underGoal)
     let row = MVPlaceRow(text, [MVSaidOf(copy, MVWord(ask.goal))])
     return MVInsetIn(NSView(), row, NSEdgeInsets(top: rowTall, left: 0, bottom: rowTall, right: 0))

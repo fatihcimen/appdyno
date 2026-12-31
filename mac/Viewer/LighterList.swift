@@ -73,7 +73,7 @@ final class LighterRow: NSStackView {
     box.allowsMixedState = feature.state == .part
     box.state = feature.state == .part ? .mixed : isOn ? .on : .off
     box.setAccessibilityHelp(feature.says)
-    let says = MVWrappedText("", .sub)
+    let says = MVWrappedText("", .note)
     MVHoldContent(says)
     says.stringValue = feature.says
     says.identifier = .init("lighterSays.\(feature.key)")
@@ -120,7 +120,7 @@ final class LighterRow: NSStackView {
 @objc @implementation extension MVLighterList {
   var onChange: (() -> Void)?
   @objc(_fold) private final let fold: MVFoldButton
-  private final let about = MVWrappedText("Checked features stay on. Unchecked ones are off.", .sub)
+  private final let about = MVWrappedText("Checked features stay on. Unchecked ones are off.", .note)
   private final let column = MVPlaceColumn([], 8)
   private final let page: NSScrollView
   private final let folds: Bool

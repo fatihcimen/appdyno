@@ -62,7 +62,7 @@ private let reasons = [
   let judged: NSView
   // what it cannot say stands in the same card, whole in as many lines as it takes: two cut the frame rate's in
   // Turkish after "Ölç'ten sonra", its last word lost
-  let why = MVWrappedText("", .sub)
+  let why = MVWrappedText("", .note)
   let reason: NSView
   let body: NSView
   private final let column: NSStackView
