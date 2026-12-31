@@ -108,7 +108,7 @@ static NSMutableArray<NSString *> *aboutOf(NSDictionary *device, NSString *own) 
   if (system.length) [about addObject:system];
   if (model.length && ![model isEqual:own]) [about addObject:model];
   if ([device[@"detail"] length] && ![device[@"detail"] isEqual:model]) [about addObject:device[@"detail"]];
-  NSString *drive = @{@"bare": @"Driven with nothing installed", @"runner": @"Driven by appdyno's helper app"}[device[@"drive"] ?: @""];
+  NSString *drive = @{@"bare": @"Driven with nothing installed", @"runner": @"Driven by Appdyno's helper app"}[device[@"drive"] ?: @""];
   if (drive) [about addObject:MVWord(drive)];
   return about;
 }

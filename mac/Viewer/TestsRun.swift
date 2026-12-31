@@ -75,7 +75,7 @@ private let controlWide = 320.0
         runs.row(["pool-remove", "Remove the Pool", remove, "p", "Remove…"])
       ], MVPageWords)
     let what = quietParagraph(
-      "appdyno's own simulators and emulators, copies made to run tests side by side. Your devices stay as they are.")
+      "Appdyno's own simulators and emulators, copies made to run tests side by side. Your devices stay as they are.")
     let pool = MVPageSection("Pool", [what, runs.pool.view, rows])
     pool.setCustomSpacing(16, after: runs.pool.view)
     return MVPlaceColumn([run, pool], MVPageApart)

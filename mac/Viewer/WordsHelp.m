@@ -4,7 +4,7 @@
 
 const MVWordRow MVWordTableHelp[] = {
     {"Help", "Yardım"},
-    {"appdyno lets an AI client see and drive your iPhones, Android phones, simulators and emulators from this Mac. It taps, types, reads the screen and measures how fast your app really is, and it shows all of that here as it happens. Everything runs on this Mac, with no account and no telemetry.", "appdyno, bir yapay zekâ istemcisinin bu Mac üzerinden iPhone'larınızı, Android telefonlarınızı, simulator'larınızı ve emulator'larınızı görmesini ve yönetmesini sağlar. Dokunur, yazar, ekranı okur, uygulamanızın gerçekte ne kadar hızlı olduğunu ölçer ve bunların hepsini olurken burada gösterir. Her şey bu Mac'te çalışır: hesap gerekmez, veri toplanmaz."},
+    {"Appdyno lets an AI client see and drive your iPhones, Android phones, simulators and emulators from this Mac. It taps, types, reads the screen and measures how fast your app really is, and it shows all of that here as it happens. Everything runs on this Mac, with no account and no telemetry.", "Appdyno, bir yapay zekâ istemcisinin bu Mac üzerinden iPhone'larınızı, Android telefonlarınızı, simulator'larınızı ve emulator'larınızı görmesini ve yönetmesini sağlar. Dokunur, yazar, ekranı okur, uygulamanızın gerçekte ne kadar hızlı olduğunu ölçer ve bunların hepsini olurken burada gösterir. Her şey bu Mac'te çalışır: hesap gerekmez, veri toplanmaz."},
     // what a person can ask, on AI Clients
     {"What You Can Ask", "Neler İsteyebilirsiniz"},
     {"Try it on a sample app", "Örnek uygulamayla deneyin"},
@@ -83,13 +83,13 @@ const MVWordRow MVWordTableHelp[] = {
     {"The share of frames that came late while scrolling.", "Kaydırırken geç gelen karelerin payı."},
     {"Frames that held the screen for 700 ms or longer.", "Ekranı 700 ms ya da daha uzun süre tutan kareler."},
     {"Regression", "Gerileme"},
-    {"A change appdyno is sure of: enough samples, and more than the runs before it moved.", "appdyno'nun emin olduğu değişiklik: yeterli örnek var ve önceki çalıştırmaların oynamasından büyük."},
+    {"A change Appdyno is sure of: enough samples, and more than the runs before it moved.", "Appdyno'nun emin olduğu değişiklik: yeterli örnek var ve önceki çalıştırmaların oynamasından büyük."},
     {"could not judge", "karar verilemedi"},
     {"There was not enough to call it: too few samples, a measure under load, or two builds of different kinds. It is neither a pass nor a regression, so measure again.", "Karar vermeye yetecek veri yok: örnek çok az, ölçüm yoğunluk altında ya da iki derlemenin türü farklı. Bu ne geçiş ne de gerilemedir, yeniden ölçün."},
     {"noisy", "ölçümler oynak"},
     {"The Mac or the device was too busy or too hot while it measured. The run says nothing of your app, and it does not become a baseline.", "Ölçüm sırasında Mac ya da cihaz çok yoğun veya çok sıcaktı. Bu çalıştırma uygulamanız hakkında bir şey söylemez ve baseline olmaz."},
     {"mirrored", "ekran yansıtılırken"},
-    {"A stream, a recording or a timeline ran during the measure. An encoder at work on the device can move the number, so appdyno does not judge that run.", "Ölçüm sırasında yayın, kayıt ya da zaman çizelgesi çalışıyordu. Cihazda çalışan kodlayıcı sayıyı oynatabilir, bu yüzden appdyno o çalıştırmayı değerlendirmez."},
+    {"A stream, a recording or a timeline ran during the measure. An encoder at work on the device can move the number, so Appdyno does not judge that run.", "Ölçüm sırasında yayın, kayıt ya da zaman çizelgesi çalışıyordu. Cihazda çalışan kodlayıcı sayıyı oynatabilir, bu yüzden Appdyno o çalıştırmayı değerlendirmez."},
     {"modelled", "hesaplanmış"},
     {"An estimate from CPU time and bytes, for a device with no energy reading of its own. It tells runs on one device apart, and is no real figure.", "Kendi enerji ölçümü olmayan cihaz için işlemci süresi ve bayt sayısından yapılan tahmin. Aynı cihazdaki çalıştırmaları ayırt eder, gerçek bir değer değildir."},
     // its keys
@@ -114,7 +114,7 @@ const MVWordRow MVWordTableHelp[] = {
     {"My phone is not in the list", "Telefonum listede yok"},
     {"Connect a Phone looks at the phone as you plug it in, and shows the next step.", "Telefon Bağla, telefonu taktığınızda ona bakar ve sıradaki adımı gösterir."},
     {"The connection drops", "Bağlantı kopuyor"},
-    {"appdyno connects again by itself once the device is back.", "Cihaz geri gelince appdyno kendiliğinden yeniden bağlanır."},
+    {"Appdyno connects again by itself once the device is back.", "Cihaz geri gelince Appdyno kendiliğinden yeniden bağlanır."},
     {"If a phone keeps dropping, try another cable, or another port of this Mac.", "Bir telefon sürekli kopuyorsa başka bir kablo ya da bu Mac'in başka bir portunu deneyin."},
     {"Over Wi-Fi, the phone and this Mac have to be on the same network.", "Wi-Fi ile bağlıyken telefon ve bu Mac aynı ağda olmalıdır."},
     {"Requests do not show", "Ağ istekleri görünmüyor"},
@@ -127,7 +127,7 @@ const MVWordRow MVWordTableHelp[] = {
     {"The AI does not see the device", "Yapay zekâ cihazı görmüyor"},
     {"AI Clients tests a client step by step, and says where it stops.", "Yapay Zekâ İstemcileri bir istemciyi adım adım test eder ve nerede takıldığını söyler."},
     {"About the App", "Uygulama Hakkında"},
-    {"What appdyno does", "appdyno ne yapar"},
+    {"What Appdyno does", "Appdyno ne yapar"},
     {"The client lists no tools, and shows no error", "İstemci araç listelemiyor ve hata göstermiyor"},
     {"Restart it: most read their list once. Then test it in AI Clients.", "Yeniden başlatın: çoğu listesini bir kez okur. Sonra Yapay Zekâ İstemcileri'nde test edin."},
     // what a client prints, said in Turkish with its own English beside it, as a person matches it with what they see

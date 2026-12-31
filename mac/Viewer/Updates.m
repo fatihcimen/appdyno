@@ -14,7 +14,7 @@ static BOOL offline(NSString *said) {
 /// What a person reads of a failure: no network said as such, else the command's own hint, which it writes to a person,
 /// under its line `appdyno: what failed (CODE)`. Its line, its code and the rest stay behind Show Details.
 static NSString *failureWords(NSString *said) {
-  if (!said.length) return MVWord(@"appdyno gave no answer.");
+  if (!said.length) return MVWord(@"Appdyno gave no answer.");
   if (offline(said)) return MVWord(@"Appdyno could not reach its releases. Try again once this Mac is online.");
   NSArray<NSString *> *lines = [said componentsSeparatedByString:@"\n"];
   NSUInteger at = [lines indexOfObjectWithOptions:NSEnumerationReverse
@@ -22,7 +22,7 @@ static NSString *failureWords(NSString *said) {
                                         return [line hasPrefix:@"appdyno: "];
                                       }];
   NSString *hint = at != NSNotFound && at + 1 < lines.count ? [lines[at + 1] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet] : @"";
-  return hint.length ? [MVCapitalized(MVSentence(hint)) stringByAppendingString:@"."] : MVWord(@"Show Details says what appdyno said.");
+  return hint.length ? [MVCapitalized(MVSentence(hint)) stringByAppendingString:@"."] : MVWord(@"Show Details says what Appdyno said.");
 }
 
 /// What follows `label` on its line.
@@ -83,7 +83,7 @@ NSDictionary<NSString *, NSString *> *MVUpdateFailed(NSString *said) {
     text.font = [NSFont monospacedSystemFontOfSize:NSFont.smallSystemFontSize weight:NSFontWeightRegular];
     text.string = details;
     text.identifier = @"updateDetailsText";
-    text.accessibilityLabel = MVWord(@"What appdyno said");
+    text.accessibilityLabel = MVWord(@"What Appdyno said");
     [self addSubview:_button];
     [self addSubview:_said];
     [self fit];

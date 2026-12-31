@@ -126,7 +126,7 @@ static void checkTopics(MVHub *hub) {
     @[@"helpPanels", @"What each panel shows", @"The app's own views in 3D, and what places the one chosen."],
     @[@"helpNumbers", @"What the numbers mean", @"The share of frames that came late while scrolling."],
     @[@"helpKeys", @"Keyboard shortcuts", @"Edit › Search Devices. Return chooses the first one found."],
-    @[@"helpApp", @"What appdyno does", @"Everything runs on this Mac, with no account and no telemetry."],
+    @[@"helpApp", @"What Appdyno does", @"Everything runs on this Mac, with no account and no telemetry."],
   ];
   [hub goTo:@"Help"];
   MVPump(0.3);

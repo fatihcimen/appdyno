@@ -18,7 +18,7 @@ static const double kWordsFrom = 1080, kSwitchTakes = 72;
 static const double kTitleGives = 26;
 static NSString *const kKept = @"toolbar.network";
 /// Why the speed and the rules are off, where a capture has none.
-static NSString *const kNoRules = @"Rules and network speed work with in-app capture and appdyno's own proxy";
+static NSString *const kNoRules = @"Rules and network speed work with in-app capture and Appdyno's own proxy";
 
 /// The items as they stand for a person who never changed them. The spaces are what parts them into three on the system
 /// that puts neighbours on one ground: the capture's, the search, and how the window stands.

@@ -291,13 +291,13 @@ static const NSTimeInterval kAskedAgain = 30;
     NSUInteger last = MIN(lines.count, (NSUInteger)3);
     NSString *why = [[lines subarrayWithRange:NSMakeRange(lines.count - last, last)] componentsJoinedByString:@"\n"];
     dispatch_async(dispatch_get_main_queue(), ^{
-      [self tell:MVFormat(@"%@ could not be shown", @[name]) saying:why.length ? why : MVWord(@"appdyno gave no answer.")];
+      [self tell:MVFormat(@"%@ could not be shown", @[name]) saying:why.length ? why : MVWord(@"Appdyno gave no answer.")];
     });
   });
   [out closeFile];
   if (task) return;
   [NSFileManager.defaultManager removeItemAtPath:log error:NULL];
-  [self tell:MVFormat(@"%@ could not be shown", @[name]) saying:MVWord(@"appdyno could not be started")];
+  [self tell:MVFormat(@"%@ could not be shown", @[name]) saying:MVWord(@"Appdyno could not be started")];
 }
 
 - (void)read:(void (^)(void))done {

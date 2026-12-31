@@ -29,10 +29,10 @@ NSArray<NSArray<NSString *> *> *MVHelpNumbers(void) {
     @[MVWord(@"Cold launch"), MVWord(@"The time from a closed app to its first screen: the middle of several runs.")],
     @[MVWord(@"Jank"), MVWord(@"The share of frames that came late while scrolling.")],
     @[MVWord(@"Frozen"), MVWord(@"Frames that held the screen for 700 ms or longer.")],
-    @[MVWord(@"Regression"), MVWord(@"A change appdyno is sure of: enough samples, and more than the runs before it moved.")],
+    @[MVWord(@"Regression"), MVWord(@"A change Appdyno is sure of: enough samples, and more than the runs before it moved.")],
     @[MVWord(@"could not judge"), MVWord(@"There was not enough to call it: too few samples, a measure under load, or two builds of different kinds. It is neither a pass nor a regression, so measure again.")],
     @[MVWord(@"noisy"), MVWord(@"The Mac or the device was too busy or too hot while it measured. The run says nothing of your app, and it does not become a baseline.")],
-    @[MVWord(@"mirrored"), MVWord(@"A stream, a recording or a timeline ran during the measure. An encoder at work on the device can move the number, so appdyno does not judge that run.")],
+    @[MVWord(@"mirrored"), MVWord(@"A stream, a recording or a timeline ran during the measure. An encoder at work on the device can move the number, so Appdyno does not judge that run.")],
     @[MVWord(@"modelled"), MVWord(@"An estimate from CPU time and bytes, for a device with no energy reading of its own. It tells runs on one device apart, and is no real figure.")],
   ];
 }
@@ -42,7 +42,7 @@ NSString *MVHelpReal(void) {
 }
 
 NSString *MVHelpApp(void) {
-  return MVWord(@"appdyno lets an AI client see and drive your iPhones, Android phones, simulators and emulators from this Mac. It taps, types, reads the screen and measures how fast your app really is, and it shows all of that here as it happens. Everything runs on this Mac, with no account and no telemetry.");
+  return MVWord(@"Appdyno lets an AI client see and drive your iPhones, Android phones, simulators and emulators from this Mac. It taps, types, reads the screen and measures how fast your app really is, and it shows all of that here as it happens. Everything runs on this Mac, with no account and no telemetry.");
 }
 
 NSString *_Nullable MVHelpAsked(NSInteger pane, MVFilled *f) {

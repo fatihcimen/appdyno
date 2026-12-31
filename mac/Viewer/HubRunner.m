@@ -40,7 +40,7 @@ static NSUInteger stepsDone(NSString *said) {
     // what the helper app's checks found, as a tool says it
     MVHoldContent(_lines);
     _build = MVPlacePrimary(@"Build Helper App", @"run:runner", self, @selector(build:));
-    _says = MVParagraph(@"To drive an iPhone by its screen, appdyno puts a small helper app on it. That takes Xcode and a signing team.", MVStyleBody);
+    _says = MVParagraph(@"To drive an iPhone by its screen, Appdyno puts a small helper app on it. That takes Xcode and a signing team.", MVStyleBody);
     // where Xcode holds more than one team, the person chooses: none is guessed
     _teams = [NSPopUpButton new];
     _teams.identifier = @"teams";
@@ -58,7 +58,7 @@ static NSUInteger stepsDone(NSString *said) {
     _wait.identifier = @"runnerWait";
     [_wait stopWith:@"Stop" name:@"runnerStop" target:self action:@selector(stop:)];
     _wait.hidden = YES;
-    _view = MVPageSection(@"appdyno's Helper App", @[_says, _teamRow, _usingRow, _noTeam, _wait, _lines, MVPageButtons(@[_build])]);
+    _view = MVPageSection(@"Appdyno's Helper App", @[_says, _teamRow, _usingRow, _noTeam, _wait, _lines, MVPageButtons(@[_build])]);
   }
   return self;
 }
@@ -79,7 +79,7 @@ static NSUInteger stepsDone(NSString *said) {
   _lines.stringValue = [lines componentsJoinedByString:@"\n"];
   _lines.hidden = lines.count == 0 || _said != nil;
   // a phone driven with nothing installed needs the helper app only to be measured
-  _says.stringValue = MVWord([guide[@"drive"] isEqual:@"bare"] ? @"For measuring. This iPhone is driven with nothing installed: reads and touches work. Measuring needs appdyno's helper app, signed with your team." : @"To drive an iPhone by its screen, appdyno puts a small helper app on it. That takes Xcode and a signing team.");
+  _says.stringValue = MVWord([guide[@"drive"] isEqual:@"bare"] ? @"For measuring. This iPhone is driven with nothing installed: reads and touches work. Measuring needs Appdyno's helper app, signed with your team." : @"To drive an iPhone by its screen, Appdyno puts a small helper app on it. That takes Xcode and a signing team.");
   NSArray *teams = [guide[@"teams"] isKindOfClass:NSArray.class] ? guide[@"teams"] : nil;
   _noTeam.hidden = !teams || teams.count > 0;
   _teamRow.hidden = teams.count < 2;

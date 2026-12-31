@@ -45,7 +45,7 @@ export function certificateSends(
   const fileOf = (file: string) => {
     if (file !== 'appdyno') return file;
     const ca = captureCa(serial);
-    if (!ca) throw new ToolError("No capture by appdyno's proxy runs on this device", 'NOT_FOUND');
+    if (!ca) throw new ToolError("No capture by Appdyno's proxy runs on this device", 'NOT_FOUND');
     return ca;
   };
   /** The op's answer, in a person's words where it did what was asked, with what the row shows now. */

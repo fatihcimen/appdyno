@@ -106,7 +106,7 @@ static void checkSeveral(MVHub *hub, MVTestsHeard *heard) {
   NSString *hidden = foundAs(hub, @"run:pool-up");
   [heard forget];
   MVPressTests(hub, @"on:several");
-  NSString *what = MVWord(@"appdyno's own simulators and emulators, copies made to run tests side by side. Your devices stay as they are.");
+  NSString *what = MVWord(@"Appdyno's own simulators and emulators, copies made to run tests side by side. Your devices stay as they are.");
   NSMutableArray<NSString *> *away = [NSMutableArray array];
   for (NSString *name in @[@"run:lanes", @"run:pool-up", @"run:pool-down", @"run:pool-remove"])
     if (![@[@"stands", @"waits"] containsObject:foundAs(hub, name)]) [away addObject:name];

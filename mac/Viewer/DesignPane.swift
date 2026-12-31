@@ -6,7 +6,7 @@ import AppKit
 import UniformTypeIdentifiers
 
 private let frameWords = "Figma frame link or frame file", frameHint = "Figma link or file"
-private let fileWords = "Chooses a frame's file: Figma's JSON or XML, or appdyno's own JSON"
+private let fileWords = "Chooses a frame's file: Figma's JSON or XML, or Appdyno's own JSON"
 /// The card's words, at the pane's own sizes, grown by the text size a person chose.
 private let titleSize = 13.0, wordsSize = 12.0
 

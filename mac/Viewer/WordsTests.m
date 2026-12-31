@@ -39,7 +39,7 @@ const MVWordRow MVWordTableTests[] = {
     {"This folder has no .flow file. Record a test, or choose another folder.", "Bu klasörde .flow dosyası yok. Bir test kayda alın ya da başka bir klasör seçin."},
     {"Run on Several Devices", "Birkaç Cihazda Çalıştır"},
     {"Share the folder's flows among the devices you pick, and open one page at the end.", "Klasördeki flow'ları seçtiğiniz cihazlar arasında paylaştırır, sonunda tek bir sayfa açar."},
-    {"appdyno's own simulators and emulators, copies made to run tests side by side. Your devices stay as they are.", "appdyno'nun kendi simulator ve emulator'ları: testleri yan yana çalıştırmak için yapılan kopyalar. Sizin cihazlarınıza dokunulmaz."},
+    {"Appdyno's own simulators and emulators, copies made to run tests side by side. Your devices stay as they are.", "Appdyno'nun kendi simulator ve emulator'ları: testleri yan yana çalıştırmak için yapılan kopyalar. Sizin cihazlarınıza dokunulmaz."},
     {"Turn a flow into a regression test", "Bir flow'u regresyon testine dönüştür"},
     // did the app get slower
     {"Choose the device and the app in Tests first.", "Önce Testler'de cihazı ve uygulamayı seçin."},

@@ -121,7 +121,7 @@ static void checkHub(void) {
   MVCheck(@"updates: an install that did not finish ends the wait and says so on the hub, its details a click away", wait.gone && says(sheet, MVWord(@"The update did not finish")) && MVFindControl(sheet, @"updateDetails") && [MVFindControl(sheet, @"updateFirst").title isEqual:MVWord(@"OK")], nil);
   if (window.attachedSheet) [window endSheet:window.attachedSheet];
   MVPump(0.2);
-  MVCheck(@"about: from the app, it says a look is made daily", [[MVAboutOptions()[NSAboutPanelOptionCredits] string] isEqual:MVWord(@"Updated from appdyno's signed releases on GitHub, looked for as it opens and once a day.")], nil);
+  MVCheck(@"about: from the app, it says a look is made daily", [[MVAboutOptions()[NSAboutPanelOptionCredits] string] isEqual:MVWord(@"Updated from Appdyno's signed releases on GitHub, looked for as it opens and once a day.")], nil);
   [MVSettings.shared show];
   [MVSettings.shared showPane:@"general"];
   NSButton *byItself = MVFindControl(MVSettings.shared.window.contentView, @"updatesByItself");
@@ -131,7 +131,7 @@ static void checkHub(void) {
   MVCutWords(content, content, cut);
   MVCheck(@"settings: its window keeps its width, and its words stand whole", NSWidth(content.frame) >= 400 && !cut.count, [NSString stringWithFormat:@"%.0f wide; %@", NSWidth(content.frame), [cut componentsJoinedByString:@"; "]]);
   [byItself performClick:nil];
-  MVCheck(@"settings: the switch turns the daily look off, and About says so", byItself.enabled && !MVUpdatesByItselfOn() && [[MVAboutOptions()[NSAboutPanelOptionCredits] string] isEqual:MVWord(@"Updated from appdyno's signed releases on GitHub, looked for when you ask.")], [NSString stringWithFormat:@"enabled %d, state %ld, on %d; %@", byItself.enabled, (long)byItself.state, MVUpdatesByItselfOn(), [MVAboutOptions()[NSAboutPanelOptionCredits] string]]);
+  MVCheck(@"settings: the switch turns the daily look off, and About says so", byItself.enabled && !MVUpdatesByItselfOn() && [[MVAboutOptions()[NSAboutPanelOptionCredits] string] isEqual:MVWord(@"Updated from Appdyno's signed releases on GitHub, looked for when you ask.")], [NSString stringWithFormat:@"enabled %d, state %ld, on %d; %@", byItself.enabled, (long)byItself.state, MVUpdatesByItselfOn(), [MVAboutOptions()[NSAboutPanelOptionCredits] string]]);
   [byItself performClick:nil];
   [MVSettings.shared.window close];
   unsetenv("APPDYNO_HELPERS");

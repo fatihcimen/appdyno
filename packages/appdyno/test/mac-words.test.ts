@@ -15,6 +15,8 @@ const ROW = /\{\s*"((?:[^"\\]|\\.)*)"\s*,\s*"((?:[^"\\]|\\.)*)"\s*\}/g;
  * a row here, as `words.test.ts` holds it, so a row is where one comes back.
  */
 const RULES = {
+  // the app is Appdyno: `appdyno` is its command, and part of a path, an id or a folder's name
+  name: /(?<![\w./-])appdyno(?![\w-])(?! (?:update|push)\b)/,
   snake: /\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/,
   flag: /(?:^|[\s(`])--[a-z]/,
   command: /\bappdyno [a-z-]+(?: [a-z]+){0,2} in Terminal\b|\bappdyno manage-/,
@@ -30,6 +32,24 @@ type Rule = keyof typeof RULES;
  * it.
  */
 const ALLOWED: Record<Rule, readonly string[]> = {
+  // the command, on the PATH and in npm; and what an agent or the command line is told as well, which writes it so. The
+  // Turkish of each is a person's alone, and says Appdyno
+  name: [
+    "An iPhone trusts a CA only by a person's hands, and once for this phone, as appdyno keeps this CA for it: open %@ in Safari on it, on this Mac's network, and allow the download; install the profile in Settings, General, VPN & Device Management, then turn it on in Settings, General, About, Certificate Trust Settings, under Enable full trust for root certificates. While it is trusted, appdyno's proxy reads the HTTPS of every app on the phone that goes through it, not only the app under test's. Remove Profile in Settings, General, VPN & Device Management takes it back",
+    'Android takes this CA from a person here, in Settings: adb -s %@ push %@ /sdcard/Download/, then Settings, Security & privacy, More security & privacy, Encryption & credentials, Install a certificate, CA certificate, Install anyway, and pick it (Settings\' search finds \\"CA certificate\\" where the way differs); Trusted credentials, User, the certificate, Uninstall takes it back. appdyno sets no screen lock, where a phone asks for one. An app trusts a CA of the user store only where its network security config takes user CAs: a debug build may, a release build seldom',
+    'Every terminal will find appdyno. This adds a link at /usr/local/bin/appdyno, and macOS may ask for your password.',
+    'Its value is lost, unless appdyno puts it back at the session end.',
+    'Let appdyno act on %@?',
+    'Let appdyno put %@ in %@?',
+    'Take this appdyno off the PATH again.',
+    'This device takes no CA certificate from appdyno',
+    'Whoever holds its key can read and change what apps that trust it send over HTTPS, until appdyno takes it back.',
+    'appdyno here is an app not yet in Applications',
+    "appdyno knows Settings' reset and erase buttons by their words in English and Turkish, so in %@ a touch on them asks nothing.",
+    "npm's registry has no appdyno.",
+    "only appdyno's window shows the device, and it shares no clipboard with this Mac",
+    "the picture's colour profile is not one appdyno reads",
+  ],
   snake: [],
   flag: [],
   command: [
@@ -173,6 +193,14 @@ describe("the Mac app's words", () => {
       expect(SECOND.test(said), said).toBe(true);
   });
 
+  it('call the app Appdyno in Turkish too, and its command as it is typed', () => {
+    expect(side(2).filter((r) => RULES.name.test(r))).toEqual([
+      "Bu appdyno'yu PATH'ten yeniden çıkarır.",
+      "Her terminal appdyno'yu bulur. Bu, /usr/local/bin/appdyno'ya bir bağlantı ekler; macOS parolanızı sorabilir.",
+      "npm registry'sinde appdyno yok.",
+    ]);
+  });
+
   it('find what they forbid: a retired word in any case, a process id, a flag and a tool id', () => {
     expect(RULES.banned.test('Capturing by the probe since 10:02')).toBe(true);
     expect(RULES.banned.test('Put Back Settings')).toBe(true);
@@ -183,6 +211,9 @@ describe("the Mac app's words", () => {
     expect(RULES.banned.test('Putting back what changed, 3 of 3')).toBe(true);
     expect(RULES.banned.test('Holds the device')).toBe(false);
     expect(RULES.flag.test('Run it, or use --share.')).toBe(true);
+    expect(RULES.name.test('Failed inside appdyno')).toBe(true);
+    expect(RULES.name.test('Updated by appdyno update, from npm.')).toBe(false);
+    expect(RULES.name.test('Open dev.appdyno.shop in /x/appdyno-network')).toBe(false);
     expect(RULES.command.test('Run appdyno ios build in Terminal, then try again.')).toBe(true);
     expect(RULES.command.test('Start it with appdyno manage-simulator boot.')).toBe(true);
     expect(RULES.command.test('Appdyno keeps running after Terminal closes')).toBe(false);

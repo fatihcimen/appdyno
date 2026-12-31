@@ -12,7 +12,7 @@ const MVWordRow MVWordTableDesign[] = {
     {"Compares the screen shown with the frame", "Gösterilen ekranı çerçeveyle karşılaştırır"},
     {"Paste a Figma link or choose a frame's file first", "Önce bir Figma bağlantısı yapıştırın ya da bir çerçeve dosyası seçin"},
     {"Compares the screen shown with the same frame again", "Gösterilen ekranı aynı çerçeveyle yeniden karşılaştırır"},
-    {"Chooses a frame's file: Figma's JSON or XML, or appdyno's own JSON", "Çerçeve dosyası seçer: Figma'nın JSON'u ya da XML'i, appdyno'nun JSON'u"},
+    {"Chooses a frame's file: Figma's JSON or XML, or Appdyno's own JSON", "Çerçeve dosyası seçer: Figma'nın JSON'u ya da XML'i, Appdyno'nun JSON'u"},
     {"Paste a Figma link here, or drop it on the device.", "Bir Figma bağlantısını buraya yapıştırın ya da cihazın üzerine bırakın."},
     {"Comparing with the design", "Tasarımla karşılaştırılıyor"},
     {"Not compared while a measure runs", "Ölçüm sürerken karşılaştırılmaz"},

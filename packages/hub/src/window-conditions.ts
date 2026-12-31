@@ -26,7 +26,7 @@ export const CUTS_WHY =
 const EVENTS: readonly DeviceEvent[] = ['biometric', 'call', 'sms'];
 /** Why a row read in an iPhone's Settings app stands unread: that read drives the app, as a person's hands would. */
 export const IN_SETTINGS_WHY =
-  'On an iPhone, appdyno reads this in its Settings app, which it opens only when an agent asks.';
+  'On an iPhone, Appdyno reads this in its Settings app, which it opens only when an agent asks.';
 /** What the pane sets is the whole device's: an app's own conditions are an agent's, which names the app. */
 const ROWS = SETTINGS.filter((n) => !APP_SETTINGS.includes(n));
 /**

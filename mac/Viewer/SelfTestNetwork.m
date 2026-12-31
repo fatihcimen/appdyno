@@ -402,7 +402,7 @@ static void checkStopped(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
                @"entries": @[@{@"direction": @"Received",
                                @"host": @"uid 10123",
                                @"bytes": @2048}]}];
-  MVCheck(@"network: a count stands as a row too, with Refresh where nothing reads it by itself, the speed and the rules off with why", [pane.rows[0].title isEqual:@"Received · uid 10123"] && MVStands([pane valueForKey:@"_again"], MVNetworkTop(pane)) && ![[pane valueForKey:@"_throttle"] isEnabled] && ![[pane valueForKey:@"_ruled"] isEnabled] && [[[pane valueForKey:@"_ruled"] toolTip] isEqual:MVWord(@"Rules and network speed work with in-app capture and appdyno's own proxy")], pane.rows[0].title);
+  MVCheck(@"network: a count stands as a row too, with Refresh where nothing reads it by itself, the speed and the rules off with why", [pane.rows[0].title isEqual:@"Received · uid 10123"] && MVStands([pane valueForKey:@"_again"], MVNetworkTop(pane)) && ![[pane valueForKey:@"_throttle"] isEnabled] && ![[pane valueForKey:@"_ruled"] isEnabled] && [[[pane valueForKey:@"_ruled"] toolTip] isEqual:MVWord(@"Rules and network speed work with in-app capture and Appdyno's own proxy")], pane.rows[0].title);
 }
 
 void MVCheckNetwork(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {

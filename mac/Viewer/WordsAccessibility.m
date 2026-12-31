@@ -106,7 +106,7 @@ const MVWordRow MVWordTableAccessibility[] = {
     {"%@ to %@ over what is behind it", "arkasındakine göre %1$@ ile %2$@ arası"},
     {"its strokes thinner than their colour", "çizgileri renklerinden ince"},
     {"beside its main ink at %@:1 %@", "%2$@ ana renginin (%1$@:1) yanında"},
-    {"the picture's colour profile is not one appdyno reads", "resmin renk profili appdyno'nun okuduğu bir profil değil"},
+    {"the picture's colour profile is not one appdyno reads", "resmin renk profili Appdyno'nun okuduğu bir profil değil"},
     {"the colours on the screen are not the declared ones: a scrim or an overlay?", "ekrandaki renkler bildirilenler değil: bir perde ya da üst katman mı?"},
     {"a field's hint", "bir alanın ipucu"},
     {"a second colour beside the text: a link, an icon or a caret?", "yazının yanında ikinci bir renk: bir bağlantı, bir simge ya da bir imleç mi?"},

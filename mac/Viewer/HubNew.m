@@ -370,7 +370,7 @@ NSString *MVProblemWords(NSDictionary *problem) {
   if (!lean) note = MVWord(@"This system version only supports standard mode.");
   else if (system) {
     if ([_kind isEqual:@"simulator"]) note = _lighterWanted ? MVWord(@"Turns off widgets, Live Activities and services like Siri on this simulator.") : MVWord(@"Keeps the standard iOS services available.");
-    else note = _lighterWanted ? MVWord(@"Uses less memory. Runs without sound in the appdyno window.") : MVWord(@"Uses the standard emulator settings for memory, sound and display.");
+    else note = _lighterWanted ? MVWord(@"Uses less memory. Runs without sound in the Appdyno window.") : MVWord(@"Uses the standard emulator settings for memory, sound and display.");
   }
   if (lean && system && _lighterWanted && _features.kept.count) note = MVWord(@"Turns off what is not checked below.");
   _features.hidden = !open || !system || !lean || !_lighterWanted;

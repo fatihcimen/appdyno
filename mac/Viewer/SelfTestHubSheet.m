@@ -142,7 +142,7 @@ void MVCheckHubSheet(void) {
   MVCheck(@"sheet: a sheet that can make none says why, whole, and cannot be sent", [refused.stringValue isEqual:MVWord(why)] && !refused.hidden && NSHeight(refused.frame) > 20 && !MVFindControl(sheet, @"create").enabled, refused.stringValue);
   lighter = MVFindControl(sheet, @"newLighter");
   note = (NSTextField *)MVViewNamed(sheet, @"newLighterNote");
-  MVCheck(@"sheet: New Emulator has its Lighter, in its own words, checked for a system that can be lean", [lighter.title isEqual:MVWord(@"Lighter")] && lighter.state == NSControlStateValueOn && [note.stringValue isEqual:MVWord(@"Uses less memory. Runs without sound in the appdyno window.")], note.stringValue);
+  MVCheck(@"sheet: New Emulator has its Lighter, in its own words, checked for a system that can be lean", [lighter.title isEqual:MVWord(@"Lighter")] && lighter.state == NSControlStateValueOn && [note.stringValue isEqual:MVWord(@"Uses less memory. Runs without sound in the Appdyno window.")], note.stringValue);
   if (window.attachedSheet) [window endSheet:window.attachedSheet];
   MVPump(0.2);
   MVTapEmits(nil);

@@ -29,12 +29,12 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
     @"developer-options": @[@"Turn on Developer options", [maker isEqual:@"xiaomi"] ? @"Tap OS version seven times." : @"Tap Build number seven times.", placeOn(step, maker), @""],
     @"usb-debugging": @[@"Turn on USB debugging", @"Find it in Developer options, and turn it on.", placeOn(step, maker), @""],
     @"allow": @[@"Allow USB debugging", @"On the phone, tick Always allow, then tap Allow.", @"", @"If the screen is dark, wake and unlock it: this Mac cannot see that, and the question waits there."],
-    @"xiaomi-security": @[@"Turn on USB debugging (Security settings)", @"It lets appdyno touch the screen.", menu, @""],
-    @"xiaomi-install": @[@"Turn on Install via USB", @"It lets appdyno put its helper app on the phone.", menu, @""],
+    @"xiaomi-security": @[@"Turn on USB debugging (Security settings)", @"It lets Appdyno touch the screen.", menu, @""],
+    @"xiaomi-install": @[@"Turn on Install via USB", @"It lets Appdyno put its helper app on the phone.", menu, @""],
     @"get-xcode": @[@"Get Xcode", @"Install Xcode from the App Store, and open it once.", @"", @""],
     @"trust": @[@"Trust this Mac", @"Unlock the phone, tap Trust, then enter your passcode.", @"", @"If nothing asks, unplug the phone and plug it in again while it is unlocked."],
     @"developer-mode": @[@"Turn on Developer Mode", @"Your phone restarts when you turn this on.", @"Settings, Privacy & Security, Developer Mode.", @"After it restarts, unlock it and tap Turn On."],
-    @"signing": @[@"Sign the Helper App", @"appdyno signs its helper app with your team, from Xcode's accounts.", @"Xcode, Settings, Accounts, then Build Helper App below.", @"With more than one team, choose it below."],
+    @"signing": @[@"Sign the Helper App", @"Appdyno signs its helper app with your team, from Xcode's accounts.", @"Xcode, Settings, Accounts, then Build Helper App below.", @"With more than one team, choose it below."],
     @"trust-developer": @[@"Trust the Developer", @"The phone runs a free team's helper app only once you trust it.", @"Settings, General, VPN & Device Management, the developer, Trust.", @"A paid team's helper app needs nothing here."],
   };
   return all[step] ?: @[@"Plug in your phone", @"Use a cable that carries data.", @"", @"Nothing shows on this Mac yet. A cable that only charges shows nothing, so try another one."];

@@ -111,7 +111,7 @@ static void checkIphone(MVHub *hub) {
   NSMutableDictionary *signing = [trust mutableCopy];
   signing[@"steps"] = @[step(@"trust", YES, YES), step(@"developer-mode", YES, YES), step(@"signing", NO, YES)];
   look(hub, signing);
-  MVCheck(@"connect: and told what appdyno's helper app needs, at its step", says(hub, @"To drive an iPhone by its screen, appdyno puts a small helper app on it. That takes Xcode and a signing team.") && [wordsOf(hub) containsString:@"Xcode 27"], wordsOf(hub));
+  MVCheck(@"connect: and told what appdyno's helper app needs, at its step", says(hub, @"To drive an iPhone by its screen, Appdyno puts a small helper app on it. That takes Xcode and a signing team.") && [wordsOf(hub) containsString:@"Xcode 27"], wordsOf(hub));
   NSDictionary *build = clicked(hub, @"run:runner");
   MVCheck(@"connect: and can build one from here", [build[@"do"] isEqual:@"run"] && [build[@"name"] isEqual:@"runner"], nil);
   look(hub, @{@"hand": @"ios",

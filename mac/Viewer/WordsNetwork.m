@@ -152,7 +152,7 @@ const MVWordRow MVWordTableNetwork[] = {
     // the page that connects an iPhone over Wi-Fi, its steps in the iPhone's own Settings' words
     {"Every app's requests, as they come", "Tüm uygulamaların istekleri, geldikçe"},
     {"See every app's requests live, over Wi-Fi.", "Tüm uygulamaların isteklerini Wi-Fi üzerinden canlı görün."},
-    {"While it is on, this Mac listens on its network for the one iPhone that scans its code. The iPhone sends its requests through appdyno's proxy here, and HTTPS is read once it trusts the certificate the code brings.", "Açıkken bu Mac, ağında yalnızca kodunu tarayan iPhone'u dinler. iPhone isteklerini buradaki appdyno proxy'sinden gönderir; HTTPS, iPhone kodun getirdiği sertifikaya güvendiğinde okunur."},
+    {"While it is on, this Mac listens on its network for the one iPhone that scans its code. The iPhone sends its requests through Appdyno's proxy here, and HTTPS is read once it trusts the certificate the code brings.", "Açıkken bu Mac, ağında yalnızca kodunu tarayan iPhone'u dinler. iPhone isteklerini buradaki Appdyno proxy'sinden gönderir; HTTPS, iPhone kodun getirdiği sertifikaya güvendiğinde okunur."},
     {"An app that pins its own certificate shows by its host alone.", "Kendi sertifikasını sabitleyen bir uygulama yalnızca host'uyla görünür."},
     {"The iPhone sends its requests through this Mac: until a capture starts, they fail.", "iPhone isteklerini bu Mac üzerinden gönderiyor: bir yakalama başlayana kadar başarısız olurlar."},
     {"This Mac has no address on a network that a phone can reach", "Bu Mac'in bir telefonun ulaşabileceği bir ağda adresi yok"},
@@ -236,7 +236,7 @@ const MVWordRow MVWordTableNetwork[] = {
     {"Start Capture", "Yakalamayı Başlat"},
     {"Stop Capture", "Yakalamayı Durdur"},
     {"Way to Capture", "Yakalama Yolu"},
-    {"Rules and network speed work with in-app capture and appdyno's own proxy", "Kurallar ve ağ hızı, uygulama içi yakalama ve appdyno'nun kendi proxy'siyle çalışır"},
+    {"Rules and network speed work with in-app capture and Appdyno's own proxy", "Kurallar ve ağ hızı, uygulama içi yakalama ve Appdyno'nun kendi proxy'siyle çalışır"},
     {"The window is too narrow for the details beside the list", "Pencere, ayrıntılar listenin yanında duracak kadar geniş değil"},
     {"Opens the requests and their details in a window of their own", "İstekleri ve ayrıntılarını kendi penceresinde açar"},
     // how the list is grouped and sorted, over it and in the menu bar; and an endpoint's row: how long its calls took

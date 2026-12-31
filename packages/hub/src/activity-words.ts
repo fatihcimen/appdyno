@@ -109,7 +109,7 @@ export const REFUSAL_WORDS: Record<ErrorCode, string> = {
   INVALID_ARGUMENT: 'Asked for something it cannot do',
   STALE: 'The screen had changed',
   SCREEN_OFF: 'The screen was off',
-  INTERNAL: 'Failed inside appdyno',
+  INTERNAL: 'Failed inside Appdyno',
   AMBIGUOUS: 'More than one element matched',
   CHECK_FAILED: 'The check did not hold',
   BUILD_FAILED: 'The build failed',

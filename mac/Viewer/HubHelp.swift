@@ -98,7 +98,7 @@ private let lines = 6.0, parts = 12.0
       topic("helpDrops", "The connection drops") {
         [
           said(
-            "appdyno connects again by itself once the device is back.",
+            "Appdyno connects again by itself once the device is back.",
             "If a phone keeps dropping, try another cable, or another port of this Mac.",
             "Over Wi-Fi, the phone and this Mac have to be on the same network.")
         ]
@@ -122,7 +122,7 @@ private let lines = 6.0, parts = 12.0
       topic("helpPanels", "What each panel shows") { [pairs(MVHelpPanels())] },
       topic("helpNumbers", "What the numbers mean") { [said(MVHelpReal()), pairs(MVHelpNumbers())] },
       topic("helpKeys", "Keyboard shortcuts") { [pairs(MVHelpKeys())] },
-      topic("helpApp", "What appdyno does") { [said(MVHelpApp())] }
+      topic("helpApp", "What Appdyno does") { [said(MVHelpApp())] }
     ]
     return MVPageSection("About the App", [MVFormBox(topics)])
   }

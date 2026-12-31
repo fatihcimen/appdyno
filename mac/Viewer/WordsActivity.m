@@ -95,7 +95,7 @@ const MVWordRow MVWordTableActivity[] = {
     {"Asked for something it cannot do", "Yapamayacağı bir şey istendi"},
     {"The screen had changed", "Ekran değişmişti"},
     {"The screen was off", "Ekran kapalıydı"},
-    {"Failed inside appdyno", "appdyno'nun içinde başarısız oldu"},
+    {"Failed inside Appdyno", "Appdyno'nun içinde başarısız oldu"},
     {"More than one element matched", "Birden çok öğe eşleşti"},
     {"The check did not hold", "Denetim tutmadı"},
     {"The build failed", "Derleme başarısız oldu"},
