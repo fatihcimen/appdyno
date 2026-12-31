@@ -244,17 +244,7 @@ private final class PerfPage: NSView {
   /// margin over the first row, and as much under the last. Each row is measured first, where one below what showed was
   /// guessed, and the card is made again as their words wrap anew at a new width: rows listed before the pane stood
   /// were measured as one line each, and a judged journey's second line was cut.
-  private final func fitResults() {
-    guard let table = results.documentView as? NSTableView, table.numberOfRows > 0 else {
-      fit.constant = 0
-      return
-    }
-    let last = table.numberOfRows - 1
-    // the rows' heights asked, as the list asks them, and then any guessed measured
-    _ = table.rect(ofRow: last)
-    results.measureGuessed(to: UInt(last))
-    fit.constant = table.rect(ofRow: last).maxY + table.rect(ofRow: 0).minY
-  }
+  private final func fitResults() { fit.constant = results.rowsHigh }
 
   private final func listResults() {
     let isFirst = results.isHidden, rows = allResults.map(\.row)

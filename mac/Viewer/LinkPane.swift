@@ -2,7 +2,8 @@
 // back as it comes, a refusal and what to do about it too. The parent keeps the links opened, for each device.
 import AppKit
 
-private let between = 10.0
+/// What stands over the list; and the least of it a short panel leaves, two rows, the rest a scroll away.
+private let between = 10.0, leastList = 88.0
 
 /// A link the app named opens, as `open_link` lists it.
 private struct AppLink {
@@ -69,6 +70,7 @@ private func linkRow(_ url: String, _ detail: String, _ symbol: String) -> MVRow
   private final let reason = MVPaneNote("")
   private final let none = MVPaneNote("Links opened here stay, for this device.")
   @objc(_recent) private final let list = MVList()
+  private final let form = NSStackView()
   private lazy final var plate = appPlate(app, "linkApps", self, #selector(listApps))
 
   @nonobjc private final var apps = OfferedApps()
@@ -89,6 +91,7 @@ private func linkRow(_ url: String, _ detail: String, _ symbol: String) -> MVRow
     opens.isEnabled = false
     reason.maximumNumberOfLines = 0
     reason.isHidden = true
+    none.isHidden = true
     list.inColumn = true
     list.setAccessibilityLabel(MVWord("Recent links"))
     list.isHidden = true
@@ -101,10 +104,27 @@ private func linkRow(_ url: String, _ detail: String, _ symbol: String) -> MVRow
 
   /// The form, and the list in what room is left under it.
   private final func layOut() {
-    let ask = NSStackView(views: [MVFieldPlate(field, nil), opens])
-    ask.spacing = 8
     let any = MVPaneNote("Any scheme: a web link, a universal link or App Link, or the app's own.")
-    let form = MVPaneStack([ask, plate, MVPaneOwnWidth(fresh), any, answer, reason, none], 6)
+    any.maximumNumberOfLines = 0
+    let empty = NSGridCell.emptyContentView
+    let grid = NSGridView(views: [
+      [MVText("Link", .body), MVFieldPlate(field, nil)], [empty, any], [MVText("App", .body), plate], [empty, fresh],
+      [empty, opens]
+    ])
+    layForm(grid, notes: [any])
+    // a note stands close under the field it speaks of
+    grid.row(at: 1).topPadding = -3
+    grid.cell(for: fresh)?.xPlacement = .leading
+    grid.cell(for: opens)?.xPlacement = .trailing
+    for part in [grid, answer, reason, none] {
+      form.addArrangedSubview(part)
+      // each takes the panel's width, as a pane's parts do
+      part.widthAnchor.constraint(equalTo: form.widthAnchor).isActive = true
+    }
+    form.orientation = .vertical
+    form.alignment = .width
+    form.spacing = 8
+    form.setCustomSpacing(between, after: grid)
     form.setCustomSpacing(between, after: answer)
     for part in [form, list] {
       part.translatesAutoresizingMaskIntoConstraints = false
@@ -118,6 +138,12 @@ private func linkRow(_ url: String, _ detail: String, _ symbol: String) -> MVRow
       list.bottomAnchor.constraint(equalTo: bottomAnchor)
     ])
   }
+
+  // as the form would be by itself: in a panel taller than it needs it may stand taller
+  var least: Double { formHigh + (list.isHidden ? 0 : between + min(list.rowsHigh, leastList)) }
+  var high: Double { formHigh + (list.isHidden ? 0 : between + list.rowsHigh) }
+  private final var formHigh: Double { form.fittingSize.height }
+  var onHigh: ((Bool) -> Void)?
 
   var rows: [MVRow] { list.rows }
   var why: String { reason.isHidden ? "" : reason.stringValue }
@@ -164,6 +190,7 @@ private func linkRow(_ url: String, _ detail: String, _ symbol: String) -> MVRow
     if url.isEmpty || answer.waiting { return }
     answer.sending(MVFormat("Opening %@", [url]))
     enableOpen()
+    onHigh?(false)
     let restart = fresh.state == .on
     MVPaneSend(self, ["op": "control", "name": "openLink", "url": url, "app": appNamed, "restart": restart])
   }
@@ -182,6 +209,7 @@ private func linkRow(_ url: String, _ detail: String, _ symbol: String) -> MVRow
     if message["recent"] != nil || message["suggested"] != nil { fillList() }
     answer.show(message)
     enableOpen()
+    onHigh?(message["recent"] != nil)
   }
 
   /// The links opened here, then those the app named opens.
@@ -195,7 +223,8 @@ private func linkRow(_ url: String, _ detail: String, _ symbol: String) -> MVRow
     list.rows = parts.flatMap { heading, rows in rows.isEmpty ? [] : [MVRow.headerNamed(heading)] + rows }
     list.selectKey(nil)
     list.isHidden = list.rows.isEmpty
-    none.isHidden = !list.isHidden
+    // said of links that are there
+    none.isHidden = opened.isEmpty
   }
 }
 

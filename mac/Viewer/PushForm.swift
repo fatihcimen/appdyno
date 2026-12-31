@@ -4,6 +4,23 @@ import AppKit
 
 /// The Inspector's width less its insets, as a pane's words are measured.
 private let formWide = MVInspectorWidth - 32
+
+/// A form in a panel: each name at the end of its column, 8 before its control, the controls on one left edge. `notes`
+/// are wrapped at the width the controls get.
+@MainActor func layForm(_ grid: NSGridView, notes: [NSTextField]) {
+  grid.rowSpacing = 8
+  grid.columnSpacing = 8
+  // the names' column as wide as its widest, in the Mac's language, and the rest the controls': a note's lines are
+  // measured at the width it gets
+  let names = (0..<grid.numberOfRows).map { row in
+    grid.cell(atColumnIndex: 0, rowIndex: row).contentView?.intrinsicContentSize.width.rounded(.up) ?? 0
+  }.max() ?? 0
+  grid.column(at: 0).width = names
+  for note in notes { note.preferredMaxLayoutWidth = formWide - names - grid.columnSpacing }
+  grid.yPlacement = .center
+  grid.column(at: 0).xPlacement = .trailing
+  grid.column(at: 1).xPlacement = .fill
+}
 private let payloadHigh = 150.0
 
 /// The form's rows: what the app is, what goes, then what it carries and Send.
@@ -64,11 +81,11 @@ enum PushRow: Int {
     let card = MVCard(scroll, 6), none = NSGridCell.emptyContentView
     let fields = boxes.map { field in
       let plate = (field as? LinesField)?.onPlate() ?? MVFieldPlate(field, nil)
-      return [MVText(field.accessibilityLabel() ?? "", .strong), plate]
+      return [MVText(field.accessibilityLabel() ?? "", .body), plate]
     }
     grid = NSGridView(
       views: [
-        [MVText("App", .strong), plate], [MVText("Type", .strong), type], [none, how], [none, cannot],
+        [MVText("App", .body), plate], [MVText("Type", .body), type], [none, how], [none, cannot],
         [none, token.view], [none, modes]
       ] + fields + [[card, none], [none, send]])
     setPayload()
@@ -115,16 +132,7 @@ enum PushRow: Int {
   }
 
   private func layOut() {
-    grid.rowSpacing = 8
-    grid.columnSpacing = 10
-    // the names' column as wide as its widest, in the Mac's language, and the rest the controls': a note's lines are
-    // measured at the width it gets
-    let names = (0..<grid.numberOfRows).map { name($0)?.intrinsicContentSize.width.rounded(.up) ?? 0 }.max() ?? 0
-    grid.column(at: 0).width = names
-    for note in [how, cannot] { note.preferredMaxLayoutWidth = formWide - names - grid.columnSpacing }
-    grid.yPlacement = .center
-    grid.column(at: 0).xPlacement = .trailing
-    grid.column(at: 1).xPlacement = .fill
+    layForm(grid, notes: [how, cannot])
     grid.cell(for: send)?.xPlacement = .trailing
     // a field of lines has its name on the line of its first, however many it grows to
     for (field, input) in inputs where input is LinesField {
@@ -142,7 +150,6 @@ enum PushRow: Int {
     for apart in [PushRow.mode, .send] { self.row(apart).topPadding = 6 }
   }
 
-  private func name(_ row: Int) -> NSView? { grid.cell(atColumnIndex: 0, rowIndex: row).contentView }
   func row(_ row: PushRow) -> NSGridRow { grid.row(at: row.rawValue) }
 
   /// Each row that has something to say or take for the type chosen, in the mode chosen.

@@ -88,10 +88,18 @@ static void checkLinksFoot(void) {
   MVLinkPane *pane = [[MVLinkPane alloc] initWithFrame:NSZeroRect];
   NSWindow *window = windowOf(pane, NSMakeSize(388, 420));
   NSString *words = MVWord(@"Links opened here stay, for this device.");
+  // it comes with the first link: of none it said nothing
+  NSTextField *before = nil;
+  for (NSTextField *field in all(NSTextField.class, pane))
+    if ([field.stringValue isEqual:words] && !field.isHiddenOrHasHiddenAncestor) before = field;
+  [pane show:@{@"op": @"answer",
+               @"name": @"links",
+               @"recent": @[@"app://form"]}];
+  [window layoutIfNeeded];
   NSTextField *last = nil;
   for (NSTextField *field in all(NSTextField.class, pane))
     if ([field.stringValue isEqual:words]) last = field;
-  MVCheck(@"links: its last sentence begins at the pane's edge, as the one over it does", last && NSMinX(placeIn(last, pane)) < 4 && last.alignment != NSTextAlignmentRight, NSStringFromRect(placeIn(last ?: pane, pane)));
+  MVCheck(@"links: that they stay is said once there is one, from the pane's edge", !before && last && !last.isHiddenOrHasHiddenAncestor && NSMinX(placeIn(last, pane)) < 4 && last.alignment != NSTextAlignmentRight, NSStringFromRect(placeIn(last ?: pane, pane)));
   [window orderOut:nil];
 }
 

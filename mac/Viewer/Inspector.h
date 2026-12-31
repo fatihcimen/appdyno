@@ -118,6 +118,14 @@ typedef NS_ENUM(NSInteger, MVAnswerTone) { MVAnswerDone,
 @property(nonatomic, readonly) MVAnswerView *answer;
 @end
 
+/// A pane of the Send panel, which stands as high as the pane needs.
+@protocol MVSendHigh <NSObject>
+/// How high it is with all it holds, and with what it cannot scroll nor go without, laid out at its width.
+@property(nonatomic, readonly) double high, least;
+/// What it holds has changed: in sight, by a move, where it is the links kept.
+@property(nonatomic, copy, nullable) void (^onHigh)(BOOL moves);
+@end
+
 /// A field of a send pane, by the name a click finds it by: Return sends, and leaving the field does not.
 NSTextField *MVSendField(NSString *name, NSString *placeholder, NSString *label, id target, SEL action);
 /// The same, unseen as it is typed and never copied out of: for a token.
@@ -129,7 +137,7 @@ void MVPaneSend(NSView<MVAsks> *pane, NSDictionary *message);
 NSView *MVAppPlate(NSTextField *field, NSString *name, id target, SEL list);
 
 /// A link to open on the device by `open_link`, what came of it, the links opened here before and those the app named opens.
-@interface MVLinkPane : NSView <MVSendPane>
+@interface MVLinkPane : NSView <MVSendPane, MVSendHigh>
 /// A link in the field, as typed, and the app where one is given.
 - (void)fill:(NSString *)url app:(nullable NSString *)app;
 - (void)showApps:(NSDictionary *)message;
@@ -139,7 +147,7 @@ NSView *MVAppPlate(NSTextField *field, NSString *name, id target, SEL list);
 @end
 
 /// A push to an app by `push`: the types this device takes, the fields of the one chosen or its payload, and what came of it.
-@interface MVPushPane : NSView <MVSendPane>
+@interface MVPushPane : NSView <MVSendPane, MVSendHigh>
 /// For a test: what each control shows and whether it can be used, as a person would find it.
 @property(nonatomic, readonly) NSDictionary *state;
 /// The apps the device lists, as the Apps pane is told them.

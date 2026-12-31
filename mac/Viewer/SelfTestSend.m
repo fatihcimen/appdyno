@@ -30,12 +30,13 @@ static double cutUnder(NSView *view) {
   return -NSMinY([view convertRect:view.bounds toView:view.window.contentView]);
 }
 
-/// The panel opened 600 points tall with two thirds of it empty. It opens as tall as what most devices take needs, and
-/// grows where one asks for more: Send stood under its end where a person had made it small.
+/// The panel opened 440 points tall with more than half of it empty. It is as tall as what it holds, and grows where a
+/// device asks for more: Send stood under its end where a person had made it small.
 static void checkHeight(MVWindow *window, NSString *language) {
   NSPanel *panel = window.inspector.send.panel;
   MVPushPane *pane = window.inspector.push;
   double opened = NSHeight(panel.contentView.bounds), top = NSMaxY(panel.frame);
+  double foot = -cutUnder([pane valueForKey:@"_form"]);
   [pane show:longest()];
   [panel layoutIfNeeded];
   NSView *send = MVFindControl(panel.contentView, @"pushGo");
@@ -49,7 +50,7 @@ static void checkHeight(MVWindow *window, NSString *language) {
                @"text": @"Sent a rich push to dev.app"}];
   [panel layoutIfNeeded];
   double answer = cutUnder([pane valueForKey:@"_answer"]);
-  MVCheck([NSString stringWithFormat:@"send: the panel opens 440 points tall, with little of it empty (%@)", language], opened == 440, [NSString stringWithFormat:@"%.0f", opened]);
+  MVCheck([NSString stringWithFormat:@"send: the panel opens as high as its form and 16 points under it (%@)", language], fabs(foot - 16) < 1 && opened < 440, [NSString stringWithFormat:@"%.0f high, %.0f under its form", opened, foot]);
   MVCheck([NSString stringWithFormat:@"send: it grows down to hold the longest push and its answer, made small or not, its top where it was (%@)", language], form < 0 && small < 0 && answer < 0 && fabs(NSMaxY(panel.frame) - top) < 1, [NSString stringWithFormat:@"cut by %.0f, by %.0f made small, its answer by %.0f, top from %.0f to %.0f", form, small, answer, top, NSMaxY(panel.frame)]);
 }
 
@@ -62,8 +63,61 @@ static void checkWords(MVWindow *window, NSString *language) {
   }
   MVCheck([NSString stringWithFormat:@"send: what an empty field says stands whole in it (%@)", language], !cut.count, [cut componentsJoinedByString:@"; "]);
   NSButton *fresh = [window.inspector.links valueForKey:@"_fresh"];
-  NSRect at = [fresh convertRect:fresh.bounds toView:window.inspector.links];
-  MVCheck([NSString stringWithFormat:@"send: the check box stands under its field's start (%@)", language], NSMinX(at) < 4, NSStringFromRect(at));
+  NSView *plate = [[window.inspector.links valueForKey:@"_field"] superview];
+  double at = NSMinX([fresh convertRect:fresh.bounds toView:nil]) - NSMinX([plate convertRect:plate.bounds toView:nil]);
+  MVCheck([NSString stringWithFormat:@"send: the check box stands under its field's start (%@)", language], fabs(at) < 4, @(at).stringValue);
+}
+
+/// Link's two fields were named by what stood in them alone, gone once something was typed. Each has its name before it,
+/// in the panel's one column, on its line.
+static void checkNames(MVWindow *window, NSString *language) {
+  MVLinkPane *pane = window.inspector.links;
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  double ends = 0;
+  for (NSArray *pair in @[@[@"_field", @"Link"], @[@"_app", @"App"]]) {
+    NSView *plate = [[pane valueForKey:pair[0]] superview];
+    NSRect at = [plate convertRect:plate.bounds toView:nil];
+    NSTextField *name = nil;
+    for (NSView *view in plate.superview.subviews)
+      if ([view isKindOfClass:NSTextField.class] && [((NSTextField *)view).stringValue isEqual:MVWord(pair[1])]) name = (NSTextField *)view;
+    NSRect words = [name.superview convertRect:[name alignmentRectForFrame:name.frame] toView:nil];
+    if (!name || fabs(NSMinX(at) - NSMaxX(words) - 8) > 1 || fabs(NSMidY(at) - NSMidY(words)) > 2 || (ends && fabs(NSMaxX(words) - ends) > 1)) [wrong addObject:[NSString stringWithFormat:@"%@: %@ before %@", pair[1], NSStringFromRect(words), NSStringFromRect(at)]];
+    ends = NSMaxX(words);
+  }
+  MVCheck([NSString stringWithFormat:@"send: Link's fields are named, each name ending 8 points before its field (%@)", language], !wrong.count, [wrong componentsJoinedByString:@"; "]);
+}
+
+/// It is as high as the links kept, up to 440, and past that they scroll; and keeps the height a person drew.
+static void checkGrows(MVSendPanel *send, MVLinkPane *pane) {
+  NSPanel *panel = send.panel;
+  void (^keep)(NSUInteger) = ^(NSUInteger count) {
+    NSMutableArray<NSString *> *links = [NSMutableArray array];
+    for (NSUInteger i = 0; i < count; i++) [links addObject:[NSString stringWithFormat:@"app://screen/%lu", (unsigned long)i]];
+    [pane show:@{@"op": @"answer", @"name": @"openLink", @"recent": links}];
+    [panel layoutIfNeeded];
+  };
+  double (^high)(void) = ^{
+    return (double)NSHeight(panel.contentView.bounds);
+  };
+  [send show:MVPaneLinks focus:NO];
+  keep(0);
+  double none = high(), top = NSMaxY(panel.frame);
+  keep(2);
+  double two = high();
+  keep(40);
+  double many = high();
+  keep(0);
+  double back = high();
+  [NSNotificationCenter.defaultCenter postNotificationName:NSWindowDidEndLiveResizeNotification object:panel];
+  NSRect drawn = panel.frame;
+  drawn.size.height += 200;
+  [panel setFrame:drawn display:NO];
+  keep(1);
+  double kept = high();
+  keep(0);
+  [NSNotificationCenter.defaultCenter postNotificationName:NSWindowWillCloseNotification object:panel];
+  keep(0);
+  MVCheck(@"send: the panel grows with the links kept, up to 440 points, comes back as they go, and keeps the height a person drew until it closes", two > none + 60 && many == 440 && back == none && fabs(kept - none - 200) < 1 && high() == none && fabs(NSMaxY(panel.frame) - top - 200) < 1, [NSString stringWithFormat:@"%.0f, %.0f with two, %.0f with forty, %.0f again, %.0f drawn, %.0f after", none, two, many, back, kept, high()]);
 }
 
 /// Open was lit with nothing to open, and did nothing.
@@ -165,7 +219,9 @@ void MVCheckSend(void) {
     [window.inspector.send show:MVPaneLinks focus:NO];
     [window.inspector.send.panel layoutIfNeeded];
     checkWords(window, language);
+    checkNames(window, language);
     if (turkish.boolValue) continue;
+    checkGrows(window.inspector.send, window.inspector.links);
     checkOpen(window.inspector.links);
     checkFocus(window.inspector.send, window.inspector.links);
   }

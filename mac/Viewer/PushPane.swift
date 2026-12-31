@@ -5,6 +5,8 @@ import AppKit
 
 /// How long a person's typing of an app's id pauses before the pane asks what that app takes.
 private let typingSeconds = 0.4
+/// What stands between the form and what came of it.
+private let answerGap = 12.0
 
 @objc @implementation extension MVPushPane {
   var onSend: (([AnyHashable: Any]) -> Void)?
@@ -15,6 +17,8 @@ private let typingSeconds = 0.4
   @nonobjc private final var types: [PushType] = []
   /// The payload the pane put there, which a type chosen replaces until a person changes it.
   private final var template = ""
+  /// The form, and what came of it under it.
+  private final let column = NSStackView()
   /// The app last asked for, and the one whose types the pane shows: Send waits for the app in the field's.
   private final var asked = "", shownFor = ""
   /// A type a person chose, which another app keeps where it takes it.
@@ -29,19 +33,20 @@ private let typingSeconds = 0.4
     let told = NotificationCenter.default
     told.addObserver(self, selector: #selector(sizeChosen), name: .MVPaneFontsChanged, object: nil)
     for part in [form.grid, answer] {
-      part.translatesAutoresizingMaskIntoConstraints = false
-      addSubview(part)
-      part.leadingAnchor.constraint(equalTo: leadingAnchor).isActive = true
-      part.trailingAnchor.constraint(equalTo: trailingAnchor).isActive = true
+      column.addArrangedSubview(part)
+      // each takes the panel's width, as a pane's parts do
+      part.widthAnchor.constraint(equalTo: column.widthAnchor).isActive = true
     }
-    // the panel is never too short for the form, whose Send stands at its end, and grows for an answer, which a person
-    // may cover again as they make the panel smaller
-    let answered = answer.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor)
-    answered.priority = .init(NSLayoutConstraint.Priority.windowSizeStayPut.rawValue + 1)
+    column.orientation = .vertical
+    column.alignment = .width
+    column.spacing = answerGap
+    column.translatesAutoresizingMaskIntoConstraints = false
+    addSubview(column)
+    // the panel is never too short for the form, whose Send stands at its end, nor for what came of it
     NSLayoutConstraint.activate([
-      answered, form.grid.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor),
-      form.grid.topAnchor.constraint(equalTo: topAnchor),
-      answer.topAnchor.constraint(equalTo: form.grid.bottomAnchor, constant: 12)
+      column.topAnchor.constraint(equalTo: topAnchor), column.leadingAnchor.constraint(equalTo: leadingAnchor),
+      column.trailingAnchor.constraint(equalTo: trailingAnchor),
+      column.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor)
     ])
     list([])
     form.how.stringValue = MVWord("Asking the device what it takes")
@@ -101,6 +106,11 @@ private let typingSeconds = 0.4
     form.send.isEnabled = isCurrent && !appNamed.isEmpty && chosen?.route != nil && !answer.waiting
   }
 
+  /// None of it scrolls.
+  var least: Double { column.fittingSize.height }
+  var high: Double { least }
+  var onHigh: ((Bool) -> Void)?
+
   func focus() { window?.makeFirstResponder(app.stringValue.isEmpty ? app : form.inputs[.title]) }
 
   /// The type chosen, as the op said it; none where the device takes none.
@@ -113,6 +123,7 @@ private let typingSeconds = 0.4
       // what a send did, or a line of it as it goes
       answer.show(message)
       enableSend()
+      onHigh?(false)
       return
     }
     // what the device takes, and the apps to choose from: the app in front first, else the person's first
@@ -212,7 +223,10 @@ extension MVPushPane: PushActs {
     sayToken()
   }
 
-  func showRows() { form.show(chosen) }
+  func showRows() {
+    form.show(chosen)
+    onHigh?(false)
+  }
 
   func listApps() { popMenu(appMenu, under: form.plate) }
 

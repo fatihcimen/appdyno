@@ -8,7 +8,9 @@
 #import "WindowTitle.h"
 #import "Words.h"
 
-static const double kTall = 440, kLeastTall = 420, kInset = 16, kGap = 8;
+/// The most the panel takes by itself, which a list longer than it scrolls in; the room round what it holds; and how long
+/// it grows as links are kept.
+static const double kMost = 440, kInset = 16, kGap = 8, kGrows = 0.18;
 
 /// The panes it holds, in the order their segments stand.
 static const NSInteger kSends[] = {MVPaneLinks, MVPanePush};
@@ -56,17 +58,23 @@ BOOL MVSendsFrom(NSInteger pane) {
   MVSendWindow *_panel;
   MVSendRoot *_root;
   MVSegments *_segments;
+  /// Where each pane ends, held for the one that shows: hidden, the other's form would keep the panel as tall as itself.
+  NSMapTable<NSView *, NSLayoutConstraint *> *_ends;
+  /// A person drew it to a height of their own, which it keeps until it is closed.
+  BOOL _drawn, _fitting;
 }
 
 - (instancetype)initWithInspector:(MVInspector *)inspector {
   if ((self = [super init])) {
     _inspector = inspector;
+    _ends = [NSMapTable weakToStrongObjectsMapTable];
     _chosen = MVPaneLinks;
   }
   return self;
 }
 
 - (void)dealloc {
+  [NSNotificationCenter.defaultCenter removeObserver:self];
   [_panel close];
 }
 
@@ -78,10 +86,10 @@ BOOL MVSendsFrom(NSInteger pane) {
   return _panel.isVisible;
 }
 
-/// As wide as the Inspector its panes were made for, and as tall as a person makes it.
+/// As wide as the Inspector its panes were made for, and as tall as what it holds or as a person makes it.
 - (void)make {
   NSWindowStyleMask style = NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskResizable | NSWindowStyleMaskUtilityWindow;
-  _panel = [[MVSendWindow alloc] initWithContentRect:NSMakeRect(0, 0, MVInspectorWidth, kTall) styleMask:style backing:NSBackingStoreBuffered defer:YES];
+  _panel = [[MVSendWindow alloc] initWithContentRect:NSMakeRect(0, 0, MVInspectorWidth, kMost) styleMask:style backing:NSBackingStoreBuffered defer:YES];
   _panel.floatingPanel = YES;
   // a click on a button of it leaves the keyboard with the device: only a field takes it
   _panel.becomesKeyOnlyIfNeeded = YES;
@@ -93,9 +101,8 @@ BOOL MVSendsFrom(NSInteger pane) {
   MVTitleInBar(_panel);
   // a panel is left out of the Window menu unless asked: this one is listed with the app's windows, by its title
   _panel.excludedFromWindowsMenu = NO;
-  _panel.contentMinSize = NSMakeSize(MVInspectorWidth, kLeastTall);
   _panel.contentMaxSize = NSMakeSize(MVInspectorWidth, CGFLOAT_MAX);
-  _root = [[MVSendRoot alloc] initWithFrame:NSMakeRect(0, 0, MVInspectorWidth, kTall)];
+  _root = [[MVSendRoot alloc] initWithFrame:NSMakeRect(0, 0, MVInspectorWidth, kMost)];
   _root.of = _inspector;
   _segments = [[MVSegments alloc] initWithNames:@[@"sendLink", @"sendPush"] titles:@[@"Link", @"Push"]];
   __weak MVSendPanel *weak = self;
@@ -113,6 +120,9 @@ BOOL MVSendsFrom(NSInteger pane) {
                                              constant:-kInset],
   ]];
   _panel.contentView = _root;
+  NSNotificationCenter *told = NSNotificationCenter.defaultCenter;
+  [told addObserver:self selector:@selector(drawn:) name:NSWindowDidEndLiveResizeNotification object:_panel];
+  [told addObserver:self selector:@selector(closes:) name:NSWindowWillCloseNotification object:_panel];
   [self placeFirst];
 }
 
@@ -148,9 +158,41 @@ BOOL MVSendsFrom(NSInteger pane) {
                                        constant:kInset],
     [pane.trailingAnchor constraintEqualToAnchor:_root.trailingAnchor
                                         constant:-kInset],
-    [pane.bottomAnchor constraintEqualToAnchor:_root.bottomAnchor
-                                      constant:-kInset],
   ]];
+  [_ends setObject:[pane.bottomAnchor constraintEqualToAnchor:_root.bottomAnchor constant:-kInset] forKey:pane];
+}
+
+- (void)drawn:(NSNotification *)note {
+  _drawn = YES;
+}
+
+- (void)closes:(NSNotification *)note {
+  _drawn = NO;
+}
+
+/// As high as the pane it shows and the room round it, its top where it was; no more than `kMost`, but for a form that
+/// cannot scroll. It opened 440 points tall, more than half of it empty.
+- (void)fit:(BOOL)moves {
+  MVInspector *inspector = _inspector;
+  if (!inspector || !_panel || _fitting) return;
+  _fitting = YES;
+  [_panel layoutIfNeeded];
+  NSView<MVSendHigh> *pane = _chosen == MVPanePush ? inspector.push : inspector.links;
+  double over = NSHeight(_root.bounds) - NSHeight(pane.frame), least = ceil(over + pane.least), high = MIN(ceil(over + pane.high), MAX(kMost, least));
+  _panel.contentMinSize = NSMakeSize(MVInspectorWidth, least);
+  double now = NSHeight(_root.bounds), wants = _drawn ? MAX(now, least) : high;
+  if (fabs(wants - now) > 0.5) {
+    NSRect frame = _panel.frame;
+    frame.origin.y -= wants - now;
+    frame.size.height += wants - now;
+    // links kept are news a person watches come: any other change is where they pressed
+    if (moves && wants > now && _panel.isVisible && !MVPlaceIsBehind() && MVMoves()) [NSAnimationContext runAnimationGroup:^(NSAnimationContext *context) {
+      context.duration = kGrows;
+      [self->_panel.animator setFrame:frame display:YES];
+    }];
+    else [_panel setFrame:frame display:YES];
+  }
+  _fitting = NO;
 }
 
 - (void)show:(NSInteger)pane focus:(BOOL)focus {
@@ -159,10 +201,19 @@ BOOL MVSendsFrom(NSInteger pane) {
   if (!_panel) [self make];
   _chosen = pane;
   _segments.chosen = pane == MVPanePush;
-  NSView<MVSendPane> *shown = pane == MVPanePush ? (NSView<MVSendPane> *)inspector.push : (NSView<MVSendPane> *)inspector.links;
+  NSView<MVSendPane, MVSendHigh> *shown = pane == MVPanePush ? (NSView<MVSendPane, MVSendHigh> *)inspector.push : (NSView<MVSendPane, MVSendHigh> *)inspector.links;
   [self place:shown];
+  __weak MVSendPanel *weak = self;
+  __weak NSView *of = shown;
+  // one of two: what the other holds changes nothing of the panel's height
+  shown.onHigh = ^(BOOL moves) {
+    if (!of.hidden) [weak fit:moves];
+  };
   for (NSInteger at = 0; at < kSendCount; at++) [inspector madePane:kSends[at]].hidden = kSends[at] != pane;
+  for (NSView *one in _ends) [_ends objectForKey:one].active = NO;
+  [_ends objectForKey:shown].active = YES;
   [self retitle];
+  [self fit:NO];
   [self present:focus];
   [shown ask];
   if (focus) [shown focus];
