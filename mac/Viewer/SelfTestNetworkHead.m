@@ -126,7 +126,7 @@ static void checkTitle(void) {
     [text addLayoutManager:lays];
     NSMutableArray<NSString *> *said = [NSMutableArray array];
     [lays enumerateLineFragmentsForGlyphRange:[lays glyphRangeForTextContainer:room]
-                                   usingBlock:^(NSRect box, NSRect used, NSTextContainer *in, NSRange glyphs, BOOL *stop) {
+                                   usingBlock:^(__unused NSRect box, __unused NSRect used, __unused NSTextContainer *in, NSRange glyphs, __unused BOOL *stop) {
                                      [said addObject:[text.string substringWithRange:[lays characterRangeForGlyphRange:glyphs actualGlyphRange:NULL]]];
                                    }];
     return [said componentsJoinedByString:@"⏎"];

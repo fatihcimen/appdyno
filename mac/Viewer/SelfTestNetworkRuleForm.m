@@ -98,7 +98,7 @@ static void checkRows(MVNetworkPane *pane) {
   newRule(pane);
   MVRuleType(pane, @"networkRuleHost", @"a.test");
   MVRuleType(pane, @"networkRuleStatus", @"200");
-  NSButton *add = MVFindControl(rules, @"networkRuleConditionAdd"), *save = MVFindControl(rules, @"networkRuleSave");
+  NSButton *add = MVFindControl(rules, @"networkRuleConditionAdd");
   for (int i = 0; i < 3; i++) [add performClick:nil];
   NSString *lacks = MVRuleHeldAt(pane);
   MVRuleType(pane, @"networkRuleCondition.0.name", @"page");

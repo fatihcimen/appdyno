@@ -210,7 +210,6 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 /// How many stand in the list, where that is not all there are.
 - (nullable NSString *)listSays:(NSUInteger)shown;
 - (void)sifted;
-- (BOOL)leaveSearch:(BOOL)toFound;
 - (void)showDetail:(nullable NSString *)key;
 /// The request chosen's card, made as the first is chosen.
 - (MVNetworkDetailView *)detailView;
@@ -381,6 +380,7 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 /// What a person looks for past the latest the list holds, asked of the op once they stop typing; the requests told
 /// and those found, once each; and what the note says of how many match.
 @interface MVNetworkPane (Finds)
+- (BOOL)leaveSearch:(BOOL)toFound;
 - (void)seek;
 /// What of a request holds the words the list was searched by, as the parent named it; nil where it was found by its row.
 - (nullable NSString *)partFound:(nullable NSString *)key;
