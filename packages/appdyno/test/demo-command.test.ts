@@ -136,6 +136,21 @@ describe('appdyno demo', () => {
     ]);
   });
 
+  it('goes to a device a client holds only where the person shares it, as every command does', async () => {
+    const asked: unknown[] = [];
+    const said = { out: () => undefined, err: () => undefined };
+    const context = (o: unknown) => {
+      asked.push(o);
+      throw new Error('enough');
+    };
+    for (const args of [
+      ['--device', 'S'],
+      ['--device', 'S', '--share'],
+    ])
+      await expect(demoCommand(args, context, said)).rejects.toThrow('enough');
+    expect(asked).toEqual([{ device: 'S' }, { device: 'S', share: true }]);
+  });
+
   it('names the device in what to paste where an agent would find more than one', async () => {
     const { out } = await demo(['--device', 'iPhone 17'], [SIM, EMULATOR]);
     const asked =

@@ -251,8 +251,9 @@ export const HUB_RUNS: Record<string, (a: Asked) => string[] | undefined> = {
   lanes,
   timeline: (a) =>
     needs(plain(a.app) && plain(a.device), ['timeline', ...app(a), ...device(a), ...seconds(a)]),
-  // the sample app of Welcome, whose end names what a person pastes into their client
-  demo: (a) => needs(plain(a.device), ['demo', ...device(a)]),
+  // the sample app of Welcome, whose end names what a person pastes into their client: that client, just set up, may
+  // hold the device by now, and the person chose it here
+  demo: (a) => needs(plain(a.device), ['demo', ...device(a), '--share']),
   flight: (a) => needs(plain(a.app) && plain(a.device), ['flight', ...app(a), ...device(a)]),
   // the person's own tests run wherever they like, and Stop ends it; its folder is the state folder's, as an agent's
   // measure keeps it, not the person's home a window's command stands in

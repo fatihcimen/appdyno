@@ -424,7 +424,8 @@ describe('a run under way', () => {
   });
 
   it('puts the sample app on the device a person chose, and ends with the words to paste', async () => {
-    expect(HUB_RUNS.demo?.({ device: 'S' })).toEqual(['demo', '--device', 'S']);
+    // beside the client that may hold it: the person chose the device in the window, which works beside one too
+    expect(HUB_RUNS.demo?.({ device: 'S' })).toEqual(['demo', '--device', 'S', '--share']);
     // the window's choice, or no install at all: none reads as a flag, and none is left to the command
     expect(HUB_RUNS.demo?.({})).toBeUndefined();
     expect(HUB_RUNS.demo?.({ device: '--device' })).toBeUndefined();

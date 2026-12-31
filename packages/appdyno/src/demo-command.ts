@@ -96,18 +96,21 @@ async function deviceFor(ctx: ServerContext, named: string | undefined, err: Say
 }
 
 /**
- * `appdyno demo [--device S]`: the sample shop, with a bug left in, on a device and open, and the words that have an
+ * `appdyno demo [--device S] [--share]`: the sample shop, with a bug left in, on a device and open, and the words that have an
  * agent find it. Installed and opened by the tools' own commands, as a person would type them.
  */
 export async function demoCommand(
   args: string[],
-  context: (values: { device?: string }) => ServerContext,
+  context: (values: { device?: string; share?: true }) => ServerContext,
   { out, err }: Say,
   sample = sampleFor,
 ): Promise<number> {
   const { values } = parseArgs({ args, options: COMMANDS.demo.flags });
   const named = values.device ?? process.env.APPDYNO_SERIAL;
-  const ctx = context(named === undefined ? {} : { device: named });
+  const ctx = context({
+    ...(named !== undefined && { device: named }),
+    ...(values.share && { share: true }),
+  });
   try {
     const found = await deviceFor(ctx, named, err);
     if (typeof found === 'number') return found;
