@@ -1,6 +1,9 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { NetworkApp, NetworkPath } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
-import { captures } from '../../src/network-capture.js';
+import { captures, PROBE_IN_PROCESS } from '../../src/network-capture.js';
 import { probeSetup } from './fake-probe.js';
 import { callerOf } from './harness.js';
 
@@ -277,6 +280,23 @@ describe('the best way for the app', () => {
     android({ debuggable: false, flutter: { vm: false } });
     const none = await call({ action: 'paths' });
     expect(none.text).toMatch(/^none is best: dev\.app is a Flutter app that is no debug build/);
+    // at a terminal, where what lists its requests would end with its command, it says where to go, once
+    android(DEBUG, { probe: PROBE_IN_PROCESS });
+    const typed = callerOf(
+      context([], {
+        app: 'dev.app',
+        remember: join(mkdtempSync(join(tmpdir(), 'appdyno-ways-')), 'remember'),
+      }),
+    );
+    const [first, ...ways] = (await typed('capture_network', { action: 'paths' })).text.split('\n');
+    expect(first).toBe(
+      "a capture that lists this app's requests ends with its command, so none can start here: ask your agent, or open the Network window with appdyno hub",
+    );
+    expect(ways.map((l) => l.split(':')[0])).toContain('probe');
+    expect(await refusal(typed('capture_network', { action: 'start' }))).toMatchObject({
+      code: 'INVALID_ARGUMENT',
+      hint: 'ask your agent, or open the Network window with appdyno hub',
+    });
     // and one whose app cannot be told lists them all the same
     android(new Error('adb: device offline'));
     expect((await call({ action: 'paths' })).text).toMatch(/^dart: what dart sees\nprobe: /);

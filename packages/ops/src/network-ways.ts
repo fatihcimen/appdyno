@@ -28,6 +28,12 @@ export type Best = { via: NetworkVia; why: string; app?: string | undefined };
 /** Why no way is taken unasked, and what to do; no reason where all there is to say is what the device has. */
 type NoBest = { via?: undefined; why?: string; hint: string };
 
+/** Why a command line, which ends with its command, starts none of what lists an app's requests, and who does. */
+const IN_A_COMMAND: NoBest = {
+  why: "a capture that lists this app's requests ends with its command, so none can start here",
+  hint: 'ask your agent, or open the Network window with appdyno hub',
+};
+
 /**
  * The ways by what they cost, the least first: `dart` restarts nothing, the probe restarts the app, a trace does and is
  * read at its stop alone, a proxy is the device's own setting, and the counts list no request.
@@ -89,14 +95,17 @@ async function choose(
     const why = anyBuild ? 'a simulator lets it into any app' : `${app} is a debug build`;
     return { via: 'probe', why, app };
   }
+  const command = s.owner ? undefined : IN_A_COMMAND;
   const why = debuggable
     ? `${app} is a debug build and ${probe?.refused ?? 'there is no probe here'}`
     : `${app} is no debug build, which the probe needs`;
   if (!s.device.virtual)
-    return {
-      why,
-      hint: "via proxy sees it, by this phone's own proxy setting, which stop puts back; a debug build needs none",
-    };
+    return (
+      command ?? {
+        why,
+        hint: "via proxy sees it, by this phone's own proxy setting, which stop puts back; a debug build needs none",
+      }
+    );
   const was = await proxyNow(s);
   if (was !== 'none' && !(was instanceof Error))
     return {
@@ -105,9 +114,12 @@ async function choose(
     };
   const refused = await ownProxyRefusal(s, ctx.policy, was);
   return refused
-    ? { why: `${why}, and ${refused.message}`, hint: refused.hint ?? WHAT_EACH }
+    ? (command ?? { why: `${why}, and ${refused.message}`, hint: refused.hint ?? WHAT_EACH })
     : { via: 'proxy', why, app };
 }
+
+const noneBest = (why: string, hint: string) =>
+  why === IN_A_COMMAND.why ? `${why}: ${hint}` : `none is best: ${why}`;
 
 /** What each way sees, the one a start would take first and marked, the rest by what they cost, those refused last. */
 export async function waysBest(ctx: ServerContext, s: Session, named: string | undefined) {
@@ -123,7 +135,10 @@ export async function waysBest(ctx: ServerContext, s: Session, named: string | u
       `${p.via}${mark && p.via === mark.via ? ` (best here, as ${mark.why})` : ''}: ${p.sees ?? `no: ${String(p.refused)}`}`,
   );
   return {
-    text: [...(!mark && best?.why ? [`none is best: ${best.why}`] : []), ...lines].join('\n'),
+    text: [
+      ...(best && !best.via && best.why ? [noneBest(best.why, best.hint)] : []),
+      ...lines,
+    ].join('\n'),
     paths: ways.map((p) => (mark && p.via === mark.via ? { ...p, best: mark.why } : p)),
   };
 }

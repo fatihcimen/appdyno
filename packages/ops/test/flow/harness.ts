@@ -55,11 +55,14 @@ export function flowHelpers(deviceOf: () => FakeDevice, dirOf: () => string) {
       env,
       updateBaselines,
       asks,
+      remember,
     }: {
       app?: string | null;
       env?: NodeJS.ProcessEnv;
       updateBaselines?: boolean;
       asks?: 'person';
+      /** A command line's file, which keeps its sessions: they have no owner, as their process ends with the command. */
+      remember?: string;
     } = {},
   ) => {
     const provider: DeviceProvider = {
@@ -79,6 +82,7 @@ export function flowHelpers(deviceOf: () => FakeDevice, dirOf: () => string) {
         app: app ?? undefined,
         ...(env && { env }),
         ...(updateBaselines && { updateBaselines }),
+        ...(remember && { storage: { remember } }),
       },
     );
   };
