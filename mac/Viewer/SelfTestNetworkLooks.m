@@ -302,23 +302,30 @@ static void sweepDelete(MVNetworkPane *pane) {
   [toast leave];
 }
 
-/// What is said of a capture stopped with an agent's rules and its speed, with its Start Again.
+/// A capture stopped with what its person set kept for the next one, and one that an agent stopped with its bodies.
 static void sweepStopped(MVNetworkPane *pane) {
-  [pane choose:@"networkGo"];
-  [pane show:@{@"op": @"network",
-               @"capturing": @NO,
-               @"ways": @[@"probe"]}];
-  [pane show:@{@"op": @"answer",
-               @"name": @"network",
-               @"ok": @YES,
-               @"text": @"Capture stopped",
-               @"undo": @42,
-               @"undoes": @"networkStop"}];
-  MVPump(0.1);
-  MVToastView *toast = MVToastOf(pane.home);
-  if (!toast) return MVSweepMissing(@"network: a capture stopped, with Start Again");
-  MVSweepLook(pane.home, @"network: a capture stopped, with Start Again");
-  [toast leave];
+  NSArray *rules = @[@{@"rule": @"\"a.test/pay\" status=503",
+                       @"id": @"aa1111",
+                       @"hits": @0},
+                     @{@"rule": @"\"a.test/me\" status=401",
+                       @"id": @"cc3333",
+                       @"hits": @0}];
+  NSDictionary *stopped = @{@"op": @"network",
+                            @"capturing": @NO,
+                            @"was": @"probe",
+                            @"kept": @YES,
+                            @"ways": @[@"probe"],
+                            @"entries": @[MVNetworkRequest(1, @"GET", @"https://a.test/pay", 200, 20)],
+                            @"rules": rules,
+                            @"throttle": @"3g"};
+  [pane show:stopped];
+  MVSweepLook(pane.home, @"network: a capture stopped, with what is kept");
+  NSMutableDictionary *lost = [stopped mutableCopy];
+  [lost addEntriesFromDictionary:@{@"kept": @NO,
+                                   @"lost": @YES,
+                                   @"endedBy": @"Acme Agent"}];
+  [pane show:lost];
+  MVSweepLook(pane.home, @"network: a capture an agent stopped, its bodies gone");
 }
 
 void MVSweepNetworkOpen(MVNetworkPane *pane) {

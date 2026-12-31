@@ -1,5 +1,6 @@
 // The Network pane's own parts, for the files it is written in: what it holds, and what one file asks of another.
 #import "EmptyState.h"
+#import "NetworkKept.h"
 #import "NetworkPhone.h"
 #import "NetworkScope.h"
 #import "Place.h"
@@ -49,7 +50,7 @@ static NSString *const kHarNoRule = @"To mock an answer from this file, open it 
   MVBarAct *_go, *_clear, *_ruled, *_compose, *_placed, *_more;
   /// What closes a HAR: no main button, as what the window is for while one is open is reading it.
   MVBarAct *_again, *_shut;
-  NSButton *_bodies, *_anew;
+  NSButton *_bodies;
   NSTextField *_note, *_cardTitle, *_cardWords;
   /// What the capture is doing, in words; and the app it is of, where the parent names it.
   NSString *_stands, *_app;
@@ -121,9 +122,13 @@ static NSString *const kHarNoRule = @"To mock an answer from this file, open it 
   /// The requests a person keeps, by their keys, and those of them the parent's list has no room for.
   NSSet<NSString *> *_pins;
   NSArray<NSDictionary *> *_past;
-  /// How many of them the capture started last left behind, and what the one stopped last ended with it.
+  /// How many of them the capture started last left behind.
   NSUInteger _pinsLeft;
-  NSString *_ended;
+  /// The line over the list while no capture runs; that Stop was pressed here and is not answered; and of the capture the
+  /// list is of, who stopped it where that was not this window, and that its headers and bodies went with it.
+  MVNetworkKept *_keptLine;
+  NSString *_endedBy;
+  BOOL _stops, _lost;
   NSUInteger _latest;
   /// How many match of the whole where the parent knows all a person's words, and the whole counted, each host's too.
   NSNumber *_matched, *_others;

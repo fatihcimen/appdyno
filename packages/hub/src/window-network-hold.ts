@@ -8,6 +8,7 @@ import {
   type ViewerControl,
 } from '@appdyno/core';
 import { captures, cleanHeaders, redactNetwork, ruleLine, wayOf, type Policy } from '@appdyno/ops';
+import type { Change } from './window-network-kept.js';
 import { NO_REQUEST } from './window-network-shows.js';
 
 export const NOT_HELD = 'That request is no longer paused';
@@ -151,7 +152,7 @@ export function heldControls(
     /** The list read again, as what is held has changed. */
     refresh: () => Promise<void>;
     /** A rule added by the op an agent adds one with, and what the pane then says. */
-    rule: (args: Record<string, unknown>, done: string) => Promise<void>;
+    rule: (args: Change & { action: 'mock' }, done: string) => Promise<void>;
   },
 ) {
   const clean = (text: string) => redactNetwork(policy, text);

@@ -75,7 +75,7 @@ static NSString *const kBodiesKept = @"networkBodies";
   }
   if ([name isEqual:@"networkRules"]) {
     item.title = MVWord(_onRules ? @"Hide Rules" : @"Show Rules");
-    return self.probing || _onRules;
+    return (self.setsRules && !_har) || _onRules;
   }
   if ([name isEqual:@"networkNew"]) {
     item.toolTip = self.whyNoNew ? MVWord(self.whyNoNew) : nil;
@@ -87,7 +87,7 @@ static NSString *const kBodiesKept = @"networkBodies";
   }
   if ([name isEqual:@"networkRead"]) return !_again.hidden;
   if ([name hasPrefix:@"networkPhone"]) return [self validPhone:item];
-  if (item.action == @selector(choiceChosen:)) return [name isEqual:@"networkWay"] ? !_capturing && !_har : self.probing;
+  if (item.action == @selector(choiceChosen:)) return [name isEqual:@"networkWay"] ? !_capturing && !_har : self.setsRules && !_har;
   if ([name isEqual:@"networkLayout"]) return [self validateLayout:item];
   if ([name isEqual:@"networkSidebar"]) return [self validateSidebar:item];
   if ([name isEqual:@"networkFold"]) {

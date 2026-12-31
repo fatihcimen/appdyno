@@ -30,6 +30,8 @@ void MVCheckNetworkProblems(NSString *_Nullable fixtures);
 /// Which requests the open rule takes, marked in the list and counted; and a rule made of a request, from a capture
 /// that runs, one that stopped and a HAR.
 void MVCheckNetworkRuleTakes(void);
+/// SelfTestNetworkStopped.m's: what stands of a person's rules and speed once a capture stopped, and what says it.
+void MVCheckNetworkStopped(void);
 /// SelfTestNetworkRuleDelete.m's: a rule asked about before it goes.
 void MVCheckNetworkRuleDeletes(void);
 /// SelfTestNetworkRuleEffect.m's: what the open rule will do, said in a line over its buttons.

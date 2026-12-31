@@ -310,6 +310,9 @@ export type ViewerOrder = Staged &
         bodies?: boolean;
         /** A capture this window stopped is kept, its list and Save HAR with it, until another starts or it is cleared. */
         kept?: boolean;
+        /** Who ended the capture the list is of, as `by` names one, and that its headers and bodies went with it. */
+        endedBy?: string;
+        lost?: true;
         /** The probe's rules with what each took, and how slow it makes the app's network. */
         rules?: unknown[];
         throttle?: string;

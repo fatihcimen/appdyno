@@ -15,9 +15,9 @@ export type Undoes =
   | 'dataPush'
   | 'dataSet'
   | 'figma'
+  | 'networkDrop'
   | 'networkRuleRemove'
-  | 'networkStart'
-  | 'networkStop';
+  | 'networkStart';
 
 /** What a window says as it takes a deed back: `file`, where what is put back is a file a person chose a place for. */
 export type Undone = { file?: string | undefined };

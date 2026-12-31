@@ -185,8 +185,12 @@ static void checkActs(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent)
   MVBarPopUp *speed = [pane valueForKey:@"_throttle"];
   [pane.home setContentSize:NSMakeSize(1180, 760)];
   [pane show:states()[@"off"]];
+  BOOL ahead = rules.enabled && speed.enabled && !clear.enabled && go.enabled;
+  [pane show:@{@"op": @"network",
+               @"capturing": @NO,
+               @"ways": @[@"bytes"]}];
   BOOL off = !rules.enabled && !speed.enabled && !clear.enabled && rules.toolTip.length > 20 && [rules.toolTip isEqual:speed.toolTip] && go.enabled;
-  MVCheck(@"toolbar: with no capture Start alone acts; the rules and the speed say what they need", off, [NSString stringWithFormat:@"%@ | %@", go.toolTip, rules.toolTip]);
+  MVCheck(@"toolbar: with no capture the rules and the speed are set for the next one, and where none takes them they say what they need", ahead && off, [NSString stringWithFormat:@"%d %d %@ | %@", ahead, off, go.toolTip, rules.toolTip]);
   [pane show:running(@{@"throttle": @"3g"})];
   NSMutableArray<NSString *> *unsaid = [NSMutableArray array];
   for (NSControl *one in @[go, clear, speed, rules, place, [pane valueForKey:@"_more"]])

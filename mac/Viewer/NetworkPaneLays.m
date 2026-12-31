@@ -24,6 +24,8 @@
   _way.hidden = !starts || _har || _ways.count < 2;
   _bodies.hidden = _capturing || !([via isEqual:@"probe"] || [via isEqual:@"dart"] || [via isEqual:MVNetworkWifi] || ([via isEqual:@"proxy"] && !_proxy));
   [self sayBar];
+  // a HAR's list is the file's, whatever the capture under it came to
+  BOOL over = left && !_har;
   // what narrows a list stands over it, and over one that it left empty
   _scope.hidden = !any || connects;
   // it stands in the toolbar whatever there is, taking words where there is a list to narrow
@@ -38,15 +40,12 @@
   _cardPlace.hidden = _card.hidden;
   if (_card.hidden) [self doubtLater:NO];
   if (!_card.hidden) [self sayCard:via];
-  // what a file lacks, and what a capture that ended can no longer do, with why
+  [self sayKept:over];
+  // what a file lacks, with why
   NSMutableArray<NSString *> *notes = [NSMutableArray array];
   if (_har && _noteSaid.length) [notes addObject:MVWord(_noteSaid)];
-  // a HAR's list is the file's, whatever the capture under it came to
-  BOOL over = left && _wasProbe && !_har;
-  if (over) [notes addObject:MVWord(_kept ? @"This capture has ended. You can still read, compare, copy and save its requests." : @"The capture has ended. You can still search its requests. Copying, mocking and saving require an active capture.")];
   _note.stringValue = [notes componentsJoinedByString:@"\n"];
   _note.hidden = !notes.count || connects;
-  _anew.hidden = !(over && _ways.count);
   _listHead.hidden = _note.hidden;
   _slack.hidden = connects || !_split.hidden || !_card.hidden;
   [self sayNone:!connects && any && !_list.rows.count && !_rowsDue];

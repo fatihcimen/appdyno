@@ -159,12 +159,12 @@ static void checkNone(MVNetworkPane *pane) {
   MVCheck(@"room: and the list is whole again", pane.rows.count == 1, @(pane.rows.count).stringValue);
 }
 
-/// A capture that ended with its list: a line over it says what it still takes, with the way to a new one.
+/// A capture that ended with its list: a line over it says what it still takes, and Start is the toolbar's alone.
 static void checkEnded(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
   NSDictionary *one = MVNetworkRequest(1, @"GET", @"https://api.test/v1/a", 200, 20);
   [pane show:MVNetworkProbing(@[one])];
-  NSButton *again = (NSButton *)MVFindNamed(pane, @"networkAnew");
-  BOOL none = again.isHiddenOrHasHiddenAncestor;
+  NSView *line = MVFindNamed(pane, @"networkStopped");
+  BOOL none = line.isHiddenOrHasHiddenAncestor;
   [pane show:@{@"op": @"network",
                @"capturing": @NO,
                @"was": @"probe",
@@ -174,13 +174,12 @@ static void checkEnded(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent
                @"entries": @[one]}];
   // how many lines it takes is known a pass after its width is
   MVPump(0.05);
+  NSRect at = [line convertRect:line.bounds toView:nil], list = [[pane valueForKey:@"_split"] convertRect:[[pane valueForKey:@"_split"] bounds] toView:nil];
+  NSString *said = ((MVNetworkKept *)line).said;
+  MVCheck(@"room: a capture that ended says over its list, in one line, what it still takes", none && MVStands(line, pane) && NSHeight(at) < 60 && NSMinY(at) > NSMaxY(list) - 1 && [said hasSuffix:MVWord(@"You can still read, compare, copy and save its requests.")], [NSString stringWithFormat:@"%d %@ over %@: %@", none, NSStringFromRect(at), NSStringFromRect(list), said]);
   [sent removeAllObjects];
-  NSTextField *note = [pane valueForKey:@"_note"];
-  NSRect line = [note convertRect:note.bounds toView:nil], button = [again convertRect:again.bounds toView:nil];
-  MVCheck(@"room: what the ended capture still takes is one line, level with its button", NSHeight(line) < 20 && fabs(NSMidY(line) - NSMidY(button)) <= 1, [NSString stringWithFormat:@"%@ | %@", NSStringFromRect(line), NSStringFromRect(button)]);
-  BOOL stands = MVStands(again, pane) && NSMinY([again convertRect:again.bounds toView:nil]) > NSMaxY([pane.rows.count ? [pane valueForKey:@"_split"] : pane convertRect:[[pane valueForKey:@"_split"] bounds] toView:nil]) - 1;
-  [again performClick:nil];
-  MVCheck(@"room: a capture that ended says over its list what it still takes, with Start Again beside it", none && stands && [pane.note hasPrefix:MVWord(@"This capture has ended. You can still read, compare, copy and save its requests.")] && [sent.firstObject[@"name"] isEqual:@"networkStart"], [NSString stringWithFormat:@"%d %d %@ | %@", none, stands, pane.note, sent]);
+  [pane choose:@"networkGo"];
+  MVCheck(@"room: and the toolbar's Start begins another", [sent.firstObject[@"name"] isEqual:@"networkStart"] && !MVFindNamed(pane, @"networkAnew"), sent.description);
   [pane show:@{@"op": @"answer",
                @"name": @"network",
                @"ok": @NO,

@@ -69,13 +69,13 @@ static NSArray<NSString *> *namesOf(id said) {
     _note = MVPaneNote(@"");
     _note.maximumNumberOfLines = 0;
     MVHoldContent(_note);
-    // its lines go by the room it has beside its button
     MVWrapsAtItsWidth(_note, kNoteWide);
     [_note setContentCompressionResistancePriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
-    _anew = MVPlaceButton(@"Start Again", @"networkAnew", self, @selector(go:));
-    NSStackView *head = [NSStackView stackViewWithViews:@[_note, _anew]];
-    [head setHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
-    _listHead = MVInsetIn([NSView new], head, NSEdgeInsetsMake(2, kInset, 6, kInset));
+    _listHead = MVInsetIn([NSView new], _note, NSEdgeInsetsMake(2, kInset, 6, kInset));
+    _keptLine = [MVNetworkKept new];
+    _keptLine.onDrop = ^(NSDictionary *control) {
+      MVPaneSend(weak, control);
+    };
     // the row takes the column's width as a view's own priority, which outlasts its leaving the column and coming back
     [_note setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
     [self makeCard];
@@ -132,7 +132,7 @@ static NSArray<NSString *> *namesOf(id said) {
     [self makeMenu];
     // the card that starts a capture, and the iPhone's under it, over the scope bar, which with its note stands right on
     // the list
-    _column = MVPaneFill([self makeSources], @[_cardPlace, _scope, _listHead, _split, _slack, _answer], 10);
+    _column = MVPaneFill([self makeSources], @[_keptLine, _cardPlace, _scope, _listHead, _split, _slack, _answer], 10);
     [_column setCustomSpacing:0 afterView:_scope];
     [_column setCustomSpacing:0 afterView:_listHead];
     [self makeRoot];
@@ -246,7 +246,7 @@ static NSArray<NSString *> *namesOf(id said) {
     // an editor waiting on what it sent hears its own request's answer and no other, and says itself why it was refused
     BOOL refused = m[@"ok"] && [self editorAnswered:m] && ![m[@"ok"] boolValue];
     // said once: where it can be taken back in the line that offers it, else in the foot
-    [self foot:refused || [self offersBack:m] ? @{} : m];
+    [self foot:refused || [self offersBack:m] || [self saysStop:m] ? @{} : m];
     if (_fileAlone && m[@"ok"]) [self heardOfFile:m];
     // a rule that waits hears the answer that names its own Save, and no other: a speed set, or a scenario, is none
     if (m[@"ok"] && [m[@"turn"] isKindOfClass:NSNumber.class]) [_rules answered:[m[@"ok"] boolValue] turn:[m[@"turn"] integerValue]];
@@ -283,12 +283,14 @@ static NSArray<NSString *> *namesOf(id said) {
   if ([m[@"throttle"] isKindOfClass:NSString.class]) [self showThrottle:m[@"throttle"]];
   else if (!capturing) [self showThrottle:@"full"];
   if (m[@"throttle"] || !capturing) _throttleBy = [m[@"throttleBy"] isKindOfClass:NSString.class] ? m[@"throttleBy"] : nil;
+  if (m[@"capturing"]) _endedBy = [m[@"endedBy"] isKindOfClass:NSString.class] ? m[@"endedBy"] : nil;
+  if (m[@"capturing"]) _lost = [m[@"lost"] boolValue];
   if (m[@"capturing"]) _capturedBy = capturing && [m[@"by"] isKindOfClass:NSString.class] ? m[@"by"] : nil;
   // set by an agent, or in another window, since this one was last told: said once, and to a screen reader
   if ([m[@"elsewhere"] boolValue]) [self foot:@{@"ok": @YES, @"text": @"The rules or the speed were changed elsewhere"}];
-  if (m[@"strict"] || m[@"unmatched"]) [_rules showStrict:_strictSaid = [m[@"strict"] boolValue] unmatched:_unmatchedSaid = [m[@"unmatched"] isEqual:@"fail"]];
-  // the project's scenarios come with each list, and the one whose rules hold
-  if (m[@"entries"]) [_rules showScenarios:_scenariosSaid = namesOf(m[@"scenarios"]) chosen:_scenarioSaid = [m[@"scenario"] isKindOfClass:NSString.class] ? m[@"scenario"] : nil];
+  if (m[@"strict"] || m[@"unmatched"] || !capturing) [_rules showStrict:_strictSaid = [m[@"strict"] boolValue] unmatched:_unmatchedSaid = [m[@"unmatched"] isEqual:@"fail"]];
+  // the project's scenarios come with each list, and while no capture runs, with the one whose rules hold
+  if (m[@"entries"] || m[@"scenarios"]) [_rules showScenarios:_scenariosSaid = namesOf(m[@"scenarios"]) chosen:_scenarioSaid = [m[@"scenario"] isKindOfClass:NSString.class] ? m[@"scenario"] : nil];
   if (m[@"ways"]) {
     _waysTold = [m[@"ways"] isKindOfClass:NSArray.class] ? m[@"ways"] : @[];
     _proxy = [m[@"proxy"] isKindOfClass:NSString.class] ? m[@"proxy"] : nil;

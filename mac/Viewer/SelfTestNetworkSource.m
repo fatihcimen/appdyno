@@ -47,7 +47,7 @@ static void checkKept(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent)
   for (NSString *name in @[@"networkRepeat", @"networkEditRepeat", @"networkHoldFrom"]) off = off && [whyOf(pane, name) isEqual:needs];
   NSButton *actions = MVFindControl(pane, @"networkActions");
   MVCheck(@"source: a capture this window stopped copies its requests as code and fills a rule from one, and what needs one that runs is off, saying so", [[sent valueForKey:@"name"] isEqual:(@[@"networkCurl", @"networkFetch", @"networkUrlSession"])] && off, [NSString stringWithFormat:@"%@ | %@", [sent valueForKey:@"name"], whyOf(pane, @"networkRepeat")]);
-  MVCheck(@"source: its note and its Actions say what it still does, and claim nothing it does as lost", [pane.note hasPrefix:MVWord(@"This capture has ended. You can still read, compare, copy and save its requests.")] && [actions.toolTip isEqual:MVWord(@"You can still copy. Mocking, pausing and repeating require an active capture.")], [NSString stringWithFormat:@"%@ | %@", pane.note, actions.toolTip]);
+  MVCheck(@"source: its note and its Actions say what it still does, and claim nothing it does as lost", [((MVNetworkKept *)MVViewNamed(pane, @"networkStopped")).said hasSuffix:MVWord(@"You can still read, compare, copy and save its requests.")] && [actions.toolTip isEqual:MVWord(@"You can still copy. Mocking, pausing and repeating require an active capture.")], [NSString stringWithFormat:@"%@ | %@", pane.note, actions.toolTip]);
   // a capture an agent stopped is not kept: nothing of it is copied but its address
   ended(pane, NO);
   MVChooseRowForSetUp([pane valueForKey:@"_list"], @"POST /pay");

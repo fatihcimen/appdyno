@@ -158,7 +158,8 @@ describe("the Network pane on a capture by appdyno's own proxy", () => {
       { name: 'networkRuleRemove', id: 'gone00' },
     ])
       expect((await after(other)).turn).toBeUndefined();
-    captures.remove(p.t.device.serial);
+    // one that takes no rules
+    captures.write(p.t.device.serial, { via: 'bytes', since: 3, handle: { via: 'bytes' } });
     expect(await save(4, { rule: 'a.test/y status=503' })).toEqual({ ok: false, turn: 4 });
     await p.network.end();
   });

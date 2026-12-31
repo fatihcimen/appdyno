@@ -6,23 +6,17 @@ import type {
   ViewerTold,
   WindowControl,
 } from '@appdyno/core';
-import { captures, redactNetwork, ruleId, takesRules, type Policy } from '@appdyno/ops';
+import { captures, leftCapture, redactNetwork, type Policy } from '@appdyno/ops';
 import { actsBeside } from './window-network-acts.js';
-import { startsAgain } from './window-network-again.js';
 import { paneFind } from './window-network-find.js';
 import { paneCapture } from './window-network-capture.js';
 import { copyControls } from './window-network-copy.js';
 import { paneHar } from './window-network-har.js';
 import { keptRequests } from './window-network-keep.js';
+import { settingChanges } from './window-network-change.js';
+import { keptSettings, setAgain } from './window-network-kept.js';
 import { paneList } from './window-network-list.js';
-import {
-  type ChangeOf,
-  heldBy,
-  RULE_MOVED,
-  ruleControls,
-  turnOf,
-  type Named,
-} from './window-network-rules.js';
+import { heldBy, keptTold, ruleControls, turnOf, type Named } from './window-network-rules.js';
 import { heldControls } from './window-network-hold.js';
 import { repeatControls } from './window-network-repeat.js';
 import { listedOf, mockControls } from './window-network-mock.js';
@@ -30,14 +24,12 @@ import { networkTools } from './window-network-tools.js';
 import { phoneCard } from './window-network-phone.js';
 import { REQUESTS } from './window-network-ways.js';
 import { paneScenarios } from './window-network-scenarios.js';
-import { undoable } from './window-undo.js';
 import type { WindowSession } from './controls.js';
 import type { windowSends } from './window-sends.js';
 
 type Call = ReturnType<typeof windowSends>['call'];
 
 const MOST = 200;
-export const NO_PROBE = 'Start an in-app capture first';
 
 /** A capture that runs is asked by the op; a file, a HAR or what a stopped one is kept in, is looked in here. */
 const finding =
@@ -94,12 +86,15 @@ export function windowNetwork(
       : o.inOrder(() => read(args, picked));
 
   const held = heldBy(serial, op, o.named);
-  const scenarios = paneScenarios(serial, policy, op, answer);
+  const kept = keptSettings(serial);
+  const scenarios = paneScenarios(serial, policy, kept, op, answer);
   const tools = networkTools(device, policy, tell, answer, op);
   // a HAR a person opened holds the list while it is open: the capture goes on, and is told again once it closes
   const har = paneHar(policy, tell, answer, tools);
   const keeps = keptRequests(serial, tools.entries);
-  const list = paneList(serial, tell, tools, har, keeps, scenarios);
+  const list = paneList(serial, tell, tools, har, keeps, scenarios, () =>
+    keptTold(kept.now(), policy, tools.keptEntries() ?? []),
+  );
   const clean = (text: string) => redactNetwork(policy, text);
   const finds = paneFind(device, clean);
   const capture = paneCapture(device, held, finds, keeps, list.live, answer, op, {
@@ -108,52 +103,35 @@ export function windowNetwork(
     recording: () => o.recording(),
     measuring: () => o.measuring(),
     ...(o.named && { named: o.named }),
+    begun: () => setAgain(kept.now(), captures.read(serial), op),
+    left: async (was, after) => {
+      const end = await leftCapture(device, policy, was, tools.keptFile, after);
+      if (end) await tools.keep(end.data, end.data.entries, was);
+      else tools.forget();
+      return end;
+    },
   });
   // a paired iPhone's requests fail while no capture takes them: one begins as it is paired, or the pane is told its ways
   const phone = phoneCard(device, tell, ({ on, bodies }) =>
     on && !captures.read(serial) ? capture.start('proxy', bodies) : capture.look(),
   );
 
-  /** Whether the capture holds the rule of that id now. */
-  const holds = (id: unknown) =>
-    captures.read(serial)?.rules?.some((line) => ruleId(line) === id) === true;
-  /** The rule a person changed is no longer in the list: nothing is set, and the list as it stands is told again. */
-  const moved = async (of: { turn?: number } = {}) => {
-    answer({ ok: false, text: RULE_MOVED, ...of });
-    await capture.read();
+  /** What the window shows told again: the capture as it stands, or while none runs its list and what is kept. */
+  const again = async () => {
+    if (captures.read(serial)) await capture.read();
+    else list.live({ capturing: false });
   };
-  /**
-   * A change of the rules or throttle of the probe or appdyno's proxy, by the op an agent makes it with; then what holds
-   * now. Its answer carries `of`, the turn of the Save it is for, and what `back` puts back, where it was made.
-   */
-  const change = async (
-    args: Record<string, unknown>,
-    done: string,
-    picked?: boolean,
-    { back, ...of }: ChangeOf = {},
-  ) => {
-    // no capture: the op would start one, and restart the app under a person who asked for a rule
-    if (!takesRules(captures.read(serial))) {
-      answer({ ok: false, text: NO_PROBE, ...of });
-      return;
-    }
-    const set = await held.changing(async () => {
-      const { answer: said, code } = await op(args, picked);
-      // the rule named went a moment before: nothing was set. What else is not found, a rule's file, is said as it is
-      if (code === 'NOT_FOUND' && args.rule !== undefined && !holds(args.rule)) return false;
-      const did = { ok: true, text: done, ...(back && undoable('networkRuleRemove', back)) };
-      answer({ ...(said.ok ? did : said), ...of });
-      await capture.read();
-      return true;
-    });
-    if (!set) await moved(of);
-  };
+  const {
+    change,
+    moved,
+    controls: settings,
+  } = settingChanges(serial, policy, kept, held, scenarios, op, answer, again);
   const controls = {
     // those pinned of the capture before it leave the list with it, and can still be saved
     networkStart: (m: ViewerControl<'networkStart'>) =>
-      capture.start(m.via, m.bodies, undefined, tools.setAside(keeps.said().pins)),
+      capture.start(m.via, m.bodies, tools.setAside(keeps.said().pins)),
     // a capture that lists requests is kept past its stop, as the HAR the stop writes, for its card and Save HAR, until
-    // another starts, the list is cleared or the window closes; and what ended with it is offered again
+    // another starts, the list is cleared or the window closes
     networkStop: async () => {
       const was = captures.read(serial);
       if (!was || !REQUESTS.includes(was.via)) {
@@ -162,10 +140,7 @@ export function windowNetwork(
       }
       const data = await capture.stop(tools.keptFile, (d, entries) => tools.keep(d, entries, was));
       if (!data || data.unread) tools.forget();
-      else {
-        const again = startsAgain(serial, was, capture.start, change);
-        answer({ ok: true, text: 'Capture stopped', ...again });
-      }
+      else answer({ ok: true, text: 'Capture stopped' });
     },
     networkRead: capture.read,
     networkPhone: (m: ViewerControl<'networkPhone'>) => phone.control(m),
@@ -188,20 +163,9 @@ export function windowNetwork(
       await har.show(file);
       if (har.isOpen()) capture.quiet();
     },
-    ...ruleControls(serial, change, moved),
-    ...mockControls(serial, clean, tell, listedOf(device, har, tools, answer)),
-    // a scenario's rules in place of the last one's, by the op as a flow's `mock from=` sets them
-    networkScenario: async ({ scenario }: ViewerControl<'networkScenario'>) => {
-      if (!takesRules(captures.read(serial))) {
-        answer({ ok: false, text: NO_PROBE });
-        return;
-      }
-      await held.changing(async () => {
-        await scenarios.choose(scenario);
-        return true;
-      });
-      await capture.read();
-    },
+    ...ruleControls(serial, policy, kept, change, moved),
+    ...mockControls(kept.lines, clean, tell, listedOf(device, har, tools, answer)),
+    ...settings,
     ...heldControls(device, policy, tell, answer, op, { refresh: capture.read, rule: change }),
     ...repeatControls(
       device,
@@ -245,6 +209,7 @@ export function windowNetwork(
       har.close();
       tools.end();
       await phone.end();
+      capture.leave();
       if (!capture.ours() || !captures.read(serial)) return undefined;
       const said = await op({ action: 'stop' }).then((r) => r.answer, String);
       return typeof said === 'string' ? said : said.ok ? undefined : said.text;

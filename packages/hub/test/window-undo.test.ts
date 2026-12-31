@@ -89,45 +89,6 @@ describe('the Network pane, which asks nothing before an act', () => {
     await p.network.end();
   });
 
-  it('stops at once, and starts it again with the rules, the speed and the rest that ended with it', async () => {
-    const p = running(2);
-    await agent(p, { action: 'mock', rules: three, unmatched: 'fail' });
-    await agent(p, { action: 'throttle', throttle: '3g' });
-    const was = must(held(p), 'the capture');
-    const started: unknown[] = [];
-    const start = p.source.start.bind(p.source);
-    p.source.start = (via, app) => {
-      started.push([via, app]);
-      return start(via, app);
-    };
-    p.control({ name: 'networkStop' });
-    const again = await undoOf(p);
-    expect(p.answered()).toMatchObject({
-      ok: true,
-      text: 'Capture stopped',
-      undoes: 'networkStop',
-    });
-    expect(held(p)).toBeUndefined();
-    await takeBack(again);
-    // of the app it was of, whichever is in front now
-    expect(started).toEqual([['probe', 'dev.app']]);
-    expect(held(p)).toMatchObject({
-      via: 'probe',
-      bodies: true,
-      rules: three,
-      unmatched: 'fail',
-      throttle: was.throttle,
-    });
-    await p.network.end();
-  });
-
-  it('offers no other start of a capture that held nothing, as Start is there', async () => {
-    const p = running(2);
-    p.control({ name: 'networkStop' });
-    await expect.poll(() => p.answered()).toMatchObject({ ok: true, text: 'Capture stopped' });
-    expect(p.answered()).not.toHaveProperty('undo');
-  });
-
   it('starts the next capture at once, and saves what was pinned of the last one after all', async () => {
     const p = running(5, (id) => ({ responseBody: `{"n":${id}}` }));
     await p.after(() => p.control({ name: 'networkRead' }), true);

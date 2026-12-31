@@ -82,12 +82,10 @@ export async function waysOf(device: Device) {
 }
 
 /**
- * The app a capture begins in, the one in front unless it is `known`, or why it begins in none; `busy`: in-app capture
- * may not restart it now.
+ * The app a capture begins in, the one in front, or why it begins in none; `busy`: in-app capture may not restart it now.
  */
-export async function startsIn(device: Device, via: NetworkVia, busy: boolean, known?: string) {
+export async function startsIn(device: Device, via: NetworkVia, busy: boolean) {
   if (via === 'probe' && busy) return { no: PROBE_WHILE };
-  if (known) return { front: undefined, app: known };
   const front = await frontApp(device).catch(() => undefined);
   const app = front?.mine ? front.app : undefined;
   return !app && via !== 'proxy' ? { no: NO_APP } : { front, app };
@@ -101,10 +99,11 @@ export const startOf = (via: NetworkVia, app: string | undefined, bodies: boolea
   ...(bodies && (via === 'probe' || via === 'dart' || via === 'proxy') && { bodies }),
 });
 
-/** A capture that runs no more, as the pane is told of it: the list it holds stays. */
+/** A capture that runs no more and left nothing, as the pane is told of it: the list it holds stays, with no bodies. */
 export const goneOf = async (device: Device, was: Capture) => ({
   capturing: false as const,
   was: was.via,
+  ...(was.bodies && { lost: true as const }),
   ...owned(was),
   ...(await waysOf(device)),
 });

@@ -14,7 +14,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { RuleForm } from '../src/window-network-form.js';
 import { RULE_MOVED } from '../src/window-network-rules.js';
 import { NO_REQUEST } from '../src/window-network-shows.js';
-import { NO_PROBE, windowNetwork } from '../src/window-network.js';
+import { windowNetwork } from '../src/window-network.js';
+import { NO_PROBE } from '../src/window-network-change.js';
 import { windowSends } from '../src/window-sends.js';
 import { setup } from './window-setup.js';
 
@@ -377,7 +378,10 @@ describe('a rule made of a request', () => {
     p.control({ name: 'networkMockFrom', id: 1 });
     await expect.poll(() => p.last('form')).toMatchObject({ path: '/graphql', method: 'POST' });
     expect(await p.tried({ ...orders, host: '*', path: '' })).toMatchObject({ ids: [0, 1, 2, 3] });
-    // with nothing that takes a rule, it is not set
+    // while no capture runs it is kept for the next, and one that takes no rule has none of it
+    p.control({ name: 'networkRuleSave', form: orders });
+    await expect.poll(p.answered).toMatchObject({ ok: true, text: 'Rule added' });
+    captures.write(p.serial, { via: 'bytes', since: 3, handle: { via: 'bytes' } });
     p.control({ name: 'networkRuleSave', form: orders });
     await expect.poll(p.answered).toMatchObject({ ok: false, text: NO_PROBE });
     await p.window.end();

@@ -124,6 +124,8 @@ export type Control =
   | { name: 'networkRuleSwitch'; id: string; on: boolean }
   | { name: 'networkKeep'; strict?: boolean; unmatched?: 'pass' | 'fail' }
   | { name: 'networkThrottle'; value: string }
+  /** Of what the window keeps for the next capture, its rules or its speed, or both, taken off. */
+  | { name: 'networkDrop'; rules?: boolean; throttle?: boolean }
   /** A held request held `ms` longer, as a person asks, or while they edit it. */
   | { name: 'networkHoldLonger'; id: number; ms: number }
   /** The rules of a scenario of the project's in place of those of the one chosen before; with none, those go. */

@@ -1,7 +1,7 @@
 // What a press in the Network window does at once, with no question before it, and what takes it back: a capture stopped,
-// whose requests stay in the list to be read and saved, and which starts again with the rules and the speed that ended
-// with it; another begun in its place, the requests pinned of the last one still there to save; and a rule deleted. Each
-// is said once, in a line under the toolbar of the window it was done in.
+// whose requests stay in the list to be read and saved, and whose rules and speed a line over it keeps for the next one;
+// another begun in its place, the requests pinned of the last one still there to save; and a rule deleted, or what was
+// kept taken off. Each is said once, in the window it was done in.
 #import "NetworkPane.h"
 #import "Place.h"
 #import "Undo.h"
@@ -9,22 +9,33 @@
 
 @implementation MVNetworkPane (Stop)
 
-/// What a stop ends beside the capture, as a person reads it: its rules and its speed; nil where it holds neither.
-- (nullable NSString *)ends {
-  NSMutableArray<NSString *> *parts = [NSMutableArray array];
-  NSUInteger rules = _rulesSaid.count;
-  if (rules) [parts addObject:MVFormat(rules == 1 ? @"%@ rule" : @"%@ rules", @[MVCount(rules)])];
-  if (_throttle.indexOfSelectedItem > 0) [parts addObject:_throttle.titleOfSelectedItem];
-  return parts.count == 2 ? MVFormat(@"%@ and %@", parts) : parts.firstObject;
-}
-
 - (void)stop {
-  _ended = self.ends;
+  _stops = YES;
   // a stop is answered once the capture is read, which for a trace takes about a minute: its time is said as it goes
   NSString *words = MVWord([_capturing isEqual:@"trace"] ? @"Stopping the capture: reading the trace takes about a minute" : @"Stopping the capture");
   [self foot:@{@"sending": words, @"since": NSDate.date}];
   [self offerGo];
   [self send:@"networkStop"];
+}
+
+/// Said once: over the list where one stands, with what is kept for the next capture, and at the foot where none does
+/// or the window is shut, as Stop is in the Inspector too.
+- (BOOL)saysStop:(NSDictionary *)m {
+  if (!m[@"ok"] || !_stops) return NO;
+  _stops = NO;
+  return [m[@"ok"] boolValue] && _allRows.count && !_har && _home.isVisible;
+}
+
+- (void)sayKept:(BOOL)over {
+  BOOL held = !_capturing && !_har && !self.connects;
+  _keptLine.stopped = held && over;
+  _keptLine.stoppedBy = _endedBy;
+  _keptLine.lost = _lost;
+  _keptLine.whole = _kept;
+  _keptLine.rules = held ? _rulesSaid.count : 0;
+  _keptLine.choices = held && (_strictSaid || _unmatchedSaid);
+  _keptLine.speed = held && _throttle.indexOfSelectedItem > 0 ? _throttle.titleOfSelectedItem : nil;
+  [_keptLine tell];
 }
 
 - (BOOL)offersBack:(NSDictionary *)m {
@@ -45,12 +56,6 @@
       // a window kept behind opens no panel, and what it saves goes to the Desktop
       if (MVPlaceIsBehind() || !window) back(nil);
       else [pane pickHarTo:window then:back];
-    });
-    return YES;
-  }
-  if ([m[@"undoes"] isEqual:@"networkStop"]) {
-    MVToastUndo(window, _ended ? MVFormat(@"Capture stopped. %@ ended with it.", @[_ended]) : MVWord(@"Capture stopped"), @"Start Again", @"Stop Capture", ^{
-      back(nil);
     });
     return YES;
   }

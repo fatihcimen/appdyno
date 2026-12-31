@@ -25,8 +25,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// The rules, in the card's place beside the list.
 @interface MVNetworkPane (Rules)
-/// A capture that takes rules runs, whatever file the list holds in its place.
-@property(nonatomic, readonly) BOOL takesRules;
+/// A capture that takes rules runs, whatever file the list holds in its place; and a rule or a speed can be set: in that
+/// one, or while none runs for the next.
+@property(nonatomic, readonly) BOOL takesRules, setsRules;
 /// The rules beside the list, or the card again, as ⌥⌘L turns them: a form a person changed is asked for first.
 - (void)turnRules;
 - (void)openRules;

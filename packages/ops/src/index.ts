@@ -119,7 +119,17 @@ export {
 export { endings } from './network-end.js';
 export { leftCapture } from './network-left.js';
 export { pairedNow, phonePairing, type PhoneCard } from './network-pair.js';
-export { ruleId, ruleLine, ruleStep, ruleSwitched, unreadRules } from './network-rules.js';
+export {
+  checkRules,
+  checkSentTo,
+  ruleHits,
+  ruleId,
+  ruleLine,
+  ruleStep,
+  ruleSwitched,
+  unreadRules,
+  withRule,
+} from './network-rules.js';
 export { hiddenRules, takenBy } from './network-look.js';
 export { shownEntry } from './network-line.js';
 export { wentWrong, windowCounts } from './network-problems.js';
@@ -127,7 +137,7 @@ export { HAR_DIR, saveHar } from './network-save.js';
 export { harAgain } from './network-har-again.js';
 export { isCut, sentBody } from './network-kept.js';
 export { messagesTold } from './network-messages.js';
-export { ruleFromRequest } from './network-from.js';
+export { ruleFromRequest, rulesFromFile } from './network-from.js';
 export { cleanHeaders, harEntries } from './network-har.js';
 export { CUT_SHORT, TWO_LISTS } from './network-har-walk.js';
 export { openHar, type HarFile } from './network-har-file.js';

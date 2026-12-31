@@ -246,7 +246,7 @@ static void checkByTime(MVWindow *window, MVNetworkPane *pane) {
   MVNetworkMenuLeave(bar);
 }
 
-/// Stop stops at once, whatever the capture holds and whoever started it; what ended with it is said, with Start Again.
+/// Stop stops at once, whatever the capture holds and whoever started it; what an agent had set in it is kept for none.
 static void checkStop(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
   NSArray<NSDictionary *> *rules = @[@{@"rule": @"\"a.test/pay\" status=503",
                                        @"id": @"aa1111",
@@ -259,6 +259,8 @@ static void checkStop(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
   NSDictionary *held = capture(@[request(1, @"a.test", 200)], @{@"rules": rules, @"throttle": @"3g", @"throttleBy": @"Acme Agent", @"by": @"Acme Agent"});
   NSDictionary *stop = @{@"op": @"control", @"name": @"networkStop"};
   NSWindow *on = window.inspector.networkWindow.isVisible ? window.inspector.networkWindow : window.nsWindow;
+  // what the checks before said in passing
+  [MVToastOf(on) leave];
   for (NSNumber *turkish in @[@NO, @YES]) {
     MVTestTurkish(turkish.boolValue);
     [pane show:held];
@@ -274,18 +276,11 @@ static void checkStop(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
                  @"rules": @[]}];
     [pane show:@{@"op": @"answer",
                  @"ok": @YES,
-                 @"text": @"Capture stopped",
-                 @"undo": @3,
-                 @"undoes": @"networkStop"}];
+                 @"text": @"Capture stopped"}];
     looks(window, turkish.boolValue ? @"stop-tr" : @"stop");
-    MVToastView *toast = MVToastOf(on);
-    NSString *said = toast.words, *title = toast.action.title, *foot = [[pane valueForKey:@"_answer"] said];
-    NSString *ends = turkish.boolValue ? @"Yakalama durdu. Onunla biten: 2 kural ve 3G." : @"Capture stopped. 2 rules and 3G ended with it.";
-    [toast.action performClick:nil];
-    MVCheck([NSString stringWithFormat:@"stop: an agent's capture with its two rules and 3G on stops at once, and what ended with it is said with a way to start it so again, in %@", turkish.boolValue ? @"Turkish" : @"English"], atOnce && [said isEqual:ends] && [title isEqual:MVWord(@"Start Again")] && !foot.length && [sent.lastObject isEqual:(@{@"op": @"control",
-                                                                                                                                                                                                                                                                                                                                                           @"name": @"undo",
-                                                                                                                                                                                                                                                                                                                                                           @"id": @3})],
-            [NSString stringWithFormat:@"%d “%@” [%@] foot “%@” %@", atOnce, said, title, foot, sent.lastObject]);
+    MVNetworkKept *line = (MVNetworkKept *)MVViewNamed(pane, @"networkStopped");
+    NSString *foot = [[pane valueForKey:@"_answer"] said];
+    MVCheck([NSString stringWithFormat:@"stop: an agent's capture with its two rules and 3G on stops at once, and nothing of the agent's is kept for the next one, in %@", turkish.boolValue ? @"Turkish" : @"English"], atOnce && [line.said hasPrefix:MVWord(@"Capture stopped.")] && !line.rules && !line.speed && !MVToastOf(on), [NSString stringWithFormat:@"%d “%@” foot “%@” toast “%@”", atOnce, line.said, foot, MVToastOf(on).words]);
   }
   MVTestTurkish(NO);
   [pane show:held];
@@ -302,7 +297,7 @@ static void checkStop(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
   [pane show:@{@"op": @"answer",
                @"ok": @YES,
                @"text": @"Capture stopped"}];
-  MVCheck(@"stop: one that ended nothing else says so at the foot, which waits no more", ![[pane valueForKey:@"_answer"] waiting] && [[[pane valueForKey:@"_answer"] said] isEqual:MVWord(@"Capture stopped")] && !MVToastOf(on) && [[pane valueForKey:@"_go"] isEnabled], [[pane valueForKey:@"_answer"] said]);
+  MVCheck(@"stop: answered, no foot waits any more, and one press starts another", ![[pane valueForKey:@"_answer"] waiting] && !MVToastOf(on) && [[pane valueForKey:@"_go"] isEnabled], [[pane valueForKey:@"_answer"] said]);
   // a trace is read as it stops, which takes about a minute: said so, with its time
   [pane show:capture(@[], @{@"capturing": @"trace"})];
   [window pokeClick:@"networkGo"];

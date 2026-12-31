@@ -22,10 +22,15 @@ type Told = {
   counts?: Record<string, unknown>;
   capturing?: unknown;
   kept?: boolean;
+  bodies?: boolean;
+  endedBy?: string;
 };
 
 /** A window's Network pane on a device, as it is opened, and opened again. */
-export function opened(t: ReturnType<typeof setup>) {
+export function opened(
+  t: ReturnType<typeof setup>,
+  o: Pick<Parameters<typeof windowNetwork>[4], 'named'> = {},
+) {
   const said: Record<string, unknown>[] = [];
   const sends = windowSends(t.ctx, t.device, () => ({ tell: () => undefined }), t.flow.inOrder);
   const network = windowNetwork(
@@ -33,7 +38,7 @@ export function opened(t: ReturnType<typeof setup>) {
     t.ctx.policy,
     () => ({ tell: (m: Record<string, unknown>) => void said.push(m) }),
     sends.call,
-    { recording: t.flow.recording, measuring: () => false, inOrder: t.flow.inOrder },
+    { recording: t.flow.recording, measuring: () => false, inOrder: t.flow.inOrder, ...o },
   );
   const last = () => (said.filter((m) => m.op === 'network').at(-1) ?? {}) as Told;
   /** The list it was told last, which what is told of one request does not stand for. */

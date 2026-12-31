@@ -414,11 +414,11 @@ static void checkMockElsewhere(MVNetworkPane *pane) {
   [pane show:@{@"op": @"network", @"form": form, @"lacks": @"none"}];
   NSButton *save = MVFindControl(rules, @"networkRuleSave");
   NSString *said = written(rules);
-  BOOL waits = rules.editing && !save.enabled && [said containsString:MVWord(@"Start a capture in the app to turn this rule on. Until then it cannot be saved.")] && [said containsString:MVWord(@"The body was not saved")];
+  BOOL filled = rules.editing && save.enabled && !rules.off && [said containsString:MVWord(@"The body was not saved")];
   [pane show:stopped];
-  BOOL stays = rules.editing && !rules.hidden;
+  BOOL stays = rules.editing && !rules.hidden && save.enabled;
   [pane show:MVNetworkProbing(entries)];
-  MVCheck(@"rule form: made of a request of a capture that stopped, it is filled and says that a capture is to be started, and can be saved once one runs", offered && waits && stays && save.enabled, [NSString stringWithFormat:@"%d %d %d %d: %@", offered, waits, stays, save.enabled, said]);
+  MVCheck(@"rule form: made of a request of a capture that stopped, it is filled and can be saved for the next one", offered && filled && stays && save.enabled, [NSString stringWithFormat:@"%d %d %d %d: %@", offered, filled, stays, save.enabled, said]);
   MVRuleDrop(pane);
   [pane show:@{@"op": @"network", @"har": @"orders.har", @"entries": entries}];
   [list selectKey:@"3"];

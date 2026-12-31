@@ -1,5 +1,6 @@
 // The Network pane in a window kept behind: what it says where nothing is captured, what a capture's row holds, the
 // list and what narrows it, what is done to the capture and to one request, and what is left when a capture ends.
+#import "NetworkKept.h"
 #import "NetworkScope.h"
 #import "NetworkWidths.h"
 #import "Place.h"
@@ -385,7 +386,7 @@ static void checkStopped(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   [sent removeAllObjects];
   [pane choose:@"networkSave"];
   [pane choose:@"networkReal"];
-  MVCheck(@"stopped: what reads the capture is off, asks for nothing, and the pane says why; its list is still ordered by host or time", !MVNetworkOffers(pane, @"networkCurl") && [actions.toolTip isEqual:MVWord(@"You can still search. Copying, mocking and saving require an active capture.")] && more.enabled && sent.count == 0 && !pane.real && [pane.note containsString:MVWord(@"The capture has ended.")] && [more.toolTip isEqual:MVWord(@"You can still search. Copying, mocking and saving require an active capture.")] && [pane.detail hasPrefix:@"POST https://b.test/pay"] && [pane.detail hasSuffix:MVWord(@"The capture has ended, and the headers and bodies it kept went with it.")], [NSString stringWithFormat:@"%@ | %@", sent, pane.note]);
+  MVCheck(@"stopped: what reads the capture is off, asks for nothing, and the pane says why; its list is still ordered by host or time", !MVNetworkOffers(pane, @"networkCurl") && [actions.toolTip isEqual:MVWord(@"You can still search. Copying, mocking and saving require an active capture.")] && more.enabled && sent.count == 0 && !pane.real && [((MVNetworkKept *)MVViewNamed(pane, @"networkStopped")).said containsString:MVWord(@"You can still search its requests.")] && [more.toolTip isEqual:MVWord(@"You can still search. Copying, mocking and saving require an active capture.")] && [pane.detail hasPrefix:@"POST https://b.test/pay"] && [pane.detail hasSuffix:MVWord(@"The capture has ended, and the headers and bodies it kept went with it.")], [NSString stringWithFormat:@"%@ | %@", sent, pane.note]);
   MVLook(window, @"stopped");
   MVCheck(@"stopped: its note comes in the window's own size, the list and the request under it", NSHeight(pane.home.frame) < 1000 && NSHeight([[pane valueForKey:@"_split"] frame]) > 300, NSStringFromRect(pane.home.frame));
   pane.filter.words = @"";

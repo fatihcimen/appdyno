@@ -15,6 +15,13 @@
   return [_capturing isEqual:@"probe"] || (_capturing && _own);
 }
 
+/// While none runs, for the next one: where the device has a way that takes them, or something is kept for it already.
+- (BOOL)setsRules {
+  if (_capturing) return self.takesRules;
+  BOOL own = [_ways containsObject:MVNetworkWifi] || ([_ways containsObject:@"proxy"] && !_proxy);
+  return own || [_ways containsObject:@"probe"] || _rulesSaid.count || _throttle.indexOfSelectedItem > 0;
+}
+
 /// Made as they first show or are asked of, with what the parent said of them: laid out with the pane while they stood
 /// hidden, their form held its first show for 60 ms.
 - (MVNetworkRules *)rules {
@@ -53,7 +60,7 @@
   if (_onRules) [_rules leave:^{
     [weak closeRules];
   }];
-  else if (self.probing) [self openRules];
+  else if (self.setsRules && !_har) [self openRules];
   if (!MVPlaceIsBehind()) MVPresent(_home, MVShowAsked);
 }
 
@@ -76,8 +83,8 @@
 
 /// One of the two stands in the split beside the list, in the room the other had.
 - (void)placeRules {
-  // a capture that ended takes no rule, but what a person is writing stays to be read, saved again or copied
-  if (_onRules && !self.probing && !_rules.editing) _onRules = NO;
+  // a capture that takes no rule closes them, but what a person is writing stays to be read, saved again or copied
+  if (_onRules && (_har || !self.setsRules) && !_rules.editing) _onRules = NO;
   NSView *now = _split.subviews.count > 1 ? _split.subviews[1] : nil, *want = _onRules ? self.rules : _detailView;
   _rules.hidden = !_onRules;
   if (_onRules) _detailView.hidden = YES;
@@ -100,7 +107,7 @@
   NSCountedSet<NSString *> *hosts = [NSCountedSet set];
   for (MVRow *row in _list.rows) [keys addObject:row.key];
   for (MVRow *row in _allRows) [hosts addObject:MVNetworkHostOf(row)];
-  _rules.off = self.takesRules ? nil : @"Start a capture in the app to turn this rule on. Until then it cannot be saved.";
+  _rules.off = self.setsRules ? nil : @"Start a capture in the app to turn this rule on. Until then it cannot be saved.";
   [_rules list:keys hosts:[hosts.allObjects sortedArrayUsingSelector:@selector(localizedStandardCompare:)]];
 }
 

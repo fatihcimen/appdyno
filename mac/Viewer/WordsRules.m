@@ -5,7 +5,7 @@
 const MVWordRow MVWordTableRules[] = {
     // the rules beside the list, and what keeps one from being used
     {"The first rule that matches a request is used.", "Bir isteğe uyan ilk kural kullanılır."},
-    {"Answer a request yourself, change what comes back, or make it fail, without touching the server. Rules hold until the capture stops.", "Sunucuya dokunmadan bir isteği kendiniz yanıtlayın, gelen yanıtı değiştirin ya da isteği başarısız kılın. Kurallar yakalama durana dek geçerlidir."},
+    {"Answer a request yourself, change what comes back, or make it fail, without touching the server. Rules hold until you remove them.", "Sunucuya dokunmadan bir isteği kendiniz yanıtlayın, gelen yanıtı değiştirin ya da isteği başarısız kılın. Kurallar siz kaldırana dek geçerlidir."},
     {"Never used: a rule above takes its requests", "Hiç kullanılmaz: üstündeki bir kural isteklerini alıyor"},
     {"Never used: this rule above takes them first: %@", "Hiç kullanılmaz: üstündeki şu kural onları önce alıyor: %@"},
     // a rule as a sentence: what it takes, then what it does

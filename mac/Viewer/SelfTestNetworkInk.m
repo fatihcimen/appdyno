@@ -225,7 +225,7 @@ static void checkBar(void) {
     MVBarAct *go = [fresh valueForKey:@"_go"];
     [fresh show:@{@"op": @"network",
                   @"capturing": @NO,
-                  @"ways": @[@"probe"]}];
+                  @"ways": @[@"bytes"]}];
     BOOL starts = begin && !begin.quiet && !begin.isHiddenOrHasHiddenAncestor && go.hue;
     [fresh.home layoutIfNeeded];
     MVPump(0.05);

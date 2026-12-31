@@ -211,7 +211,7 @@ describe.runIf(hostCan('window'))('the viewer, compiled by its first-use path', 
       'window: pane Device: each control has words for a person who hears the window',
     );
     expect(named).toContain(
-      'network: a capture stopped, with Start Again: no word of its own cut, in English and Turkish, small and large',
+      'network: a capture stopped, with what is kept: no word of its own cut, in English and Turkish, small and large',
     );
     // the states a device's window shows besides a live picture, swept as the rest
     expect(named).toContain(

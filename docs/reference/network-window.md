@@ -115,7 +115,9 @@ If the countdown ends first, the original goes through. **Add 30 s** extends it,
 
 ## Save it, or open a saved one
 
-**Stop** stops at once. Where rules or a slowed network ended with the capture, it says so, with **Start Again**. A capture you stopped stays in the window until the next one starts, and Save HAR… in the File menu keeps it.
+**Stop** stops at once, and nothing you set goes with it. A line over the list says what is kept for the next capture, as "Capture stopped. 2 rules and 3G are kept for the next one.", with **Remove Both** beside it. **Start** in the toolbar begins the next one with them, and you can change your rules and the speed before it too. What an agent set goes with its capture, and an agent's own capture begins with nothing of yours.
+
+A capture that stopped stays in the window until the next one starts, whoever stopped it, and Save HAR… in the File menu keeps it.
 
 **Save as HAR…** (⇧⌘S) writes only the requests you chose.
 

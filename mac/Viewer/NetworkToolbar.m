@@ -234,16 +234,19 @@ static NSString *fitting(NSArray<NSString *> *says, double room) {
                       .count;
   _ruled.count = on && !_har ? MVCount(on) : nil;
   _ruled.state = _onRules ? NSControlStateValueOn : NSControlStateValueOff;
-  NSString *why = probe ? nil : MVWord(_har ? @"Rules and network speed act on a capture, not on a HAR file" : kNoRules);
+  // what a person set stands in the bar while no capture runs too: the next one begins with it
+  BOOL sets = self.setsRules && !_har;
+  NSString *why = sets ? nil : MVWord(_har ? @"Rules and network speed act on a capture, not on a HAR file" : kNoRules);
   _ruled.toolTip = why ?: MVWord(_onRules ? @"Hide Rules" : @"Show Rules");
-  BOOL slowed = probe && _throttle.indexOfSelectedItem > 0;
+  BOOL slowed = sets && _throttle.indexOfSelectedItem > 0;
   _throttle.symbol = slowed ? @"gauge.low" : @"gauge.high";
   _throttle.hue = slowed ? MVOrange() : nil;
   _throttle.toolTip = why ?: !slowed   ? MVWord(@"Network speed")
+                         : !probe      ? MVFormat(@"%@ in the next capture", @[_throttle.titleOfSelectedItem])
                          : _throttleBy ? MVFormat(@"Slowed by %@", @[_throttleBy])
                                        : MVWord(@"The app's network is slowed");
-  _ruled.enabled = probe || _onRules;
-  _throttle.enabled = probe;
+  _ruled.enabled = sets || _onRules;
+  _throttle.enabled = sets;
   _compose.enabled = !self.whyNoNew;
   _compose.toolTip = MVWord(self.whyNoNew ?: @"New Request…");
   [self fitBar];
@@ -255,7 +258,6 @@ static NSString *fitting(NSArray<NSString *> *says, double room) {
   BOOL wifi = !_capturing && [self.wayNow isEqual:MVNetworkWifi];
   _go.enabled = !_answer.waiting && (_capturing || _ways.count) && (!wifi || (_phone.reachable && !self.connects));
   _begin.enabled = _go.enabled || _refused;
-  _anew.enabled = _go.enabled;
 }
 
 /// What the window lists, in its title, and what of: the app, on its device, by the way it is captured, in as many words

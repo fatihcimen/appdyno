@@ -1,5 +1,13 @@
-import type { Device, NetworkEntry, NetworkVia, ViewerTold } from '@appdyno/core';
-import { captures, takesRules, wayOf, type Capture } from '@appdyno/ops';
+import {
+  dropLeft,
+  leavesFolder,
+  readsFolder,
+  type Device,
+  type NetworkEntry,
+  type NetworkVia,
+  type ViewerTold,
+} from '@appdyno/core';
+import { captures, endings, takesRules, wayOf, type Capture } from '@appdyno/ops';
 import { capturedApart } from './window-network-apart.js';
 import { endedMeanwhile } from './window-network-ended.js';
 import type { paneFind } from './window-network-find.js';
@@ -113,6 +121,9 @@ function endedAt(
   );
 }
 
+/** All a capture held at its end, as the op answers a stop, and what of it came `since` a person cleared the list. */
+type Left = { data: Record<string, unknown>; since?: Record<string, unknown> };
+
 /** What the stop wrote and listed, told before the pane is. */
 type Saved = (data: Record<string, unknown>, entries: NetworkEntry[]) => Promise<void>;
 
@@ -124,6 +135,10 @@ type PaneNow = {
   /** Another number once a call on the device is heard that the list is to say. */
   heard(): number;
   named?: Named;
+  /** The capture this window just started: what its person has set is set in it. Why some of it was not. */
+  begun(): Promise<string | undefined>;
+  /** A capture another ended, kept in the window as one it stopped itself: what its end left, none where nothing was. */
+  left(was: Capture, after: number | undefined): Promise<Left | undefined>;
 };
 
 /**
@@ -152,6 +167,8 @@ export function paneCapture(
   const cleared = clearedList(keeps);
   /** When the capture this window stopped last began. */
   let stopped: number | undefined;
+  /** The window has closed: what ends from then on is left to nobody here. */
+  let over = false;
   /** Counts the starts and stops: a read begun before one says nothing once it ends, of a capture it did not read. */
   let turn = 0;
   const looks = pace(
@@ -159,16 +176,60 @@ export function paneCapture(
     () => [logMark(captures.read(serial)), o.heard()].join(' '),
   );
 
+  /** A capture that ended, told with the whole of what its end answered: what came `since` a clear, where one was made. */
+  const closed = async (
+    was: Capture | undefined,
+    { data, since }: Left,
+    more: Partial<ViewerTold<'network'>> = {},
+  ) => {
+    const able = await waysOf(device);
+    // the next capture began while this one was put away: the pane has that one, which this one's end would hide
+    if (captures.read(serial)) return;
+    const { entries: told, ...counts } = endedAt(data, since, cleared.to(was?.since));
+    keeps.begin(was?.since);
+    await keeps.refresh(told);
+    tell(
+      keeps.joined({
+        capturing: false,
+        ...(was && { was: was.via, ...owned(was) }),
+        ...counts,
+        ...capturedApart(serial, was, { entries: told }),
+        ...(data.note ? { note: capturedNote(data.note) } : {}),
+        ...able,
+        ...more,
+      }),
+    );
+  };
+
+  /**
+   * The capture the pane showed was ended by another: its requests stay whole, as after the window's own stop, where its
+   * end left them; else the list the pane read stays, with who ended it. False where the pane showed none.
+   */
+  const gone = async () => {
+    const was = shown;
+    shown = undefined;
+    if (!was) return false;
+    const ending = endings.read(serial);
+    const endedBy = ending?.since === was.since ? madeBy(ending.by, o.named) : undefined;
+    const by = endedBy ? { endedBy } : {};
+    const left = await o.left(was, cleared.to(was.since));
+    stopped = was.since;
+    if (left) await closed(was, left, by);
+    else if (!captures.read(serial)) tell({ ...(await goneOf(device, was)), ...by });
+    return true;
+  };
+
   /** What the capture has seen so far, by the op an agent reads it with. */
   const read = async () => {
     const c = captures.read(serial);
     if (!c) {
-      // stopped elsewhere: the list the pane read stays, as after its own stop, and Start is offered again
-      const was = shown;
-      shown = undefined;
-      if (was) tell(await goneOf(device, was));
+      await gone();
       return;
     }
+    // the one shown before went unseen, and this one's list takes its place
+    if (shown && shown.since !== c.since) dropLeft(shown.handle);
+    // whoever ends it leaves it to this window, which shows it from here on
+    if (!over) readsFolder(c.handle);
     keeps.begin(c.since);
     // a trace has nothing to read until it stops, and a read would refuse
     if (c.via === 'trace') {
@@ -224,7 +285,7 @@ export function paneCapture(
     looks.quiet();
     const c = captures.read(serial);
     if (!c) {
-      tell({ capturing: false, ...(await waysOf(device)) });
+      if (!(await gone())) tell({ capturing: false, ...(await waysOf(device)) });
       return;
     }
     tell({ capturing: c.via, ...owned(c), since: c.since, platform: device.platform });
@@ -234,18 +295,15 @@ export function paneCapture(
   };
 
   /** `more` goes with the answer of a start that was made. */
-  const start = async (via: NetworkVia, bodies = false, known?: string, more?: () => object) => {
+  const start = async (via: NetworkVia, bodies = false, more?: () => object) => {
     const busy = o.recording() || o.measuring();
-    const { no, front, app } = await startsIn(device, via, busy, known);
+    const { no, front, app } = await startsIn(device, via, busy);
     if (no) {
       answer({ ok: false, text: no });
       return;
     }
     answer({ line: via === 'probe' ? 'Restarting the app for in-app capture' : 'Starting' });
     const { answer: said } = await op(startOf(via, app, bodies));
-    // what the op says it sees is the pane's to say, in its own words
-    const began = () => ({ ok: true, text: 'Capture started', ...more?.() });
-    answer(said.ok ? began() : await refused(device, said, front));
     if (said.ok) mine = captures.read(serial)?.since;
     // a new capture numbers its requests from the start, holds nothing yet for anyone to have changed, and is looked
     // in for what the pane asks of it
@@ -253,12 +311,18 @@ export function paneCapture(
     finds.forget();
     held.forget();
     turn += 1;
+    const unset = said.ok ? await o.begun() : undefined;
+    // what the op says it sees is the pane's to say, in its own words
+    const began = () => ({ ok: true, text: 'Capture started', ...more?.() });
+    answer(said.ok ? began() : await refused(device, said, front));
+    if (unset) answer({ ok: false, text: `One of your rules was not set: ${unset}` });
     await look();
   };
 
   /** The capture ended: with `save`, written as a HAR first, as its bodies end with it, and told to `saved`. */
   const stop = async (save?: string, saved?: Saved) => {
     const was = captures.read(serial);
+    leavesFolder(was?.handle);
     // a stop lists the whole capture: what came since a person cleared the list is counted before it goes
     const after = cleared.to(was?.since);
     const since = after === undefined ? undefined : (await op({ action: 'read', after })).data;
@@ -266,6 +330,8 @@ export function paneCapture(
       action: 'stop',
       ...(save && { save, overwrite: true }),
     });
+    // a read that ran beside the stop may have asked for it once more
+    dropLeft(was?.handle);
     mine = shown = undefined;
     stopped = was?.since;
     turn += 1;
@@ -280,22 +346,7 @@ export function paneCapture(
     if (!save) answer({ ok: true, text: 'Capture stopped' });
     const entries = numbered(data) as NetworkEntry[];
     await saved?.(data, entries);
-    const able = await waysOf(device);
-    // the next capture began while this one was put away: the pane has that one, which this one's end would hide
-    if (captures.read(serial)) return data;
-    const { entries: told, ...counts } = endedAt(data, since, after);
-    keeps.begin(was?.since);
-    await keeps.refresh(told);
-    tell(
-      keeps.joined({
-        capturing: false,
-        ...(was && { was: was.via, ...owned(was) }),
-        ...counts,
-        ...capturedApart(serial, was, { entries: told }),
-        ...(data.note ? { note: capturedNote(data.note) } : {}),
-        ...able,
-      }),
-    );
+    await closed(was, { data, ...(since && { since }) });
     return data;
   };
 
@@ -321,6 +372,12 @@ export function paneCapture(
     },
     /** The probe's requests are read no more: the pane hid, or the window closed. */
     quiet: looks.quiet,
+    /** The window closes: a capture that runs on, or that another ended, is left to it no more. */
+    leave: () => {
+      over = true;
+      leavesFolder(captures.read(serial)?.handle);
+      dropLeft(shown?.handle);
+    },
     /** Whether a request of the capture this window stopped is one its list had. */
     listed: (id: number) => cleared.lists(stopped)(id),
     /** Whether this window started the capture there is, which it stops as it closes. */

@@ -35,7 +35,7 @@ func toastUndo(
 /// What Edit › Undo calls each deed the parent can put back, by the control that did it.
 private let deeds = [
   "networkRuleRemove": "Delete Rule", "dataSet": "Change Value", "dataPush": "Replace File",
-  "auditBaselineUpdate": "Update Baseline"
+  "auditBaselineUpdate": "Update Baseline", "networkDrop": "Remove Kept Settings"
 ]
 
 @_cdecl("MVToastAnswered") @MainActor

@@ -352,8 +352,12 @@ NSString *_Nullable MVNetworkMessagesNone(NSDictionary *_Nullable said, NSDictio
 
 /// What a press does at once, and what takes it back.
 @interface MVNetworkPane (Stop)
-/// The capture ended by the parent; what it ended with it is said as it is answered, with a way to start it so again.
+/// The capture ended by the parent.
 - (void)stop;
+/// Whether the answer is to that Stop and the line over the list says it; and the line told what stands: that the list is
+/// `over` a capture that stopped, and what is kept for the next one.
+- (BOOL)saysStop:(NSDictionary *)answer;
+- (void)sayKept:(BOOL)over;
 /// Whether the answer is of a deed that can be taken back, which is then said with that in a line of its window.
 - (BOOL)offersBack:(NSDictionary *)answer;
 @end

@@ -10,7 +10,7 @@ import type {
   NetworkSource,
 } from '@appdyno/core';
 import { captures, DEFAULT_POLICY, ruleId, ServerContext, type Policy } from '@appdyno/ops';
-import { NO_PROBE, windowNetwork } from '../src/window-network.js';
+import { windowNetwork } from '../src/window-network.js';
 import {
   ANDROID_NEEDS,
   IPHONE_NEEDS,
@@ -320,9 +320,16 @@ describe("a window's Network pane", () => {
     };
     Object.assign(t.device, { network: source });
     const pane = open(t);
-    // with no capture a rule would restart the app under a person: it is refused, and says what to do
+    // with no capture a rule waits for the next: the app is not restarted under the person who saved it
     pane.onWindow({ op: 'control', name: 'networkRuleSave', rule: 'a.test/x status=503' });
-    await expect.poll(() => answered(t)).toMatchObject({ ok: false, text: NO_PROBE });
+    await expect.poll(() => answered(t)).toMatchObject({ ok: true, text: 'Rule added' });
+    expect(starts).toEqual([]);
+    pane.onWindow({
+      op: 'control',
+      name: 'networkRuleRemove',
+      id: ruleId('a.test/x status=503'),
+    });
+    await expect.poll(() => answered(t)).toMatchObject({ ok: true, text: 'Rule deleted' });
     pane.onWindow({ op: 'control', name: 'networkStart', via: 'probe', bodies: true });
     await expect.poll(() => said(t)).toMatchObject({ capturing: 'probe', bodies: true, rules: [] });
     expect(starts).toEqual([{ via: 'probe', app: 'dev.app', bodies: true }]);

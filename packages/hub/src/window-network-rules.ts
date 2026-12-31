@@ -3,16 +3,21 @@ import { stepLine } from '@appdyno/flows';
 import type { NetworkEntry } from '@appdyno/core';
 import {
   captures,
+  checkRules,
   hiddenRules,
+  redact,
+  ruleHits,
   ruleId,
   ruleLine,
   ruleStep,
   ruleSwitched,
   unreadRules,
   WINDOW,
+  type Policy,
 } from '@appdyno/ops';
 
 import { ruleForm, type RuleForm } from './window-network-form.js';
+import type { Change, Kept, keptSettings } from './window-network-kept.js';
 import { savedLine } from './window-network-mock.js';
 import { UNDO_GONE } from './window-undo.js';
 
@@ -129,6 +134,49 @@ export const withFields = (rule: { rule: string }) => {
   }
 };
 
+type RuleSaid = { rule: string; id: string };
+
+/**
+ * Rules as a window lists them: each with its parts, whether no request of `entries` can reach it, as its host's
+ * connections pass unread, and which rule above it hides it; and who made it, by `maker`, where a window did not.
+ */
+function rowsOf(
+  rules: RuleSaid[],
+  entries: NetworkEntry[],
+  maker: (id: string) => string | undefined = () => undefined,
+) {
+  const lines = rules.map((r) => r.rule);
+  const unread = unreadRules(lines, entries);
+  const hidden = hiddenRules(lines);
+  return rules.map((r) => {
+    const by = maker(r.id);
+    const hiddenBy = hidden.get(r.id);
+    return {
+      ...withFields(r),
+      ...(by && { by }),
+      ...(unread.has(r.id) && { unread: true }),
+      ...(hiddenBy && { hiddenBy }),
+    };
+  });
+}
+
+/**
+ * What a window keeps for the next capture, as it is told of what one that runs holds: the rules as clean as the op
+ * lists them, each with what it took of the requests that stand in the list; nothing where nothing is kept.
+ */
+export const keptTold = ({ rules, ...rest }: Kept, policy: Policy, entries: NetworkEntry[]) =>
+  rules.length > 0 || Object.keys(rest).length > 0
+    ? {
+        rules: rowsOf(
+          ruleHits(rules, entries).map((r) => ({ ...r, rule: redact(policy, r.rule) })),
+          entries,
+        ),
+        throttle: rest.throttle ?? 'full',
+        strict: rest.strict === true,
+        unmatched: rest.unmatched ?? ('pass' as const),
+      }
+    : {};
+
 /**
  * What a probe's capture holds beside its requests, as a window is told it: its rules with what each took, its throttle,
  * and whether a failed request fails an action and one no rule takes fails, as the op an agent sets them by lists
@@ -147,8 +195,7 @@ export function heldBy(
   /** Another's change, found as this window began one of its own: said with what holds after both. */
   let missed = false;
   /**
-   * What holds as the op lists it, and the same as one string, which tells two apart; a rule no request of `entries`
-   * can reach, as its host's connections pass unread, is marked.
+   * What holds as the op lists it, and the same as one string, which tells two apart.
    */
   const listed = async (entries: NetworkEntry[] = []) => {
     const { data } = await op({ action: 'mock' });
@@ -156,22 +203,11 @@ export function heldBy(
     if (!data) return undefined;
     const by = (made: string | undefined) => madeBy(made, named);
     const throttleBy = by(c?.throttleBy);
-    const listedRules = (data.rules as { rule: string; id: string }[] | undefined) ?? [];
-    const lines = listedRules.map((r) => r.rule);
-    const unread = unreadRules(lines, entries);
-    const hidden = hiddenRules(lines);
     const holds = {
       // each with who made it, where that was not a window
-      rules: listedRules.map((r) => {
-        const maker = by(c?.rulesBy?.[r.id]);
-        const hiddenBy = hidden.get(r.id);
-        return {
-          ...withFields(r),
-          ...(maker && { by: maker }),
-          ...(unread.has(r.id) && { unread: true }),
-          ...(hiddenBy && { hiddenBy }),
-        };
-      }),
+      rules: rowsOf((data.rules as RuleSaid[] | undefined) ?? [], entries, (id) =>
+        by(c?.rulesBy?.[id]),
+      ),
       throttle: typeof data.throttle === 'string' ? data.throttle : 'full',
       ...(throttleBy && { throttleBy }),
       strict: c?.strict === true,
@@ -221,20 +257,26 @@ export function heldBy(
 export const turnOf = (m: { name?: string; turn?: unknown }) =>
   m.name === 'networkRuleSave' && typeof m.turn === 'number' ? { turn: m.turn } : {};
 
-/** What an answer to a change carries: the turn of the Save it is for, and what puts it back once it is made. */
-export type ChangeOf = { turn?: number; back?: () => unknown };
+/**
+ * What an answer to a change carries: the turn of the Save it is for, and what puts it back once it is made. `apart`:
+ * it puts back what an agent had set, which the person's own settings have no part in.
+ */
+export type ChangeOf = { turn?: number; back?: () => unknown; apart?: boolean };
 
 /**
  * What a person changes of the probe's rules, its speed and what it holds beside them, each by the op an agent makes
  * the change with, through `change`. One rule at a time, by its id, which the op changes alone in the list as it stands
  * then, under the lock every change takes: a rule an agent added a moment before is kept, and a rule that is no longer
- * there is said to have been changed elsewhere, through `moved`, with nothing set.
+ * there is said to have been changed elsewhere, through `moved`, with nothing set. While no capture runs, the same of
+ * what the window keeps for the next.
  */
 export function ruleControls(
   serial: string,
+  policy: Policy,
+  kept: ReturnType<typeof keptSettings>,
   /** `picked`: a file the rule answers with is one the person picked, read where it is. */
   change: (
-    args: Record<string, unknown>,
+    args: Change & { action: 'mock' | 'throttle' },
     done: string,
     picked?: boolean,
     of?: ChangeOf,
@@ -246,25 +288,32 @@ export function ruleControls(
     id: string,
     done: string,
     to: (line: string) => string,
-    picked = false,
     of: { turn?: number } = {},
   ) => {
-    const was = captures.read(serial)?.rules?.find((line) => ruleId(line) === id);
+    const was = kept.lines().find((line) => ruleId(line) === id);
     if (was === undefined) return moved(of);
-    await change({ action: 'mock', rule: id, rules: [to(was)] }, done, picked, of);
+    await change({ action: 'mock', rule: id, rules: [to(was)] }, done, true, of);
   };
   /**
    * A rule taken out put back where it stood, before the one that came after it, as that stands now, else after the
-   * rest: of the capture it was of, `since`, and no other.
+   * rest. The person's `own` goes back whatever capture runs now, or none; an agent's into the one it was of, `since`,
+   * and no other.
    */
-  const putBack = async (line: string, after: string | undefined, since: number) => {
-    const c = captures.read(serial);
-    if (c?.since !== since) throw new Error(UNDO_GONE);
-    const next = after && c.rules?.find((l) => ruleId(l) === ruleId(after));
-    const args = next
-      ? { action: 'mock', rule: ruleId(next), rules: [line, next] }
-      : { action: 'mock', rules: [line], add: true };
-    await change(args, 'Rule restored', true);
+  const putBack = async (
+    line: string,
+    after: string | undefined,
+    since: number | undefined,
+    own: boolean,
+  ) => {
+    if (!own && captures.read(serial)?.since !== since) throw new Error(UNDO_GONE);
+    const next = after && kept.lines().find((l) => ruleId(l) === ruleId(after));
+    const args = next ? { rule: ruleId(next), rules: [line, next] } : { rules: [line], add: true };
+    await change({ action: 'mock', ...args }, 'Rule restored', true, { apart: !own });
+  };
+  /** A line a person typed: a file it answers with is one a tool may read, as no panel gave it. */
+  const typed = (line: string) => {
+    checkRules(policy, [line]);
+    return line;
   };
   return {
     /** A new rule after the rest, as the op adds one; with `id`, in place of the rule of that name, on or off as it was. */
@@ -273,32 +322,34 @@ export function ruleControls(
       const of = turnOf(m);
       if (form) {
         const rows = form as RuleForm;
-        if (id !== undefined) return one(id, 'Rule saved', (was) => savedLine(rows, was), true, of);
-        const args = { action: 'mock', rules: [savedLine(rows)], add: true };
-        return change(args, 'Rule added', true, of);
+        if (id !== undefined) return one(id, 'Rule saved', (was) => savedLine(rows, was), of);
+        const rules = [savedLine(rows)];
+        return change({ action: 'mock', rules, add: true }, 'Rule added', true, of);
       }
-      const line = rule === undefined ? fieldsLine(fields ?? {}) : ruleLine(rule);
+      const line = typed(rule === undefined ? fieldsLine(fields ?? {}) : ruleLine(rule));
       if (id === undefined)
-        return change({ action: 'mock', rules: [line], add: true }, 'Rule added', false, of);
+        return change({ action: 'mock', rules: [line], add: true }, 'Rule added', true, of);
       const asItWas = (was: string) =>
         'off' in ruleStep(was).args && !('off' in ruleStep(line).args)
           ? ruleSwitched(line, false)
           : line;
-      await one(id, 'Rule saved', asItWas, false, of);
+      await one(id, 'Rule saved', asItWas, of);
     },
     // what is taken out needs nothing of its line: the op says where it is gone already
     networkRuleRemove: ({ id }: ViewerControl<'networkRuleRemove'>) => {
-      const { rules = [], since } = captures.read(serial) ?? {};
+      const rules = kept.lines();
+      const since = captures.read(serial)?.since;
+      const own = kept.now().rules.some((line) => ruleId(line) === id);
       const at = rules.findIndex((line) => ruleId(line) === id);
       const [line, after] = at < 0 ? [] : rules.slice(at);
-      const back = line && since !== undefined && (() => putBack(line, after, since));
+      const back = line && (() => putBack(line, after, since, own));
       return change({ action: 'mock', rule: id, rules: [] }, 'Rule deleted', false, {
         ...(back && { back }),
       });
     },
     networkRuleSwitch: ({ id, on }: ViewerControl<'networkRuleSwitch'>) =>
       // the file it answers with, where it has one, is the one it had
-      one(id, on ? 'Rule turned on' : 'Rule turned off', (was) => ruleSwitched(was, on), true),
+      one(id, on ? 'Rule turned on' : 'Rule turned off', (was) => ruleSwitched(was, on)),
     networkKeep: ({ strict, unmatched }: ViewerControl<'networkKeep'>) =>
       change(
         {

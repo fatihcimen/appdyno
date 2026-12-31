@@ -115,7 +115,9 @@ Geri sayım önce biterse aslı gider. **30 sn Ekle** süreyi uzatır, toplamı 
 
 ## Kaydetmek ya da kayıtlı bir dosyayı açmak
 
-**Durdur** hemen durdurur. Yakalamayla birlikte kurallar ya da yavaşlatılmış bir ağ bittiyse bunu **Yakalamayı Yeniden Başlat** ile söyler. Durdurduğunuz yakalama, yenisi başlayana kadar pencerede kalır; Dosya menüsündeki HAR Kaydet… onu saklar.
+**Durdur** hemen durdurur ve ayarladığınız hiçbir şey onunla gitmez. Listenin üstündeki bir satır sonraki yakalama için neyin saklandığını söyler: "Yakalama durdu. 2 kural ve 3G saklandı; sonraki yakalamada yine geçerli."; yanında **İkisini de Kaldır** durur. Araç çubuğundaki **Başlat** sonraki yakalamayı bunlarla başlatır; kurallarınızı ve hızı ondan önce de değiştirebilirsiniz. Bir ajanın ayarladıkları kendi yakalamasıyla biter; ajanın kendi başlattığı yakalama da sizinkilerin hiçbiriyle başlamaz.
+
+Duran yakalama, onu kim durdurmuş olursa olsun, yenisi başlayana kadar pencerede kalır; Dosya menüsündeki HAR Kaydet… onu saklar.
 
 **HAR Olarak Kaydet…** (⇧⌘S) yalnızca seçtiğiniz istekleri yazar.
 

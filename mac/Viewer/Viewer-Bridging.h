@@ -27,6 +27,7 @@
 #import "NetworkCard.h"
 #import "NetworkColumns.h"
 #import "NetworkEditor.h"
+#import "NetworkKept.h"
 #import "NetworkPane.h"
 #import "NetworkScope.h"
 #import "NetworkSources.h"

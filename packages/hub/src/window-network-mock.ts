@@ -157,14 +157,14 @@ export function listedOf(
 
 /** What the form of a rule asks of the hub as a person fills it, and the form a request is made one of. */
 export function mockControls(
-  serial: string,
+  /** The rules the window has: the running capture's, or those kept for the next. */
+  linesNow: () => string[],
   clean: (text: string) => string,
   tell: (m: ViewerTold<'network'>) => void,
   listed: ReturnType<typeof listedOf>,
 ) {
   /** The form asked of last: an answer to one before it says nothing. */
   let latest = 0;
-  const linesNow = () => captures.read(serial)?.rules ?? [];
 
   /** The rule above that would take all this one would, where it is to stand. */
   const hiddenBy = (line: string, id: string | undefined) => {

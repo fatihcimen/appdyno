@@ -151,7 +151,7 @@ int MVSelfTest(NSString *fixtures) {
   MVPartBegins(2);
   group(^{ MVCheckPanes(); });
   group(^{ MVCheckNetworkRuleForms(fixtures); });
-  group(^{ MVCheckNetworkRuleTakes(); MVCheckNetworkProblems(fixtures); });
+  group(^{ MVCheckNetworkRuleTakes(); MVCheckNetworkProblems(fixtures); MVCheckNetworkStopped(); });
   group(^{ MVCheckViews(fixtures); });
   group(^{ MVCheckOutline(); });
   group(^{ MVCheckData(); });
