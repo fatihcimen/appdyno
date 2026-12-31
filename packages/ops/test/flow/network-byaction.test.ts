@@ -39,7 +39,7 @@ describe('the requests an action began, in its answer', () => {
     return () => reads;
   }
 
-  it('names them by ranges of ids, with those that failed in it and what it asked twice, once', async () => {
+  it('names them by ranges of ids, with the problems among them and what it asked twice, once', async () => {
     const call = callerOf(context());
     await call('capture_network', { action: 'start', via: 'probe' });
     at.probe.entries = [done()];
@@ -54,7 +54,8 @@ describe('the requests an action began, in its answer', () => {
       soon(),
     );
     const tap = await call('tap_screen', TAP);
-    const line = 'requests: 1–3, 6, 1 failed: POST api.test/v1/pay 500 (id 3); GET /v1/cart ×3';
+    const line =
+      'requests: ids 1–3, 6; 1 problem: POST api.test/v1/pay 500 (id 3); GET /v1/cart ×3';
     expect(requestsLine(tap.text)).toBe(line);
     // the failure is in the line, and has no line of its own
     expect(tap.text).not.toContain('network:');
@@ -72,7 +73,7 @@ describe('the requests an action began, in its answer', () => {
     at.probe.entries.push(path('/a'), resent, path('/b'), resent, path('/b'), resent);
     at.probe.entries.push(path('/c'), resent, path('/b'), path('/a'), path('/c'));
     expect(requestsLine((await call('tap_screen', TAP)).text)).toBe(
-      'requests: 0, 2, 4 +4; GET /b ×3, GET /a ×2',
+      'requests: ids 0, 2, 4 +4; GET /b ×3, GET /a ×2',
     );
   });
 
@@ -97,7 +98,7 @@ describe('the requests an action began, in its answer', () => {
     const start = Date.now() + 1_000;
     const feed = { method: 'GET', url: 'https://api.test/v1/feed' };
     at.probe.entries = [{ ...feed, at: iso(start), inFlight: true, ms: 6_000 }];
-    expect(requestsLine((await call('tap_screen', TAP)).text)).toBe('requests: 0');
+    expect(requestsLine((await call('tap_screen', TAP)).text)).toBe('requests: id 0');
     expect(requestsLine((await call('tap_screen', TAP)).text)).toBeUndefined();
     at.probe.entries = [{ ...feed, at: iso(start + 8_000), ms: 8_000, status: 503 }];
     // it ended later, and failed: told on its own line, by the action whose answer is the first after it
@@ -125,12 +126,12 @@ describe('the requests an action began, in its answer', () => {
     at.probe.entries = [poll(0), poll(1), poll(2)];
     // three on a beat are not one yet: time ties them to the action before them
     expect(requestsLine((await call('tap_screen', TAP)).text)).toBe(
-      'requests: 0–2; GET /v1/status ×3',
+      'requests: ids 0–2; GET /v1/status ×3',
     );
     const [, second] = tiesOf(at.device.serial).slice(-2);
     at.probe.entries.push(poll(3), soon({ at: iso(from + 7_000) }), poll(4, { status: 500 }));
     const tap = await call('tap_screen', TAP);
-    expect(requestsLine(tap.text)).toBe('requests: 4');
+    expect(requestsLine(tap.text)).toBe('requests: id 4');
     // one that failed is told all the same, as no action's
     expect(tap.text).toContain('network: GET api.test/v1/status 500 (id 5)');
     expect(second?.requests.map((r) => r.id)).toEqual([0]);
@@ -167,7 +168,7 @@ describe('the requests an action began, in its answer', () => {
     expect(busy.text).toMatch(
       /^network: waited \d\.\d s for the app's requests: GET api\.test\/v1\/cart$/m,
     );
-    expect(requestsLine(busy.text)).toBe('requests: 0');
+    expect(requestsLine(busy.text)).toBe('requests: id 0');
     // a quiet action: its wait looks once, and the failures once; a busy one: three looks under way, one after
     expect([quiet, reads() - quiet]).toEqual([2, 5]);
   });

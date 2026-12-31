@@ -6,7 +6,7 @@ import type { Call } from './helpers.js';
 
 /** The ids a `requests:` line names, its ranges spread out: none past a `+n`, which a test of three never has. */
 export function idsOf(line: string) {
-  const ids = /^requests: ([\d–, +]+?)(?:, \d+ failed|;|$)/.exec(line)?.[1] ?? '';
+  const ids = /^requests: ids? ([\d–, +]+?)(?:;|$)/.exec(line)?.[1] ?? '';
   expect(ids, line).not.toContain('+');
   return ids.split(', ').flatMap((run) => {
     const [a, b = a] = run.split('–').map(Number) as [number, number?];

@@ -25,7 +25,6 @@ import {
 import { endCapture, endedInTime, readToEnd } from './network-end.js';
 import { checked } from './network-check.js';
 import { captureDetail } from './network-detail.js';
-import { graphqlParts, heardOperations } from './network-graphql.js';
 import { mustHave, narrowed, readHar, readOne } from './network-read.js';
 import { tieByTime } from './network-ties.js';
 import { notRead } from './network-watch.js';
@@ -33,7 +32,7 @@ import { ownProxyStarted } from './network-own.js';
 import { ownProxyPath, proxyNow, SEES_PROXY, startOwnProxyCapture } from './network-own-start.js';
 import { NETWORK_WORDS, NetworkIn, NetworkOut } from './network-schemas.js';
 import { release } from './network-hold.js';
-import { judged, judgeOf, windowCounts } from './network-problems.js';
+import { countOf, judged, judgeOf } from './network-problems.js';
 import { sendAgain } from './network-send.js';
 import { startedBy } from './network-started.js';
 import { networkSetting, STRICT_ON } from './network-set.js';
@@ -165,16 +164,28 @@ async function probeInto(s: Session, policy: Policy, named: string | undefined) 
 }
 
 /**
+ * What tells a capture's problems at its end: its GraphQL answers are looked in while their bodies are still there. One
+ * read at its stop alone, or whose log cannot be read, is judged by its statuses, and the stop says of the log why.
+ */
+async function judgeAtEnd(s: Session, now: Capture) {
+  const looks = now.bodies === true && !AT_STOP.includes(now.via);
+  const seen = looks ? await readCapture(s, now, true).catch(() => undefined) : undefined;
+  return judgeOf(s, now, seen?.entries ?? [], Infinity);
+}
+
+/**
  * A capture's end: what ended with it said first, its HAR written before its bodies go where asked, then its list, or
  * why it could not be read, once all it set is taken back.
  */
 async function stopped(
   s: Session,
   now: Capture,
-  asked: Asked,
+  given: Asked,
   { clean, exportHar, answer }: ReturnType<typeof networkAnswers>,
 ) {
   await endedInTime(s, now);
+  const judge = await judgeAtEnd(s, now);
+  const asked = await judged(given, () => judge);
   // written before it ends, as its bodies go with it; one that cannot be read ends all the same, unsaved
   const last = asked.save ? await readToEnd(s, now).catch(unreadLog) : undefined;
   const saved =
@@ -201,10 +212,10 @@ async function stopped(
   if (why || callClient() === WINDOW || AT_STOP.includes(now.via))
     return answer(s, now, told, rest, now.via, saved, true);
   const ended = end.entries.filter((e) => !e.inFlight);
-  const heard = heardOperations(s.device.serial, now.since);
-  const { total, failed } = windowCounts(ended, (e) => graphqlParts(heard(e))).counts;
+  const total = ended.length;
+  const wrong = ended.filter(judge).length;
   const lastId = ended.at(-1)?.id;
-  const counted = `${total} request${total === 1 ? '' : 's'} from ${now.via} since ${new Date(now.since).toISOString()}${lastId === undefined ? '' : `; last id ${lastId}`}${failed ? `; ${failed} went wrong` : ''}`;
+  const counted = `${total} request${total === 1 ? '' : 's'} from ${now.via} since ${new Date(now.since).toISOString()}${lastId === undefined ? '' : `; last id ${lastId}`}${wrong ? `; ${countOf(wrong)}` : ''}`;
   const head = endedLines(now);
   const t = [
     ...head,

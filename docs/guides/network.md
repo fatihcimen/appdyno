@@ -73,10 +73,10 @@ On Android the probe and the proxy live in the server's process. Start them from
 
 ## Find the request that failed
 
-While the capture runs, each action names the requests it began, and those that failed:
+While the capture runs, each action names the requests it began, and the problems among them:
 
 ```text
-requests: 41–43, 1 failed: POST api.example.com/v1/pay 500 (id 42)
+requests: ids 41–43; 1 problem: POST api.example.com/v1/pay 500 (id 42)
 ```
 
 Read more with `read`:

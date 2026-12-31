@@ -30,7 +30,7 @@ describe('a request that failed under an action', () => {
       later(),
       later({ method: 'GET', url: 'https://api.test/me', status: 404 }),
       later({ status: 200 }),
-      // one the app gave up, and one that ended with the app, are no failure of the network's
+      // one the app gave up, and one that ended with the app, are no failure of the network's: they are named last
       later({ status: 0, error: 'cancelled', code: -999 }),
       later({ status: 0, error: 'the app ended before it did' }),
       later({ status: 0, error: 'The request timed out.', code: -1001, how: 'failed' }),
@@ -38,23 +38,27 @@ describe('a request that failed under an action', () => {
     const tap = await call('tap_screen', TAP);
     // the action's own, in the line that names what it began
     const line =
-      'requests: 1–6, 3 failed: POST api.test/v1/pay 500 (id 1), GET api.test/me 404 (id 2), POST api.test/v1/pay failed: The request timed out. [failed by a rule] (id 6); POST /v1/pay ×5';
+      'requests: ids 1–6; 4 problems: POST api.test/v1/pay 500 (id 1), GET api.test/me 404 (id 2), POST api.test/v1/pay failed: cancelled (id 4) and 1 more; 1 by a rule or the throttle: POST api.test/v1/pay failed: The request timed out. [failed by a rule] (id 6); POST /v1/pay ×5';
     expect(tap.text.split('\n').filter((l) => /^(network|requests):/.test(l))).toEqual([line]);
     expect(tap.data.warnings).toContain(line);
     // told once: the next action says nothing of them
     expect((await call('tap_screen', TAP)).text).not.toMatch(/network:|requests:/);
     // what began before this action and ended after the last answer says so, a line each; past three they are counted
     const before = { at: new Date(Date.now() - 1).toISOString() };
-    at.probe.entries.push(later(before), later(before), later(before), later(before), later());
+    at.probe.entries.push(
+      later({ ...before, status: 0, error: 'cancelled', code: -999 }),
+      ...[1, 2, 3, 4].map(() => later(before)),
+      later(),
+    );
     const many = (await call('tap_screen', TAP)).text
       .split('\n')
       .filter((l) => /^(network|requests):/.test(l));
     expect(many).toEqual([
-      'requests: 11, 1 failed: POST api.test/v1/pay 500 (id 11)',
-      'network: POST api.test/v1/pay 500 (id 7, before this action)',
+      'requests: id 12; 1 problem: POST api.test/v1/pay 500 (id 12)',
       'network: POST api.test/v1/pay 500 (id 8, before this action)',
       'network: POST api.test/v1/pay 500 (id 9, before this action)',
-      'network: 1 more failed: capture_network read lists them first',
+      'network: POST api.test/v1/pay 500 (id 10, before this action)',
+      'network: 1 more like these: capture_network read lists them first',
     ]);
   });
 
@@ -80,7 +84,7 @@ describe('a request that failed under an action', () => {
     const tap = await call('tap_screen', TAP);
     // the hold's is named, as a person or an agent made it so, and fails nothing
     expect(tap.text.split('\n').filter((l) => /^(network|requests):/.test(l))).toEqual([
-      'requests: 1, 1 failed: POST api.test/v1/pay 503 [held, let go with status changed] (id 1)',
+      'requests: id 1; 1 problem: POST api.test/v1/pay 503 [held, let go with status changed] (id 1)',
     ]);
   });
 
@@ -99,7 +103,7 @@ describe('a request that failed under an action', () => {
       later({ status: 0, error: 'offline', code: -1009, how: 'failed' }),
     ];
     expect((await call('tap_screen', TAP)).text).toContain(
-      'requests: 0–2, 3 failed: POST api.test/v1/pay 404 (id 0), POST api.test/v1/pay 500 [mocked] (id 1)',
+      'requests: ids 0–2; 1 problem: POST api.test/v1/pay 404 (id 0); 2 by a rule or the throttle: POST api.test/v1/pay 500 [mocked] (id 1), POST',
     );
     at.probe.entries.push(later());
     const e = await refusal(call('tap_screen', TAP));
@@ -116,7 +120,7 @@ describe('a request that failed under an action', () => {
     expect(off.text).toBe('strict off\nno rule is set');
     at.probe.entries.push(later());
     expect((await call('tap_screen', TAP)).text).toContain(
-      'requests: 5, 1 failed: POST api.test/v1/pay 500 (id 5)',
+      'requests: id 5; 1 problem: POST api.test/v1/pay 500 (id 5)',
     );
     // with a capture it starts, and nowhere it has no meaning
     await call('capture_network', { action: 'stop' });

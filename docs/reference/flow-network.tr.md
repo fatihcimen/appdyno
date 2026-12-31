@@ -121,13 +121,13 @@ Yalnızca bu uygulamayı yavaşlatır. `setting network 3g`, cihazın yapabildi�
 
 ## İstekleri denetlemek
 
-Ağ probe'uyla bir yakalama çalışırken, bir adımın uyarıları eyleminin başlattığı istekleri id'leriyle ve başarısız olanları adlandırır:
+Ağ probe'uyla bir yakalama çalışırken, bir adımın uyarıları eyleminin başlattığı istekleri id'leriyle ve aralarındaki sorunları adlandırır:
 
 ```
-requests: 41–43, 1 failed: POST api.example.com/v1/pay 500 (id 42)
+requests: ids 41–43; 1 problem: POST api.example.com/v1/pay 500 (id 42)
 ```
 
-Sunucunun reddettiği (4xx, 5xx) ya da yolda başarısız olan istek başarısız sayılır. Uygulamanın kendi vazgeçtiği istek sayılmaz. Adımın eyleminin başlatmadığı başarısız bir istek kendi satırını alır:
+Sorun; 4xx, 5xx, hiç gelmeyen yanıt ya da, yakalama gövdeleri saklıyorsa, bir GraphQL yanıtındaki hatalardır. Bir `mock` kuralının ya da yavaşlatmanın yaptığı ayrı söylenir: `1 by a rule or the throttle`. Bozulan ve adımın eyleminin başlatmadığı bir istek kendi satırını alır:
 
 ```
 network: POST api.example.com/v1/pay 500 (id 44, before this action)

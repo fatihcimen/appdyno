@@ -22,6 +22,7 @@ const CASES = readFileSync(
 
 const GRAPHQL = 'https://api.test/graphql';
 const PAY = 'https://api.test/v1/pay';
+const TAP = { selector: { text: 'Ana sayfa' } };
 
 /** What was kept of a GraphQL request whose answer holds errors, or data alone. */
 const answered = (errors: boolean): NetworkDetail => ({
@@ -75,6 +76,13 @@ describe('the requests that are problems', () => {
     );
     expect(read.text.match(/errors in its GraphQL answer/g)).toHaveLength(
       CASES.filter(({ kind }) => kind === 'inside').length,
+    );
+    // the stop counts the same, with no read that asked for them before it
+    await call('capture_network', { action: 'stop' });
+    const again = await started();
+    inWindowsWay();
+    expect((await again('capture_network', { action: 'stop' })).text).toMatch(
+      new RegExp(`; ${wrong.length} problems$`, 'm'),
     );
   });
 
@@ -141,6 +149,29 @@ describe('the requests that are problems', () => {
       (await refusal(call('capture_network', { action: 'check', status: 'failed', timeoutMs: 0 })))
         .message,
     ).toContain('500, not failed, as an answer came: status problem takes it');
+  });
+
+  it('are what an action’s line counts, its ids said to be ids, and a rule’s own work apart', async () => {
+    const call = await started();
+    at.probe.entries = [];
+    await call('tap_screen', TAP);
+    at.probe.entries = [soon({ status: 500 })];
+    const line = async () =>
+      (await call('tap_screen', TAP)).text.split('\n').find((l) => l.startsWith('requests:'));
+    expect(await line()).toBe('requests: id 0; 1 problem: POST api.test/v1/pay 500 (id 0)');
+    at.probe.entries.push(
+      soon({ status: 0, error: 'cancelled', code: -999 }),
+      soon({ url: GRAPHQL }),
+      soon({ url: 'https://api.test/v1/cart', status: 503, how: 'mocked' }),
+      soon({ url: 'https://api.test/v1/me', method: 'GET' }),
+    );
+    at.probe.details = { 2: answered(true) };
+    // one the app gave up is a problem as the window counts them, and comes after what broke by itself
+    expect(await line()).toBe(
+      'requests: ids 1–4; 2 problems: POST api.test/graphql 200 with GraphQL errors (id 2), POST api.test/v1/pay failed: cancelled (id 1); 1 by a rule or the throttle: POST api.test/v1/cart 503 [mocked] (id 3)',
+    );
+    const listed = await call('capture_network', { action: 'read', status: 'problem', after: 0 });
+    expect(listed.data.entries?.map((e) => e.id)).toEqual([1, 2]);
   });
 
   it('are a status a flow’s request step takes, and one a check records', async () => {

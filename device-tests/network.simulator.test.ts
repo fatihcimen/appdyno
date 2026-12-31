@@ -552,7 +552,7 @@ describe.skipIf(!udid)('the network probe on a simulator', () => {
     );
     // in the tap's line of what it began where it ended in time, else on a line of its own with the next action
     expect(`${tap.text}\n${next.text}`).toMatch(
-      /^(?:network:|requests: [\d–, ]+, 1 failed:) GET 127\.0\.0\.1:\d+\/fail 500 \(id \d+(, before this action)?\)$/m,
+      /^(?:network:|requests: ids? [\d–, ]+; 1 problem:) GET 127\.0\.0\.1:\d+\/fail 500 \(id \d+(, before this action)?\)$/m,
     );
     expect(tap.error).toBe(false);
     await ok('capture_network', { action: 'stop' });

@@ -2,6 +2,7 @@ import { pause, type NetworkEntry, type Screen } from '@appdyno/core';
 import { SETTLE_DEFAULT } from '@appdyno/protocol';
 import { howOf } from './network-line.js';
 import { captures, takesRules, wayOf, type Capture } from './network-capture.js';
+import { countOf, insideAlone, judgeOf, type Judge } from './network-problems.js';
 import { actionBegan, addressOf, placeOf, startOf } from './network-ties.js';
 import type { Session } from './session.js';
 import { ToolError } from './tool.js';
@@ -16,7 +17,7 @@ const MADE: ReadonlySet<string | undefined> = new Set([
   'changed',
   'held',
 ]);
-/** Failed requests an answer names, each in a line: the rest are counted. */
+/** Requests an answer names, of the problems and of the rest it tells of: past these they are counted. */
 const MAX_TOLD = 3;
 
 /** The finished requests an action's answer has looked at, by device, of the capture that began at `since`. */
@@ -24,8 +25,8 @@ const looked = new Map<string, { since: number; ids: Set<number> }>();
 
 /** A transport's failure that was the network's: one the app gave up, or that ended with the app, is none. */
 const broke = (e: NetworkEntry) => !!e.error && e.code !== undefined && e.code !== GIVEN_UP;
-/** What an answer names: refused by the server, or failed on its way. */
-export const failed = (e: NetworkEntry) => (e.status ?? 0) >= 400 || broke(e);
+/** What broke by itself or by a rule: refused, or left with no answer by the network. */
+const refusedOrBroke = (e: NetworkEntry) => (e.status ?? 0) >= 400 || broke(e);
 /** What `strict` fails for: the server's own fault or the network's, which no rule made. */
 const unexpected = (e: NetworkEntry) => !MADE.has(e.how) && ((e.status ?? 0) >= 500 || broke(e));
 
@@ -77,17 +78,27 @@ function rangesOf(ids: number[]) {
 /** What makes two requests of one action the same request: its method and path, with no query. */
 const askedOf = (e: NetworkEntry) => `${e.method ?? 'GET'} ${addressOf(e.url).path}`;
 
+/** Requests an answer names, the first few, then how many more. */
+const someOf = (es: NetworkEntry[], named: (e: NetworkEntry) => string) =>
+  `${es.slice(0, MAX_TOLD).map(named).join(', ')}${es.length > MAX_TOLD ? ` and ${es.length - MAX_TOLD} more` : ''}`;
+
 /**
- * The line that names the requests an action began, by their ids; then those that failed, each as its own line would
- * name it, and the ones it made more than once, as a screen that fetches the same thing twice on one tap. None where it
- * began none.
+ * The line that names the requests an action began, by their ids; then the problems among them, as `status: problem`
+ * lists them, each as its own line would name it, and apart from them what a rule or the throttle ended; and the ones
+ * it made more than once, as a screen that fetches the same thing twice on one tap. None where it began none.
  */
-function requestsLine(mine: NetworkEntry[], bad: NetworkEntry[], clean: (text: string) => string) {
+function requestsLine(
+  mine: NetworkEntry[],
+  bad: NetworkEntry[],
+  wrong: Judge,
+  named: (e: NetworkEntry) => string,
+  clean: (text: string) => string,
+) {
   if (mine.length === 0) return [];
-  const told = bad
-    .slice(0, MAX_TOLD)
-    .map((e) => `${shortLine(e, clean)} (id ${e.id ?? 0})`)
-    .join(', ');
+  // one the app gave up is named last: what broke by itself is what a reader looks for
+  const gaveUp = (e: NetworkEntry) => Number(!!e.error && !refusedOrBroke(e));
+  const problems = bad.filter(wrong).sort((a, b) => gaveUp(a) - gaveUp(b));
+  const made = bad.filter((e) => !wrong(e));
   const asked = new Map<string, number>();
   for (const e of mine) asked.set(askedOf(e), (asked.get(askedOf(e)) ?? 0) + 1);
   const again = [...asked]
@@ -95,15 +106,21 @@ function requestsLine(mine: NetworkEntry[], bad: NetworkEntry[], clean: (text: s
     .sort((a, b) => b[1] - a[1])
     .slice(0, MAX_AGAIN)
     .map(([what, n]) => `${clean(what)} ×${n}`);
-  return [
-    `requests: ${rangesOf(mine.map((e) => e.id ?? 0))}${bad.length > 0 ? `, ${bad.length} failed: ${told}${bad.length > MAX_TOLD ? ` and ${bad.length - MAX_TOLD} more` : ''}` : ''}${again.length > 0 ? `; ${again.join(', ')}` : ''}`,
+  const parts = [
+    `requests: ${mine.length === 1 ? 'id' : 'ids'} ${rangesOf(mine.map((e) => e.id ?? 0))}`,
+    ...(problems.length > 0 ? [`${countOf(problems.length)}: ${someOf(problems, named)}`] : []),
+    ...(made.length > 0
+      ? [`${made.length} by a rule or the throttle: ${someOf(made, named)}`]
+      : []),
+    ...(again.length > 0 ? [again.join(', ')] : []),
   ];
+  return [parts.join('; ')];
 }
 
 /**
  * While the probe's capture runs, what an action's answer says of the app's requests, from one read of the capture once
- * the action is done: a line that names the requests the action began, with those of them that failed, so that a tap's
- * three calls, and a 500 among them, are said with no read of the list; and a line for each other request that failed
+ * the action is done: a line that names the requests the action began, with the problems among them, so that a tap's
+ * three calls, and a 500 among them, are said with no read of the list; and a line for each other request that broke
  * since the last answer, as one begun before the action that ended after it, which says so. Each is told once.
  * `acted`: the call was an action, whose requests are tied to it; a flow's step that only looks takes none. Under the
  * capture's `strict`, a failure that no rule made refuses the action, with what it did. An iPhone's trace, read at its
@@ -142,6 +159,7 @@ export async function failedSince(
   }
   // what this Mac sent again is no request of the app's
   const ended = entries.filter((e) => !e.inFlight && e.id !== undefined && e.how !== 'resent');
+  const wrong = await judgeOf(s, c, ended);
   let seen = looked.get(serial);
   if (seen?.since !== c.since) {
     // the first action of a capture answers for what came since it began, and for nothing before
@@ -152,10 +170,10 @@ export async function failedSince(
     looked.set(serial, seen);
   }
   const ids = seen.ids;
-  const bad = ended.filter((e) => !ids.has(e.id ?? 0) && failed(e));
+  const bad = ended.filter((e) => !ids.has(e.id ?? 0) && (refusedOrBroke(e) || wrong(e)));
   for (const e of ended) ids.add(e.id ?? 0);
   const line = (e: NetworkEntry) =>
-    `${shortLine(e, clean)} (id ${e.id ?? 0}${startOf(e) < began ? ', before this action' : ''})`;
+    `${shortLine(e, clean)}${insideAlone(e, wrong) ? ' with GraphQL errors' : ''} (id ${e.id ?? 0}${startOf(e) < began ? ', before this action' : ''})`;
   const mine = acted ? actionBegan(serial, c.since, act, entries) : [];
   const breaking = c.strict ? bad.filter(unexpected) : [];
   if (breaking.length > 0)
@@ -166,16 +184,23 @@ export async function failedSince(
       true,
     );
   const own = new Set(mine.map((e) => e.id));
-  const others = bad.filter((e) => !own.has(e.id ?? 0));
+  // of those the action did not begin, one the app gave up, or that ended with the app, is no news of it
+  const others = bad.filter(
+    (e) => !own.has(e.id ?? 0) && (refusedOrBroke(e) || insideAlone(e, wrong)),
+  );
   return [
     ...requestsLine(
       mine,
       bad.filter((e) => own.has(e.id ?? 0)),
+      wrong,
+      line,
       clean,
     ),
     ...others.slice(0, MAX_TOLD).map((e) => `network: ${line(e)}`),
     ...(others.length > MAX_TOLD
-      ? [`network: ${others.length - MAX_TOLD} more failed: capture_network read lists them first`]
+      ? [
+          `network: ${others.length - MAX_TOLD} more like these: capture_network read lists them first`,
+        ]
       : []),
   ];
 }

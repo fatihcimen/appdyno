@@ -175,11 +175,11 @@ Both start a probe capture if none runs, which restarts the app, and both end wi
 
 ### The requests an action began
 
-While a probe's capture runs, every action's answer names the requests it began, and those that failed:
+While a probe's capture runs, every action's answer names the requests it began, and the problems among them:
 
 ```text
-requests: 41–43, 1 failed: POST api.example.com/v1/pay 500 (id 42)
-requests: 41–44; GET /v1/cart ×3
+requests: ids 41–43; 1 problem: POST api.example.com/v1/pay 500 (id 42)
+requests: ids 41–44; GET /v1/cart ×3
 network: POST api.example.com/v1/pay 500 (id 44, before this action)
 ```
 

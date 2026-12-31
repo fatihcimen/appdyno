@@ -73,10 +73,10 @@ Android'de probe da proxy de sunucunun sürecinde yaşar. Onları ajanınızdan,
 
 ## Başarısız isteği bulun
 
-Yakalama sürerken her işlem başlattığı istekleri ve başarısız olanları söyler:
+Yakalama sürerken her işlem başlattığı istekleri ve aralarındaki sorunları söyler:
 
 ```text
-requests: 41–43, 1 failed: POST api.example.com/v1/pay 500 (id 42)
+requests: ids 41–43; 1 problem: POST api.example.com/v1/pay 500 (id 42)
 ```
 
 Gerisini `read` ile okuyun:

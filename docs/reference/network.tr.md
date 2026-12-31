@@ -175,11 +175,11 @@ Kaybolan bir istek, kopan bir bağlantı gibi sıfırlanır. Hangilerinin kaybol
 
 ### Bir eylemin başlattığı istekler
 
-Bir probe yakalaması sürerken her işlemin yanıtı başlattığı istekleri ve başarısız olanları adlandırır:
+Bir probe yakalaması sürerken her işlemin yanıtı başlattığı istekleri ve aralarındaki sorunları adlandırır:
 
 ```text
-requests: 41–43, 1 failed: POST api.example.com/v1/pay 500 (id 42)
-requests: 41–44; GET /v1/cart ×3
+requests: ids 41–43; 1 problem: POST api.example.com/v1/pay 500 (id 42)
+requests: ids 41–44; GET /v1/cart ×3
 network: POST api.example.com/v1/pay 500 (id 44, before this action)
 ```
 

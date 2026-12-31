@@ -111,7 +111,7 @@ describe("capture_network of a Flutter app's own requests", () => {
     expect(got).not.toContain('fixture-secret-token');
     // what it read while it ran is not said again: how many, and where they went
     expect(await call({ action: 'stop' })).toMatch(
-      /^stopped: 3 requests from dart since \S+; last id 2; 1 went wrong\nits list and bodies went with it: stop with save keeps them in a HAR, which read with har lists$/,
+      /^stopped: 3 requests from dart since \S+; last id 2; 1 problem\nits list and bodies went with it: stop with save keeps them in a HAR, which read with har lists$/,
     );
     expect(captures.read(device.serial)).toBeUndefined();
   });

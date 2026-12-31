@@ -121,13 +121,13 @@ It slows this app alone. `setting network 3g` slows the whole device, as far as 
 
 ## Checking requests
 
-While a capture by the network probe runs, a step's warnings name the requests its action began, by their ids, and those that failed:
+While a capture by the network probe runs, a step's warnings name the requests its action began, by their ids, and the problems among them:
 
 ```
-requests: 41–43, 1 failed: POST api.example.com/v1/pay 500 (id 42)
+requests: ids 41–43; 1 problem: POST api.example.com/v1/pay 500 (id 42)
 ```
 
-A request counts as failed when the server refused it (4xx, 5xx) or it failed on its way. One the app itself gave up does not. A failed request that the step's action did not begin has a line of its own:
+A problem is a 4xx, a 5xx, no answer, or errors in a GraphQL answer where the capture keeps bodies. What a `mock` rule or the throttle did is told apart, `1 by a rule or the throttle`. A request that broke and that the step's action did not begin has a line of its own:
 
 ```
 network: POST api.example.com/v1/pay 500 (id 44, before this action)

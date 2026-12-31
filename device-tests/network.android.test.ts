@@ -130,7 +130,7 @@ describe.skipIf(!serial)('the network probe on Android', () => {
     const [tap, next] = await fetched('/fail');
     // in the tap's line of what it began where it ended in time, else on a line of its own with the next action
     expect(`${tap.text}\n${next.text}`).toMatch(
-      /^(?:network:|requests: [\d–, ]+, 1 failed:) GET a\.test\/fail 500 .*\(id \d+/m,
+      /^(?:network:|requests: ids? [\d–, ]+; 1 problem:) GET a\.test\/fail 500 .*\(id \d+/m,
     );
     expect(tap.error).toBe(false);
   }, 180_000);
