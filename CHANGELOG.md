@@ -13,6 +13,7 @@
 - A device left for another in the Mac app stays connected for as long as it is left. A phone was let go after 2 minutes, an emulator after 10 and a simulator after 30, or as soon as the phone's screen went off, and a network capture its window had started ended with it. Now only the picture stops, and choosing the device again lights its screen and brings the picture back.
 - A device that stands in the Mac app comes back by itself after its picture stopped for good. After 10 tries, about half a minute, it waited for **Try Again**, however long ago the phone was back. Now it is opened anew as the device is listed again, as you come back to the window or the Mac wakes, and else every few minutes.
 - A phone chosen in the Mac app says **Connecting** at once, while its screen is still being lit, and an iPhone shows its picture over a second sooner, as it is not asked its name again.
+- The Mac app keeps what became of each device: when it was listed, live, waiting, stopped and why, and gone, and when this Mac slept. A problem report holds the last 40 of these lines, each device by a number, so a picture that went away while nobody looked can be explained after.
 
 ## 1.7.1 - 2026-12-31
 

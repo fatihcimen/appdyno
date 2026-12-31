@@ -13,6 +13,7 @@
 - Mac uygulamasında başkasına geçerken bıraktığınız cihaz, bıraktığınız sürece bağlı kalıyor. Bir telefon 2, bir emulator 10, bir simulator 30 dakika sonra ya da telefonun ekranı kapanır kapanmaz bırakılıyor, penceresinin başlattığı ağ yakalaması da onunla bitiyordu. Artık yalnızca görüntü duruyor; cihazı yeniden seçmek ekranını açıyor ve görüntüyü geri getiriyor.
 - Mac uygulamasında duran bir cihaz, görüntüsü tamamen durduktan sonra kendiliğinden geri geliyor. Yarım dakika kadar süren 10 denemeden sonra, telefon çoktan geri gelmiş olsa bile **Yeniden Dene**'yi bekliyordu. Artık cihaz yeniden listelenince, siz pencereye dönünce ya da Mac uyanınca, bunlar olmazsa birkaç dakikada bir yeniden açılıyor.
 - Mac uygulamasında seçilen telefon, ekranı daha açılırken hemen **Bağlanıyor** diyor; iPhone'un görüntüsü de adı yeniden sorulmadığı için bir saniyeden fazla erken geliyor.
+- Mac uygulaması her cihaza ne olduğunu tutar: ne zaman listeye geldi, canlı oldu, bekledi, neden durdu, listeden ne zaman çıktı ve bu Mac ne zaman uyudu. Sorun raporu bu satırların son 40 tanesini, her cihazı bir numarayla anarak içerir; böylece kimse bakmazken giden bir görüntünün nedeni sonradan söylenebilir.
 
 ## 1.7.1 - 2026-12-31
 

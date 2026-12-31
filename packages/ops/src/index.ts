@@ -32,6 +32,7 @@ export { survey } from './survey.js';
 export { RENAMED_NAMES, renamedHint } from './renamed.js';
 // what the hub, a package of its own, takes from the operations
 export { activityFollower, activitySince, appendActivity, type ActivityLine } from './activity.js';
+export { deviceLog, noteDevice } from './device-log.js';
 export { flightFolder } from './timeline/flight.js';
 export { REPLAY, REPRO_FLOW } from './repro-page.js';
 export { deviceFeatures } from './device-features.js';

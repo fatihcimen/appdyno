@@ -183,6 +183,6 @@ Bir kişiyi bekliyor: veri kaybettirecek bir çağrı, bir build, soran bir bağ
 appdyno record-session bug write
 ```
 
-Bu, göndermeden önce okuyacağınız bir dosya yazar: sürümler, cihazın modeli, hata kodlarıyla son 20 çağrı ve `doctor`'ın dedikleri. Ekran metni, argüman ya da seri numarası içermez. Hiçbir şey gönderilmez: yanıttaki bağlantıyla bir issue açın ve paylaşmak istediğinizi yapıştırın.
+Bu, göndermeden önce okuyacağınız bir dosya yazar: sürümler, cihazın modeli, hata kodlarıyla son 20 çağrı, her cihazın ne zaman geldiği, neden durduğu ve ne zaman gittiği, ve `doctor`'ın dedikleri. Ekran metni, argüman ya da seri numarası içermez. Hiçbir şey gönderilmez: yanıttaki bağlantıyla bir issue açın ve paylaşmak istediğinizi yapıştırın.
 
 Mac uygulamasında: Yardım, Bir Sorun Bildir.

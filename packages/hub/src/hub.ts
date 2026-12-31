@@ -19,6 +19,7 @@ import { Parent } from './parent.js';
 import {
   checkCreate,
   FOCUS_SIGNAL,
+  noteDevice,
   noticesOn,
   otherAppsOn,
   type ServerContext,
@@ -276,6 +277,8 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
     if (m.op === 'closed') leaving = true;
     // the Mac sleeps and wakes for every device at once, and the window says it once: each stream ends and comes back
     if (m.op === 'sleep' || m.op === 'wake') for (const stage of stages.values()) stage.message(m);
+    if (m.op === 'sleep' || m.op === 'wake')
+      noteDevice(undefined, m.op === 'sleep' ? 'asleep' : 'awake');
     if (m.op === 'wake') for (const serial of stages.keys()) room.looked(serial);
     if (m.op !== 'hub') return;
     Promise.resolve()
@@ -325,9 +328,11 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
   const closed = new Promise<void>((done) => {
     ended = done;
   });
+  noteDevice(undefined, `the window opened, appdyno ${ctx.options.version ?? 'unknown'}`);
   await list.refresh().catch((e: unknown) => o.log(e instanceof Error ? e.message : String(e)));
   await closed;
   clearInterval(timer);
+  noteDevice(undefined, 'the window closed');
   room.closed();
   await Promise.all([o.services?.end(), parent.stopAll('the hub closed')]);
   await Promise.all(parent.done.values());

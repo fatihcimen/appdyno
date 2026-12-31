@@ -102,6 +102,7 @@ It writes a Markdown file to `bug-reports` in appdyno's state folder, or to `dir
 | the versions of appdyno and Node, and the host                  | the arguments of any call                 |
 | the device's model and system                                   | a serial or an id, which reads `<device>` |
 | the last 20 calls by tool, with their time, error code and hint | any text of the screen                    |
+| what became of each device, when and why, 40 lines at most      |                                           |
 | what `appdyno doctor` says                                      | your home folder's name, which reads `~`  |
 
 In the Mac app, Help, Report a Problem shows the same report.

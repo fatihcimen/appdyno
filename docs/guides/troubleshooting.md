@@ -183,6 +183,6 @@ It waits for a person: a call that would lose data, a build, a link that asks. A
 appdyno record-session bug write
 ```
 
-This writes a file to read before you send it: versions, the device's model, the last 20 calls with their error codes, and what `doctor` says. It holds no screen text, no arguments and no serials. Nothing is sent: open an issue with the link in the answer, and paste what you want to share.
+This writes a file to read before you send it: versions, the device's model, the last 20 calls with their error codes, when each device came, stopped and left and why, and what `doctor` says. It holds no screen text, no arguments and no serials. Nothing is sent: open an issue with the link in the answer, and paste what you want to share.
 
 In the Mac app: Help, Report a Problem.

@@ -10,7 +10,7 @@ import type {
 } from '@appdyno/core';
 import { clientCalls, listAll, NEEDS, promptTried } from '@appdyno/core';
 import type { Platform } from '@appdyno/protocol';
-import { checkCreate, holder, liveMirrors, type ServerContext } from '@appdyno/ops';
+import { checkCreate, holder, liveMirrors, noteDevice, type ServerContext } from '@appdyno/ops';
 import { Asked } from './hub-asked.js';
 
 /** One row of the sidebar. */
@@ -377,6 +377,21 @@ export class HubList {
     return this.refresh();
   };
 
+  private noted = new Map<string, string>();
+
+  /** Each device that came, waits for a person or left goes in the log of what became of it. */
+  private noteChanged(devices: HubDevice[]) {
+    const now = new Map(
+      devices.flatMap((d) =>
+        d.serial ? [[d.serial, d.need ? `listed, waiting ${d.need}` : 'listed'] as const] : [],
+      ),
+    );
+    for (const [serial, said] of now) if (this.noted.get(serial) !== said) noteDevice(serial, said);
+    for (const serial of this.noted.keys())
+      if (!now.has(serial)) noteDevice(serial, 'gone from the list');
+    this.noted = now;
+  }
+
   private async listAgain() {
     const lists = Promise.all(
       this.ctx.providers.flatMap(({ virtual }) => (virtual ? [this.listOf(virtual)] : [])),
@@ -393,6 +408,7 @@ export class HubList {
     this.hooks.listed?.(
       devices.flatMap((d) => (d.serial && d.state === 'running' && !d.need ? [d.serial] : [])),
     );
+    this.noteChanged(devices);
     this.started.client ||= clientCalls().length > 0;
     this.started.tried ||= promptTried();
     const started = { ...this.started };

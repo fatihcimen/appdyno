@@ -5,6 +5,7 @@ import { hostName, kindOf, stateDir } from '@appdyno/core';
 import { z } from 'zod';
 import { activitySince, type ActivityLine } from './activity.js';
 import type { ServerContext } from './context.js';
+import { deviceLog } from './device-log.js';
 import { checkLine, doctor } from './doctor.js';
 import { redactLog } from './policy.js';
 import { definePart, reply, SAVES } from './tool.js';
@@ -13,6 +14,8 @@ import { inside } from './writes.js';
 const ISSUES = 'https://github.com/fatihcimen/appdyno/issues/new';
 /** The calls a report holds, the newest last. */
 const CALLS = 20;
+/** What became of the devices, as many lines as an issue is still read with. */
+const TURNS = 40;
 /** Under what every browser takes in its address bar, with room to spare. */
 export const MAX_LINK = 2_000;
 
@@ -61,6 +64,21 @@ async function deviceLines(ctx: ServerContext, serial: string | undefined) {
   return [`- ${kind}: ${listed?.model ?? 'not listed now'}`];
 }
 
+/** What became of the devices, each by a number and its kind: a serial is a person's, and one that left has it too. */
+function turnLines(log: ReturnType<typeof deviceLog>) {
+  const order = [...new Set(log.flatMap((l) => l.serial ?? []))];
+  const named = (serial?: string) => {
+    if (!serial) return 'this Mac';
+    const name = `device ${order.indexOf(serial) + 1}`;
+    if (serial.startsWith('emulator-')) return `${name} (emulator)`;
+    return /^[0-9A-F]{8}(-[0-9A-F]{4}){3}-/i.test(serial) ? `${name} (simulator)` : name;
+  };
+  return log.map(
+    ({ at, serial, said }) =>
+      `- ${new Date(at).toISOString().slice(5, 19).replace('T', ' ')} ${named(serial)}: ${said}`,
+  );
+}
+
 /** The report's Markdown and the title its issue would take. */
 async function bugReport(ctx: ServerContext) {
   const serial = ctx.selected;
@@ -71,8 +89,13 @@ async function bugReport(ctx: ServerContext) {
     { name: 'doctor', ok: false, detail: e instanceof Error ? e.message : String(e) },
   ]);
   const listed = await ctx.devices().catch(() => []);
+  const turns = deviceLog(TURNS);
   const serials = [
-    ...new Set([...(serial ? [serial] : []), ...listed.flatMap((d) => [d.serial, d.sameAs ?? ''])]),
+    ...new Set([
+      ...(serial ? [serial] : []),
+      ...listed.flatMap((d) => [d.serial, d.sameAs ?? '']),
+      ...turns.flatMap((l) => l.serial ?? []),
+    ]),
   ];
   const version = ctx.options.version ?? 'unknown';
   const title = failed
@@ -95,6 +118,9 @@ async function bugReport(ctx: ServerContext) {
     '',
     `## The last calls, by name: no arguments, no screen text`,
     ...(calls.length > 0 ? calls.map(callLine) : ['- none on this device']),
+    '',
+    '## What became of the devices',
+    ...(turns.length > 0 ? turnLines(turns) : ['- no window has shown one']),
     '',
     '## appdyno doctor',
     '```',

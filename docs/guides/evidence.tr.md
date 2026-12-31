@@ -97,11 +97,12 @@ appdyno record-session bug write
 
 appdyno'nun durum klasöründeki `bug-reports` içine ya da `dir`'e bir Markdown dosyası yazar. Dosyayı okuyun, sonra yanıttaki bağlantının açtığı issue'ya yapıştırın. Sizin yerinize hiçbir şey gönderilmez.
 
-| dosyada olan                                    | dosyada olmayan                              |
-| ----------------------------------------------- | -------------------------------------------- |
-| appdyno'nun ve Node'un sürümleri, bir de host   | hiçbir çağrının argümanları                  |
-| cihazın modeli ve sistemi                       | seri numarası ya da kimlik; `<device>` yazar |
-| son 20 çağrı: aracı, süresi, hata kodu ve ipucu | ekrandaki hiçbir metin                       |
-| `appdyno doctor`'un söyledikleri                | ev klasörünüzün adı; `~` yazar               |
+| dosyada olan                                            | dosyada olmayan                              |
+| ------------------------------------------------------- | -------------------------------------------- |
+| appdyno'nun ve Node'un sürümleri, bir de host           | hiçbir çağrının argümanları                  |
+| cihazın modeli ve sistemi                               | seri numarası ya da kimlik; `<device>` yazar |
+| son 20 çağrı: aracı, süresi, hata kodu ve ipucu         | ekrandaki hiçbir metin                       |
+| her cihaza ne olduğu, zamanı ve nedeni, en çok 40 satır |                                              |
+| `appdyno doctor`'un söyledikleri                        | ev klasörünüzün adı; `~` yazar               |
 
 Mac uygulamasında Yardım, Bir Sorun Bildir aynı raporu gösterir.

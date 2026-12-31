@@ -32,6 +32,7 @@ import {
   bringForward,
   focusAsked,
   liveMirror,
+  noteDevice,
   removeMirrorFile,
   type ServerContext,
   ToolError,
@@ -73,18 +74,18 @@ export type MirrorRun = {
   log: (line: string) => void;
 };
 
-const describe = (serial: string, s: MirrorStatus) => {
+const describe = (s: MirrorStatus) => {
   switch (s.state) {
     case 'waiting':
-      return `${serial}: waiting ${s.need}`;
+      return `waiting ${s.need}`;
     case 'reconnecting':
-      return `${serial}: reconnecting, try ${s.attempt}`;
+      return `reconnecting, try ${s.attempt}`;
     case 'stopped':
-      return `${serial}: stopped: ${s.why}`;
+      return `stopped: ${s.why}`;
     case 'live':
-      return `${serial}: live${s.picture ? ` ${s.picture.w}x${s.picture.h} ${s.picture.codec}` : ''}`;
+      return `live${s.picture ? ` ${s.picture.w}x${s.picture.h} ${s.picture.codec}` : ''}`;
     default:
-      return `${serial}: ${s.state}`;
+      return s.state;
   }
 };
 
@@ -258,8 +259,11 @@ export class Parent {
         // what a window was told is gone with a viewer that came up again
         if (status.state === 'live' && !live) this.pair?.again(serial);
         live = status.state === 'live';
-        const line = describe(serial, status);
-        if (line !== said) this.o.log(line);
+        const line = describe(status);
+        if (line !== said) {
+          this.o.log(`${serial}: ${line}`);
+          noteDevice(serial, line);
+        }
         said = line;
         this.onStatus?.(serial, status);
       },
