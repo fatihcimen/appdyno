@@ -139,23 +139,25 @@ static void checkStates(void) {
       @"Acme Agent · iOS 27.2 [sparkles agent] iPhone 17 Pro / Çalışıyor · iOS 27.2 / Acme Agent kullanıyor",
       @"Sizde · Acme Agent bekliyor [person.fill accent] Pixel 9 Pro XL / Çalışıyor · API 36 / Sizde · Acme Agent bekliyor / Acme Agent kullanıyor",
       @"Acme Agent sizi bekliyor [hand.raised.fill amber] iPhone 17 Pro / Çalışıyor · iOS 27.2 / Acme Agent sizi bekliyor / Sign in with the test account / Acme Agent kullanıyor",
-      @"Acme Agent: ios (varsayılan) · iOS 27.2 [sparkles agent] iPhone 17 Pro / Çalışıyor · iOS 27.2 / Acme Agent, ios adıyla kullanıyor, varsayılanı bu",
+      @"Acme Agent: ios (varsayılan) [sparkles agent] iPhone 17 Pro / Çalışıyor · iOS 27.2 / Acme Agent, ios adıyla kullanıyor, varsayılanı bu",
       @"Sizde [person.fill accent] iPhone 17 Pro / Çalışıyor · iOS 27.2 / Sizde",
     ]
                                                   : @[
                                                       @"Acme Agent · iOS 27.2 [sparkles agent] iPhone 17 Pro / Running · iOS 27.2 / In use by Acme Agent",
                                                       @"You have it · Acme Agent waits [person.fill accent] Pixel 9 Pro XL / Running · API 36 / You have it · Acme Agent waits / In use by Acme Agent",
                                                       @"Acme Agent needs you [hand.raised.fill amber] iPhone 17 Pro / Running · iOS 27.2 / Acme Agent needs you / Sign in with the test account / In use by Acme Agent",
-                                                      @"Acme Agent: ios (default) · iOS 27.2 [sparkles agent] iPhone 17 Pro / Running · iOS 27.2 / In use by Acme Agent as ios, its default",
+                                                      @"Acme Agent: ios (default) [sparkles agent] iPhone 17 Pro / Running · iOS 27.2 / In use by Acme Agent as ios, its default",
                                                       @"You have it [person.fill accent] iPhone 17 Pro / Running · iOS 27.2 / You have it",
                                                     ];
     MVCheck([@"held: a row says who needs the person, else that they have it, else whose agent drives it" stringByAppendingString:in], [said isEqual:want], [said componentsJoinedByString:@"\n"]);
     needs[@"name"] = @"iPhone Air (iOS 27.2)";
     needs[@"id"] = needs[@"serial"] = @"asking";
-    [hub show:@{@"devices": @[drives, has, needs],
+    named[@"name"] = @"iPhone 16e (iOS 26.0)";
+    named[@"id"] = named[@"serial"] = @"named";
+    [hub show:@{@"devices": @[drives, has, needs, named],
                 @"kinds": @[@{@"kind": @"simulator"}, @{@"kind": @"emulator"}]}];
-    NSArray<NSString *> *cut = cutLines(hub, @[drives, has, needs]);
-    MVCheck([@"held: each of the three stands whole on its row's one line at the window's first size" stringByAppendingString:in], !cut.count, [cut componentsJoinedByString:@"; "]);
+    NSArray<NSString *> *cut = cutLines(hub, @[drives, has, needs, named]);
+    MVCheck([@"held: each of them stands whole on its row's one line at the window's first size" stringByAppendingString:in], !cut.count, [cut componentsJoinedByString:@"; "]);
     NSMenu *menu = ((MVList *)[hub valueForKey:@"_list"]).rowMenu;
     NSMenuItem *back = [menu itemAtIndex:[menu indexOfItemWithTarget:hub andAction:NSSelectorFromString(@"handBackClicked:")]];
     [hub setValue:drives[@"id"] forKey:@"_menuKey"];

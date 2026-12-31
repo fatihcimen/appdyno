@@ -167,8 +167,10 @@ MVRow *MVListedRow(NSDictionary *device) {
   // one line has no room for how it stands and who holds it: held, it runs, which its mark says, to VoiceOver too
   if (!person && (!held || !row.dot)) return row;
   row.says = row.detail;
-  // its system beside an agent's client, which two of a model are told apart by; what is asked of the person stands alone
-  if (!person && clientOf(heldOf(device))) [line removeObject:state ?: @""];
+  // its system beside an agent's client, which two of a model are told apart by, but for one with a name of the client's
+  // own, whose end the system cut off; what is asked of the person stands alone
+  NSDictionary *holds = person ? nil : heldOf(device);
+  if (clientOf(holds) && !holds[@"as"]) [line removeObject:state ?: @""];
   else line = [NSMutableArray array];
   row.detail = person ?: [[@[held] arrayByAddingObjectsFromArray:line] componentsJoinedByString:@" · "];
   return row;
