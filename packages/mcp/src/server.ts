@@ -103,6 +103,12 @@ function slim(schema: unknown): unknown {
 }
 
 /**
+ * What a client of the 2026-07-28 revision may keep, and for how long: the tools and what the server says of itself hold
+ * while it runs. With none given they went out as stale at once, and a client that follows that fetched 37 KB each time.
+ */
+const FIXED = { ttlMs: 3_600_000, cacheScope: 'private' } as const;
+
+/**
  * The MCP server, one tool per op; an unexpected failure is logged to stderr by its message only. No
  * output schemas in the catalog: 16,000 characters that a client's validator would also hold against a
  * failed answer's code and hint. Structured content goes out all the same, as `structuredOf` has it. `http` says the server serves `--http`, where a server lasts
@@ -123,6 +129,7 @@ export function createServer(
   const server = new McpServer(SERVER_INFO, {
     instructions: instructionsFor(Object.keys(ops), http !== undefined || asks !== undefined),
     inputRequired: { roundTimeoutMs: ASK_MS },
+    cacheHints: { 'server/discover': FIXED, 'tools/list': FIXED },
     requestState: { verify: verifyRound },
   });
   for (const { name, ...t } of Object.values(ops)) {

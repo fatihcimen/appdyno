@@ -136,6 +136,28 @@ describe('a loaded Mac', () => {
     });
     expect(r.data.exitCode).toBe(1);
   });
+
+  it('says once of several scenarios that their baselines are as they were', async () => {
+    const { ctx } = phone();
+    const s = await ctx.session();
+    for (const scenario of ['loud', 'louder'])
+      await keepRun(ctx, s, {
+        app: 'dev.app',
+        scenario,
+        source: 'test',
+        raw: '',
+        metrics: [{ kind: 'launch.until_ms', unit: 'ms', samples: [3_000], throughHost: true }],
+      });
+    const r = await must(checkedOps(ctx).compare_performance, 'compare_performance').handler({
+      action: 'baseline',
+      format: 'text',
+      last: 1,
+    });
+    const lines = String(r.blocks[0]?.type === 'text' && r.blocks[0].text).split('\n');
+    expect(lines).toHaveLength(new Set(lines).size);
+    expect(lines.filter((l) => l.startsWith('not added'))).toHaveLength(2);
+    expect(lines.at(-1)).toMatch(/^baseline unchanged: 0 of the 3 runs/);
+  });
 });
 
 describe('a Mac that is itself a virtual machine', () => {

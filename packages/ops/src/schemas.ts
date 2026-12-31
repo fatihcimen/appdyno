@@ -189,6 +189,8 @@ export const DevicesOut = z.object({
       blocked: z.object({ need: z.string(), title: z.string(), fix: z.string() }).optional(),
     }),
   ),
+  /** How many more are connected that this server may not drive: none of them is named. */
+  notAllowed: z.number().int().optional(),
   /** Asked with `cloud`: what the device services offer. */
   offered: z
     .array(z.object({ id: z.string(), platform: z.enum(PLATFORMS), busy: z.boolean().optional() }))

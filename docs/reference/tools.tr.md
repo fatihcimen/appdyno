@@ -93,6 +93,8 @@ Reddedilir:
 
 - `DEVICE_GONE`: hiçbir cihaz bağlı değil ve her liste okundu. adb ya da Xcode yanıt vermediyse bunu söyler
 
+`--allow-devices` altında ötekiler sayılır, adları verilmez: `2 more, not allowed on this server`.
+
 Ayrıntısı: [Sorun giderme](../guides/troubleshooting.tr.md), [Bir cihazı paylaşmak](virtual-devices.tr.md#bir-cihazı-paylaşmak).
 
 #### `use_device`

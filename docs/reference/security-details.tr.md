@@ -61,7 +61,7 @@ Bu Mac'in panosu sizindir. Sunucu onu hiçbir zaman bir cihaz üzerinden okumaz 
 
 Bir cihazın seri numarasıyla ya da UDID'siyle eşleşir. `manage_simulator` `boot` ve `shutdown` bir adla da eşleşir, durmuş bir emulator'la da en son çalıştığı seri numarasıyla.
 
-O varken `manage_simulator create` ve hub'ın Yeni Simulator'ı kapalıdır: yeni bir simulator listenizde olamaz.
+O varken `manage_simulator create` ve hub'ın Yeni Simulator'ı kapalıdır: yeni bir simulator listenizde olamaz. `list_devices` listenizdeki cihazların adını verir, ötekileri yalnızca sayar.
 
 ### `--allow-apps`
 

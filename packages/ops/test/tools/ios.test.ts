@@ -194,9 +194,32 @@ describe('iOS simulators', () => {
     const asked = vi.fn(() => Promise.resolve('locked' as const));
     const other = await listing(asked, { ...DEFAULT_POLICY, devices: /^no-such-device$/ });
     expect(other.content[0]?.text).toBe(
-      `${device.serial} device Fake (emulator) (not allowed on this server)`,
+      'no device this server may drive is connected\n1 more, not allowed on this server',
     );
+    expect(other.structuredContent.devices).toEqual([]);
     expect(asked).not.toHaveBeenCalled();
+  });
+
+  it('counts the devices a server may not drive, and names none of them', async () => {
+    const mine = new FakeDevice('emulator-5554');
+    const provider: DeviceProvider = {
+      list: () =>
+        Promise.resolve([
+          { serial: 'R3CN30ABCDE', state: 'device', ready: true, model: 'Pixel 9 of Ada' },
+          { serial: mine.serial, state: 'device', ready: true, model: 'Fake' },
+          { serial: 'emulator-5556', state: 'device', ready: true, model: 'Other' },
+        ]),
+      handles: () => true,
+      open: () => mine,
+    };
+    const ctx = new ServerContext({ ...DEFAULT_POLICY, devices: /^emulator-5554$/ }, [provider]);
+    const client = await linkedClient(ctx, () => undefined);
+    const r = (await client.callTool({ name: 'list_devices', arguments: {} })) as Result;
+    expect(r.content[0]?.text).toBe(
+      'emulator-5554 device Fake (emulator)\n2 more, not allowed on this server',
+    );
+    expect(JSON.stringify(r)).not.toMatch(/R3CN30ABCDE|Ada|5556|Other/);
+    expect(r.structuredContent).toMatchObject({ notAllowed: 2 });
   });
 
   it("reads an iPhone's block while simctl still lists the simulators, and keeps the drivers' order", async () => {

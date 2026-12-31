@@ -176,7 +176,12 @@ it('lists the same tools on both revisions, byte for byte, and says the same of 
     { name: 'test', version: '0' },
     { versionNegotiation: { mode: { pin: '2026-07-28' } } },
   );
-  const fetch = (url: string | URL, init?: RequestInit) => handler.fetch(new Request(url, init));
+  const answers: string[] = [];
+  const fetch = async (url: string | URL, init?: RequestInit) => {
+    const r = await handler.fetch(new Request(url, init));
+    answers.push(await r.clone().text());
+    return r;
+  };
   await modern.connect(
     new StreamableHTTPClientTransport(new URL('http://in.process/mcp'), { fetch }),
   );
@@ -190,6 +195,11 @@ it('lists the same tools on both revisions, byte for byte, and says the same of 
   expect(modern.getServerVersion()).toEqual(legacy.getServerVersion());
   expect(modern.getInstructions()).toBe(legacy.getInstructions());
   expect(modern.getServerCapabilities()).toEqual(legacy.getServerCapabilities());
+  // both hold while the server runs: a client that asks by their time to live fetches 37 KB once, not each time
+  const kept = answers.filter((a) => /"(tools|supportedVersions)":/.test(a));
+  expect(kept).toHaveLength(2);
+  for (const a of kept) expect(a).toContain('"ttlMs":3600000');
+  for (const a of kept) expect(a).toContain('"cacheScope":"private"');
 });
 
 it('names in its instructions only the tools it serves, and with them all says the whole', async () => {

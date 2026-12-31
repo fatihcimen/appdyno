@@ -355,7 +355,9 @@ export function perfCompareOp(ctx: ServerContext, runner: FlowRunner) {
           if (!added.ready) left++;
         }
         await rewriteDashboard(ctx);
-        return reply(lines.join('\n'), {
+        // several scenarios left as they were say so in the same words: once, after what kept each out
+        const once = lines.filter((l, i) => lines.lastIndexOf(l) === i);
+        return reply(once.join('\n'), {
           failed: left > 0,
           exitCode: left > 0 ? 1 : 0,
           reports: [],

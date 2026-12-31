@@ -61,7 +61,7 @@ This Mac's clipboard is yours. The server never reads or writes it by way of a d
 
 It matches a device's serial or UDID. `manage_simulator` `boot` and `shutdown` match a name too, and a stopped emulator by the serial it last ran as.
 
-With it, `manage_simulator create` and the hub's New Simulator are off: a new simulator could not be on your list.
+With it, `manage_simulator create` and the hub's New Simulator are off: a new simulator could not be on your list. `list_devices` names the devices on your list, and only counts the others.
 
 ### `--allow-apps`
 

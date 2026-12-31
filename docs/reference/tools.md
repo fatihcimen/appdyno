@@ -93,6 +93,8 @@ Refused:
 
 - `DEVICE_GONE`: no device is connected, and every list was read. If adb or Xcode did not answer, it says that instead
 
+Under `--allow-devices` the others are counted and not named: `2 more, not allowed on this server`.
+
 More: [Troubleshooting](../guides/troubleshooting.md), [Sharing a device](virtual-devices.md#sharing-a-device).
 
 #### `use_device`
