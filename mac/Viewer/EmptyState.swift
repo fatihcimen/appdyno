@@ -194,7 +194,9 @@ private let wheelAfter = 0.3, comesIn = 0.18
   fileprivate final func place(in room: NSView) -> Bool {
     guard look.isPane, let inspector = room.inspector, let line, let middle else { return false }
     let at = inspector.convert(room.bounds, from: room), high = inspector.bounds.height
-    let over = inspector.isFlipped ? at.minY : high - at.maxY
+    // on a page that scrolls, where it stands at the page's top
+    let scrolled = room.enclosingScrollView?.contentView.bounds.minY ?? 0
+    let over = (inspector.isFlipped ? at.minY : high - at.maxY) + scrolled
     let half = (title.font.map { $0.ascender - $0.descender } ?? 0) / 2
     let want = inspector.stateLine - over - half, isPlaced = room.bounds.height >= leastPlaced
     if line.isActive == isPlaced, !isPlaced || abs(line.constant - want) < 0.5 { return false }

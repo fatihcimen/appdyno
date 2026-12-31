@@ -4,7 +4,7 @@
 import AppKit
 
 private let mostKept = 20
-private let newsGrows = 1.02, firstFrom = 14.0, aroundAway = 36.0
+private let newsGrows = 1.02, firstFrom = 14.0, leastAway = 160.0, underAway = 12.0
 private let between = 14.0, maySwayShare = 0.1, maySwayRate = 3.0, waitingAlpha = 0.6
 /// The Inspector's width, less what it leaves at its sides.
 private let wordsWide = 288.0
@@ -15,10 +15,12 @@ private final class PerfPage: NSView {
 }
 
 @objc @implementation extension MVPerfPane {
-  /// The sentence of how the app runs now, and what a refusal of a measure says to do next, in the band under it. No
+  /// The line of how the app runs now, and what a refusal of a measure says to do next, in the band under it. No
   /// Refresh: its readings come by themselves, each second, and a measure has buttons of its own.
   let head: MVPaneHead
-  @objc(_sentence) final let sentence = MVText("Waiting for the first readings", .strong)
+  @objc(_sentence) final let sentence = MVText("Waiting for the first readings", .callout)
+  private final let page = NSScrollView()
+  lazy var column = MVPaneFrame(in: self, segments: nil, head: head, narrows: [], shows: [page], adds: [], acts: [])
   @objc(_trends) final let cards = paneTrends()
   /// Nothing of the person's in front: what to open, and its buttons, where each reading's card said a dash.
   @objc(_away) final let away: NSView
@@ -66,7 +68,9 @@ private final class PerfPage: NSView {
     none.maximumNumberOfLines = 0
     dashboard.toolTip = MVWord("Write one page of what was measured, and open it.")
     setUpResults()
-    stand(column())
+    stand(parts())
+    // its figures change in place
+    column.head.line.font = .monospacedDigitSystemFont(ofSize: sentence.font?.pointSize ?? 0, weight: .regular)
     listResults()
   }
 
@@ -85,7 +89,7 @@ private final class PerfPage: NSView {
   }
 
   /// The pane's parts, one under another.
-  private final func column() -> NSStackView {
+  private final func parts() -> NSStackView {
     let slack = NSView(), rows = perfGrouped(measures.dropLast())
     slack.setContentHuggingPriority(.init(1), for: .vertical)
     // what a measure does to the app is read before one is pressed
@@ -93,40 +97,35 @@ private final class PerfPage: NSView {
     for line in [app, rows, progress] { line.widthAnchor.constraint(equalTo: measure.widthAnchor).isActive = true }
     let readings = cards.map(\.view)
     let came = [MVPlaceRow(MVPaneHeading("Results"), [dashboard]), none, results, againCard, slack]
-    let stack = NSStackView(views: [head] + readings + [away, measure] + came)
+    let stack = NSStackView(views: readings + [away, measure] + came)
     stack.orientation = .vertical
     stack.alignment = .leading
     stack.spacing = 8
     for line in stack.arrangedSubviews { line.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true }
-    for part in [head, readings.last, away, measure].compactMap(\.self) { stack.setCustomSpacing(between, after: part) }
+    for part in [readings.last, away, measure].compactMap(\.self) { stack.setCustomSpacing(between, after: part) }
     return stack
   }
 
   /// The pane scrolls where its parts run past the Inspector, as a short window's did: they gave way before, and the
   /// results were cut to half a row.
   private final func stand(_ stack: NSStackView) {
-    let scroll = NSScrollView(), page = PerfPage(), clip = scroll.contentView
-    scroll.drawsBackground = false
-    scroll.hasVerticalScroller = true
-    scroll.autohidesScrollers = true
-    for view in [scroll, page, stack] { view.translatesAutoresizingMaskIntoConstraints = false }
-    page.addSubview(stack)
-    scroll.documentView = page
-    addSubview(scroll)
+    let sheet = PerfPage(), clip = page.contentView
+    page.drawsBackground = false
+    page.hasVerticalScroller = true
+    page.autohidesScrollers = true
+    for view in [page, sheet, stack] { view.translatesAutoresizingMaskIntoConstraints = false }
+    sheet.addSubview(stack)
+    page.documentView = sheet
     NSLayoutConstraint.activate([
-      scroll.topAnchor.constraint(equalTo: topAnchor),
-      scroll.leadingAnchor.constraint(equalTo: leadingAnchor),
-      scroll.trailingAnchor.constraint(equalTo: trailingAnchor),
-      scroll.bottomAnchor.constraint(equalTo: bottomAnchor),
-      page.topAnchor.constraint(equalTo: clip.topAnchor),
-      page.leadingAnchor.constraint(equalTo: clip.leadingAnchor),
-      page.widthAnchor.constraint(equalTo: clip.widthAnchor),
+      sheet.topAnchor.constraint(equalTo: clip.topAnchor),
+      sheet.leadingAnchor.constraint(equalTo: clip.leadingAnchor),
+      sheet.widthAnchor.constraint(equalTo: clip.widthAnchor),
       // as tall as the pane at least, so that what the results leave of it stands under them
-      page.heightAnchor.constraint(greaterThanOrEqualTo: clip.heightAnchor),
-      stack.topAnchor.constraint(equalTo: page.topAnchor),
-      stack.leadingAnchor.constraint(equalTo: page.leadingAnchor),
-      stack.trailingAnchor.constraint(equalTo: page.trailingAnchor),
-      stack.bottomAnchor.constraint(equalTo: page.bottomAnchor)
+      sheet.heightAnchor.constraint(greaterThanOrEqualTo: clip.heightAnchor),
+      stack.topAnchor.constraint(equalTo: sheet.topAnchor),
+      stack.leadingAnchor.constraint(equalTo: sheet.leadingAnchor),
+      stack.trailingAnchor.constraint(equalTo: sheet.trailingAnchor),
+      stack.bottomAnchor.constraint(equalTo: sheet.bottomAnchor)
     ])
   }
 
@@ -356,8 +355,10 @@ private final class PerfPage: NSView {
   let open = MVEmptyState(name: "perfNone", symbol: "app.dashed", acts: [acts], inPane: true)
   open.say(MVWord("Open one of your apps"), words: MVWord("Its frame rate, CPU and memory show here."))
   let room = open.room()
-  // as tall as it needs: the measures and their results stand under it
-  room.heightAnchor.constraint(equalTo: open.heightAnchor, constant: aroundAway).isActive = true
+  // its title where every pane's stands, and no taller than that takes: the measures and their results stand under it
+  let under = room.bottomAnchor.constraint(equalTo: open.bottomAnchor, constant: underAway)
+  under.priority = .defaultHigh
+  NSLayoutConstraint.activate([under, room.heightAnchor.constraint(greaterThanOrEqualToConstant: leastAway)])
   room.isHidden = true
   return room
 }

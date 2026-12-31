@@ -18,7 +18,7 @@
 #import "Words.h"
 
 /// The panes that stand in it, by the index `showPane:` takes.
-static const NSInteger kPanes[] = {MVPaneLogs, MVPaneData, MVPaneAccessibility, MVPaneViews, MVPaneDesign, MVPaneDevice, MVPaneApps, MVPaneActivity, MVPaneFlow};
+static const NSInteger kPanes[] = {MVPaneLogs, MVPaneData, MVPaneAccessibility, MVPaneViews, MVPaneDesign, MVPaneDevice, MVPaneApps, MVPaneActivity, MVPaneFlow, MVPanePerf};
 static const size_t kPaneCount = sizeof kPanes / sizeof kPanes[0];
 
 /// How far under the top of the row of tabs each part's top is, the tabs 60 points from the window's top with the name in
@@ -170,6 +170,12 @@ static void tell(MVInspector *inspector, NSInteger pane) {
     saved[@"file"] = [NSString stringWithFormat:@"/x/%@.flow", kLongName];
     saved[@"end"] = kRefused;
     [inspector.flow show:saved];
+  }
+  if (pane == MVPanePerf) {
+    [inspector.perf show:@{@"sample": @{@"app": @"dev.app", @"fps": @60, @"cpuPercent": @3, @"memoryMb": @64}}];
+    [inspector.perf showMeasured:@{@"title": @"Launch",
+                                   @"ok": @NO,
+                                   @"hint": kRefused}];
   }
   if (pane == MVPaneDesign) {
     [inspector.design show:@{@"op": @"answer",
