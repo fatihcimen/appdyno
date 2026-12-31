@@ -35,9 +35,11 @@ const again = (folder: string) => HUB_RUNS.again?.({ folder, case: 0 });
 const note = (folder: string, from = tmpdir()) =>
   noteRun(folder, readFileSync(join(folder, 'run.json'), 'utf8'), { from });
 /** What the hub starts for the folder's first file: its working folder and its words, or why it starts nothing. */
-const started = (folder: string) =>
+const started = (
+  folder: string,
+  says = 'process.stdout.write(JSON.stringify([process.cwd(), ...process.argv.slice(1)]))',
+) =>
   new Promise<string>((done) => {
-    const says = 'process.stdout.write(JSON.stringify([process.cwd(), ...process.argv.slice(1)]))';
     let said = '';
     new HubRuns([process.execPath, '-e', says], process.env, tmpdir()).start(
       'again',
@@ -47,6 +49,7 @@ const started = (folder: string) =>
         said += text ?? line ?? '';
         if (code !== undefined) done(said);
       },
+      '/the/hubs/perf',
     );
   });
 /** Why the folder's first file does not run again; nothing where it does. */
@@ -236,6 +239,13 @@ describe("a run's file again, of a record this Mac made", () => {
       const record = JSON.parse(readFileSync(file, 'utf8')) as object;
       writeFileSync(file, JSON.stringify({ ...record, from: root, cwd: root }));
       expect(await started(folder)).toContain('by a path from the folder it ran in');
+    });
+
+    it("is held to that folder's baselines, not to the hub's", async () => {
+      const { root, folder } = mono();
+      note(folder, root);
+      const says = 'process.stdout.write(String(process.env.APPDYNO_PERF_DIR))';
+      expect(await started(folder, says)).toBe('undefined');
     });
 
     it('runs from a merged record where its runs were started in one folder', async () => {

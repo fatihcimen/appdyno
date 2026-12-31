@@ -350,7 +350,8 @@ export class HubRuns {
     private readonly home: string,
   ) {}
 
-  start(name: string, asked: Asked, say: Say) {
+  /** `perf`: where the baselines are that it is held to, but for a run made again from a folder of its own. */
+  start(name: string, asked: Asked, say: Say, perf?: string) {
     let words: string[] | undefined;
     let from: string | undefined;
     try {
@@ -369,7 +370,11 @@ export class HubRuns {
     }
     if (this.runs.has(name)) return undefined;
     const child = spawn(must(this.self[0], 'the command'), [...this.self.slice(1), ...words], {
-      env: { ...this.env, [HELD_BY_HUB]: '1' },
+      env: {
+        ...this.env,
+        ...(perf && !from && { APPDYNO_PERF_DIR: perf }),
+        [HELD_BY_HUB]: '1',
+      },
       cwd: from ?? this.home,
       // a group of its own: Ctrl-C at a terminal reaches all a command started, and so must Stop
       detached: true,

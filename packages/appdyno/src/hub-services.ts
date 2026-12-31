@@ -15,7 +15,7 @@ import { Adb, ownSwitches, PLATFORM_TOOLS } from '@appdyno/driver-android';
 import { keptTeam, xcodeTeams, type XcodeTeam } from '@appdyno/driver-apple';
 import type { Policy } from '@appdyno/ops';
 import { runKeys } from '@appdyno/perf';
-import { resultsOf, runPageOf, type HubServices } from '@appdyno/hub';
+import { pathOn, resultsOf, runPageOf, type HubServices } from '@appdyno/hub';
 import {
   changeOf,
   clientNamed,
@@ -181,13 +181,18 @@ export function hubServices(o: ServicesOptions): HubServices {
         });
     },
     run: (m, say) => {
-      if (m.stop === true) runs.stop(String(m.name));
-      else
-        runs.start(String(m.name), m, (said) => {
-          // a tool that just came changes what a person is asked
-          if (typeof (said.run as Message | undefined)?.code === 'number') checks = undefined;
-          say(said);
-        });
+      if (m.stop === true) {
+        runs.stop(String(m.name));
+        return undefined;
+      }
+      const heard = (said: Message) => {
+        // a tool that just came changes what a person is asked
+        if (typeof (said.run as Message | undefined)?.code === 'number') checks = undefined;
+        say(said);
+      };
+      // the baselines its page shows: the open goal's, as an agent's server took it up, else the hub's own
+      const device = wordOf(m.device);
+      runs.start(String(m.name), m, heard, (device && pathOn(device)?.perf) || o.perf);
       return undefined;
     },
     pool: async (m, say) => {
