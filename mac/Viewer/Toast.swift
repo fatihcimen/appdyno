@@ -7,7 +7,7 @@ import AppKit
 private let stands = 7.0
 /// What it stands at least once the pointer leaves it: a person who read it and looked away has time to look back.
 private let afterPointer = 3.0
-private let gap = 10.0, side = 16.0, widest = 440.0, between = 10.0
+private let gap = 12.0, side = 16.0, widest = 440.0, between = 8.0
 private let fadeSeconds = 0.2, riseSeconds = 0.18, riseFrom = -8.0
 
 /// Laid in a column, or in what stands at a foot, to find it by, and to hear of it as it comes and goes: what a toast

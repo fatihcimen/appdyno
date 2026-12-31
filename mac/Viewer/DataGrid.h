@@ -5,13 +5,13 @@
 NS_ASSUME_NONNULL_BEGIN
 
 /// The size of its cells' words unless it is given a font.
-static const CGFloat MVDataGridFontSize = 11;
+static const CGFloat MVDataGridFontSize = 12;
 
 @interface MVDataGrid : NSScrollView
 /// The rows told, under their columns: each cell as the parent gives it, a string, or NSNull for none.
 - (void)showColumns:(NSArray<NSString *> *)columns rows:(NSArray *)rows;
 @property(nonatomic, readonly) NSTableView *tableView;
-/// Its cells' font, the system's with figures of one width at 11 points unless set. Set, each row is as tall as a line of
+/// Its cells' font, the system's with figures of one width at 12 points unless set. Set, each row is as tall as a line of
 /// it with the room a line has at 11, each column as wide as its words then need, and the rows drawn again.
 @property(nonatomic) NSFont *font;
 @end

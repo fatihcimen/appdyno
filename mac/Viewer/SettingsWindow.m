@@ -38,9 +38,8 @@ NSTextField *MVSettingsName(NSString *english) {
 }
 
 NSTextField *MVSettingsNote(NSString *english) {
-  NSTextField *note = [NSTextField wrappingLabelWithString:MVWord(english)];
-  note.font = [NSFont systemFontOfSize:NSFont.smallSystemFontSize];
-  note.textColor = MVQuietColor();
+  NSTextField *note = MVWrappedText(english, MVStyleNote);
+  note.maximumNumberOfLines = 0;
   note.preferredMaxLayoutWidth = kColumn - kBoxIndent;
   [note.widthAnchor constraintEqualToConstant:kColumn - kBoxIndent].active = YES;
   return note;

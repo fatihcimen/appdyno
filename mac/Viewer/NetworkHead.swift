@@ -12,7 +12,7 @@ private let apart = 6.0, chipSide = 8.0, chipHigh = 22.0, lowCard = 360.0
 private let endsLeast = 110.0, endsPart = 1.0 / 3
 /// How large a request's name is, and in a low card; how far it stands under how the request ended; and the most of a
 /// low card's line its host takes.
-private let titleSize = 16.0, titleLow = 13.0, titleOver = 10.0, hostPart = 0.4
+private let titleSize = 15.0, titleLow = 13.0, titleOver = 10.0, hostPart = 0.4
 
 /// How a request ended, in the words and the colours of its card.
 struct Ended {

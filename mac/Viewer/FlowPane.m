@@ -114,7 +114,7 @@ static NSString *_Nullable lineIn(NSString *said) {
     _naming.preferredMaxLayoutWidth = kWordsWide;
     _name = MVSendField(@"stepName", @"checkout.submit", @"The step's name", self, @selector(nameStep:));
     NSStackView *nameRow = [NSStackView stackViewWithViews:@[_name, MVPlaceButton(@"Name Step", @"nameStep", self, @selector(nameStep:))]];
-    nameRow.spacing = 6;
+    nameRow.spacing = 8;
     _nameRow = nameRow;
     // what stands under the steps while there are none, so that the column keeps to the top
     _filler = [NSView new];

@@ -3,7 +3,7 @@
 import AppKit
 import CoreImage
 
-private let plateInset = 18.0, plateRound = 18.0, markSize = 40.0
+private let plateInset = 16.0, plateRound = 10.0, markSize = 40.0
 
 /// Makes codes off the main thread: a context's first start takes tens of milliseconds, and every code shares one.
 enum PhoneCode {
@@ -118,7 +118,7 @@ final class PhoneValue: NSStackView {
       named: name, symbol: "doc.on.doc", size: 13, label: says, target: NSNull(), action: #selector(copyValue))
     super.init(frame: .zero)
     copy.target = self
-    let font = NSFont.monospacedSystemFont(ofSize: 16, weight: .medium)
+    let font = NSFont.monospacedSystemFont(ofSize: 15, weight: .medium)
     value.font = font
     // one line, whole: what is typed on the phone is read at a glance
     value.usesSingleLineMode = true

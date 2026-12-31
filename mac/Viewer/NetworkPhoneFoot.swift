@@ -94,7 +94,7 @@ private let markMiddle = 19.0, wordsFrom = 35.0, arrowsWide = 18.0, high = 36.0
     (words as NSString).draw(in: box, withAttributes: [.font: font, .foregroundColor: ink, .paragraphStyle: style])
   }
 
-  override open func drawFocusRingMask() { NSBezierPath(roundedRect: bounds, xRadius: 7, yRadius: 7).fill() }
+  override open func drawFocusRingMask() { NSBezierPath(roundedRect: bounds, xRadius: 6, yRadius: 6).fill() }
   override open var focusRingMaskBounds: NSRect { bounds }
 }
 

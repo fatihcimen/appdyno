@@ -45,8 +45,8 @@ static const double kBand = 24, kTrack = 0.09, kRound = 6, kPlateIn = 2, kOffAlp
 
 - (NSAttributedString *)wordsBold:(BOOL)bold {
   NSMutableAttributedString *words = [[NSMutableAttributedString alloc] initWithString:self.title
-                                                                            attributes:@{NSFontAttributeName: [NSFont systemFontOfSize:12 weight:bold ? NSFontWeightSemibold : NSFontWeightMedium], NSForegroundColorAttributeName: !self.enabled ? [MVInkColor() colorWithAlphaComponent:kOffAlpha] : _chosen ? MVInkColor()
-                                                                                                                                                                                                                                                                                                               : MVQuietColor()}];
+                                                                            attributes:@{NSFontAttributeName: [NSFont systemFontOfSize:12 weight:bold ? NSFontWeightSemibold : NSFontWeightRegular], NSForegroundColorAttributeName: !self.enabled ? [MVInkColor() colorWithAlphaComponent:kOffAlpha] : _chosen ? MVInkColor()
+                                                                                                                                                                                                                                                                                                                : MVQuietColor()}];
   if (_count.length) [words appendAttributedString:[[NSAttributedString alloc] initWithString:[@"  " stringByAppendingString:_count] attributes:@{NSFontAttributeName: [NSFont monospacedDigitSystemFontOfSize:11 weight:NSFontWeightRegular], NSForegroundColorAttributeName: MVQuietColor()}]];
   return words;
 }

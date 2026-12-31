@@ -28,6 +28,41 @@ describe("the window's type", () => {
     expect(small.filter((l) => !FACTS[l.file]).map((l) => `${l.file}:${l.at}`)).toEqual([]);
   });
 
+  /**
+   * A row, a sentence, a line of facts and code are 13, 12, 11 and 12 points, a page's title 15, and a measured figure 20
+   * in round digits. A size set by hand beside these is a page that looks like another app's.
+   */
+  it('sets every size by hand to one of the scale', () => {
+    const drawn: Record<string, string> = { 'StepPicture.m': 'words in a drawing of a phone' };
+    const size = (made: RegExp) =>
+      lines.flatMap((l) => [...l.text.matchAll(made)].map((m) => ({ ...l, size: Number(m[1]) })));
+    const off = [
+      ...size(/\b(?:systemFont\w*|monospacedDigit\w*)(?:OfSize:|\(ofSize: )(\d+)/gi).filter(
+        (l) => ![11, 12, 13].includes(l.size),
+      ),
+      ...size(/\bmonospacedSystemFont(?:OfSize:|\(ofSize: )(\d+)/g).filter(
+        (l) => ![12, 15].includes(l.size),
+      ),
+      ...size(/\bMVRoundedFont\((\d+)/g).filter((l) => l.size !== 20),
+      ...size(/\btitleSize = (\d+)/g).filter((l) => ![13, 15].includes(l.size)),
+    ];
+    expect(off.filter((l) => !drawn[l.file]).map((l) => `${l.file}:${l.at} ${l.size}`)).toEqual([]);
+  });
+
+  /** The system's own small size is for what is typed in or chosen in a dense row, and for a command as it was run. */
+  it("takes the system's small size for no sentence", () => {
+    const small = lines.filter((l) => /\bsmallSystemFontSize\b/.test(l.text)).map((l) => l.file);
+    expect([...new Set(small)].sort()).toEqual([
+      'NetworkFinder.swift',
+      'NetworkMessagesPage.swift',
+      'NetworkRuleParts.swift',
+      'NetworkToolbar.m',
+      'OfferedApps.swift',
+      'SettingsFigma.m',
+      'Updates.m',
+    ]);
+  });
+
   it('lists no fact that is gone', () => {
     const files = new Set(small.map((l) => l.file));
     expect(Object.keys(FACTS).filter((file) => !files.has(file))).toEqual([]);
@@ -57,6 +92,27 @@ describe("the window's buttons", () => {
   });
 });
 
+describe("the window's corners", () => {
+  /** A control or a chosen row is 6 round, a card 10, and what floats over a picture 14: three depths, told by a corner. */
+  const ROUND = [6, 10, 14];
+  /** Marks no pointer lands on, round by their own size: a tag of the picture's, a row's chip, a mark behind found words. */
+  const MARKS = ['NetworkCell.swift', 'NetworkFound.swift', 'NetworkTabs.swift', 'WindowDesign.m'];
+  /** Drawings of a phone and what stands on it. */
+  const DRAWN = ['StepPicture.m', 'FrameView.m'];
+
+  it('are one of three', () => {
+    const made =
+      /(?:cornerRadius = (?:on \? )?|xRadius: ?|\b(?:plateR|r|k\w*R)ound = )(\d+)\b(?!\.)/g;
+    const off = lines.flatMap((l) =>
+      [...l.text.matchAll(made)]
+        .map((m) => Number(m[1]))
+        .filter((round) => !ROUND.includes(round))
+        .map((round) => `${l.file}:${l.at} ${round}`),
+    );
+    expect(off.filter((l) => ![...MARKS, ...DRAWN].includes(l.split(':')[0]!))).toEqual([]);
+  });
+});
+
 describe("the window's symbols", () => {
   /** One meaning, one symbol: each of these says one thing, wherever it stands. */
   const MEANS: [symbol: RegExp, says: string, files: string[]][] = [
@@ -69,7 +125,6 @@ describe("the window's symbols", () => {
       ['NetworkBar.m', 'NetworkToolbar.m'],
     ],
     [/"server\.rack"/, 'a host', ['NetworkSourcesRows.swift']],
-    [/"globe"/, 'what runs in a browser', ['ClientRow.swift']],
     [/"sparkles"/, 'an AI client', ['HubPlaces.m', 'HubRows.m', 'NetworkConnect.swift']],
   ];
 

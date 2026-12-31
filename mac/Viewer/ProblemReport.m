@@ -39,7 +39,7 @@ static void make(void) {
   NSScrollView *scroll = [NSTextView scrollableTextView];
   gText = (NSTextView *)scroll.documentView;
   gText.editable = NO;
-  gText.font = [NSFont monospacedSystemFontOfSize:11 weight:NSFontWeightRegular];
+  gText.font = [NSFont monospacedSystemFontOfSize:12 weight:NSFontWeightRegular];
   gText.accessibilityLabel = MVWord(@"The report");
   gNote = MVPaneNote(@"Nothing was sent. Read it, take out what you would not share, then open GitHub and paste it.");
   NSStackView *buttons = [NSStackView new];

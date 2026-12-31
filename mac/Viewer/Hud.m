@@ -73,12 +73,6 @@ NSFont *MVRoundedFont(CGFloat size, NSFontWeight weight) {
   return [NSFont fontWithDescriptor:rounded size:size] ?: [NSFont monospacedDigitSystemFontOfSize:size weight:weight];
 }
 
-static NSTextField *small(NSString *text) {
-  NSTextField *field = MVText(text, MVStyleSub);
-  field.font = [NSFont systemFontOfSize:11 weight:NSFontWeightMedium];
-  return field;
-}
-
 /// A card's ground: solid, as its numbers and lines stand over a moving picture, and glass is for controls. They read
 /// on glass as the picture under them let them.
 @interface MVHudCard : NSView
@@ -166,7 +160,7 @@ static MVTrend *cardOf(NSString *field) {
     [_cards addObject:cardOf(field)];
     [panes addObject:_cards.lastObject.view];
   }
-  _noise = small(@"The mirror is on, and costs the device a little too.");
+  _noise = MVText(@"The mirror is on, and costs the device a little too.", MVStyleNote);
   _noise.lineBreakMode = NSLineBreakByWordWrapping;
   _noise.maximumNumberOfLines = 0;
   _noise.preferredMaxLayoutWidth = MVHudWidth - 12;

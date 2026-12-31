@@ -101,7 +101,7 @@ static void checkTitle(void) {
   show(asked(1, @"GET", @{}), 420, 700);
   NSString *url = asked(1, @"GET", @{})[@"url"];
   BOOL named = [title.stringValue isEqual:@"GET /v2/orders/81"] && [host.stringValue isEqual:@"api.example.test"] && title.selectable;
-  BOOL loud = title.font.pointSize == 16 && title.font.pointSize > status.font.pointSize && [host.textColor isEqual:MVQuietColor()] && NSMinY(host.frame) >= NSMaxY(title.frame) - 3;
+  BOOL loud = title.font.pointSize == 15 && title.font.pointSize > status.font.pointSize && [host.textColor isEqual:MVQuietColor()] && NSMinY(host.frame) >= NSMaxY(title.frame) - 3;
   MVCheck(@"head: a request is called by its method and its path, its host quiet under it, and its whole address is under the pointer", named && loud && [title.toolTip hasSuffix:url] && [host.toolTip hasSuffix:url] && [title.accessibilityLabel isEqual:url], [NSString stringWithFormat:@"%@ | %@ | %.0f pt | %@ | %@", title.stringValue, host.stringValue, title.font.pointSize, title.toolTip, title.accessibilityLabel]);
   NSString *path = [[@"/v2/first" stringByPaddingToLength:300 withString:@"/4f7d91aa" startingAtIndex:0] stringByAppendingString:@"/last-of-it"];
   NSDictionary *far = asked(2, @"DELETE", @{@"url": [NSString stringWithFormat:@"https://api.example.test:8443%@?q=1", path]});

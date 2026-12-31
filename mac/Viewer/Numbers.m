@@ -14,7 +14,7 @@ static NSTextField *value(void) {
   NSTextField *field = MVText(@"–", MVStyleSub);
   // a stream's values are the device's: its encoder's name and how it mirrors, as the agent says them
   MVHoldContent(field);
-  field.font = [NSFont monospacedDigitSystemFontOfSize:11 weight:NSFontWeightMedium];
+  field.font = [NSFont monospacedDigitSystemFontOfSize:11 weight:NSFontWeightRegular];
   field.textColor = MVInkColor();
   field.alignment = NSTextAlignmentRight;
   field.lineBreakMode = NSLineBreakByTruncatingMiddle;
@@ -36,7 +36,7 @@ static NSString *ms(id v) {
 - (instancetype)init {
   if ((self = [super init])) {
     _fps = [NSTextField labelWithString:@"–"];
-    _fps.font = MVRoundedFont(44, NSFontWeightBold);
+    _fps.font = MVRoundedFont(20, NSFontWeightSemibold);
     _fpsNote = caption(@"waiting for a picture");
     _spark = [MVSpark new];
     _spark.hidden = YES;
@@ -78,7 +78,7 @@ static NSString *ms(id v) {
 /// One figure of the three a person came for.
 - (NSView *)tile:(NSString *)name value:(NSString *)key {
   NSTextField *number = value();
-  number.font = MVRoundedFont(22, NSFontWeightSemibold);
+  number.font = MVRoundedFont(20, NSFontWeightSemibold);
   number.alignment = NSTextAlignmentLeft;
   _tiles[key] = number;
   NSStackView *stack = [NSStackView stackViewWithViews:@[number, caption(name)]];

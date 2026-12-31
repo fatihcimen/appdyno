@@ -106,7 +106,7 @@ static MVOverlayCard *card(NSArray<NSView *> *parts, double inset) {
   MVOverlayCard *box = [MVOverlayCard new];
   box.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
   box.wantsLayer = YES;
-  box.layer.cornerRadius = 16;
+  box.layer.cornerRadius = 14;
   box.layer.cornerCurve = kCACornerCurveContinuous;
   box.layer.borderWidth = 1;
   box.translatesAutoresizingMaskIntoConstraints = NO;

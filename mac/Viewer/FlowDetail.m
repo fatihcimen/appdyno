@@ -30,7 +30,7 @@ static const CGFloat kLeastLines = 2;
     // nobody rewrites what a run said: Writing Tools, asked of each text view as it is laid out, held a pane's first show
     if (@available(macOS 15.0, *)) _text.writingToolsBehavior = NSWritingToolsBehaviorNone;
     _text.drawsBackground = NO;
-    _text.font = [NSFont monospacedSystemFontOfSize:11 weight:NSFontWeightRegular];
+    _text.font = [NSFont monospacedSystemFontOfSize:12 weight:NSFontWeightRegular];
     _text.textColor = MVQuietColor();
     _text.accessibilityLabel = MVWord(@"What the replay said");
     // its words stand at the column's edges, as the lines above them do

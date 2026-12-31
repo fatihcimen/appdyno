@@ -353,7 +353,7 @@ NSTextField *MVCodeText(NSString *text) {
   field.stringValue = text;
   field.maximumNumberOfLines = 0;
   field.preferredMaxLayoutWidth = 0;
-  field.font = [NSFont monospacedSystemFontOfSize:11 weight:NSFontWeightRegular];
+  field.font = [NSFont monospacedSystemFontOfSize:12 weight:NSFontWeightRegular];
   field.textColor = MVInkColor();
   field.selectable = YES;
   [field setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];

@@ -74,7 +74,7 @@ private final class AgentWords: MVBarButton, MVFitsWords {
       attributes: [.font: font, .foregroundColor: ink, .paragraphStyle: style])
   }
 
-  override func drawFocusRingMask() { NSBezierPath(roundedRect: bounds, xRadius: 7, yRadius: 7).fill() }
+  override func drawFocusRingMask() { NSBezierPath(roundedRect: bounds, xRadius: 6, yRadius: 6).fill() }
   override var focusRingMaskBounds: NSRect { bounds }
 
   var shownWords: String { "\(who)\n\(what)" }

@@ -422,7 +422,7 @@ static MVSymbolButton *rowAct(NSString *name, NSString *symbol, NSString *label,
 - (void)ring:(BOOL)on {
   self.layer.borderColor = MVColorIn(self, MVAccent()).CGColor;
   self.layer.borderWidth = on ? 2 : 0;
-  self.layer.cornerRadius = on ? 8 : 0;
+  self.layer.cornerRadius = on ? 10 : 0;
 }
 
 - (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)sender {

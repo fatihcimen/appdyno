@@ -5,7 +5,7 @@
 NS_ASSUME_NONNULL_BEGIN
 
 /// The size of a log's monospaced letters, and of any text read on a card.
-static const CGFloat MVLogFontSize = 11;
+static const CGFloat MVLogFontSize = 12;
 /// How many places of `text` hold `sought`, as the marks find them: in any case, by no language.
 NSUInteger MVFoundIn(NSString *text, NSString *sought);
 /// The line of the character `at` at the top of what shows.
