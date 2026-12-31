@@ -97,7 +97,7 @@ Yazdığınız yalnızca cihaza gider: hiçbir log, oturum kaydı ya da çağrı
 | Sığacak Kadar Büyüt, Gerçek Boyut, Yakınlaştır, Uzaklaştır                     | ⌘9, ⌘0, ⌘=, ⌘-  | Gerçek Boyut'ta cihazın bir noktası Mac'in bir noktasıdır                    |
 | Yeniden Bağlan                                                                 | ⇧⌘R             | yeni bir yayın ister                                                         |
 | Denetçiyi Göster, Performansı Göster                                           | ⌥⌘I, ⌥⌘P        |                                                                              |
-| Performans, Ağ, Loglar, Veri, Ekran, Cihaz, Adımlar                            | ⌥⌘1 ile ⌥⌘7     | Denetçi'nin sekmeleri                                                        |
+| Performans, Ağ, Loglar, Veri, Ekran, Cihaz, Flow                               | ⌥⌘1 ile ⌥⌘7     | Denetçi'nin sekmeleri                                                        |
 | Paneli Yenile                                                                  | ⌘R              | açık paneli yeniden okur                                                     |
 | Bul                                                                            | ⌘F              | panelin araması; panelde arama yoksa kenar çubuğununki                       |
 | Araç Çubuğunu Gizle, Tam Ekrana Geç                                            | ⌥⌘T, ⌃⌘F        |                                                                              |
@@ -218,7 +218,7 @@ Performans panelindeki **Akışı Ölç…** bir flow'u önce bir cihazda, sonra
 
 ## Bir ajanla birlikte
 
-Pencere cihazı kimsenin elinden almaz: ajan çalışırken de açılır ve dokunuşlarınız her an geçer. `show_mirror status` ajana pencereye en son ne zaman dokunduğunuzu söyler. [Yapay Zekâ İstemcisi paneli](inspector.tr.md#yapay-zekâ-i̇stemcisi) ajanın yaptıklarını listeler.
+Pencere cihazı kimsenin elinden almaz: ajan çalışırken de açılır ve dokunuşlarınız her an geçer. `show_mirror status` ajana pencereye en son ne zaman dokunduğunuzu söyler. [İstemcinin Adımları](inspector.tr.md#i̇stemcinin-adımları) ajanın yaptıklarını listeler.
 
 Ajan pencereleri `show_mirror` ile açar ve kapatır. Bu yoldan ona görüntü gitmez; ekrana `take_screenshot` ile bakar. İlk pencerenin açılması 45 s'den uzun sürebilir; çağrı o zaman `TIMEOUT` yanıtlar ve aynı çağrı yinelenince o pencereyi bekler.
 

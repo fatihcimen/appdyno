@@ -6,15 +6,15 @@ Seven tabs beside a device's screen show what the app does and change the device
 
 Open it with ⌥⌘I, in the hub or in a device's own window:
 
-| keys | tab                         | what it answers                                                              |
-| ---- | --------------------------- | ---------------------------------------------------------------------------- |
-| ⌥⌘1  | [Performance](#performance) | how fast the app is now, and whether it got slower                           |
-| ⌥⌘2  | Network                     | which requests it made. See [its own page](network-window.md)                |
-| ⌥⌘3  | [Logs](#logs)               | what the app logged, and its last crashes                                    |
-| ⌥⌘4  | [Data](#data)               | its files, preferences and databases                                         |
-| ⌥⌘5  | Screen                      | [Accessibility](#accessibility), [Views](#views) and [Design](#design)       |
-| ⌥⌘6  | Device                      | [Settings](#settings) and [Apps](#apps)                                      |
-| ⌥⌘7  | Steps                       | [Flow Recording](../guides/record-a-flow.md) and the [AI Client](#ai-client) |
+| keys | tab                         | what it answers                                                                         |
+| ---- | --------------------------- | --------------------------------------------------------------------------------------- |
+| ⌥⌘1  | [Performance](#performance) | how fast the app is now, and whether it got slower                                      |
+| ⌥⌘2  | Network                     | which requests it made. See [its own page](network-window.md)                           |
+| ⌥⌘3  | [Logs](#logs)               | what the app logged, and its last crashes                                               |
+| ⌥⌘4  | [Data](#data)               | its files, preferences and databases                                                    |
+| ⌥⌘5  | Screen                      | [Accessibility](#accessibility), [Views](#views) and [Design](#design)                  |
+| ⌥⌘6  | Device                      | [Settings](#settings) and [Apps](#apps)                                                 |
+| ⌥⌘7  | Flow                        | [Flow Recording](../guides/record-a-flow.md) and [AI Client's Steps](#ai-clients-steps) |
 
 The tab's name over the seven symbols opens a menu of them all. ⌘F searches the pane shown. ⌘R reads Accessibility, Data, Design, Device and Apps again; the others follow the app by themselves. ⌘C copies the rows you chose in Apps, Accessibility, Data and Views.
 
@@ -121,7 +121,7 @@ To install, drop a package on the pane or on the device, choose **Install…**, 
 
 On iOS the system's apps are listed too, under your own. On Android only what was installed is.
 
-## AI Client
+## AI Client's Steps
 
 What an agent did on this device, as runs of work, the newest first. A run names the client, its time and how many calls it made and how many failed; open it to read the calls. Typed text is shown by its length, and secrets are hidden.
 

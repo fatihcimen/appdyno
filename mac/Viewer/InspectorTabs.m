@@ -28,11 +28,11 @@ static const struct {
     {"tabData", "Data", "cylinder.split.1x2", {MVPaneData, -1, -1}, {NULL}},
     {"tabScreen", "Screen", "square.3.layers.3d", {MVPaneAccessibility, MVPaneViews, MVPaneDesign}, {"screenAccessibility", "screenViews", "screenDesign"}},
     {"tabDevice", "Device", "slider.horizontal.3", {MVPaneDevice, MVPaneApps, -1}, {"deviceSettings", "deviceApps"}},
-    {"tabSteps", "Steps", "point.topleft.down.to.point.bottomright.curvepath", {MVPaneFlow, MVPaneActivity, -1}, {"stepsRecording", "stepsAIClient"}},
+    {"tabSteps", "Flow", "point.topleft.down.to.point.bottomright.curvepath", {MVPaneFlow, MVPaneActivity, -1}, {"stepsRecording", "stepsAIClient"}},
 };
 
 /// A pane's name as its segment says it, and as View › Inspector does; one alone under its tab is the tab's name.
-static NSString *const kPaneTitles[MVPanes] = {@"Performance", @"Flow Recording", @"Apps", @"AI Client", @"Logs", @"Network", @"Accessibility", @"Settings", @"Link", @"Push", @"Views", @"Data", @"Design"};
+static NSString *const kPaneTitles[MVPanes] = {@"Performance", @"Flow Recording", @"Apps", @"AI Client's Steps", @"Logs", @"Network", @"Accessibility", @"Settings", @"Link", @"Push", @"Views", @"Data", @"Design"};
 
 static NSInteger panesIn(NSInteger tab) {
   NSInteger count = 0;
@@ -92,8 +92,10 @@ NSArray<NSString *> *MVInspectorNames(void) {
   return names;
 }
 
-/// The pane a name in View › Inspector shows: a segment's own, or what its tab showed last; -1 for none.
+/// The pane a name in View › Inspector shows: a segment's own, or what its tab showed last; -1 for none. A window kept
+/// the names of 1.7 for its device: each still shows what it did.
 static NSInteger paneNamed(MVInspector *inspector, NSString *name) {
+  name = @{@"Steps": @"Flow", @"AI Client": @"AI Client's Steps"}[name] ?: name;
   for (NSInteger tab = 0; tab < MVTabs; tab++) {
     if ([name isEqual:MVTabTitle(tab)]) return inspector->_kept[tab];
     for (NSNumber *pane in MVTabPanes(tab))

@@ -45,7 +45,7 @@ void MVFlowPickYaml(NSWindow *window, NSString *flow, void (^then)(NSString *fil
 @property(nonatomic, copy, nullable) void (^onChoose)(void);
 - (void)choose:(NSString *)does;
 /// What chooses it, which stands in the pane's row over the card.
-@property(nonatomic, readonly) MVSegments *clicks;
+@property(nonatomic, readonly) NSStackView *clicks;
 /// The element as the parent says it; and what the card says of it now.
 - (void)show:(NSDictionary *)element;
 @property(nonatomic, readonly) NSString *shown;

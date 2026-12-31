@@ -73,7 +73,7 @@ private enum ActivityItem {
     outline.rowHeight = activityRowHeight()
     NotificationCenter.default.addObserver(
       self, selector: #selector(sizeChosen), name: .MVPaneFontsChanged, object: nil)
-    outline.setAccessibilityLabel(MVWord("AI Client"))
+    outline.setAccessibilityLabel(MVWord("AI Client's Steps"))
     outline.viewFor = { [weak self] row in self?.cell(for: row) ?? NSView() }
     let menu = NSMenu()
     menu.delegate = self

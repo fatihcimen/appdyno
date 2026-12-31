@@ -63,5 +63,6 @@ void MVCheckName(void) {
   if (data) [NSApp sendAction:data.action to:data.target from:data];
   MVPump(0.05);
   MVCheck(@"inspector: the name's menu has the panes by name with the keys of View › Inspector, marks the one shown, and shows the one chosen", [read containsString:[MVWord(@"Logs") stringByAppendingString:@" ⌥⌘3 on"]] && [read isEqual:want] && window.inspector.chosen == MVPaneData && [name.words.stringValue isEqual:MVWord(@"Data")], [NSString stringWithFormat:@"%@; then %@", read, name.words.stringValue]);
+  MVCheck(@"inspector: a tab kept by the name it had in 1.7 is the one it was", [window.inspector paneNamed:@"AI Client"] == MVPaneActivity && [window.inspector paneNamed:@"Steps"] == [window.inspector paneNamed:@"Flow"], nil);
   [window leave];
 }

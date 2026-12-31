@@ -338,7 +338,7 @@ A version raised is another product, as what ships names its version: raise it, 
 
 ## The Mac app used as a person uses it
 
-`device-tests/mac-use.test.ts`, on the simulator `APPDYNO_IOS_UDID` names, opens a device's own window, scrolls it and closes it, then the hub on the same simulator: Settings scrolled and tapped, the fixture's form typed into and its list scrolled, every pane shown, a Network pane of 3,000 requests opened from a HAR, the Logs and AI Client panes left to fill, dark mode set and put back, another device chosen and this one again, and the hub left at rest on the home screen and quit.
+`device-tests/mac-use.test.ts`, on the simulator `APPDYNO_IOS_UDID` names, opens a device's own window, scrolls it and closes it, then the hub on the same simulator: Settings scrolled and tapped, the fixture's form typed into and its list scrolled, every pane shown, a Network pane of 3,000 requests opened from a HAR, the Logs and AI Client's Steps panes left to fill, dark mode set and put back, another device chosen and this one again, and the hub left at rest on the home screen and quit.
 
 All the while every core but two is kept busy by loops the test starts, which end with it, as on a Mac that builds an app while it is watched.
 

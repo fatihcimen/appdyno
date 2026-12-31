@@ -338,7 +338,7 @@ Yükseltilmiş bir sürüm numarası başka bir üründür, çünkü yayımlanan
 
 ## Mac uygulaması, bir kişinin kullandığı gibi
 
-`device-tests/mac-use.test.ts`, `APPDYNO_IOS_UDID`'nin adlandırdığı simulator'da bir cihazın kendi penceresini açar, kaydırır ve kapatır; sonra aynı simulator'da hub'ı: Ayarlar kaydırılır ve dokunulur, fixture'ın formuna yazılır ve listesi kaydırılır, her panel gösterilir, bir HAR'dan 3.000 isteklik bir Ağ paneli açılır, Loglar ve Yapay Zekâ İstemcisi panelleri dolmaya bırakılır, karanlık mod açılıp geri alınır, başka bir cihaz ve sonra yine bu seçilir, hub ana ekranda dinlenmeye bırakılır ve kapatılır.
+`device-tests/mac-use.test.ts`, `APPDYNO_IOS_UDID`'nin adlandırdığı simulator'da bir cihazın kendi penceresini açar, kaydırır ve kapatır; sonra aynı simulator'da hub'ı: Ayarlar kaydırılır ve dokunulur, fixture'ın formuna yazılır ve listesi kaydırılır, her panel gösterilir, bir HAR'dan 3.000 isteklik bir Ağ paneli açılır, Loglar ve İstemcinin Adımları panelleri dolmaya bırakılır, karanlık mod açılıp geri alınır, başka bir cihaz ve sonra yine bu seçilir, hub ana ekranda dinlenmeye bırakılır ve kapatılır.
 
 Bu süre boyunca, izlenirken bir uygulama derleyen bir Mac'teki gibi, ikisi dışında her çekirdek testin başlattığı ve onunla biten döngülerle meşgul tutulur.
 

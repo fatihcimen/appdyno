@@ -39,23 +39,24 @@ static void checkTabs(void) {
     MVCheck([@"inspector: a real click chooses " stringByAppendingString:click[0]], window.inspector.chosen == [click[1] integerValue], nil);
   }
   [window showPane:MVPaneFlow];
-  MVPump(0.2);
-  NSDictionary *clicks = @{@"clickDoes:1": @"copy", @"clickDoes:2": @"assert"};
-  for (NSString *name in clicks) {
-    [window pokeClick:name];
-    MVPump(0.1);
-    MVCheck([@"flow: a real click on a capsule chooses " stringByAppendingString:clicks[name]], [window.inspector.flow.clickDoes isEqual:clicks[name]], window.inspector.flow.clickDoes);
+  // chosen as its menu does: a window kept behind opens none
+  NSPopUpButton *choice = (NSPopUpButton *)MVFindControl(window.inspector.flow, @"clickDoes");
+  void (^choose)(NSInteger) = ^(NSInteger at) {
+    [choice selectItemAtIndex:at];
+    [choice sendAction:choice.action to:choice.target];
+  };
+  NSMutableArray<NSString *> *did = [NSMutableArray array];
+  for (NSNumber *at in @[@1, @2, @0]) {
+    choose(at.integerValue);
+    [did addObject:window.inspector.flow.clickDoes ?: @"tap"];
   }
-  [window pokeClick:@"clickDoes:0"];
-  MVPump(0.1);
-  MVCheck(@"flow: and the first gives a click back to the device", window.inspector.flow.clickDoes == nil, window.inspector.flow.clickDoes);
-  [window pokeClick:@"clickDoes:2"];
-  MVPump(0.1);
+  MVCheck(@"flow: its menu chooses what a click does, and its first gives a click back to the device", [did isEqual:@[@"copy", @"assert", @"tap"]], [did componentsJoinedByString:@", "]);
+  choose(2);
   [window showPane:MVPaneActivity];
   MVPump(0.1);
   [window showPane:MVPaneFlow];
   MVPump(0.1);
-  MVCheck(@"flow: a pane left gives a click back to the device, and says Touch as it comes back", window.inspector.flow.clickDoes == nil && ((MVView *)window.screenView).clickDoes == nil, window.inspector.flow.clickDoes);
+  MVCheck(@"flow: a pane left gives a click back to the device, and says Tap as it comes back", window.inspector.flow.clickDoes == nil && ((MVView *)window.screenView).clickDoes == nil, window.inspector.flow.clickDoes);
   [window pokeClick:@"status"];
   MVPump(0.2);
   MVCheck(@"capsule: a real click shows the stream's numbers", window.numbersShown, nil);

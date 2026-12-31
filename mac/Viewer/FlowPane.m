@@ -7,8 +7,9 @@
 #import "PaneHead.h"
 #import "Place.h"
 #import "Words.h"
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
-static const double kBetween = 12;
+static const double kBetween = 12, kBeside = 8;
 // the Inspector's width, less what its pane leaves at the sides
 static const double kWordsWide = 288;
 
@@ -43,6 +44,12 @@ NSString *MVStepWords(NSArray *says) {
   return MVFormat([says.firstObject description], [says subarrayWithRange:NSMakeRange(1, says.count - 1)]);
 }
 
+/// The line of its file the step that failed is on, as the run's own words begin: "/x/a.flow:9: step 5 failed".
+static NSString *_Nullable lineIn(NSString *said) {
+  NSRange at = [said rangeOfString:@":[0-9]+: " options:NSRegularExpressionSearch];
+  return at.location == NSNotFound ? nil : [said substringWithRange:NSMakeRange(at.location + 1, at.length - 3)];
+}
+
 @implementation MVFlowPane {
   MVAccentButton *_record, *_replay;
   MVSymbolButton *_reveal, *_export;
@@ -51,6 +58,9 @@ NSString *MVStepWords(NSArray *says) {
   NSTextField *_more, *_end;
   /// All a failed replay said, as an agent reads it, and going on from the step it failed at.
   MVFlowFailure *_failure;
+  /// `_more`, and beside why a replay failed the button that opens the file where the step is mended.
+  NSStackView *_told;
+  NSButton *_opens;
   MVFlowPointer *_pointer;
   MVList *_steps;
   NSLayoutConstraint *_stepsLeast;
@@ -85,6 +95,10 @@ NSString *MVStepWords(NSArray *says) {
       said.maximumNumberOfLines = 0;
       said.preferredMaxLayoutWidth = kWordsWide;
     }
+    _opens = MVPlaceButton(@"Show in File", @"flowOpen", self, @selector(openFile:));
+    _told = [NSStackView stackViewWithViews:@[_more, _opens]];
+    _told.spacing = kBeside;
+    [_more setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
     _failure = [[MVFlowFailure alloc] initWithTarget:self again:@selector(goOn:) folded:@selector(detailsTurned:)];
     _steps = [MVList new];
     _steps.inColumn = YES;
@@ -107,7 +121,7 @@ NSString *MVStepWords(NSArray *says) {
     _pointer.onChoose = ^{
       if (weak.onClick) weak.onClick();
     };
-    _column = [[MVPaneFrame alloc] initIn:self segments:nil head:_head narrows:@[_pointer.clicks] shows:@[_more, _end, _failure, _pointer, MVPaneHeading(@"Recorded steps"), _naming, _steps, nameRow, _filler] adds:@[_replay, _export, _reveal] acts:@[_record]];
+    _column = [[MVPaneFrame alloc] initIn:self segments:nil head:_head narrows:@[_pointer.clicks] shows:@[_told, _end, _failure, _pointer, MVPaneHeading(@"Recorded steps"), _naming, _steps, nameRow, _filler] adds:@[_replay, _export, _reveal] acts:@[_record]];
     // its time ticks in place
     _head.line.font = [NSFont monospacedDigitSystemFontOfSize:_head.line.font.pointSize weight:NSFontWeightRegular];
     [_column.shows setCustomSpacing:kBetween afterView:_pointer];
@@ -222,6 +236,10 @@ NSString *MVStepWords(NSArray *says) {
   _end.hidden = !_end.stringValue.length;
   NSString *detail = [run[@"state"] isEqual:@"failed"] && [run[@"detail"] isKindOfClass:NSString.class] ? run[@"detail"] : @"";
   [_failure say:detail from:[run[@"at"] integerValue]];
+  _opens.hidden = !fell || !_file;
+  _told.hidden = _more.hidden && _opens.hidden;
+  NSString *line = lineIn(detail);
+  _opens.toolTip = line ? MVFormat(@"Opens the flow's file. The step is on line %@.", @[line]) : MVWord(@"Opens the flow's file");
   NSMutableArray<MVRow *> *rows = [NSMutableArray array];
   [steps enumerateObjectsUsingBlock:^(NSDictionary *step, NSUInteger i, __unused BOOL *stop) {
     if ([step isKindOfClass:NSDictionary.class]) [rows addObject:MVFlowRow(step, i, ran)];
@@ -322,6 +340,14 @@ NSString *MVStepWords(NSArray *says) {
   if (_file) [NSWorkspace.sharedWorkspace activateFileViewerSelectingURLs:@[[NSURL fileURLWithPath:_file]]];
 }
 
+/// The flow where a person mends it: in the app that edits text on this Mac, as a flow has none of its own.
+- (void)openFile:(id)sender {
+  if (!_file) return;
+  NSURL *edits = MVPlaceIsBehind() ? nil : [NSWorkspace.sharedWorkspace URLForApplicationToOpenContentType:UTTypePlainText];
+  if (!edits) return MVOpenOutside(_file);
+  [NSWorkspace.sharedWorkspace openURLs:@[[NSURL fileURLWithPath:_file]] withApplicationAtURL:edits configuration:[NSWorkspaceOpenConfiguration configuration] completionHandler:nil];
+}
+
 /// A recording's time is counted only while the pane is in a window: one let go of, or another pane shown, counts none.
 - (void)keepTime {
   __weak MVFlowPane *weak = self;
@@ -340,8 +366,10 @@ NSString *MVStepWords(NSArray *says) {
 /// them, is narrower than 288 points, and words wrapped at 288 there were cut.
 - (void)layout {
   CGFloat wide = NSWidth(self.bounds);
-  for (NSTextField *said in @[_more, _end, _naming])
-    if (wide > 24 && said.preferredMaxLayoutWidth != wide) said.preferredMaxLayoutWidth = wide;
+  for (NSTextField *said in @[_more, _end, _naming]) {
+    CGFloat room = wide - (said == _more && !_opens.hidden ? _opens.intrinsicContentSize.width + kBeside : 0);
+    if (wide > 24 && said.preferredMaxLayoutWidth != room) said.preferredMaxLayoutWidth = room;
+  }
   if (wide > 24) [_pointer wrapAt:wide];
   [self holdSteps];
   [super layout];

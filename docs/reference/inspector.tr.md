@@ -6,15 +6,15 @@ Cihazın ekranının yanındaki yedi sekme uygulamanın ne yaptığını göster
 
 ⌥⌘I ile, hub'da ya da cihazın kendi penceresinde açılır:
 
-| tuşlar | sekme                     | neyi yanıtlar                                                                                |
-| ------ | ------------------------- | -------------------------------------------------------------------------------------------- |
-| ⌥⌘1    | [Performans](#performans) | uygulama şu an ne kadar hızlı, yavaşladı mı                                                  |
-| ⌥⌘2    | Ağ                        | hangi istekleri yaptı. Bkz. [kendi sayfası](network-window.tr.md)                            |
-| ⌥⌘3    | [Loglar](#loglar)         | uygulama ne yazdı, son crash'leri neler                                                      |
-| ⌥⌘4    | [Veri](#veri)             | dosyaları, tercihleri ve veritabanları                                                       |
-| ⌥⌘5    | Ekran                     | [Erişilebilirlik](#erişilebilirlik), [Görünümler](#görünümler) ve [Tasarım](#tasarım)        |
-| ⌥⌘6    | Cihaz                     | [Ayarlar](#ayarlar) ve [Uygulamalar](#uygulamalar)                                           |
-| ⌥⌘7    | Adımlar                   | [Flow Kaydı](../guides/record-a-flow.tr.md) ve [Yapay Zekâ İstemcisi](#yapay-zekâ-i̇stemcisi) |
+| tuşlar | sekme                     | neyi yanıtlar                                                                              |
+| ------ | ------------------------- | ------------------------------------------------------------------------------------------ |
+| ⌥⌘1    | [Performans](#performans) | uygulama şu an ne kadar hızlı, yavaşladı mı                                                |
+| ⌥⌘2    | Ağ                        | hangi istekleri yaptı. Bkz. [kendi sayfası](network-window.tr.md)                          |
+| ⌥⌘3    | [Loglar](#loglar)         | uygulama ne yazdı, son crash'leri neler                                                    |
+| ⌥⌘4    | [Veri](#veri)             | dosyaları, tercihleri ve veritabanları                                                     |
+| ⌥⌘5    | Ekran                     | [Erişilebilirlik](#erişilebilirlik), [Görünümler](#görünümler) ve [Tasarım](#tasarım)      |
+| ⌥⌘6    | Cihaz                     | [Ayarlar](#ayarlar) ve [Uygulamalar](#uygulamalar)                                         |
+| ⌥⌘7    | Flow                      | [Flow Kaydı](../guides/record-a-flow.tr.md) ve [İstemcinin Adımları](#i̇stemcinin-adımları) |
 
 Yedi simgenin üstündeki sekme adı, hepsini sunan bir menü açar. ⌘F açık panelde arar. ⌘R Erişilebilirlik'i, Veri'yi, Tasarım'ı, Cihaz'ı ve Uygulamalar'ı yeniden okur; ötekiler uygulamayı kendiliğinden izler. ⌘C, Uygulamalar'da, Erişilebilirlik'te, Veri'de ve Görünümler'de seçtiğiniz satırları kopyalar.
 
@@ -121,7 +121,7 @@ Kurmak için paketi panele ya da cihaza bırakın, **Kur…**'u seçin ya da **S
 
 iOS'ta sistemin uygulamaları da sizinkilerin altında listelenir. Android'de yalnızca kurulmuş olanlar vardır.
 
-## Yapay Zekâ İstemcisi
+## İstemcinin Adımları
 
 Bir ajanın bu cihazda yaptıkları, çalıştırmalar halinde, en yenisi üstte. Bir çalıştırma istemciyi, saatini, kaç çağrı yaptığını ve kaçının başarısız olduğunu söyler; çağrıları okumak için açın. Yazılan metin uzunluğuyla görünür, gizli değerler gizlidir.
 

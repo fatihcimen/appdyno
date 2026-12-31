@@ -9,10 +9,10 @@ static const CGFloat kCardWords = 264;
 /// What the card leaves at both sides of its words.
 static const CGFloat kCardSides = 24;
 
-/// What a click does, by the segment chosen; nil: it touches the device.
-static NSString *clickNamed(NSInteger segment) {
-  return segment == 1 ? @"copy" : segment == 2 ? @"assert"
-                                               : nil;
+/// What a click does, by the place chosen in its menu; nil: it touches the device.
+static NSString *clickNamed(NSInteger at) {
+  return at == 1 ? @"copy" : at == 2 ? @"assert"
+                                     : nil;
 }
 
 /// What an element is, by the role a tool reads it as, in a person's words.
@@ -23,6 +23,7 @@ static NSString *roleWords(NSString *role) {
 
 @implementation MVFlowPointer {
   NSTextField *_what, *_kind, *_does, *_contrast;
+  NSPopUpButton *_choice;
   NSInteger _clickChosen;
   /// The element under the pointer as the parent last said it.
   NSDictionary *_element;
@@ -46,12 +47,22 @@ static NSString *roleWords(NSString *role) {
     NSStackView *card = MVPaneStack(@[_what, _kind, _does, _contrast], 3);
     // as wide as the column, whatever its words
     [card setHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
-    _clicks = [[MVSegments alloc] initWithNames:@[@"clickDoes:0", @"clickDoes:1", @"clickDoes:2"] titles:@[@"Touch", @"Copy", @"Assert"]];
-    _clicks.accessibilityLabel = MVWord(@"What a click on the device does");
-    __weak MVFlowPointer *weak = self;
-    _clicks.onChoose = ^(NSInteger at) {
-      [weak choose:clickNamed(at) ?: @""];
-    };
+    // named, and each choice in whole words: three segments under two others said neither what they choose nor for what
+    _choice = [NSPopUpButton new];
+    _choice.identifier = @"clickDoes";
+    for (NSString *says in @[@"Tap", @"Copy How to Find It", @"Check It Is There"]) {
+      [_choice addItemWithTitle:MVWord(says)];
+      _choice.lastItem.identifier = [NSString stringWithFormat:@"clickDoes:%ld", (long)_choice.numberOfItems - 1];
+    }
+    _choice.accessibilityLabel = MVWord(@"What a click on the device does");
+    _choice.target = self;
+    _choice.action = @selector(chosen:);
+    // it takes the row past its name
+    [_choice setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
+    NSTextField *named = MVText(MVWord(@"A click will"), MVStyleBody);
+    [named setContentCompressionResistancePriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
+    _clicks = [NSStackView stackViewWithViews:@[named, _choice]];
+    _clicks.spacing = 8;
     NSView *plate = MVCardInset(card, 8, 12);
     self.orientation = NSUserInterfaceLayoutOrientationVertical;
     self.alignment = NSLayoutAttributeWidth;
@@ -71,10 +82,14 @@ static NSString *roleWords(NSString *role) {
   return clickNamed(_clickChosen);
 }
 
+- (void)chosen:(id)sender {
+  [self choose:clickNamed(_choice.indexOfSelectedItem) ?: @""];
+}
+
 - (void)choose:(NSString *)does {
   _clickChosen = [does isEqual:@"copy"] ? 1 : [does isEqual:@"assert"] ? 2
                                                                        : 0;
-  _clicks.chosen = _clickChosen;
+  [_choice selectItemAtIndex:_clickChosen];
   [self show:_element ?: @{}];
   if (self.onChoose) self.onChoose();
 }

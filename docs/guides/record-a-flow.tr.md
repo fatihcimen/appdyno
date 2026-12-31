@@ -11,7 +11,7 @@ Cihaz [Mac uygulamasında](mac-app.tr.md) ya da `appdyno mirror` ile bir pencere
 1. Uygulamanızı testin başladığı ekrana getirin; en iyisi ilk ekranıdır.
 2. ⌥⇧⌘R'ye basın ya da Diğer Denetimler'den Flow'u Kayda Al'ı seçin. Flow Kaydı paneli açılır ve her adımı yazıldıkça listeler.
 3. Cihazda bir kullanıcı gibi tıklayın, yazın ve kaydırın.
-4. Sona bir doğrulama ekleyin. Panelde tıklamayı **Doğrular**'a alın, sonra işin olduğunu gösteren öğeye tıklayın. Sürdürmek için yeniden **Dokunur**'a alın.
+4. Sona bir doğrulama ekleyin. Panelde **Tıklayınca** seçimini **Var mı Denetle** yapın, sonra işin olduğunu gösteren öğeye tıklayın. Sürdürmek için yeniden **Dokun** yapın.
 5. Yeniden ⌥⇧⌘R'ye basın. Flow Masaüstüne `<device> <date>.flow` olarak kaydedilir.
 
 Kayıt sürerken panel imlecin altındakini ve oraya tıklayınca yazılacak adımı gösterir. Kimliği ve sözü olmayan bir öğe yeriyle, `!coordinates` işaretiyle yazılır: uygulamada ona bir kimlik verin ve o adımı yeniden kaydedin.
@@ -60,7 +60,7 @@ Listede bir adıma tıklayıp `checkout.submit` gibi bir ad yazın. Dosyada o sa
 
 ## Ajanınızın yaptığını saklamak
 
-Yapay Zekâ İstemcisi panelinin altındaki **Flow'u Kayda Al**, ajanınızın bundan sonra yaptıkları için aynı kaydı başlatır. Çağrıları ve tıklamalarınız geldikleri sırayla yazılır, **Durdur** flow'u kaydeder.
+Denetçi'nin Flow sekmesindeki İstemcinin Adımları'nın altında duran **Flow'u Kayda Al**, ajanınızın bundan sonra yaptıkları için aynı kaydı başlatır. Çağrıları ve tıklamalarınız geldikleri sırayla yazılır, **Durdur** flow'u kaydeder.
 
 Kaydı ajan başlamadan başlatın: bitmiş bir çalıştırmadan flow yapılamaz.
 

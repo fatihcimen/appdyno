@@ -11,7 +11,7 @@ You need the device open in [the Mac app](mac-app.md), or in a window by `appdyn
 1. Bring your app to the screen where the test begins, best its first.
 2. Press ⌥⇧⌘R, or choose Record Flow in More Controls. The Flow Recording pane opens and lists each step as it is written.
 3. Click, type and scroll on the device as a user would.
-4. Add a check at the end. In the pane, set a click to **Asserts**, then click the element that proves it worked. Set it back to **Touches** to go on.
+4. Add a check at the end. In the pane, set **A click will** to **Check It Is There**, then click the element that proves it worked. Set it back to **Tap** to go on.
 5. Press ⌥⇧⌘R again. The flow is saved to the Desktop as `<device> <date>.flow`.
 
 While you record, the pane shows what is under the pointer and the step a click there would write. An element with no id and no words is written by its place, marked `!coordinates`: give it an id in the app, and record that step again.
@@ -60,7 +60,7 @@ Click a step in the list and type a name, such as `checkout.submit`. The file th
 
 ## Keep what your agent does
 
-**Record Flow**, at the foot of the AI Client pane, starts the same recording for what your agent does next. Its calls and your clicks are written in the order they came, and **Stop** saves the flow.
+**Record Flow**, at the foot of AI Client's Steps in the Inspector's Flow tab, starts the same recording for what your agent does next. Its calls and your clicks are written in the order they came, and **Stop** saves the flow.
 
 Start it before the agent begins: a run that is already over cannot be made into a flow.
 
