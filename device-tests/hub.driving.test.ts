@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { Client } from '@modelcontextprotocol/client';
@@ -9,14 +9,15 @@ import { hubServices } from '../packages/appdyno/src/hub-services.js';
 import { clientNamed, CLIENTS } from '../packages/cli/src/index.js';
 import { viewerBinary, ViewerProcess, type ViewerMessage } from '../packages/core/src/index.js';
 import { simulatorProvider } from '../packages/driver-apple/src/index.js';
-import { DEFAULT_POLICY, ServerContext } from '../packages/ops/src/index.js';
+import { DEFAULT_POLICY, ServerContext, tellAgent } from '../packages/ops/src/index.js';
 import { runHub } from '../packages/hub/src/index.js';
 import { untilWithin } from './until.js';
 
 /**
  * A real MCP client through a real server, on a simulator we hold (APPDYNO_HUB_SIMULATOR; never a default), in the hub's real
- * window kept off every screen: its name on the device it drives, and the one real call that earns it Connected. Its home
- * is a folder of its own, and the fixture is installed there. APPDYNO_SHOTS names a folder for pictures.
+ * window kept off every screen: its name on the device it drives, the device taken over from it and handed back, a word
+ * left for it, and the one real call that earns it Connected. Its home is a folder of its own, and the fixture is
+ * installed there. APPDYNO_SHOTS names a folder for pictures.
  */
 const serial = process.env.APPDYNO_HUB_SIMULATOR ?? '';
 const dist = join(import.meta.dirname, '../packages/appdyno/dist');
@@ -60,6 +61,17 @@ describe.runIf(serial)('a client driving a device in the hub', () => {
     await until(`row ${title}`, () => heard.some((m) => m.op === 'clicked'));
     expect(heard.find((m) => m.op === 'clicked')).toMatchObject({ found: true, chosen: true });
   };
+  const clickOn = async (name: string) => {
+    heard.length = 0;
+    link.send({ op: 'poke', stage: serial, clickOn: name });
+    await until(`a click on ${name}`, () => heard.some((m) => m.op === 'clicked'));
+    expect(heard.find((m) => m.op === 'clicked')).toMatchObject({ found: true, isIt: 1 });
+  };
+  const called = async (name: string, args: Record<string, unknown> = {}) => {
+    const { content, isError } = await agent.callTool({ name, arguments: args });
+    const text = content.map((c) => (c.type === 'text' ? c.text : '')).join('\n');
+    return { text, error: isError === true };
+  };
   const looked = async (name: string) => {
     await quiet(400);
     const file = join(shots ?? home, `${name}-${tag}.png`);
@@ -83,7 +95,8 @@ describe.runIf(serial)('a client driving a device in the hub', () => {
     const entry = { command: process.execPath, args: [join(dist, 'main.js'), 'mcp'] };
     writeFileSync(file, JSON.stringify({ [client.key]: { appdyno: entry } }));
     // before the window: what is in front is read as a stream opens
-    execFileSync('xcrun', ['simctl', 'launch', serial, 'dev.appdyno.fixture']);
+    const open = ['simctl', 'launch', '--terminate-running-process', serial];
+    execFileSync('xcrun', [...open, 'dev.appdyno.fixture']);
     const binary = await viewerBinary();
     const policy = { ...DEFAULT_POLICY, devices: new RegExp(`^${serial}$`) };
     const ctx = new ServerContext(policy, [simulatorProvider()], { person: { clientNamed } });
@@ -141,7 +154,11 @@ describe.runIf(serial)('a client driving a device in the hub', () => {
     // oxlint-disable-next-line typescript/no-unnecessary-condition -- unset where beforeAll failed
     link?.send({ op: 'quit' });
     await done;
-    rmSync(home, { recursive: true, force: true });
+    // the server's own runner build, begun ahead, writes for a moment after its end: gone is gone for a second
+    for (let gone = 0; gone < 2; gone = existsSync(home) ? 0 : gone + 1) {
+      rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+      await quiet(500);
+    }
   }, 60_000);
 
   it('is named on the device it drives, in the capsule, as a person knows it', async () => {
@@ -166,10 +183,52 @@ describe.runIf(serial)('a client driving a device in the hub', () => {
     assert(told);
     expect(told).toMatchObject({ client: client.name, tool: 'read_screen' });
     const words = await looked('driving');
-    expect(words).toContain(
-      language === 'tr' ? `${client.name} yönetiyor` : `${client.name} driving`,
-    );
     await driving;
+    // the capsule says it is driving where the toolbar has the room, and its name alone where not
+    expect(words.split('|').filter((w) => w.startsWith(client.name) && !w.includes('\n'))).toEqual([
+      expect.stringMatching(new RegExp(`^${client.name}( driving| yönetiyor)?$`)),
+    ]);
+    // and at the device's foot what it did last, as a thing done
+    expect(words).toContain(
+      `${client.name}\n${language === 'tr' ? 'Ekran okundu' : 'Read the screen'}`,
+    );
+  });
+
+  it('waits while a person has the device, and does nothing with what it saw before', async () => {
+    const tap = () => called('tap_screen', { selector: { text: 'Form' } });
+    await clickOn('agentTake');
+    await until('the device taken', () => sent.some((m) => m.op === 'taken' && m.on === true));
+    const had = language === 'tr' ? 'Cihaz sizde' : 'You have the device';
+    expect(await looked('taken')).toContain(had);
+    const read = await called('read_screen');
+    expect(read.error, read.text).toBe(false);
+    expect(read.text).toContain("a person took the device over in appdyno's window");
+    const waiting = tap();
+    const first = await Promise.race([waiting, quiet(4_000)]);
+    expect(first, 'a tap went on while a person had the device').toBeUndefined();
+    await clickOn('agentBack');
+    const stale = await waiting;
+    expect(stale.text).toMatch(/^STALE: a person had the device for \d+ s and handed it back/);
+    // the screen the tap was meant for still stands: nothing was done on it
+    expect((await called('read_screen')).text).toContain('Form');
+    expect(await looked('handed-back')).not.toContain(had);
+    const next = await tap();
+    expect(next.error, next.text).toBe(false);
+  });
+
+  it('reads a word left for it with its next answer, and the window says it did', async () => {
+    tellAgent(serial, 'Try it with no name');
+    const { text } = await called('read_screen');
+    expect(text).toContain(
+      'the person at this device says, in appdyno\'s window: "Try it with no name"',
+    );
+    const readBy = (m: Record<string, unknown>) =>
+      m.op === 'notes' && (m.notes as { by?: string }[]).some((n) => n.by === client.name);
+    await until('the window told who read it', () => sent.some(readBy));
+    const words = await looked('note-read');
+    expect(words).toContain(client.name);
+    expect(words).toContain(language === 'tr' ? 'Okudu: “Try it' : 'Read: “Try it');
+    expect((await called('read_screen')).text).not.toContain('the person at');
   });
 
   it('has its row say Connected, by that call and no other', async () => {
