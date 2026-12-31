@@ -3,6 +3,7 @@
 // And the walk that finds a pane's words cut, which the Flow and Data checks share, and what is under the pointer.
 #import "FlowPane.h"
 #import "Open.h"
+#import "PaneFrame.h"
 #import "Place.h"
 #import "Poke.h"
 #import "SelfTest.h"
@@ -160,10 +161,10 @@ static void fitsAt(double wide, NSMutableArray<NSString *> *found) {
   state(@"empty", nil);
   NSView *record = MVFindControl(pane, @"recordFlow");
   NSView *card = [[pane valueForKeyPath:@"_pointer._what"] superview].superview;
-  NSView *clicks = [pane valueForKeyPath:@"_pointer._clicks"];
+  NSView *clicks = [pane valueForKeyPath:@"_pointer.clicks"];
+  NSView *heading = [[pane valueForKeyPath:@"_pointer.arrangedSubviews"] firstObject];
   NSRect r = [record convertRect:record.bounds toView:pane], c = [card convertRect:card.bounds toView:pane], k = [clicks convertRect:clicks.bounds toView:pane];
-  double top = pane.isFlipped ? NSMinY(r) : NSHeight(pane.bounds) - NSMaxY(r);
-  MVCheck(@"flow: its column starts at the pane's top left, and its card and choices span it", NSMinX(r) < 0.5 && top < 0.5 && NSMinX(c) < 0.5 && fabs(NSWidth(c) - wide) < 0.5 && fabs(NSWidth(k) - wide) < 0.5, [NSString stringWithFormat:@"record %@, card %@, choices %@", NSStringFromRect(r), NSStringFromRect(c), NSStringFromRect(k)]);
+  MVCheck(@"flow: Record stands at the end of the pane's foot, and its card and choices span the pane, the heading over the card at its left", NSMinX([heading alignmentRectForFrame:heading.frame]) < 0.5 && NSWidth(heading.frame) > wide - 0.5 && [record isDescendantOf:pane.column.foot] && fabs(NSMaxX(r) - wide) < 0.5 && NSMinX(c) < 0.5 && fabs(NSWidth(c) - wide) < 0.5 && fabs(NSWidth(k) - wide) < 0.5, [NSString stringWithFormat:@"record %@, card %@, choices %@", NSStringFromRect(r), NSStringFromRect(c), NSStringFromRect(k)]);
   state(@"recording", MVFlowRecording(YES));
   NSMutableDictionary *saved = [MVFlowRecording(NO) mutableCopy];
   saved[@"file"] = @"/Users/someone/Desktop/appdyno-ux-dev 2026-12-04 21.59.00.flow";

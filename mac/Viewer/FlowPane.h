@@ -4,7 +4,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// What the Flow pane shows, as a person reads it: for a test, and the snapshot of a walk.
 @interface MVFlowPane (Shown)
-/// The line under its buttons: what is recorded, saved or replayed, and how a replay ended.
+/// Its line of state, what is recorded, saved or replayed and how a replay ended, and under it what the line has no room for.
 - (NSString *)stateShown;
 /// What its replay button says, and whether it can be pressed.
 - (NSString *)replayTitle;
@@ -44,6 +44,8 @@ void MVFlowPickYaml(NSWindow *window, NSString *flow, void (^then)(NSString *fil
 @property(nonatomic, readonly, nullable) NSString *does;
 @property(nonatomic, copy, nullable) void (^onChoose)(void);
 - (void)choose:(NSString *)does;
+/// What chooses it, which stands in the pane's row over the card.
+@property(nonatomic, readonly) MVSegments *clicks;
 /// The element as the parent says it; and what the card says of it now.
 - (void)show:(NSDictionary *)element;
 @property(nonatomic, readonly) NSString *shown;

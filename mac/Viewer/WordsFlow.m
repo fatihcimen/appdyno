@@ -96,6 +96,9 @@ const MVWordRow MVWordTableFlow[] = {
     {"Records what the client does next on this device", "İstemcinin bu cihazda bundan sonra yaptığını kaydeder"},
     {"Stops the recording and saves the flow", "Kaydı durdurur ve flow'u kaydeder"},
     {"Saved as %@ in %@", "%2$@ içinde %1$@ olarak kaydedildi"},
+    // the line of state of a flow saved
+    {"1 step", "1 adım"},
+    {"%@ steps", "%@ adım"},
     {"Stop saves it %@ as a flow file", "Durdur, onu %@ bir flow dosyası olarak kaydeder"},
     {"to the Desktop", "Masaüstüne"},
     {"in the goal's folder", "hedefin klasörüne"},

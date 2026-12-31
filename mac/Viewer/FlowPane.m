@@ -3,12 +3,14 @@
 // keeps the recording and runs the replay: this draws what it is told, and says what a click is to do.
 #import "FlowPane.h"
 #import "List.h"
+#import "PaneFrame.h"
+#import "PaneHead.h"
 #import "Place.h"
 #import "Words.h"
 
 static const double kBetween = 12;
 // the Inspector's width, less what its pane leaves at the sides
-static const double kWordsWide = 288, kMarkGap = 4;
+static const double kWordsWide = 288;
 
 NSString *MVRecordingSaid(NSArray *steps, NSDate *since) {
   NSUInteger look = [steps indexesOfObjectsPassingTest:^BOOL(id step, __unused NSUInteger i, __unused BOOL *stop) {
@@ -44,14 +46,11 @@ NSString *MVStepWords(NSArray *says) {
 @implementation MVFlowPane {
   MVAccentButton *_record, *_replay;
   MVSymbolButton *_reveal, *_export;
-  NSTextField *_state, *_end;
-  /// A failed replay's cross, as its step has in the list, beside its line: the one state a person must see at a glance.
-  NSImageView *_failed;
-  NSStackView *_stateRow;
+  /// What the line of state has no room for: where Stop saves, where the flow is, or why a replay failed; and how a
+  /// recording ended, where that is to look at.
+  NSTextField *_more, *_end;
   /// All a failed replay said, as an agent reads it, and going on from the step it failed at.
   MVFlowFailure *_failure;
-  /// While it records, where Stop saves it, in the parent's words.
-  NSString *_saves;
   MVFlowPointer *_pointer;
   MVList *_steps;
   NSLayoutConstraint *_stepsLeast;
@@ -68,6 +67,8 @@ NSString *MVStepWords(NSArray *says) {
   NSTimer *_tick;
 }
 
+@synthesize head = _head, column = _column;
+
 - (instancetype)initWithFrame:(NSRect)frame target:(id)target {
   if ((self = [super initWithFrame:frame])) {
     _record = MVPlacePrimary(@"Record", @"recordFlow", target, @selector(control:));
@@ -75,34 +76,15 @@ NSString *MVStepWords(NSArray *says) {
     _replay = (MVAccentButton *)MVPlaceButton(@"Replay", @"replayFlow", self, @selector(replay:));
     _replay.toolTip = MVWord(@"Runs the saved flow from the app's start, with each step's outcome and time");
     _reveal = [MVSymbolButton buttonNamed:@"flowReveal" symbol:@"folder" size:14 label:@"Show in Finder" target:self action:@selector(reveal:)];
-    NSView *gap = [NSView new];
-    [gap setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
     _export = MVFlowExportMenu(self);
-    NSStackView *acts = [NSStackView stackViewWithViews:@[_record, _replay, gap, _export, _reveal]];
-    acts.spacing = 8;
-    // the gap holds Replay off the symbols, which stand together as a toolbar's do: Turkish words fit at 272 points
-    [acts setCustomSpacing:0 afterView:_replay];
-    [acts setCustomSpacing:4 afterView:_export];
-    _state = MVPaneNote(@"");
-    // its time ticks in place
-    _state.font = [NSFont monospacedDigitSystemFontOfSize:_state.font.pointSize weight:NSFontWeightRegular];
-    _state.maximumNumberOfLines = 0;
-    _state.preferredMaxLayoutWidth = kWordsWide;
-    _failed = [NSImageView imageViewWithImage:[NSImage imageWithSystemSymbolName:@"xmark.circle.fill" accessibilityDescription:nil]];
-    _failed.symbolConfiguration = [NSImageSymbolConfiguration configurationWithPointSize:_state.font.pointSize weight:NSFontWeightSemibold];
-    _failed.contentTintColor = MVRed();
-    // its line says "failed" to VoiceOver: the cross would say it twice
-    _failed.accessibilityElement = NO;
-    _stateRow = [NSStackView stackViewWithViews:@[_failed, _state]];
-    _stateRow.spacing = kMarkGap;
-    _stateRow.alignment = NSLayoutAttributeFirstBaseline;
-    // the words take the whole width beside the cross, the width they wrap at: at their own they wrapped once more
-    _stateRow.distribution = NSStackViewDistributionFill;
-    [_state setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
+    _head = [[MVPaneHead alloc] initSaying:@"" refresh:nil target:nil action:nil];
+    _more = MVPaneNote(@"");
     _end = MVPaneNote(@"");
-    _end.maximumNumberOfLines = 0;
-    _end.preferredMaxLayoutWidth = kWordsWide;
     _end.textColor = MVOrange();
+    for (NSTextField *said in @[_more, _end]) {
+      said.maximumNumberOfLines = 0;
+      said.preferredMaxLayoutWidth = kWordsWide;
+    }
     _failure = [[MVFlowFailure alloc] initWithTarget:self again:@selector(goOn:) folded:@selector(detailsTurned:)];
     _steps = [MVList new];
     _steps.inColumn = YES;
@@ -125,11 +107,10 @@ NSString *MVStepWords(NSArray *says) {
     _pointer.onChoose = ^{
       if (weak.onClick) weak.onClick();
     };
-    // what a recording came to, its end's note with it: a hidden view's own spacing goes with it
-    NSStackView *said = MVPaneStack(@[_stateRow, _end, _failure], 6);
-    NSStackView *stack = MVPaneFill(self, @[acts, said, _pointer, MVPaneHeading(@"Recorded steps"), _naming, _steps, nameRow, _filler], 6);
-    [stack setCustomSpacing:kBetween afterView:said];
-    [stack setCustomSpacing:kBetween afterView:_pointer];
+    _column = [[MVPaneFrame alloc] initIn:self segments:nil head:_head narrows:@[_pointer.clicks] shows:@[_more, _end, _failure, _pointer, MVPaneHeading(@"Recorded steps"), _naming, _steps, nameRow, _filler] adds:@[_replay, _export, _reveal] acts:@[_record]];
+    // its time ticks in place
+    _head.line.font = [NSFont monospacedDigitSystemFontOfSize:_head.line.font.pointSize weight:NSFontWeightRegular];
+    [_column.shows setCustomSpacing:kBetween afterView:_pointer];
     [_steps setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
     (_stepsLeast = [_steps.heightAnchor constraintGreaterThanOrEqualToConstant:0]).active = YES;
     [self show:@{}];
@@ -162,7 +143,7 @@ NSString *MVStepWords(NSArray *says) {
 }
 
 - (NSString *)stateShown {
-  return _state.hidden ? @"" : _state.stringValue;
+  return _more.hidden ? _head.said : [NSString stringWithFormat:@"%@\n%@", _head.said, _more.stringValue];
 }
 
 - (NSString *)replayTitle {
@@ -173,7 +154,7 @@ NSString *MVStepWords(NSArray *says) {
   return _replay.enabled && !_replay.hidden;
 }
 
-/// The line under the buttons: a replay's place and outcome, a recording's count, or where the flow was saved.
+/// The line of state: a replay's place and outcome, a recording's count, or where the flow was saved.
 - (NSString *)stateOf:(NSDictionary *)m steps:(NSArray *)steps {
   NSDictionary *run = [m[@"run"] isKindOfClass:NSDictionary.class] ? m[@"run"] : nil;
   NSString *state = [run[@"state"] description];
@@ -189,21 +170,22 @@ NSString *MVStepWords(NSArray *says) {
     return ran == 1 ? MVFormat(@"Replay passed: one step in %@ s", @[took]) : MVFormat(@"Replay passed: %@ steps in %@ s", @[@(ran).stringValue, took]);
   }
   if ([state isEqual:@"stopped"]) return MVWord(@"Replay stopped");
-  if ([state isEqual:@"failed"]) {
-    NSString *failed = MVFormat(@"Replay failed at step %@", @[place]);
-    NSArray *why = [run[@"why"] isKindOfClass:NSArray.class] ? run[@"why"] : nil;
-    return why.count ? [NSString stringWithFormat:@"%@\n%@", failed, MVCapitalized(MVStepWords(why))] : failed;
-  }
-  if (_starting) return MVWord(@"Reading the screen. The first time, this starts the device agent.");
-  if (_on) return [self recordingLine:steps];
-  // what it wrote and where, a person's own folder said short
-  return _file ? MVFormat(@"Saved as %@ in %@", @[_file.lastPathComponent, _file.stringByDeletingLastPathComponent.stringByAbbreviatingWithTildeInPath]) : @"";
+  if ([state isEqual:@"failed"]) return MVFormat(@"Replay failed at step %@", @[place]);
+  if (_starting) return MVWord(@"Starting");
+  if (_on) return MVRecordingSaid(steps, _since);
+  if (!_file) return @"";
+  return steps.count == 1 ? MVWord(@"1 step") : MVFormat(@"%@ steps", @[total]);
 }
 
-/// A recording's line, and where Stop saves it, before it does.
-- (NSString *)recordingLine:(NSArray *)steps {
-  NSString *said = MVRecordingSaid(steps, _since);
-  return _saves.length ? [NSString stringWithFormat:@"%@\n%@", said, MVFormat(@"Stop saves it %@ as a flow file", @[MVWord(_saves)])] : said;
+/// What the line of state has no room for: why the replay `run` failed, where Stop saves, or where the flow is saved.
+- (NSString *)moreOf:(NSDictionary *)m run:(nullable NSDictionary *)run {
+  NSArray *why = [run[@"state"] isEqual:@"failed"] && [run[@"why"] isKindOfClass:NSArray.class] ? run[@"why"] : nil;
+  if (run) return why.count ? MVCapitalized(MVStepWords(why)) : @"";
+  if (_starting) return MVWord(@"Reading the screen. The first time, this starts the device agent.");
+  NSString *saves = _on && [m[@"saves"] isKindOfClass:NSString.class] ? m[@"saves"] : @"";
+  if (saves.length) return MVFormat(@"Stop saves it %@ as a flow file", @[MVWord(saves)]);
+  // what it wrote and where, a person's own folder said short
+  return _file ? MVFormat(@"Saved as %@ in %@", @[_file.lastPathComponent, _file.stringByDeletingLastPathComponent.stringByAbbreviatingWithTildeInPath]) : @"";
 }
 
 - (void)show:(NSDictionary *)m {
@@ -225,17 +207,17 @@ NSString *MVStepWords(NSArray *says) {
   NSArray *steps = [m[@"steps"] isKindOfClass:NSArray.class] ? m[@"steps"] : @[];
   _since = _on && [m[@"since"] isKindOfClass:NSNumber.class] ? [NSDate dateWithTimeIntervalSince1970:[m[@"since"] doubleValue] / 1000] : nil;
   _recorded = _on ? steps : nil;
-  _saves = _on && [m[@"saves"] isKindOfClass:NSString.class] ? m[@"saves"] : nil;
   [self keepTime];
-  NSString *state = [self stateOf:m steps:steps];
-  _state.stringValue = state;
-  _state.hidden = _stateRow.hidden = !state.length;
-  // a failure in ink, which meets 4.5:1 on the pane in each look as red did not, its cross in red beside it
   BOOL fell = [run[@"state"] isEqual:@"failed"];
-  _state.textColor = fell ? MVInkColor() : MVQuietColor();
-  // the line's width is laid anew where the cross comes or goes
-  if (_failed.hidden == fell) self.needsLayout = YES;
-  _failed.hidden = !fell;
+  NSString *state = [self stateOf:m steps:steps];
+  // a failure is what a person must see at a glance: strong, with the cross its step has in the list
+  [_head mark:fell ? @"xmark.circle.fill" : nil color:MVRed()];
+  if (fell) [_head say:state then:@""];
+  else [_head say:state];
+  _more.stringValue = [self moreOf:m run:run];
+  _more.hidden = !_more.stringValue.length;
+  // why it failed in ink, which meets 4.5:1 on the pane in each look as red did not
+  _more.textColor = fell ? MVInkColor() : MVQuietColor();
   _end.stringValue = [m[@"end"] length] && !ran ? MVSentence([m[@"end"] description]) : @"";
   _end.hidden = !_end.stringValue.length;
   NSString *detail = [run[@"state"] isEqual:@"failed"] && [run[@"detail"] isKindOfClass:NSString.class] ? run[@"detail"] : @"";
@@ -345,7 +327,7 @@ NSString *MVStepWords(NSArray *says) {
   __weak MVFlowPane *weak = self;
   _tick = MVEverySecond(_tick, _on && _since && self.window, ^{
     MVFlowPane *pane = weak;
-    if (pane) pane->_state.stringValue = [pane recordingLine:pane->_recorded];
+    if (pane) [pane->_head say:MVRecordingSaid(pane->_recorded, pane->_since)];
   });
 }
 
@@ -358,11 +340,8 @@ NSString *MVStepWords(NSArray *says) {
 /// them, is narrower than 288 points, and words wrapped at 288 there were cut.
 - (void)layout {
   CGFloat wide = NSWidth(self.bounds);
-  for (NSTextField *said in @[_state, _end, _naming]) {
-    // the failed line keeps room for its cross
-    CGFloat at = said == _state && !_failed.hidden ? wide - _failed.intrinsicContentSize.width - kMarkGap : wide;
-    if (wide > 24 && said.preferredMaxLayoutWidth != at) said.preferredMaxLayoutWidth = at;
-  }
+  for (NSTextField *said in @[_more, _end, _naming])
+    if (wide > 24 && said.preferredMaxLayoutWidth != wide) said.preferredMaxLayoutWidth = wide;
   if (wide > 24) [_pointer wrapAt:wide];
   [self holdSteps];
   [super layout];

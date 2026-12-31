@@ -4,6 +4,8 @@
 #import "SelfTestFlow.h"
 #import "FlowPane.h"
 #import "List.h"
+#import "PaneFrame.h"
+#import "PaneHead.h"
 #import "Poke.h"
 #import "SelfTest.h"
 #import "SelfTestTime.h"
@@ -81,25 +83,31 @@ static void checkNaming(MVFlowPane *pane) {
   MVTapEmits(nil);
 }
 
-/// A replay as it goes, passes and fails: each step's outcome and time in words, and the button that stops it.
-/// A failed replay's line has its step's red cross beside its first line, in the pane, and VoiceOver hears only its words;
+/// What a view draws, to compare with another's.
+static NSData *pictureOf(NSView *view) {
+  NSBitmapImageRep *rep = [view bitmapImageRepForCachingDisplayInRect:view.bounds];
+  [view cacheDisplayInRect:view.bounds toBitmapImageRep:rep];
+  return rep.TIFFRepresentation;
+}
+
+/// A failed replay's line of state has its step's red cross before it and why under it, and VoiceOver hears only the words;
 /// a replay that passed has none.
 static void checkFailedMark(MVFlowPane *pane) {
   [pane layoutSubtreeIfNeeded];
-  NSImageView *cross = [pane valueForKey:@"_failed"];
-  NSTextField *field = [pane valueForKey:@"_state"];
-  // the words where they stand by their own measure: a label's frame reaches a little past them on each side
-  NSRect at = [cross convertRect:cross.bounds toView:pane], words = [field.superview convertRect:[field alignmentRectForFrame:field.frame] toView:pane];
-  CGFloat line = ceil(field.font.ascender - field.font.descender + field.font.leading);
-  CGFloat first = pane.isFlipped ? NSMinY(words) + line / 2 : NSMaxY(words) - line / 2;
-  BOOL beside = !cross.hidden && NSWidth(at) > 4 && NSMinX(at) >= 0 && NSMaxX(at) <= NSMinX(words) && NSMaxX(words) <= NSWidth(pane.bounds) + 0.5 && fabs(NSMidY(at) - first) <= line / 2;
-  BOOL red = [MVColorParts(cross.contentTintColor) isEqual:MVColorParts(MVRed())];
+  MVInk *cross = (MVInk *)pane.head.arrangedSubviews.firstObject;
+  NSTextField *line = pane.head.line;
+  NSRect at = [cross convertRect:cross.bounds toView:pane], words = [line convertRect:line.bounds toView:pane];
+  BOOL beside = [cross isKindOfClass:MVInk.class] && !cross.hidden && NSWidth(at) > 4 && NSMinX(at) >= 0 && NSMaxX(at) <= NSMinX(words) && fabs(NSMidY(at) - NSMidY(words)) <= 1.5;
+  MVInk *wants = [[MVInk alloc] initWithSymbol:@"xmark.circle.fill" color:MVRed() size:cross.size];
+  wants.frame = cross.bounds;
+  BOOL red = [pictureOf(cross) isEqual:pictureOf(wants)];
   [pane show:MVFlowReplayed(@[@"passed", @"passed", @"passed"], @{@"state": @"passed",
                                                                   @"ms": @4012})];
   BOOL gone = cross.hidden;
-  MVCheck(@"flow: a failed replay's line has its step's red cross beside its first line, in the pane, kept from VoiceOver, which hears its words; a passed one has none", beside && red && !cross.isAccessibilityElement && gone, [NSString stringWithFormat:@"cross %@, words %@, beside %d red %d spoken %d gone %d", NSStringFromRect(at), NSStringFromRect(words), beside, red, cross.isAccessibilityElement, gone]);
+  MVCheck(@"flow: a failed replay's line has its step's red cross before it, in the pane, kept from VoiceOver, which hears its words; a passed one has none", beside && red && !cross.isAccessibilityElement && gone, [NSString stringWithFormat:@"cross %@, words %@, beside %d red %d spoken %d gone %d", NSStringFromRect(at), NSStringFromRect(words), beside, red, cross.isAccessibilityElement, gone]);
 }
 
+/// A replay as it goes, passes and fails: each step's outcome and time in words, and the button that stops it.
 static void checkReplay(MVFlowPane *pane) {
   NSMutableArray<NSDictionary *> *sent = [NSMutableArray array];
   MVTapEmits(^(NSDictionary *message) {
@@ -112,7 +120,7 @@ static void checkReplay(MVFlowPane *pane) {
                @"lines": @[],
                @"look": @[],
                @"steps": MVFlowRecording(NO)[@"steps"]}];
-  MVCheck(@"flow: a flow saved can be replayed", pane.replayEnabled && [pane.replayTitle isEqual:@"Replay"] && [pane.stateShown isEqual:@"Saved as a b.flow in /x"], pane.stateShown);
+  MVCheck(@"flow: a flow saved can be replayed, says its steps, and where it is under them", pane.replayEnabled && [pane.replayTitle isEqual:@"Replay"] && [pane.stateShown isEqual:@"3 steps\nSaved as a b.flow in /x"], pane.stateShown);
   [(NSButton *)MVFindControl(pane, @"replayFlow") performClick:nil];
   MVCheck(@"flow: Replay asks for the file the pane shows", [sent.lastObject[@"name"] isEqual:@"replayFlow"] && [sent.lastObject[@"file"] isEqual:@"/x/a b.flow"], [sent.lastObject description]);
   MVList *steps = [pane valueForKey:@"_steps"];

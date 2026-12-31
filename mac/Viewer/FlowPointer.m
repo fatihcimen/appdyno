@@ -23,7 +23,6 @@ static NSString *roleWords(NSString *role) {
 
 @implementation MVFlowPointer {
   NSTextField *_what, *_kind, *_does, *_contrast;
-  MVSegments *_clicks;
   NSInteger _clickChosen;
   /// The element under the pointer as the parent last said it.
   NSDictionary *_element;
@@ -58,7 +57,7 @@ static NSString *roleWords(NSString *role) {
     self.alignment = NSLayoutAttributeWidth;
     self.spacing = 6;
     // each takes the column's width, the heading too, which else keeps to its words' and stands at the column's end
-    for (NSView *part in @[MVPaneHeading(@"Under the pointer"), plate, _clicks]) {
+    for (NSView *part in @[MVPaneHeading(@"Under the pointer"), plate]) {
       [part setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
       [self addArrangedSubview:part];
     }

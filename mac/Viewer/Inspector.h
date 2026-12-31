@@ -59,7 +59,7 @@ NSTextField *MVPaneHeading(NSString *text);
 @end
 
 /// What a person's clicks have written, and what is under the pointer, as the parent says.
-@interface MVFlowPane : NSView
+@interface MVFlowPane : NSView <MVHeaded>
 - (instancetype)initWithFrame:(NSRect)frame target:(id)target;
 /// What a click on the device does instead of touching it; nil: it touches.
 @property(nonatomic, readonly, nullable) NSString *clickDoes;
