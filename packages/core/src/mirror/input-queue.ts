@@ -3,7 +3,7 @@ import type { MirrorSessionOptions } from './session-options.js';
 import { realClock, type MirrorClock } from './state.js';
 import type { ViewerSaid } from './viewer-wire.js';
 
-/** A device that falls behind this much gets the newest of a drag, and every finger down and up. */
+/** A device that falls behind this much gets the newest of a drag, and all else that was given. */
 const MAX_QUEUED = 64;
 /** The longest of a person's pauses a device that fell behind is given again: a longer one is where it catches up. */
 const PAUSE_KEPT_MS = 1_000;
@@ -71,13 +71,14 @@ export class InputQueue {
     if (isMove(e) && isMove(this.queue[this.queue.length - 1]?.e)) {
       this.queue[this.queue.length - 1] = given;
       this.dropped++;
-    } else if (this.queue.length >= MAX_QUEUED) {
-      const move = this.queue.findIndex((g) => isMove(g.e));
-      if (move >= 0) this.queue.splice(move, 1);
-      else this.queue.shift();
-      this.dropped++;
-      this.queue.push(given);
     } else {
+      // with no move to leave out it grows past its length: a finger's or a key's way up that went missing would leave it
+      // down on the device, and a person gives no more of them than they have hands for
+      const move = this.queue.length >= MAX_QUEUED ? this.queue.findIndex((g) => isMove(g.e)) : -1;
+      if (move >= 0) {
+        this.queue.splice(move, 1);
+        this.dropped++;
+      }
       this.queue.push(given);
     }
     if (!this.running) void this.pump();

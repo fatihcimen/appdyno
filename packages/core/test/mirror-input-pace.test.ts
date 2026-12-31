@@ -63,4 +63,24 @@ describe('a person on the window of a device that fell behind', () => {
     await flush();
     expect(d.sent()).toEqual(['x', 'y', 'touch 0', 'touch 2']);
   });
+
+  it('has every finger lifted and every key let go, however far the device fell behind', async () => {
+    const d = await held();
+    // the first is on its way; what follows waits, with no move among it to leave out
+    for (let i = 0; i < 40; i++) {
+      d.viewer().say('touch', { p: 0, x: 0.5, y: 0.4 });
+      d.viewer().say('touch', { p: 2, x: 0.5, y: 0.4 });
+    }
+    // and of a drag's moves the newest is enough
+    d.viewer().say('touch', { p: 0, x: 0.5, y: 0.4 });
+    for (let i = 0; i < 40; i++) d.viewer().say('touch', { p: 1, x: 0.5, y: i / 40 });
+    d.viewer().say('touch', { p: 2, x: 0.5, y: 1 });
+    await d.go();
+    await d.clock.advance(1_000);
+    const sent = d.sent();
+    expect(sent.filter((w) => w === 'touch 2')).toHaveLength(41);
+    expect(sent.filter((w) => w === 'touch 0')).toHaveLength(41);
+    expect(sent.filter((w) => w === 'touch 1').length).toBeLessThanOrEqual(1);
+    expect(sent.at(-1)).toBe('touch 2');
+  });
 });
