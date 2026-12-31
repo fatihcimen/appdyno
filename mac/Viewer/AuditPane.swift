@@ -12,7 +12,7 @@ private let standards = [
   ("wcag22-aaa", "WCAG 2.2 AAA")
 ]
 
-private let cardWide = 264.0, dimmed = 0.5
+private let cardWide = 264.0, lineWide = 288.0, dimmed = 0.5
 /// A row that opens or closes the group it heads, by the group's English name after this.
 private let groupKey = "group:"
 private var exports: String { MVWord("Saves the check shown, whole, in a folder on the Desktop") }
@@ -93,6 +93,10 @@ final class KeptSizeChoice: NSPopUpButton {
   override init(frame: NSRect) {
     super.init(frame: frame)
     head.refresh?.target = self
+    // on as many lines as it takes, four and more over a screen that keeps changing; and with what a baseline file says
+    tested.maximumNumberOfLines = 0
+    MVHoldContent(tested)
+    MVWrapsAtItsWidth(tested, lineWide)
     tested.isHidden = true
     checksNow.isHidden = true
     setUpStandard()

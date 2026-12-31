@@ -197,7 +197,8 @@ static void checkRestless(void) {
     if (now.isHiddenOrHasHiddenAncestor) [unpressed addObject:[in stringByAppendingString:@": Check Now hidden while it changes"]];
     [now performClick:nil];
     if (![sent.lastObject[@"name"] isEqual:@"auditAgain"]) [unpressed addObject:[in stringByAppendingString:@": its click asked no check"]];
-    NSMutableDictionary *ended = [MVAuditOf(2) mutableCopy];
+    // with a baseline, what was tested takes a line more, and the time over the screen that changed is its last
+    NSMutableDictionary *ended = [MVAuditCounted(MVAuditOf(2), 0, 5, 8, 4) mutableCopy];
     ended[@"at"] = @1790000000000;
     [pane show:ended];
     if (!now.isHiddenOrHasHiddenAncestor) [unpressed addObject:[in stringByAppendingString:@": Check Now stood once checked"]];
@@ -205,6 +206,10 @@ static void checkRestless(void) {
     [pane show:moving];
     [pane layoutSubtreeIfNeeded];
     MVWordsCut(pane, pane, cut);
+    // measured by its words: the note holds what the file says too, which no check of the window's own words reads
+    NSTextField *tested = [pane valueForKey:@"_tested"];
+    NSRect needed = [tested.attributedStringValue boundingRectWithSize:NSMakeSize(NSWidth(tested.frame) - 4, CGFLOAT_MAX) options:NSStringDrawingUsesLineFragmentOrigin];
+    if (NSHeight(needed) > NSHeight(tested.frame) + 1) [cut addObject:[NSString stringWithFormat:@"%@: what was tested, %.0f of %.0f high", in, NSHeight(tested.frame), NSHeight(needed)]];
     NSArray<NSString *> *lines = [pane.said componentsSeparatedByString:@"\n"];
     [said addObject:lines.lastObject];
     NSButton *export = buttonIn(pane, @"auditExport");
