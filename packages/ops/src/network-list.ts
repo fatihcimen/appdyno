@@ -135,7 +135,7 @@ export function compactList(
     ...(bad.length > MAX_FAILED
       ? [
           {
-            text: `! ${bad.length - MAX_FAILED} more failed before these: status failed, 4xx or 5xx lists them`,
+            text: `! ${bad.length - MAX_FAILED} more before these: status problem, failed, 4xx or 5xx lists them`,
             requests: bad.length - MAX_FAILED,
           },
         ]

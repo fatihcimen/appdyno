@@ -145,9 +145,9 @@ It starts a capture by the probe where none runs, which restarts the app, so put
 
 `request` passes when the app made a request that fits, and waits for one that has not come yet, 10 s unless `timeoutMs=` says otherwise: `request "/v1/profile" method=PUT status=2xx has="name=Grace"`.
 
-The first word is a part of the address; `status=` is one status, a class of them (`2xx`) or `failed`; `has=` is what the request's body holds, a value by its path in a JSON body (`user.name=Grace`, `items[0].id=7`) or any text of it, `has="response: ok=true"` asks the same of the answer's body, and `has="header: X-Trace-Id=abc"` of the headers of both.
+The first word is a part of the address; `status=` is one status, a class of them (`2xx`), `problem` for all that went wrong or `failed` for no answer; `has=` is what the request's body holds, a value by its path in a JSON body (`user.name=Grace`, `items[0].id=7`) or any text of it, `has="response: ok=true"` asks the same of the answer's body, and `has="header: X-Trace-Id=abc"` of the headers of both.
 
-`has=` needs a capture that keeps bodies: the one a `mock` or `network strict` step of the same flow starts keeps them, as does one that runs already once such a step has run, and a capture started by `network` `start` keeps them with `bodies`.
+`has=` needs a capture that keeps bodies, and so does `status=problem` for a GraphQL answer's errors: the one a `mock` or `network strict` step of the same flow starts keeps them, as does one that runs already once such a step has run, and a capture started by `network` `start` keeps them with `bodies`.
 
 Only requests since the run began count, so one from before it cannot pass the step. A run whose capture cannot be read as it begins is refused. If the capture cannot be read later, these steps are refused, and a step under `network strict` fails.
 

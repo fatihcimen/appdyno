@@ -147,6 +147,28 @@ describe('what went wrong in a HAR file', () => {
     expect(refused.data.entries?.every((e) => e.error === undefined)).toBe(true);
   });
 
+  it('is listed whole by status problem, with the errors a GraphQL answer holds, and failed names it where it finds none', async () => {
+    const { network } = shop();
+    const wrong = await network({ action: 'read', status: 'problem' });
+    const all = await network({ action: 'read', limit: 200 });
+    const refused = (all.data.entries ?? []).filter((e) => !!e.error || (e.status ?? 0) >= 400);
+    const inside =
+      wrong.text.match(/^\d+ POST \S+ 200 .*\[errors in its GraphQL answer\]$/gm) ?? [];
+    expect(inside).toHaveLength(1);
+    expect(wrong.data.entries).toHaveLength(refused.length + 1);
+    expect(wrong.text).not.toContain('not looked in');
+    const none = await network({ action: 'read', status: 'failed', contains: 'checkout' });
+    expect(none.text).toContain(
+      'failed means that no answer came: 2 requests got a 4xx, a 5xx or GraphQL errors, and status problem lists them',
+    );
+    // and a check of the file goes by the same rule
+    const check = (more: object) => network({ action: 'check', status: 'problem', ...more });
+    expect((await check({ count: refused.length + 1 })).error).toBe(false);
+    expect((await check({ contains: '/graphql' })).text).toMatch(
+      /^found: \d+ POST \S+graphql 200 /,
+    );
+  });
+
   it('says only that no answer came where the file gives no reason, and nothing of an empty answer', async () => {
     const one = (id: number, response: object | undefined, more: object = {}) => ({
       startedDateTime: `2026-01-01T00:00:0${id}.000Z`,

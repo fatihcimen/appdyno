@@ -33,7 +33,7 @@ export const NetworkIn = z
     after: z.number().int().min(0).optional(),
     contains: z.string().max(200).optional(),
     method: z.string().max(10).optional(),
-    status: z.string().max(6).optional(),
+    status: z.string().max(10).optional(),
     limit: z.number().int().min(1).max(MAX_ENTRIES).optional(),
     save: z.string().max(1_000).optional(),
     overwrite: z.boolean().optional(),
@@ -92,7 +92,8 @@ export const NETWORK_WORDS = {
   after: 'read, check: only past this id; without it, check may take an old one',
   contains: 'part of the address',
   method: 'GET, POST…',
-  status: '404, 4xx, failed (no answer came)',
+  status:
+    '404, 4xx, problem (all that went wrong: 4xx, 5xx, no answer, GraphQL errors), failed (no answer came)',
   limit: 'read: how many, 1 to 200, default 50; save is not cut',
   save: "read, stop: the .har to write: all that match, or id's alone",
   overwrite: 'save: replace an existing file',

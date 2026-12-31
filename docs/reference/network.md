@@ -30,15 +30,17 @@ On a simulator the capture works through a probe inside the app, which `start` r
 
 ### Reading requests
 
-A `read` with nothing else is a summary: failed requests first, then each host with its paths, and repeats in one line with their count and median time. Narrow it to get a line for each request:
+A `read` with nothing else is a summary: requests with no answer, a 4xx or a 5xx first, then each host with its paths, and repeats in one line with their count and median time. Narrow it to get a line for each request:
 
 | input              | what it keeps                                              |
 | ------------------ | ---------------------------------------------------------- |
 | `contains`         | addresses with these words                                 |
-| `method`, `status` | `POST`; `404`, `4xx`, `failed`                             |
+| `method`, `status` | `POST`; `404`, `4xx`, `problem`, `failed`                  |
 | `has`              | a text or a JSON value in the headers, bodies and messages |
 | `after`            | what started after this id. Every answer gives the last id |
 | `ids`              | only these                                                 |
+
+`problem` is all that went wrong, as the Mac app's **Problems** counts it: a 4xx, a 5xx, no answer, or errors in a GraphQL answer, which only a capture started with `bodies` can tell. What a rule or the throttle did is no problem. `failed` is narrower: no answer came.
 
 A request that has not ended stands after the list, as `in flight`. A GraphQL operation has its own line, by its name: `POST /graphql · GetCart ×3 200 median 84 ms (ids 4 to 19)`.
 

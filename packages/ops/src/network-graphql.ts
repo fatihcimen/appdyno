@@ -77,11 +77,22 @@ export function heardOperations(serial: string, since: number) {
 
 const pathOf = (url = '') => url.replace(/[?#].*$/, '');
 const placeOf = (e: NetworkEntry) => pathOf(e.url);
+const toGraphql = (e: NetworkEntry) => /graphql/i.test(placeOf(e));
+const answeredPost = (e: NetworkEntry): e is NetworkEntry & { id: number } =>
+  e.method === 'POST' && !!e.url && e.id !== undefined && !e.inFlight && !e.error;
+
+/** The answers to a GraphQL address no read of the capture looked in: each may hold errors that its status does not say. */
+export function unheardAnswers(serial: string, since: number, entries: NetworkEntry[]) {
+  const was = known.get(serial);
+  const names = was?.since === since ? was.names : undefined;
+  return entries.filter((e) => answeredPost(e) && toGraphql(e) && names?.has(e.id) !== true);
+}
 
 /**
  * The GraphQL operation each request names, and whether its answer held errors, for a list that folds by it: from its
- * query, which costs nothing, and from its bodies where the capture keeps them. A body is read from the capture, so only a POST that the list would fold
- * with another at its address, or whose path says graphql, is read, each once, however often the list is asked for.
+ * query, which costs nothing, and from its bodies where the capture keeps them. A body is read from the capture, so
+ * only a POST that the list would fold with another at its address, or whose path says graphql, is read, each once,
+ * however often the list is asked for, and the latest `most` of them in one call.
  */
 export async function operations(
   serial: string,
@@ -90,21 +101,20 @@ export async function operations(
   detail: ((id: number) => Promise<NetworkDetail | undefined>) & {
     many?: (ids: number[]) => Promise<Map<number, NetworkDetail>> | undefined;
   },
+  most = MAX_READ,
 ): Promise<(e: NetworkEntry) => string | undefined> {
   const byQuery = (e: NetworkEntry) => queryOperation(e.url);
   if (!capture?.bodies) return byQuery;
   const was = known.get(serial);
   const names = was?.since === capture.since ? was.names : new Map<number, string | undefined>();
   known.set(serial, { since: capture.since, names });
-  const posts = entries.filter(
-    (e) => e.method === 'POST' && e.url && e.id !== undefined && !e.inFlight && !e.error,
-  );
+  const posts = entries.filter(answeredPost);
   const places = new Map<string, number>();
   for (const e of posts) places.set(placeOf(e), (places.get(placeOf(e)) ?? 0) + 1);
   const unread = posts
-    .filter((e) => (places.get(placeOf(e)) ?? 0) > 1 || /graphql/i.test(placeOf(e)))
-    .flatMap((e) => (e.id === undefined || names.has(e.id) ? [] : [e.id]))
-    .slice(-MAX_READ);
+    .filter((e) => (places.get(placeOf(e)) ?? 0) > 1 || toGraphql(e))
+    .flatMap((e) => (names.has(e.id) ? [] : [e.id]))
+    .slice(-most);
   const urls = new Map(posts.map((e) => [e.id, e.url]));
   try {
     const got = unread.length > 0 ? await detail.many?.(unread) : undefined;

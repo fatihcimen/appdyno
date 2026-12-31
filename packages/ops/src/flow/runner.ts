@@ -47,7 +47,14 @@ import { seenAsItFailed, stillUp, type Was } from './failed-at.js';
 import { cleared, freshen, startedAgain } from './fresh.js';
 import { overWholeWait } from './long-wait.js';
 import { readerAsTheFlowSays } from './reader.js';
-import { afterMock, beforeMock, firstNetwork, stepOp, type FirstNetwork } from './run-network.js';
+import {
+  afterMock,
+  beforeMock,
+  firstNetwork,
+  readsBodies,
+  stepOp,
+  type FirstNetwork,
+} from './run-network.js';
 import { checkedHere, checkHere } from './own-checks.js';
 import { prepared, preparedCommand, type PreparePlace } from './prepare.js';
 import { runAudits, type Audits } from './run-audits.js';
@@ -356,7 +363,7 @@ export function flowRunner(
     await readerAsTheFlowSays(s, flow, at.platform);
     const asked = stepsInOrder(flow, 1, at.platform).filter((st) => st.action === 'request');
     if (asked.length > 0) at.after = await requestsFrom(s);
-    at.bodies = o.bodies === true || asked.some((st) => st.args.has !== undefined);
+    at.bodies = o.bodies === true || asked.some(readsBodies);
     let values: Record<string, string>;
     try {
       const env = { ...ctx.options.env, ...o.fromFile };

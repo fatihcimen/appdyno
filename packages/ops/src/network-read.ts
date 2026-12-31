@@ -11,6 +11,7 @@ import { operations } from './network-graphql.js';
 import { line } from './network-line.js';
 import { openHar } from './network-har-file.js';
 import { hasOf, searched } from './network-has.js';
+import { judgeBy, judged } from './network-problems.js';
 import { saveHar, savePath } from './network-save.js';
 import { placeOf } from './network-ties.js';
 import type { Session } from './session.js';
@@ -220,6 +221,7 @@ export async function readHar(
         read: () => Promise.resolve({ entries }),
         detail,
         lacks: () => Promise.resolve(lacks),
+        judge: () => judgeBy(named),
         source: har,
       },
       { ...asked, has, file: from ? `${har} (${from})` : har },
@@ -228,7 +230,8 @@ export async function readHar(
     );
   const note = [part, from].filter(Boolean).join('; ');
   const list = { entries, named, ...(note && { note }) };
-  const { read, asked: found } = await narrowed(list, detail, asked, has, answers);
+  const asks = await judged(asked, () => judgeBy(named));
+  const { read, asked: found } = await narrowed(list, detail, asks, has, answers);
   const saved = await save(read.entries.filter((e) => fits(answers.shownOf(e), found)));
   return answers.answer(undefined, undefined, read, { ...found, save: undefined }, har, saved);
 }

@@ -219,7 +219,7 @@ it('keeps the tool catalog within its budget', async () => {
   await client.connect(b);
   const { tools } = await client.listTools();
   expect(tools).toHaveLength(Object.keys(opsFor(ctx)).length);
-  // 36,846, and room for one tool more, of about 1,700: past that, words go before more come
+  // 36,894, and room for one tool more, of about 1,700: past that, words go before more come
   expect(JSON.stringify({ tools }).length).toBeLessThanOrEqual(38_450);
   // what a client hands its model of it: no title and no hint, which are for the person and the client
   const read = tools.map(({ name, description, inputSchema }) => ({
@@ -468,10 +468,10 @@ it('has every tool in one group, and lists a group at the size it was measured',
     device: [4, 3_804],
     apps: [4, 5_143],
     evidence: [5, 7_215],
-    network: [1, 3_217],
+    network: [1, 3_265],
     perf: [2, 4_902],
   });
-  expect(await sizeOf(['core', 'network', 'perf'])).toEqual([16, 20_717]);
+  expect(await sizeOf(['core', 'network', 'perf'])).toEqual([16, 20_765]);
 });
 
 /** A page of the repository, as a reader is given it. */

@@ -1,6 +1,9 @@
 import type { NetworkEntry } from '@appdyno/core';
-import { graphqlParts } from './network-graphql.js';
+import type { Capture } from './network-capture.js';
+import { captureDetail } from './network-detail.js';
+import { graphqlParts, operations, unheardAnswers } from './network-graphql.js';
 import { endpointKey } from './network-list.js';
+import type { Session } from './session.js';
 
 /** The most requests an answer's data holds: the latest. */
 export const MAX_LISTED = 200;
@@ -21,6 +24,46 @@ const ENDED_HERE: ReadonlySet<string | undefined> = new Set([
  */
 export const wentWrong = (e: NetworkEntry, errors = false) =>
   !e.made && !ENDED_HERE.has(e.how) && (!!e.error || (e.status ?? 0) >= 400 || errors);
+
+/** Whether a request that ended is a problem, by all that is known of it. */
+export type Judge = (e: NetworkEntry) => boolean;
+
+/** `wentWrong` by what a list `said` of each GraphQL request; of one under way nothing went wrong yet. */
+export const judgeBy =
+  (said: (e: NetworkEntry) => string | undefined): Judge =>
+  (e) =>
+    !e.inFlight && wentWrong(e, graphqlParts(said(e)).errors);
+
+/** `judgeBy` for a capture's requests, whose GraphQL answers are looked in first, each once, where it keeps them. */
+export const judgeOf = async (
+  s: Pick<Session, 'device'>,
+  c: Capture,
+  entries: NetworkEntry[],
+  most?: number,
+) => judgeBy(await operations(s.device.serial, c, entries, captureDetail(s, c), most));
+
+/** What a filter asks by `status` that no number tells: with it, each request is judged by what its answer held too. */
+export type Judged = { status?: string | undefined; wrong?: Judge | undefined };
+
+/** A filter as it was asked, with what judges a request where it asks for problems, or for those with no answer. */
+export const judged = async <A extends Judged>(asked: A, judge: () => Promise<Judge> | Judge) =>
+  asked.status === 'problem' || asked.status === 'failed'
+    ? { ...asked, wrong: await judge() }
+    : asked;
+
+/** How many problems, as an answer counts them: `1 problem`. */
+export const countOf = (n: number) => `${n} problem${n === 1 ? '' : 's'}`;
+
+/** A problem by its GraphQL answer alone: its status says nothing of it. */
+export const insideAlone = (e: NetworkEntry, wrong: Judge) => wrong(e) && !wentWrong(e);
+
+/** What an answer about problems says of the GraphQL answers nothing looked in: any may hold errors. */
+export const unlookedIn = (n: number) =>
+  `${n} GraphQL answer${n === 1 ? '' : 's'} not looked in for errors: start with bodies keeps what they say`;
+
+/** The requests that may be problems for all a capture knows: their GraphQL answers were not looked in. */
+export const mayBeProblems = (serial: string, c: Capture, entries: NetworkEntry[]) =>
+  unheardAnswers(serial, c.since, entries).filter((e) => !wentWrong(e) && wentWrong(e, true));
 
 /**
  * What a person's window is told of the whole capture beside the latest it lists: how many requests ended, how many

@@ -18,6 +18,10 @@ export type FirstNetwork = {
   held?: (s: Session) => Promise<(result: RunResult, lines: string[]) => Promise<RunResult>>;
 };
 
+/** A `request` step that needs what was said and not only how it ended: `has`, or a problem inside a GraphQL answer. */
+export const readsBodies = (st: FlowStep) =>
+  st.args.has !== undefined || st.args.status === 'problem';
+
 /** A step's op: a rule or a throttle a flow sets is said to be its file's, beside a person's and a client's own. */
 export const stepOp = (op: Op, st: FlowStep, file: string): Op =>
   st.action === 'mock' || st.action === 'network'

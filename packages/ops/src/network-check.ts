@@ -5,6 +5,14 @@ import { hasOf, type Has } from './network-has.js';
 import { CERT_REFUSED, hostsUnread, unreadLine, untold } from './network-kept.js';
 import { captures, readCapture, wayOf, type Capture } from './network-capture.js';
 import { line, since } from './network-line.js';
+import {
+  judged,
+  judgeOf,
+  mayBeProblems,
+  unlookedIn,
+  wentWrong,
+  type Judge,
+} from './network-problems.js';
 import { startOf } from './network-ties.js';
 import { shortLine } from './network-watch.js';
 import type { Session } from './session.js';
@@ -28,6 +36,10 @@ type Looked = {
   detail: Detail;
   /** Why it may lack a request the app made: what it does not hold is then no proof of none. */
   lacks?: (() => Promise<string | undefined>) | undefined;
+  /** What tells the problems among these requests, by their GraphQL answers too. */
+  judge: (entries: NetworkEntry[]) => Promise<Judge> | Judge;
+  /** Of these, the ones whose GraphQL answer was not looked in; none of a file, which is read whole. */
+  unheard?: (entries: NetworkEntry[]) => NetworkEntry[];
 };
 
 /** What a check asks, as its answers say it after a space: ` POST /v1/pay 2xx has user=Ada`. */
@@ -61,7 +73,13 @@ const readHint = (w: Wanted) =>
  * (`lacking`). What has ended has its body read once; a socket or a stream is looked in while it is open, as its
  * messages come then.
  */
-async function lookFor({ read, detail }: Looked, w: Wanted, has: Has | undefined, enough: number) {
+async function lookFor(
+  { read, detail, judge, unheard }: Looked,
+  given: Wanted,
+  has: Has | undefined,
+  enough: number,
+) {
+  let w = given;
   const ended = new Map<number, NetworkDetail | undefined>();
   const holds = async (e: NetworkEntry): Promise<boolean | string> => {
     if (!has) return true;
@@ -77,6 +95,7 @@ async function lookFor({ read, detail }: Looked, w: Wanted, has: Has | undefined
     const scoped = entries.filter(
       (e) => e.url && (w.after === undefined || (e.id ?? Infinity) > w.after),
     );
+    w = await judged(w, () => judge(scoped));
     const looked = scoped.filter((e) => (!e.inFlight || e.kind) && fits(e, w));
     const unread = looked.flatMap((e) =>
       e.id === undefined || e.inFlight || ended.has(e.id) ? [] : [e.id],
@@ -95,7 +114,11 @@ async function lookFor({ read, detail }: Looked, w: Wanted, has: Has | undefined
     if (fit.length >= enough || Date.now() >= end) {
       const unread = hostsUnread(entries, w.after);
       const beside = [...unseenLine(unseen), ...unreadLine(unread, w.file !== undefined)];
-      return { scoped, fit, unsure, unread: untold(unread, w.contains, entries), beside, first };
+      const others = { contains: w.contains, method: w.method };
+      const maybe =
+        w.status === 'problem' ? (unheard?.(scoped) ?? []).filter((e) => fits(e, others)) : [];
+      const mayFit = untold(unread, w.contains, entries);
+      return { scoped, fit, unsure, unread: mayFit, maybe, beside, first };
     }
     await pause(Math.min(POLL_MS, Math.max(1, end - Date.now())));
   }
@@ -129,14 +152,20 @@ async function holding(es: NetworkEntry[], has: Has, detail: Detail) {
  */
 async function missed(
   { detail, lacks }: Looked,
-  { scoped, beside }: Pick<Awaited<ReturnType<typeof lookFor>>, 'scoped' | 'beside'>,
+  {
+    scoped,
+    maybe,
+    beside,
+  }: Pick<Awaited<ReturnType<typeof lookFor>>, 'scoped' | 'maybe' | 'beside'>,
   w: Wanted,
   has: Has | undefined,
   clean: (text: string) => string,
 ): Promise<never> {
   const lacked = await lacks?.();
   const asked = `no request${askedOf(w, clean)} in ${within(w)}${sinceOf(w)}${lacked ? `, and ${lacked}` : ''}`;
-  const aside = beside.map((l) => `; ${clean(l)}`).join('');
+  const aside = [...(maybe.length > 0 ? [unlookedIn(maybe.length)] : []), ...beside]
+    .map((l) => `; ${clean(l)}`)
+    .join('');
   // what fits in most ways, and of those the newest
   const score = (e: NetworkEntry) =>
     Number(fits(e, { contains: w.contains })) * 4 +
@@ -159,7 +188,9 @@ async function missed(
       ? ['it has not ended']
       : fits(near, { status: w.status })
         ? []
-        : [`${near.error ? 'failed' : (near.status ?? 0)}, not ${w.status ?? ''}`]),
+        : [
+            `${near.error ? 'failed' : (near.status ?? 0)}, not ${w.status ?? ''}${w.status === 'failed' && wentWrong(near) ? ', as an answer came: status problem takes it' : ''}`,
+          ]),
   ];
   if (differs.length === 0 && has)
     differs.push(has.instead(near, near.id === undefined ? undefined : await detail(near.id)));
@@ -186,7 +217,7 @@ async function awaitCount(
 ): Promise<{ found: NetworkEntry[]; beside: string[] }> {
   // one too many is enough of a capture that goes on; a file is there whole, and so is its count
   const enough = w.file === undefined ? n + 1 : Infinity;
-  const { scoped, fit, unsure, unread, beside } = await lookFor(from, w, has, enough);
+  const { scoped, fit, unsure, unread, maybe, beside } = await lookFor(from, w, has, enough);
   const asked = askedOf(w, clean);
   const some = (k: number) => `${k} request${k === 1 ? '' : 's'}`;
   if (fit.length > n)
@@ -230,6 +261,12 @@ async function awaitCount(
       'CHECK_FAILED',
       'a longer timeoutMs waits for it to end',
     );
+  if (maybe.length > 0)
+    throw new ToolError(
+      `${some(maybe.length)}${askedOf({ contains: w.contains, method: w.method }, clean)} may be a problem: ${named(maybe, clean)}: ${unlookedIn(maybe.length)}`,
+      'CHECK_FAILED',
+      'status 4xx, 5xx or failed asks nothing of what a GraphQL answer holds',
+    );
   if (unsure.length > 0)
     throw new ToolError(
       `${some(unsure.length)}${askedOf({ ...w, has: undefined }, clean)} could not be looked in whole, and may have ${clean(w.has ?? '')}: ${named([unsure[0]?.e ?? {}], clean)}: ${unsure[0]?.why ?? ''}${unsure.length > 1 ? `; and ${unsure.length - 1} more` : ''}`,
@@ -249,7 +286,7 @@ async function awaitCount(
       'method, status or after leaves such requests out; a capture that runs has the address whole',
     );
   if (fit.length === n) return { found: fit, beside };
-  if (fit.length === 0) return missed(from, { scoped, beside }, w, has, clean);
+  if (fit.length === 0) return missed(from, { scoped, maybe, beside }, w, has, clean);
   throw new ToolError(
     `only ${some(fit.length)}${asked} in ${within(w)}${sinceOf(w)}, where ${n} must: ${named(fit, clean)}`,
     'CHECK_FAILED',
@@ -299,7 +336,14 @@ export function checked(
     return past ? undefined : last?.lacks;
   };
   return checkedIn(
-    { read: again, detail: captureDetail(s, now), lacks, source: now.via },
+    {
+      read: again,
+      detail: captureDetail(s, now),
+      lacks,
+      judge: (entries) => judgeOf(s, now, entries, Infinity),
+      unheard: (entries) => mayBeProblems(serial, now, entries),
+      source: now.via,
+    },
     w,
     many,
     answers,

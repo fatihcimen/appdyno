@@ -182,7 +182,7 @@ export const LISTED: Record<string, Record<string, string>> = {
     after: 'past this id',
     contains: 'part of the URL',
     method: 'as POST',
-    status: '404, 4xx, failed',
+    status: '404, 4xx, problem: all that went wrong, failed: no answer came',
     limit: 'default 50',
     save: 'to this .har',
     rules:
@@ -196,7 +196,7 @@ export const LISTED: Record<string, Record<string, string>> = {
     count: 'check: exactly',
     from: 'mock: request id, .har or .rules',
     unmatched: 'fail: nothing else goes out',
-    strict: 'fail on a failed request',
+    strict: 'fail on a 5xx or no answer',
     throttle: 'slow, 3g, offline, flaky, bytes/s; full: none',
   },
   inspect_app: {

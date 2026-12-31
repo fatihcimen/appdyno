@@ -83,7 +83,7 @@ Gerisini `read` ile okuyun:
 
 | istediğiniz              | `read`'e verin                                     |
 | ------------------------ | -------------------------------------------------- |
-| yalnızca başarısızlar    | `status: "failed"`, ya da `"4xx"`, `"500"`         |
+| ters giden her şey       | `status: "problem"`, ya da `"4xx"`, `"500"`        |
 | tek bir uç nokta         | `contains: "checkout"`                             |
 | bir değeri taşıyanlar    | `has: "user.name=Grace"`, ya da herhangi bir metin |
 | bir isteğin tamamı       | `id: 42`                                           |

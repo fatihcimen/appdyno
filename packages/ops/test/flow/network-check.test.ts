@@ -238,7 +238,7 @@ describe('a check of a request', () => {
     );
     expect(now.passed).toBe(true);
     const bad = await refusal(flows.replay(at.flowFile('request /x status=ok')));
-    expect(bad.message).toContain('request: status is 404, 4xx or failed: ok');
+    expect(bad.message).toContain('request: status is 404, 4xx, problem or failed: ok');
     const { text } = await recorded(call, () =>
       call('capture_network', {
         action: 'check',

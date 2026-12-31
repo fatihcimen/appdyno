@@ -122,7 +122,7 @@ describe('a list of requests as few lines as tell them apart', () => {
     );
     const lines = compactList([...many, get(23, 'not a link')], (e) => String(e.id));
     expect(lines[0]).toEqual({
-      text: '! 3 more failed before these: status failed, 4xx or 5xx lists them',
+      text: '! 3 more before these: status problem, failed, 4xx or 5xx lists them',
       requests: 3,
     });
     expect(lines[1]?.text).toBe('! 3');

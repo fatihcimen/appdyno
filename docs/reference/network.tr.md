@@ -30,15 +30,17 @@ Bir simulator'da yakalama, uygulamanın içindeki bir probe'la çalışır; `sta
 
 ### İstekleri okumak
 
-Başka bir şey verilmeyen `read` bir özettir: önce başarısız istekler, sonra yollarıyla her host; yinelenenler sayıları ve medyan süreleriyle tek satırdadır. Her istek için bir satır almak üzere daraltın:
+Başka bir şey verilmeyen `read` bir özettir: önce yanıt almayan ya da 4xx veya 5xx alan istekler, sonra yollarıyla her host; yinelenenler sayıları ve medyan süreleriyle tek satırdadır. Her istek için bir satır almak üzere daraltın:
 
 | girdi              | neyi tutar                                                            |
 | ------------------ | --------------------------------------------------------------------- |
 | `contains`         | bu sözcükleri içeren adresler                                         |
-| `method`, `status` | `POST`; `404`, `4xx`, `failed`                                        |
+| `method`, `status` | `POST`; `404`, `4xx`, `problem`, `failed`                             |
 | `has`              | başlıklarda, gövdelerde ve mesajlarda bir metin ya da bir JSON değeri |
 | `after`            | bu id'den sonra başlayanlar. Her yanıt son id'yi verir                |
 | `ids`              | yalnızca bunlar                                                       |
+
+`problem`, Mac uygulamasının **Sorunlar**'da saydığı gibi ters giden her şeydir: 4xx, 5xx, hiç gelmeyen yanıt ya da bir GraphQL yanıtındaki hatalar; bu sonuncuyu yalnızca `bodies` ile başlatılmış bir yakalama bilir. Bir kuralın ya da yavaşlatmanın yaptığı sorun sayılmaz. `failed` daha dardır: hiç yanıt gelmemiştir.
 
 Bitmemiş bir istek listeden sonra `in flight` olarak durur. Bir GraphQL işleminin adıyla kendi satırı vardır: `POST /graphql · GetCart ×3 200 median 84 ms (ids 4 to 19)`.
 

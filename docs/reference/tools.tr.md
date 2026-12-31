@@ -803,7 +803,7 @@ Bir istemci her oturumda bütün araç listesini okur. `--toolsets` ya da ortam�
 appdyno mcp --toolsets core,network,perf
 ```
 
-Boyutlar bir istemciye gönderilen listenin karakter sayısıdır; listenin tümü 36.846 karakterdir.
+Boyutlar bir istemciye gönderilen listenin karakter sayısıdır; listenin tümü 36.894 karakterdir.
 
 | grup       | araçlar                                                                                                                                                                                         | boyut  |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
@@ -811,7 +811,7 @@ Boyutlar bir istemciye gönderilen listenin karakter sayısıdır; listenin tüm
 | `device`   | `manage_simulator`, `set_device`, `ask_person`, `show_mirror`                                                                                                                                   | 3.804  |
 | `apps`     | `manage_app`, `transfer_files`, `send_push`, `inspect_app`                                                                                                                                      | 5.143  |
 | `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`, `debug_app`                                                                                                                          | 7.215  |
-| `network`  | `capture_network`                                                                                                                                                                               | 3.217  |
+| `network`  | `capture_network`                                                                                                                                                                               | 3.265  |
 | `perf`     | `measure_performance`, `compare_performance`                                                                                                                                                    | 4.902  |
 
 Listenin tümü, açık `o200k_base` tokenizer'ıyla sayıldığında yaklaşık 8.800 token'dır. Bunun yaklaşık 8.300'ü modele verilir: başlıklar ve ipuçları istemci ve kişi içindir. Bazı istemciler daha azını yükler: önce araçların adlarını ve sunucunun yönergelerini, bir aracın sözlerini ise onu ararken okurlar.

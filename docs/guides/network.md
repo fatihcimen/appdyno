@@ -81,14 +81,14 @@ requests: 41–43, 1 failed: POST api.example.com/v1/pay 500 (id 42)
 
 Read more with `read`:
 
-| you want                  | give `read`                             |
-| ------------------------- | --------------------------------------- |
-| the failures alone        | `status: "failed"`, or `"4xx"`, `"500"` |
-| one endpoint              | `contains: "checkout"`                  |
-| what holds a value        | `has: "user.name=Grace"`, or any text   |
-| one request whole         | `id: 42`                                |
-| what differs from another | `id: 42, diff: 41`                      |
-| what came since           | `after: 43`                             |
+| you want                  | give `read`                              |
+| ------------------------- | ---------------------------------------- |
+| all that went wrong       | `status: "problem"`, or `"4xx"`, `"500"` |
+| one endpoint              | `contains: "checkout"`                   |
+| what holds a value        | `has: "user.name=Grace"`, or any text    |
+| one request whole         | `id: 42`                                 |
+| what differs from another | `id: 42, diff: 41`                       |
+| what came since           | `after: 43`                              |
 
 Tokens, cookies, card numbers and e-mail addresses are hidden in every answer. [What is hidden](../reference/network.md#what-is-hidden) has the rules, and how to add names of your own.
 

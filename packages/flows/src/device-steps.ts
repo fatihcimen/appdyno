@@ -9,8 +9,8 @@ const NUMBER = String.raw`(\d+(?:\.\d+)?)`;
 // a mask may start off the screen's edge
 const PLACE = String.raw`(-?\d+(?:\.\d+)?)`;
 const RECT = new RegExp(`^${PLACE},${PLACE},${NUMBER},${NUMBER}$`);
-/** A status a request is asked for by: one, a class of them, or a failure on its way. */
-export const STATUS = /^(\d{3}|\dxx|failed)$/;
+/** A status a request is asked for by: one, a class of them, all that went wrong, or that no answer came. */
+export const STATUS = /^(\d{3}|\dxx|problem|failed)$/;
 const MASK_KEYS = ['id', 'role', 'text'] as const;
 
 const POINT = new RegExp(`^${NUMBER},${NUMBER}$`);
@@ -190,7 +190,10 @@ export const MAX_COUNT = 50;
 function checkRequest(st: FlowStep, line: number) {
   const a = st.args;
   if (a.status !== undefined && !STATUS.test(String(a.status)))
-    throw new FlowError(`request: status is 404, 4xx or failed: ${String(a.status)}`, line);
+    throw new FlowError(
+      `request: status is 404, 4xx, problem or failed: ${String(a.status)}`,
+      line,
+    );
   if (a.none === true && a.count !== undefined)
     throw new FlowError('request: none is count=0: give one of them', line);
   if (a.count !== undefined && !(whole(a.count) && Number(a.count) <= MAX_COUNT))

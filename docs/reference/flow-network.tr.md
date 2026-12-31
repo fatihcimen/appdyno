@@ -145,9 +145,9 @@ network: POST api.example.com/v1/pay 500 (id 44, before this action)
 
 `request`, uygulama uyan bir istek yaptıysa geçer; henüz gelmemiş bir isteği de bekler, `timeoutMs=` başka bir süre vermedikçe 10 sn: `request "/v1/profile" method=PUT status=2xx has="name=Grace"`.
 
-İlk sözcük adresin bir parçasıdır; `status=` tek bir durum kodu, bir kod sınıfı (`2xx`) ya da `failed` olur; `has=` isteğin gövdesinde bulunması gerekendir: JSON bir gövdede yoluyla verilen bir değer (`user.name=Grace`, `items[0].id=7`) ya da gövdenin herhangi bir metni; `has="response: ok=true"` ise aynısını yanıtın gövdesi için, `has="header: X-Trace-Id=abc"` iki tarafın başlıkları için sorar.
+İlk sözcük adresin bir parçasıdır; `status=` tek bir durum kodu, bir kod sınıfı (`2xx`), ters giden her şey için `problem` ya da yanıt gelmemesi için `failed` olur; `has=` isteğin gövdesinde bulunması gerekendir: JSON bir gövdede yoluyla verilen bir değer (`user.name=Grace`, `items[0].id=7`) ya da gövdenin herhangi bir metni; `has="response: ok=true"` ise aynısını yanıtın gövdesi için, `has="header: X-Trace-Id=abc"` iki tarafın başlıkları için sorar.
 
-`has=`, gövdeleri saklayan bir yakalama ister: aynı akışın bir `mock` ya da `network strict` adımının başlattığı yakalama onları saklar, zaten çalışan bir yakalama da böyle bir adım çalıştıktan sonra saklar, `network` `start` ile başlatılan bir yakalama ise `bodies` ile saklar.
+`has=`, gövdeleri saklayan bir yakalama ister; bir GraphQL yanıtının hataları için `status=problem` de öyle: aynı akışın bir `mock` ya da `network strict` adımının başlattığı yakalama onları saklar, zaten çalışan bir yakalama da böyle bir adım çalıştıktan sonra saklar, `network` `start` ile başlatılan bir yakalama ise `bodies` ile saklar.
 
 Yalnızca çalıştırma başladıktan sonraki istekler sayılır; böylece ondan önceki bir istek adımı geçiremez. Yakalaması başlarken okunamayan bir çalıştırma reddedilir. Yakalama daha sonra okunamazsa bu adımlar reddedilir, `network strict` altındaki bir adım da başarısız olur.
 

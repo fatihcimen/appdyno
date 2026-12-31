@@ -33,7 +33,7 @@ import { ownProxyStarted } from './network-own.js';
 import { ownProxyPath, proxyNow, SEES_PROXY, startOwnProxyCapture } from './network-own-start.js';
 import { NETWORK_WORDS, NetworkIn, NetworkOut } from './network-schemas.js';
 import { release } from './network-hold.js';
-import { windowCounts } from './network-problems.js';
+import { judged, judgeOf, windowCounts } from './network-problems.js';
 import { sendAgain } from './network-send.js';
 import { startedBy } from './network-started.js';
 import { networkSetting, STRICT_ON } from './network-set.js';
@@ -259,7 +259,7 @@ export function networkOps(ctx: ServerContext) {
         const { absent, count, ...asked } = more;
         if (asked.status && !STATUS.test(asked.status))
           throw new ToolError(
-            `status: 404, 4xx or failed, not ${asked.status}`,
+            `status: 404, 4xx, problem or failed, not ${asked.status}`,
             'INVALID_ARGUMENT',
           );
         const cuts = path !== undefined || shape === true || diff !== undefined;
@@ -408,7 +408,8 @@ export function networkOps(ctx: ServerContext) {
           return checked(s, now, read, { ...asked, has, timeoutMs }, { absent, count }, answers);
         if (id === undefined) {
           mustHave(read.entries, asked.ids, 'this capture');
-          const found = await narrowed(read, captureDetail(s, now), asked, has, answers);
+          const asks = await judged(asked, () => judgeOf(s, now, read.entries, Infinity));
+          const found = await narrowed(read, captureDetail(s, now), asks, has, answers);
           const source = now.via === 'proxy' ? 'the proxy' : now.via;
           return answer(s, now, found.read, found.asked, source);
         }

@@ -20,7 +20,15 @@ import { howOf, line, shownEntry, since, UNREAD_BODY } from './network-line.js';
 import { compactList } from './network-list.js';
 import { messageLines, streams, windowMessages } from './network-messages.js';
 import { heldData, heldLines } from './network-hold.js';
-import { MAX_LISTED, windowCounts } from './network-problems.js';
+import {
+  insideAlone,
+  MAX_LISTED,
+  mayBeProblems,
+  unlookedIn,
+  wentWrong,
+  windowCounts,
+  type Judged,
+} from './network-problems.js';
 import { ruleHits, unreadRules } from './network-rules.js';
 import { redact, redactNetwork } from './policy.js';
 import type { Session } from './session.js';
@@ -30,20 +38,23 @@ import { reply, ToolError } from './tool.js';
 /** The requests a list gives where `limit` does not say: with `id`, a socket gives its last 10 messages. */
 const DEFAULT_ENTRIES = 50;
 
-export type Filter = {
+export type Filter = Judged & {
   /** Only what started after the request of this id: what is new since a read that ended with it. */
   after?: number | undefined;
   contains?: string | undefined;
   method?: string | undefined;
-  status?: string | undefined;
   /** Only the requests of these ids, as a call names them. */
   ids?: readonly number[] | undefined;
   /** Only those a search found, as what it looks in is in no line of the list: each with the words its line ends in. */
   among?: ReadonlyMap<number, string> | undefined;
 };
 
-/** Whether a request is one asked for: by a part of its address, its method, and its status, a class of it or `failed`. */
-export function fits(e: NetworkEntry, { after, contains, method, status, ids, among }: Filter) {
+/**
+ * Whether a request is one asked for: by a part of its address, its method, and its status, a class of it, `problem`
+ * for all that went wrong or `failed` for those no answer came to.
+ */
+export function fits(e: NetworkEntry, asked: Filter) {
+  const { after, contains, method, status, ids, among, wrong = wentWrong } = asked;
   if (after !== undefined && (e.id ?? Infinity) <= after) return false;
   if (ids && (e.id === undefined || !ids.includes(e.id))) return false;
   if (among && (e.id === undefined || !among.has(e.id))) return false;
@@ -51,6 +62,7 @@ export function fits(e: NetworkEntry, { after, contains, method, status, ids, am
     return false;
   if (method && (e.method ?? 'GET').toUpperCase() !== method.toUpperCase()) return false;
   if (!status) return true;
+  if (status === 'problem') return !e.inFlight && wrong(e);
   if (status === 'failed') return !!e.error;
   const code = String(e.status ?? '');
   return /^\dxx$/i.test(status) ? code.startsWith(status.charAt(0)) : code === status;
@@ -162,6 +174,32 @@ export function detailLines(
   ];
 }
 
+/** What a request's line ends in where nothing but what its answer held makes it a problem. */
+const INSIDE = ' [errors in its GraphQL answer]';
+
+/**
+ * What an answer says beside a list that `status` narrowed by what became of the requests: where none was left without
+ * an answer, how many are problems all the same, which a reader of `failed` may have meant; and how many GraphQL answers
+ * may hold errors that nothing kept here says.
+ */
+function besideStatus(
+  s: Session | undefined,
+  c: Capture | undefined,
+  held: NetworkEntry[],
+  asked: Filter,
+) {
+  const listed = held.filter((e) => fits(e, asked));
+  const also = held.filter((e) => fits(e, { ...asked, status: 'problem' })).length;
+  if (asked.status === 'failed' && listed.length === 0 && also > 0)
+    return [
+      `failed means that no answer came: ${also} request${also === 1 ? '' : 's'} got a 4xx, a 5xx or GraphQL errors, and status problem lists ${also === 1 ? 'it' : 'them'}`,
+    ];
+  if (asked.status !== 'problem' || !s || !c) return [];
+  const { status: _, ...others } = asked;
+  const n = mayBeProblems(s.device.serial, c, held).filter((e) => fits(e, others)).length;
+  return n > 0 ? [unlookedIn(n)] : [];
+}
+
 /** What an answer shows of a capture: the requests asked for, to a limit, and a file to write them to. */
 export type Asked = Filter &
   Save & {
@@ -252,7 +290,10 @@ export function networkAnswers(ctx: ServerContext) {
     const { kept, dropped } = folded
       ? { kept: all.slice(0, limit).map((l) => l.text), dropped: 0 }
       : boundLines(
-          hits.map((e) => `${line(e, ids)}${asked.among?.get(e.id ?? -1) ?? ''}`),
+          hits.map(
+            (e) =>
+              `${line(e, ids)}${asked.wrong && insideAlone(e, asked.wrong) ? INSIDE : ''}${asked.among?.get(e.id ?? -1) ?? ''}`,
+          ),
           limit,
         );
     // a client may hand its model the data in place of the text, which tells of every request in a few lines: it has as
@@ -304,7 +345,12 @@ export function networkAnswers(ctx: ServerContext) {
         : [];
     const unlisted =
       sifted === undefined || hits.length > 0 ? [] : unreadLine(hostsUnread(entries, after), !c);
-    const beside = [...unseenLine(unseen), ...looked, ...unlisted];
+    const beside = [
+      ...besideStatus(s, c, held, asked),
+      ...unseenLine(unseen),
+      ...looked,
+      ...unlisted,
+    ];
     return reply([...head, ...holds, ...kept, ...flying, ...beside, ...rules].join('\n'), {
       entries: list,
       dropped: folded ? hits.length - list.length : dropped,
