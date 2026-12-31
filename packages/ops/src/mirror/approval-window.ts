@@ -16,6 +16,7 @@ import { liveMirror } from '../mirror-state.js';
 import { ToolError } from '../tool.js';
 import { HANDOFF } from './handoff.js';
 import { openWindow } from './op.js';
+import { leaveUp, PutUp, putUp, standsIn, takeDown, turnIn, waitOn } from './put-up.js';
 
 /** How long the app's question waits for a click: past it, it got no yes. */
 export const APPROVAL_MS = 120_000;
@@ -23,16 +24,13 @@ const POLL_MS = 250;
 const PROGRESS_MS = 5_000;
 
 /** What the sheet lays out, each part in the window's language where it has one: a value in it stays as it came. */
-const Question = z.object({
-  id: z.string(),
+const Question = PutUp.extend({
   device: z.string(),
   name: z.string(),
   doing: z.string(),
   lost: z.string(),
   client: z.string().optional(),
   silent: z.boolean().optional(),
-  /** When it is over: one its server left standing as it ended is shown no more. */
-  until: z.number().optional(),
 });
 /** A yes is `allow: true` under the question's own id, and nothing less. */
 const Answer = z.object({ id: z.string(), allow: z.boolean() });
@@ -43,9 +41,9 @@ const answerFile = (serial: string) => `${questionFile(serial)}.answer`;
 
 /** What a device's window shows as a sheet: the app's question on this device, if one is open. */
 export function approvalQuestion(serial: string) {
-  const q = readState(questionFile(serial), Question);
-  if (!q || (q.until ?? Infinity) <= Date.now()) return undefined;
-  const { until: _, ...shown } = q;
+  const q = standsIn(questionFile(serial), Question);
+  if (!q) return undefined;
+  const { until: _, owner: _owner, ...shown } = q;
   return shown;
 }
 
@@ -77,6 +75,7 @@ export const askInApp =
     standing.delete(key);
     const asked =
       was && approvalQuestion(serial)?.id === was.id ? was : await ask(ctx, question, about, end);
+    waitOn(asked.id);
     let left = false;
     let saidAt = Date.now();
     try {
@@ -100,17 +99,18 @@ export const askInApp =
         'once they answer it there, make again the call that asked it, which takes that answer',
       );
     } finally {
-      if (!left) {
-        rmSync(questionFile(serial), { force: true });
-        rmSync(answerFile(serial), { force: true });
-      }
+      if (left) leaveUp(asked.id);
+      else takeDown(asked.id, questionFile(serial), answerFile(serial));
     }
   };
 
 /** Questions a call left standing past its wait, by what they ask on which device: the call made again waits for one. */
 const standing = new Map<string, { id: string; until: number }>();
 
-/** The question put in the device's window, opened where none is by `end`; refused where none may or can open. */
+/**
+ * The question put in the device's window in its turn, opened where none is by `end`; refused where none may or can
+ * open, or another stands there until then.
+ */
 async function ask(ctx: ServerContext, question: string, about: Approval, end: number) {
   const { serial, ...parts } = about;
   if (!liveMirror(serial)) {
@@ -131,11 +131,17 @@ async function ask(ctx: ServerContext, question: string, about: Approval, end: n
       throw new ToolError(e instanceof Error ? e.message : String(e), 'PERMISSION_REQUIRED');
     });
   }
+  if (await turnIn(questionFile(serial), Question, end))
+    throw new ToolError(
+      `${parts.name} asks the person first, and another question stands in appdyno's window on ${parts.device}: nothing was done`,
+      'PERMISSION_REQUIRED',
+      'once the person has answered that one, make this call again, and it asks there',
+    );
   const id = randomBytes(8).toString('hex');
   const until = Date.now() + APPROVAL_MS;
   const client = callClient();
   rmSync(answerFile(serial), { force: true });
-  writeState(questionFile(serial), {
+  putUp(ctx, questionFile(serial), {
     id,
     ...parts,
     ...(client && { client: ctx.person.clientNamed?.(client) ?? client }),

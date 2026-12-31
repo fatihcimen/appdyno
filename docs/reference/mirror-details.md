@@ -496,7 +496,7 @@ passcode is refused `DEVICE_LOCKED`, and the person is told that it waits for a 
 window, a sound and a best-effort notification of the reason, neither on such a server, and it waits for a screen that changed and has been still for 3 s since, as a person who types an address changes it at each letter. A window opened meanwhile has their word instead. It answers who ended the
 wait, or that no one did. It waits 300 s by default, and at most 3,600. Over MCP a call answers within 45 s of its start, as a client ends a
 request at 60 s: still waiting, it is refused `TIMEOUT`, saying the request stands for the rest of that time, and `ask_person` with the same
-reason goes on waiting for it, with nothing asked or sounded again, and takes what the person did meanwhile.
+reason goes on waiting for it, with nothing asked or sounded again, and takes what the person did meanwhile. Two agents' requests on one device take turns, and a request goes with the server that made it.
 
 `perf_*` on a mirrored device gets the noise mark `mirrored`, which holds a run out of a gate as high load does:
 a stream runs an encoder on the device.

@@ -5,6 +5,7 @@ import { dropFlightFolder } from './timeline/flight.js';
 import { flowRecordings } from './flow/shared.js';
 import { keptPrefs, prefsBack, prefsHeld } from './data-prefs.js';
 import { takeOutMedia } from './media.js';
+import { takeDownAll } from './mirror/put-up.js';
 import { captures, capturingApp } from './network-capture.js';
 import { endPairing, pairingHeld } from './network-connect.js';
 import { endCapture } from './network-end.js';
@@ -190,6 +191,8 @@ export async function endSession(ctx: ServerContext, s: Session, handedOff = fal
 
 /** Each session's end, one after another, and those that are billed all at once beside them: none waits for a device here. */
 export async function endSessions(ctx: ServerContext, sessions: Session[], handedOff: string[]) {
+  // first of all, as a client may kill its server half a second after its first word
+  takeDownAll(ctx);
   const end = async (s: Session) =>
     (await endSession(ctx, s, handedOff.includes(s.device.serial))).failed;
   const billed = Promise.all(sessions.filter((s) => s.device.cloud).map(end));

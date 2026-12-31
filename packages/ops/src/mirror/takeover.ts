@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import {
   callClient,
   callDeadline,
+  callSignal,
   callYes,
   deviceStateFile,
   isAlive,
@@ -251,7 +252,8 @@ export const sayingPerson = (ctx: ServerContext, op: Op): Op => ({
     if (!byAgent() || holding.getStore() === ctx.acting) return op.handler(args);
     const lines = () => {
       const serial = ctx.currentSerial;
-      if (!serial) return [];
+      // a call its client gave up is answered to nobody: what a person said is kept for the next
+      if (!serial || callSignal()?.aborted) return [];
       const line = takeoverLine(ctx, serial);
       return [...(line ? [line] : []), ...noteLines(serial)];
     };

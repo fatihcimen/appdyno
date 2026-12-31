@@ -379,6 +379,34 @@ describe('what a person tells the agent from the window', () => {
     expect(notesOf('another')).toHaveLength(1);
   });
 
+  it('is kept for the next answer by a call its client gave up, whose own nobody reads, and so is a take over', async () => {
+    const device = new FakeDevice();
+    const { serial } = device;
+    const ctx = new ServerContext(DEFAULT_POLICY, [
+      {
+        list: () => Promise.resolve([{ serial, state: 'device', ready: true }]),
+        handles: () => true,
+        open: () => device,
+      },
+    ]);
+    const call = opCaller(opsFor(ctx));
+    const given = new AbortController();
+    const asked = (signal?: AbortSignal) =>
+      inCall({ client: 'test', ...(signal && { signal }) }, () => call('read_screen'));
+    await asked();
+    takeOver(serial, APP);
+    const id = tellAgent(serial, 'Use the other account', APP);
+    const cancelled = asked(given.signal);
+    given.abort();
+    await cancelled.catch(() => undefined);
+    expect(notesOf(serial)).toHaveLength(1);
+    expect(notesOf(serial)).not.toHaveProperty('0.read');
+    const { text } = await asked();
+    expect(text).toContain('a person took the device over');
+    expect(text).toContain('"Use the other account"');
+    expect(notesOf(serial)).toMatchObject([{ id, by: 'test' }]);
+  });
+
   it('comes with a refusal too, several in the order they were said, and one taken back never', async () => {
     const t = await connect();
     const { serial } = t.device;

@@ -169,6 +169,8 @@ appdyno 1.8.0 lets your agent work without stopping to ask: you see every step i
 - A button with less room than its words cuts them. In the Data pane, Save with a file of a long name ran over the button beside it.
 - With the keyboard in the **Apps** list in light, the chosen app's ID and the dot of one that runs could hardly be seen. All that a chosen row says now stands out from its ground.
 - With the Mac app in Turkish, the reason a stream was given up on is in Turkish in the app's window too. It could stand in English there. So are what a window says of its picture and of what you type, why a press became no step of a flow you record, and a journey compared on two devices side by side.
+- What an agent asks of you with `ask_person` goes with the agent's server. A server that ended left its request in the window for as long as it had asked, up to an hour, and nobody waited for your answer.
+- Two agents that ask you for something on one device take turns. The second's request took the place of the first's, and the end of one took the other's away.
 
 ## 1.7.1 - 2026-12-31
 

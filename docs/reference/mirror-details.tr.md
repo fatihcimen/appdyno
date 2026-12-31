@@ -496,7 +496,7 @@ ardında kilitli bir cihaz `DEVICE_LOCKED` ile reddedilir ve kişiye bir parola 
 yoksa bir ses ve elden geldiğince nedeni gösteren bir bildirim verir, böyle bir sunucuda hiçbirini vermez, ve değişmiş ve o zamandan beri 3 s hareketsiz kalmış bir ekranı bekler, çünkü bir adres yazan kişi ekranı her harfte değiştirir. Bu arada açılan bir pencerede bunun yerine kişinin sözü beklenir. Beklemeyi kimin bitirdiğini
 ya da kimsenin bitirmediğini yanıtlar. Varsayılan olarak 300 s, en çok 3.600 s bekler. Bir istemci bir isteği 60 s'de bitirdiği için MCP üzerinden bir
 çağrı başlangıcından sonraki 45 s içinde yanıtlar: hâlâ bekliyorsa `TIMEOUT` ile reddedilir ve isteğin o sürenin geri kalanında durduğunu söyler;
-aynı nedenle yapılan `ask_person` hiçbir şeyi yeniden sormadan ya da çalmadan onu beklemeyi sürdürür ve kişinin bu arada yaptığını alır.
+aynı nedenle yapılan `ask_person` hiçbir şeyi yeniden sormadan ya da çalmadan onu beklemeyi sürdürür ve kişinin bu arada yaptığını alır. İki ajanın bir cihazdaki istekleri sırayla gösterilir ve bir istek, onu yapan sunucuyla birlikte kalkar.
 
 Yansıtılan bir cihazda `perf_*`, gürültü işareti `mirrored`'ı alır; bu, yüksek yükün yaptığı gibi bir çalıştırmayı kapının dışında tutar:
 bir yayın cihazda bir kodlayıcı çalıştırır.

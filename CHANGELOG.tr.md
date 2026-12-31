@@ -169,6 +169,8 @@ appdyno 1.8.0'da ajanınız size sormadan çalışır: her adımını görür, i
 - Sözlerine yeri yetmeyen bir düğme onları kısaltır. Veri panelinde, uzun adlı bir dosyayı adıyla söyleyen Kaydet yanındaki düğmenin üstüne taşıyordu.
 - Açık görünümde klavye **Uygulamalar** listesindeyken seçili uygulamanın kimliği ve çalıştığını söyleyen nokta neredeyse görünmüyordu. Artık seçili bir satırın söylediği her şey zemininden ayrılıyor.
 - Mac uygulaması Türkçeyken bir yayından neden vazgeçildiği uygulamanın penceresinde de Türkçedir. Eskiden orada İngilizce kalabiliyordu. Pencerenin görüntü ve yazdıklarınız için söyledikleri, kaydettiğiniz flow'da bir basışın neden adım olmadığı ve iki cihazda yan yana karşılaştırılan akış da öyle.
+- Bir ajanın `ask_person` ile sizden istediği, ajanın sunucusuyla birlikte kalkar. Biten bir sunucunun isteği, istediği süre boyunca, en çok bir saat, pencerede dururdu ve yanıtınızı kimse beklemezdi.
+- Bir cihazda sizden bir şey isteyen iki ajan sırayla sorar. İkincinin isteği birincininkinin yerine geçerdi ve birinin bitmesi ötekinin isteğini de kaldırırdı.
 
 ## 1.7.1 - 2026-12-31
 

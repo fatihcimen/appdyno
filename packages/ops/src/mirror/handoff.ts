@@ -5,6 +5,7 @@ import {
   callClient,
   callDeadline,
   deviceStateFile,
+  onLine,
   pause,
   readState,
   reportProgress,
@@ -17,6 +18,7 @@ import { HandOffOut } from '../schemas.js';
 import { ACT, defineOp, reply, ToolError } from '../tool.js';
 import { liveMirror } from '../mirror-state.js';
 import { afterActions } from '../turn.js';
+import { leaveUp, PutUp, putUp, standsIn, takeDown, turnIn, waitOn } from './put-up.js';
 
 const POLL_MS = 250;
 /** A screen that changed is an answer once it is this long the same: a person who types an address changes it each letter. */
@@ -26,15 +28,12 @@ const DEFAULT_S = 300;
 const MAX_S = 3_600;
 
 /**
- * `silent`: the server that asks is run --silent, so a window shows it with no sound. `until`: when it is over, so that
- * one a call left standing is shown no more once its time is up, whether or not a call waits for it then. `client`: who
- * asks, as a person knows it.
+ * `silent`: the server that asks is run --silent, so a window shows it with no sound. `client`: who asks, as a person
+ * knows it.
  */
-const Request = z.object({
-  id: z.string(),
+const Request = PutUp.extend({
   reason: z.string(),
   silent: z.boolean().optional(),
-  until: z.number().optional(),
   client: z.string().optional(),
 });
 /** `cannot`: the person could not do it, and why in their words, which may be none. */
@@ -53,11 +52,8 @@ export function handoffFolder() {
 const requestFile = (serial: string) => deviceStateFile(HANDOFF, serial);
 const doneFile = (serial: string) => `${requestFile(serial)}.done`;
 
-/** The request on this device, until its time is up. */
-function standsOn(serial: string) {
-  const r = readState(requestFile(serial), Request);
-  return r && (r.until ?? Infinity) > Date.now() ? r : undefined;
-}
+/** The request on this device, until its time is up or its server is gone. */
+const standsOn = (serial: string) => standsIn(requestFile(serial), Request);
 
 const answerTo = (serial: string, id: string) => {
   const said = readState(doneFile(serial), Done);
@@ -67,7 +63,9 @@ const answerTo = (serial: string, id: string) => {
 /** What a mirror's parent shows: the request on this device, until the person answers it or its time is up. */
 export function handoffRequest(serial: string) {
   const r = standsOn(serial);
-  return r && !answerTo(serial, r.id) ? r : undefined;
+  if (!r || answerTo(serial, r.id)) return undefined;
+  const { owner: _, ...shown } = r;
+  return shown;
 }
 
 /** The most characters a person says to an agent at once. */
@@ -90,14 +88,24 @@ type Asked = { id: string; reason: string; started: number; end: number; before?
 /** Requests a call left standing past its client's time, by device: the same reason asked again waits on for one. */
 const standing = new Map<string, Asked>();
 
-/** A request put to the person, said once: in the window, or with none by a sound and a notification. */
+/**
+ * A request put to the person in its turn, within its own time, and said once: in the window, or with none by a sound
+ * and a notification.
+ */
 async function ask(ctx: ServerContext, serial: string, reason: string, timeoutS: number) {
   const id = randomBytes(4).toString('hex');
   const started = Date.now();
   const end = started + timeoutS * 1000;
   const client = callClient();
+  const other = await turnIn(requestFile(serial), Request, Math.min(end, callDeadline()));
+  if (other)
+    throw new ToolError(
+      `another request stands on this device: ${onLine(other.reason)}; yours was not shown yet`,
+      'TIMEOUT',
+      'the same call again waits its turn',
+    );
   rmSync(doneFile(serial), { force: true });
-  writeState(requestFile(serial), {
+  putUp(ctx, requestFile(serial), {
     id,
     reason,
     ...(ctx.person.silent && { silent: true }),
@@ -144,6 +152,7 @@ export function handoffOps(ctx: ServerContext) {
             ? was
             : await ask(ctx, serial, reason, timeoutS);
         const { id, started, end, before } = asked;
+        waitOn(id);
         const answerBy = Math.min(end, callDeadline());
         const waited = () => Math.round((Date.now() - started) / 1000);
         let saidAt = Date.now();
@@ -192,10 +201,8 @@ export function handoffOps(ctx: ServerContext) {
           const t = `no answer in ${Math.round((end - started) / 1000)} s: ${reason}`;
           return reply(t, { done: t, by: 'timeout', waitedMs: Date.now() - started });
         } finally {
-          if (!left) {
-            rmSync(requestFile(serial), { force: true });
-            rmSync(doneFile(serial), { force: true });
-          }
+          if (left) leaveUp(id);
+          else takeDown(id, requestFile(serial), doneFile(serial));
         }
       },
     }),
