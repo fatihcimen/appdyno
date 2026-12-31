@@ -1,7 +1,7 @@
 // A rule in the list of them: its switch, the rule as a sentence, and under it what it took and who made it.
 import AppKit
 
-private let rowSide = 6.0
+private let rowSide = 10.0
 
 /// The table the rules stand in: Return opens the one chosen, Delete takes it out.
 final class RuleTable: NSTableView {
@@ -17,13 +17,16 @@ final class RuleTable: NSTableView {
 final class RuleRowCell: NSTableCellView {
   let toggle = NSSwitch()
   let says = MVContentText("", .body), under = MVContentText("", .sub)
+  private let opens = MVInk(symbol: "chevron.right", color: MVQuietColor(), size: 10)
+  /// It takes no request as it stands, which its sentence says by its ink while it is not chosen.
+  private let isIdle: Bool
 
   init(_ rule: RuleTold, at: Int, target: AnyObject, switched: Selector) {
-    super.init(frame: .zero)
     let isUnread = rule.all["unread"] as? Bool ?? false, isHiddenByOne = rule.all["hiddenBy"] is String
+    isIdle = rule.isOff || isUnread || isHiddenByOne
+    super.init(frame: .zero)
     says.stringValue = rule.sentence
     says.lineBreakMode = .byTruncatingMiddle
-    says.textColor = rule.isOff || isUnread || isHiddenByOne ? MVQuietColor() : MVInkColor()
     under.stringValue = Self.facts(rule, isUnread: isUnread, isHidden: isHiddenByOne).joined(separator: " · ")
     let unread = "Unread, as the app refuses the capture's certificate: only host rules apply"
     // the line an agent would write, and what is cut in the row whole in its own place
@@ -38,6 +41,7 @@ final class RuleRowCell: NSTableCellView {
     identifier = .init("networkRule.\(at)")
     setAccessibilityLabel("\(says.stringValue), \(under.stringValue)")
     lay()
+    weigh(isChosen: false, isKeyed: false)
   }
 
   @available(*, unavailable)
@@ -57,8 +61,16 @@ final class RuleRowCell: NSTableCellView {
     ].compactMap { $0 }
   }
 
+  /// Its words as the row is chosen: the sentence semibold, all in the main ink or, on the keyboard's ground, in white.
+  func weigh(isChosen: Bool, isKeyed: Bool) {
+    let over = isKeyed ? NSColor.alternateSelectedControlTextColor : isChosen ? MVInkColor() : nil
+    says.font = .systemFont(ofSize: NSFont.systemFontSize, weight: isChosen ? .semibold : .regular)
+    says.textColor = over ?? (isIdle ? MVQuietColor() : MVInkColor())
+    under.textColor = over ?? MVQuietColor()
+    opens.paint("chevron.right", color: over ?? MVQuietColor())
+  }
+
   private func lay() {
-    let opens = MVInk(symbol: "chevron.right", color: MVQuietColor(), size: 10)
     let lines = MVPaneStack([says, under], 1)
     for line in [says, under] { line.setContentCompressionResistancePriority(.init(1), for: .horizontal) }
     for part in [toggle, lines, opens] {

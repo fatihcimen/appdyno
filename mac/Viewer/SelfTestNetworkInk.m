@@ -74,7 +74,7 @@ static double readsIn(NSView *view, NSRect part) {
   return strongest(rep, NSMakeRect(NSMinX(box) * scale, NSMinY(box) * scale, NSWidth(box) * scale, NSHeight(box) * scale), view.window);
 }
 
-static double reads(NSView *view) {
+double MVReadsInWindow(NSView *view) {
   return readsIn(view, view.bounds);
 }
 
@@ -244,7 +244,7 @@ static void checkBar(void) {
       [drawn addObject:[NSString stringWithFormat:@"%@ %.1f off, %.1f on", name, off, on]];
     }
     MVCheck([NSString stringWithFormat:@"ink: a button of the toolbar that does nothing now is drawn fainter than one that does, %@", MVIsDark(fresh.home.appearance) ? @"dark" : @"light"], fainter, [drawn componentsJoinedByString:@", "]);
-    double failed = reads(MVFindControl(fresh, @"networkFailed")), speed = MVReadsAlone([fresh valueForKey:@"_throttle"]);
+    double failed = MVReadsInWindow(MVFindControl(fresh, @"networkFailed")), speed = MVReadsAlone([fresh valueForKey:@"_throttle"]);
     MVCheck([NSString stringWithFormat:@"ink: Failed and the network's speed read at 4.5:1 or more with the window behind others, %@", MVIsDark(fresh.home.appearance) ? @"dark" : @"light"], !fresh.home.isKeyWindow && failed >= 4.5 && speed >= 4.5, [NSString stringWithFormat:@"Failed %.2f, 3G %.2f", failed, speed]);
     [fresh leaveHome];
   }
@@ -389,17 +389,17 @@ static void checkNames(void) {
   pane.home.appearance = [NSAppearance appearanceNamed:NSAppearanceNameAqua];
   MVPump(0.05);
   // by when each began, before anyone sorted it
-  double first = reads(list.tableView.headerView);
+  double first = MVReadsInWindow(list.tableView.headerView);
   MVCheck(@"ink: as the list opens, the column it is sorted by is told from the others", first > 11, [NSString stringWithFormat:@"%.1f", first]);
   for (NSAppearanceName look in @[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]) {
     pane.home.appearance = [NSAppearance appearanceNamed:look];
     // by the host, whose column a narrow list has not
     [list sortBy:@"host"];
     MVPump(0.05);
-    double quiet = reads(list.tableView.headerView);
+    double quiet = MVReadsInWindow(list.tableView.headerView);
     [list sortBy:@"path"];
     MVPump(0.05);
-    double sorted = reads(list.tableView.headerView);
+    double sorted = MVReadsInWindow(list.tableView.headerView);
     right &= quiet >= 4.5 && quiet < 11 && sorted > quiet + 2;
     [said addObject:[NSString stringWithFormat:@"%.1f, sorted %.1f", quiet, sorted]];
   }
@@ -437,6 +437,7 @@ static void checkSources(void) {
 }
 
 void MVCheckNetworkInk(MVNetworkPane *pane) {
+  MVCheckNetworkChosen();
   checkNames();
   checkPaths();
   checkStripes(pane);

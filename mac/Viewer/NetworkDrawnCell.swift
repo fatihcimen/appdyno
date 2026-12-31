@@ -40,7 +40,7 @@ class DrawnCell: NSTableCellView, MVShowsWords {
     needsDisplay = true
   }
 
-  /// The one ink of a row chosen: the selection's own in a window in front, the main ink on the grey of one behind.
+  /// The one ink of a row chosen: white on the keyboard's ground, the main ink on the quiet one.
   final var over: NSColor? {
     if backgroundStyle == .emphasized { return .alternateSelectedControlTextColor }
     return (superview as? NSTableRowView)?.isSelected == true ? MVInkColor() : nil

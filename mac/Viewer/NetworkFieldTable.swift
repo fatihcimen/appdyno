@@ -146,6 +146,8 @@ extension FieldTable {
     heights.indices.contains(row) ? heights[row].high : rowHeight
   }
 
+  func tableView(_ table: NSTableView, rowViewForRow _: Int) -> NSTableRowView? { table.chosenRow() }
+
   func tableView(_ table: NSTableView, viewFor _: NSTableColumn?, row: Int) -> NSView? {
     let name = NSUserInterfaceItemIdentifier("networkField")
     let cell = table.makeView(withIdentifier: name, owner: nil) as? FieldCell ?? FieldCell(named: name)

@@ -67,7 +67,7 @@ static void checkTree(MVWindow *window, MVNetworkPane *pane, NSDictionary *json)
   NSMutableArray<NSString *> *modes = [NSMutableArray array];
   for (NSString *name in @[@"networkTree", @"networkText", @"networkShape"]) {
     NSButton *chip = MVFindControl(body, name);
-    if (MVStands(chip, body)) [modes addObject:[NSString stringWithFormat:@"%@ %ld", chip.title, (long)chip.state]];
+    if (MVStands(chip, body)) [modes addObject:[NSString stringWithFormat:@"%@ %@", chip.title, chip.accessibilityValue]];
   }
   MVLook(window, @"request-tree");
   MVCheck(@"body: how it is shown stands in words, a JSON body's tree first, then what it is and its size; one with no shape offers none", [modes isEqual:(@[[MVWord(@"Tree") stringByAppendingString:@" 1"], [MVWord(@"Text") stringByAppendingString:@" 0"]])] && [body.kind isEqual:[NSString stringWithFormat:@"JSON · %lu B", (unsigned long)[json[@"responseBody"] length]]], [NSString stringWithFormat:@"%@ | %@", modes, body.kind]);

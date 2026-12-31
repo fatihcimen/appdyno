@@ -9,24 +9,6 @@ private let markMiddle = 10.0, wordsFrom = 26.0, headFrom = 3.0, openFrom = 16.0
 private let endGap = 6.0, dot = 6.0
 private let eyeWide = 22.0
 
-private let pill = (inset: 10.0, round: 7.0, quiet: 0.1)
-
-/// The row chosen: on the app's own accent while the keyboard is in the sidebar, which white words read on where the
-/// Mac's own is too light for them, and on a neutral ground otherwise, as in the hub's sidebar.
-final class SourceRowView: MVNetworkRowView {
-  override func drawSelection(in _: NSRect) {
-    let shape = NSBezierPath(
-      roundedRect: bounds.insetBy(dx: pill.inset, dy: 0), xRadius: pill.round, yRadius: pill.round)
-    (isEmphasized ? MVFill() : MVRule(pill.quiet)).setFill()
-    shape.fill()
-    if !MVWithoutColor() { return }
-    MVInkColor().setStroke()
-    shape.stroke()
-  }
-
-  override var isEmphasized: Bool { didSet { needsDisplay = true } }
-}
-
 final class SourceCell: NSTableCellView, MVFitsWords {
   static let name = NSUserInterfaceItemIdentifier("networkSource")
   private(set) var source = Source(kind: .heading, name: "", words: "")
@@ -71,7 +53,10 @@ final class SourceCell: NSTableCellView, MVFitsWords {
   private var isHead: Bool { !source.isChoice }
   /// A part's words stand under those of what it is of, smaller and in the quiet ink: a step further in, they had no
   /// room beside a count of thousands.
-  private var font: NSFont { isHead ? MVPaneFont(11, .semibold) : MVPaneFont(source.kind == .part ? 12 : 13, .regular) }
+  private var font: NSFont {
+    let weight: NSFont.Weight = isHead || (superview as? NSTableRowView)?.isSelected == true ? .semibold : .regular
+    return MVPaneFont(isHead ? 11 : source.kind == .part ? 12 : 13, weight)
+  }
   private var figures: NSFont { MVPaneDigits(isHead ? 11 : 12, .regular) }
   private var count: String { source.kind == .heading ? "" : MVCount(source.count) }
   /// How wide the count is, measured once for its words and its font: each row asks five times as it is drawn.

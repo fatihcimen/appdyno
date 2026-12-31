@@ -332,6 +332,8 @@ extension ChangeTable {
     heights.indices.contains(row) ? heights[row] : rowHeight
   }
 
+  func tableView(_ table: NSTableView, rowViewForRow _: Int) -> NSTableRowView? { table.chosenRow() }
+
   func tableView(_ table: NSTableView, viewFor _: NSTableColumn?, row: Int) -> NSView? {
     let name = NSUserInterfaceItemIdentifier("networkChange")
     let cell = table.makeView(withIdentifier: name, owner: nil) as? ChangeCell ?? ChangeCell(named: name)

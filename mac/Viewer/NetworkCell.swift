@@ -51,7 +51,7 @@ extension NSView {
 }
 
 extension NSTableCellView {
-  /// The one ink of a row chosen: the selection's own in a window in front, the main ink on the grey of one behind.
+  /// The one ink of a row chosen: white on the keyboard's ground, the main ink on the quiet one.
   final var chosenInk: NSColor? {
     if backgroundStyle == .emphasized { return .alternateSelectedControlTextColor }
     return (superview as? NSTableRowView)?.isSelected == true ? MVInkColor() : nil
@@ -84,9 +84,13 @@ private let takenWide = 3.0
     if superview != nil { super.layoutSubtreeIfNeeded() }
   }
 
+  /// The whole row, as a table's: the window's one look of a row chosen, in its own two colours.
+  override open func drawSelection(in _: NSRect) { drawChosen() }
+
   override open var isSelected: Bool {
     didSet { for cell in subviews { cell.needsDisplay = true } }
   }
+  override open var isEmphasized: Bool { didSet { needsDisplay = true } }
 }
 
 @objc @implementation extension MVNetworkCell {

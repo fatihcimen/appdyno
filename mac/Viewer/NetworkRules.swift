@@ -76,7 +76,7 @@ private let ruleHigh = 40.0, rulesSide = 12.0
     scroll.drawsBackground = false
     scroll.hasVerticalScroller = true
     scroll.autohidesScrollers = true
-    listCard = MVCard(scroll, 4)
+    listCard = MVCardInset(scroll, 4, 4)
     // as high as its rows, and less where the window has not the room: the list then scrolls
     let high = scroll.heightAnchor.constraint(equalToConstant: ruleHigh)
     high.priority = .defaultLow
@@ -259,6 +259,5 @@ extension MVNetworkRules: NSTableViewDataSource, NSTableViewDelegate {
     RuleRowCell(rules[row], at: row, target: self, switched: #selector(switched(_:)))
   }
 
-  /// The house's mark of the one chosen, as each list of the app wears it.
-  public func tableView(_: NSTableView, rowViewForRow _: Int) -> NSTableRowView? { MVRowView() }
+  public func tableView(_: NSTableView, rowViewForRow _: Int) -> NSTableRowView? { RuleRowView() }
 }

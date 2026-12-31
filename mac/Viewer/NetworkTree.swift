@@ -236,6 +236,8 @@ extension JsonTree {
     (item as? JsonNode).map { !$0.own.isEmpty } ?? false
   }
 
+  func outlineView(_ outline: NSOutlineView, rowViewForItem _: Any) -> NSTableRowView? { outline.chosenRow() }
+
   func outlineView(_ outline: NSOutlineView, viewFor _: NSTableColumn?, item: Any) -> NSView? {
     let name = NSUserInterfaceItemIdentifier("networkTreeRow")
     let cell = outline.makeView(withIdentifier: name, owner: nil) as? JsonCell ?? JsonCell(named: name)

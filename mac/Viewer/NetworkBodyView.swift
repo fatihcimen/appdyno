@@ -4,7 +4,7 @@
 // request, it keeps what was opened, chosen, looked for and in sight.
 import AppKit
 
-private let side = FieldPlaces.side, apart = 8.0
+private let side = FieldPlaces.side, apart = 8.0, modesHigh = 24.0
 private let keptMode = "networkBodyMode"
 
 /// How a JSON body is shown, as a person chose it last: from one request to the next, and to the next window.
@@ -69,7 +69,10 @@ private final class PathLine: MVBarButton, MVShowsWords {
   }
 
   private final let acts = JsonActs()
-  private final var chips: [BodyMode: MVScopeChip] = [:]
+  private final let modes = MVSegments(
+    names: BodyMode.allCases.map(\.rawValue), titles: BodyMode.allCases.map(\.words))
+  /// How wide they stand, with Shape among them and without: their words are asked for it once.
+  @nonobjc private final var modesWide: [Bool: CGFloat] = [:]
   private final let what = MVContentText("", .sub)
   private final let finder = BodyFinder(named: "networkBodyFind", hint: "Find in Body")
   private lazy final var opensFind = MVSymbolButton(
@@ -101,13 +104,10 @@ private final class PathLine: MVBarButton, MVShowsWords {
   override init(frame: NSRect) {
     super.init(frame: frame)
     for mode in BodyMode.allCases {
-      let chip = MVScopeChip(
-        named: mode.rawValue, words: MVWord(mode.words), tip: MVWord(mode.tip), target: self,
-        action: #selector(modeChosen))
-      chip.setAccessibilityRole(.radioButton)
-      chips[mode] = chip
-      addSubview(chip)
+      MVFindControl(modes, mode.rawValue)?.toolTip = MVWord(mode.tip)
     }
+    modes.onChoose = { [weak self] at in self?.modeChosen(BodyMode.allCases[at]) }
+    addSubview(modes)
     copyButton.setButtonType(.momentaryPushIn)
     copyButton.symbol = "doc.on.doc"
     opensFind.toolTip = MVWord("Find in Body")
@@ -226,14 +226,15 @@ private final class PathLine: MVBarButton, MVShowsWords {
     acts.body = body
     // of a body told anew, the value chosen goes by another number
     chose(keeps && reads ? mode == .tree ? tree.chosen : mode == .text ? code.chosen : nil : nil)
-    for (one, chip) in chips { chip.state = one == mode ? .on : .off }
+    modes.setShown(shape != nil, at: 2)
+    modes.setAccessibilityLabel(MVWord(sent ? "Request body" : "Response body"))
+    modes.chosen = BodyMode.allCases.firstIndex(of: mode) ?? 0
     seed(anew: true, keeps: keeps)
     sayWhat()
     needsLayout = true
   }
 
-  private func modeChosen(_ chip: NSButton) {
-    guard let mode = chip.identifier.flatMap({ BodyMode(rawValue: $0.rawValue) }) else { return }
+  private final func modeChosen(_ mode: BodyMode) {
     let value = acts.value, at = find?.at
     BodyMode.chosen = mode
     stand(keeps: false)
@@ -346,19 +347,24 @@ extension MVBodyView {
 
   private func wide(_ view: NSView) -> CGFloat { ceil(view.intrinsicContentSize.width) }
 
+  private func modesWidth(hasShape: Bool) -> CGFloat {
+    if let known = modesWide[hasShape] { return known }
+    let wide = ceil(modes.fittingSize.width)
+    modesWide[hasShape] = wide
+    return wide
+  }
+
   /// The bar: how it is shown and what it is at its start, the find field and Copy at its end. With too little room
   /// what it is goes first, then Copy while something is looked for; the field then has a row of its own.
   func layBar(_ high: CGFloat) -> CGFloat {
     // Copy has no ground, so that its word and not its edge stands under the one above
     var left = side, right = bounds.width - side + apart
-    for mode in BodyMode.allCases {
-      guard let chip = chips[mode] else { continue }
-      chip.isHidden = !reads || body == nil || (mode == .shape && shape == nil)
-      if chip.isHidden { continue }
-      place(chip, left, high)
-      left += wide(chip) + 2
+    modes.isHidden = !reads || body == nil
+    if !modes.isHidden {
+      let size = NSSize(width: modesWidth(hasShape: shape != nil), height: modesHigh)
+      modes.frame = NSRect(origin: NSPoint(x: left, y: floor((high - modesHigh) / 2)), size: size)
+      left += size.width + apart
     }
-    left += left > side ? apart - 2 : 0
     let copies = wide(copyButton), looks = find != nil
     let room = right - left, fits = room >= finder.least + apart + copies, bare = room >= finder.least
     let inBar = reads && (fits || (looks && bare))
@@ -404,7 +410,7 @@ extension MVBodyView {
   }
 
   private func hideBar() -> CGFloat {
-    for part in Array(chips.values) + [what, finder, opensFind, copyButton] { part.isHidden = true }
+    for part in [modes, what, finder, opensFind, copyButton] { part.isHidden = true }
     return 0
   }
 }

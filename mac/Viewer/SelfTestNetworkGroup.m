@@ -159,11 +159,11 @@ NSDictionary<NSString *, NSNumber *> *MVNetworkManyTimes(MVNetworkPane *pane, NS
   // by a key's press, the app's own work in it: AppKit's wait for the next event as it shows the press is the system's
   double pressed = MVPressOwnMs(^{ MVNetworkTimed(home, ^{ [response performClick:nil]; }); }, NULL, NULL, NULL);
   NSButton *shape = MVFindControl(card, @"networkShape"), *text = MVFindControl(card, @"networkText");
-  was = shape.state == NSControlStateValueOn;
+  was = [shape.accessibilityValue isEqual:@YES];
   double shaped = MVNetworkTimed(home, ^{
     MVClickControl(home, shape, @"networkShape");
   });
-  BOOL shapeCame = !was && shape.state == NSControlStateValueOn;
+  BOOL shapeCame = !was && [shape.accessibilityValue isEqual:@YES];
   [text performClick:nil];
   // the shape's, the longest the main thread stays awake in it
   double shapeAwake = 0, shapePressed = MVPressOwnMs(^{ MVNetworkTimed(home, ^{ [shape performClick:nil]; }); }, NULL, NULL, &shapeAwake);

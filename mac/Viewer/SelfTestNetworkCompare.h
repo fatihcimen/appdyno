@@ -9,8 +9,12 @@ NS_ASSUME_NONNULL_BEGIN
 void MVCheckNetworkCompare(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
 /// One meaning to a colour in the list, the card and a JSON body, on the flat ground they stand on.
 void MVCheckNetworkInk(MVNetworkPane *pane);
+/// The one look of a row chosen, in each of the window's lists, with the keyboard in the list and without.
+void MVCheckNetworkChosen(void);
 /// How far what a view draws stands from its ground, from its own drawing over its window's page.
 double MVReadsAlone(NSView *view);
+/// The same in its window as it is drawn whole, over what stands under the view.
+double MVReadsInWindow(NSView *view);
 /// The list as another capture, a HAR or what was kept of a capture takes the place of the one before.
 void MVCheckNetworkNext(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
 /// The window by the keyboard, and the menu of a row.
