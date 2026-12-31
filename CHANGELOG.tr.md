@@ -110,6 +110,7 @@
 - **Kaydederken bir tıklamanın ne yapacağı tam sözlerle söylenir**; "Tıklayınca" yazısından sonra: **Dokun**, **Bulma Yolunu Kopyala** ya da **Var mı Denetle**. Önceden Dokun, Kopyala ve Doğrula'ydı.
 - **Başarısız olan bir yeniden oynatmada, flow'un dosyasını açan Dosyada Göster vardır**; imlecin altında adımın satırını söyler. Önceden panel satırı söylüyor, dosyaya bir yol vermiyordu.
 - **Gönder paneli alanlarını adlandırır, Bağlantı ve Uygulama, ve tuttuğu kadar yüksektir.** Bağlantılar saklandıkça büyür. Önceden yarısı boş açılıyordu.
+- Mac uygulamasında **bir simgenin tek anlamı var**: kronometre bir süre ölçümü, tavşan ya da kaplumbağa ağın hızı, sunucu bir host. Eskiden tek bir gösterge simgesi hem bir bölme, hem bir ölçüm, hem de ağın hızı içindi.
 
 ### Düzeltilenler
 

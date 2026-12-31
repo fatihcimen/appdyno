@@ -112,7 +112,7 @@ struct SourceHosts {
     let chosen = narrow.scopesOn, hidden = Set(narrow.hidden.array.compactMap { $0 as? String })
     let row = { (host: HostCount) in
       Source(
-        kind: .host, name: host.name, words: host.name, symbol: "globe", count: host.count, failed: host.failed,
+        kind: .host, name: host.name, words: host.name, symbol: "server.rack", count: host.count, failed: host.failed,
         isHidden: hidden.contains(host.name))
     }
     let many = { (name: String) in counts[name]?.uintValue ?? 0 }

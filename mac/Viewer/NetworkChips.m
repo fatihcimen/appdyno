@@ -7,7 +7,7 @@
 
 static const double kBarHigh = 24, kBarSide = 8, kBarGap = 5, kArrows = 9;
 /// A control of the toolbar: its words, which follow the system's and not the pane's text size, and its mark.
-static const double kToolWords = 13, kToolMark = 14;
+static const double kToolWords = 13, kToolMark = 14, kToolWide = 17;
 /// A chip of the scope bar at the pane's own text size.
 static const double kChipHigh = 22, kChipMark = 10;
 
@@ -102,7 +102,11 @@ static void drawBarMark(NSView *view, NSImage *mark, CGFloat left) {
 }
 
 - (nullable NSImage *)mark {
-  return _symbol ? MVSymbol(_symbol, _hue ?: MVInkColor(), kToolMark, NSFontWeightMedium) : nil;
+  if (!_symbol) return nil;
+  NSColor *ink = _hue ?: MVInkColor();
+  NSImage *mark = MVSymbol(_symbol, ink, kToolMark, NSFontWeightMedium);
+  // a wide one, as a hare is, takes no more of the bar than those beside it, and one in its place moves nothing
+  return mark.size.width > kToolWide ? MVSymbol(_symbol, ink, kToolMark * kToolWide / mark.size.width, NSFontWeightMedium) : mark;
 }
 
 - (NSSize)intrinsicContentSize {

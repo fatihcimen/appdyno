@@ -42,7 +42,7 @@ static NSArray<NSString *> *labelOf(NSString *name) {
   NSDictionary *all = @{@"networkCapture": @[@"Capture", @"record.circle"],
                         @"networkClear": @[@"Clear List", @"trash"],
                         @"networkFind": @[@"Search", @"magnifyingglass"],
-                        @"networkSpeed": @[@"Network Speed", @"gauge.high"],
+                        @"networkSpeed": @[@"Network Speed", @"hare"],
                         @"networkRules": @[@"Rules", @"arrow.triangle.turn.up.right.diamond"],
                         @"networkNew": @[@"New Request…", @"square.and.pencil"],
                         @"networkLayout": @[@"Details Under the List", @"rectangle.bottomhalf.inset.filled"],
@@ -253,7 +253,7 @@ static NSString *fitting(NSArray<NSString *> *says, double room) {
   NSString *why = sets ? nil : MVWord(_har ? @"Rules and network speed act on a capture, not on a HAR file" : kNoRules);
   _ruled.toolTip = why ?: MVWord(_onRules ? @"Hide Rules" : @"Show Rules");
   BOOL slowed = sets && _throttle.indexOfSelectedItem > 0;
-  _throttle.symbol = slowed ? @"gauge.low" : @"gauge.high";
+  _throttle.symbol = slowed ? @"tortoise" : @"hare";
   _throttle.hue = slowed ? MVOrange() : nil;
   _throttle.toolTip = why ?: !slowed   ? MVWord(@"Network speed")
                          : !probe      ? MVFormat(@"%@ in the next capture", @[_throttle.titleOfSelectedItem])

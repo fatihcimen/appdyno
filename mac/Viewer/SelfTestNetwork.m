@@ -135,9 +135,9 @@ static void checkCapture(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   [pane openWindow:YES];
   MVCheck(@"capture: its time gone ticks only while its window is seen, and reads right at once as it is shown again", stopped && [pane valueForKey:@"_tick"] && [go.count isEqual:now], [NSString stringWithFormat:@"%@; %@ for %@", stopped ? @"stopped ordered out" : @"ticked ordered out", go.count, now]);
   MVHoldStill(NO);
-  MVCheck(@"capture: the speed stands in the toolbar, named, quiet while the network is as it is", MVStands(speed, top) && speed.enabled && [speed.titleOfSelectedItem isEqual:MVWord(@"Full Speed")] && !speed.hue && [speed.symbol isEqual:@"gauge.high"] && [speed.accessibilityLabel isEqual:MVWord(@"Network speed")], speed.titleOfSelectedItem);
+  MVCheck(@"capture: the speed stands in the toolbar, named, quiet while the network is as it is", MVStands(speed, top) && speed.enabled && [speed.titleOfSelectedItem isEqual:MVWord(@"Full Speed")] && !speed.hue && [speed.symbol isEqual:@"hare"] && [speed.accessibilityLabel isEqual:MVWord(@"Network speed")], speed.titleOfSelectedItem);
   [pane show:probing(@[], @{@"throttle": @"edge"})];
-  MVCheck(@"capture: a speed set stands chosen, its mark another and in amber while the network is slowed", [speed.titleOfSelectedItem isEqual:@"EDGE"] && speed.hue && [speed.symbol isEqual:@"gauge.low"], speed.titleOfSelectedItem);
+  MVCheck(@"capture: a speed set stands chosen, its mark another and in amber while the network is slowed", [speed.titleOfSelectedItem isEqual:@"EDGE"] && speed.hue && [speed.symbol isEqual:@"tortoise"], speed.titleOfSelectedItem);
   [pane show:probing(@[], @{@"throttle": @"delayMs=300 loss=5"})];
   MVCheck(@"capture: a speed an agent set in its own words stands as a person reads it", [speed.titleOfSelectedItem isEqual:@"300 ms, 5% lost"] && [speed.selectedItem.toolTip isEqual:@"delayMs=300 loss=5"], speed.titleOfSelectedItem);
   [sent removeAllObjects];

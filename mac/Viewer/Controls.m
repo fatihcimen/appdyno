@@ -40,7 +40,7 @@ static const MVControlRow kControls[] = {
     // what the Performance pane measures, in a menu of their own
     {"measureLaunch", "Measure Launch", "timer", 0, 0, "Measure"},
     {"measureScroll", "Measure Scroll", "scroll", 0, 0, "Measure"},
-    {"journey", "Measure Journey…", "point.topleft.down.to.point.bottomright.curvepath", 0, 0, "Measure"},
+    {"journey", "Measure Journey…", "stopwatch", 0, 0, "Measure"},
     // the Performance pane's, while what it measured last could be decided by one more go
     {"measureAgain", "Measure Again", "arrow.clockwise", 0, 0, "Measure"},
     // the measure under way, as the pane's Stop beside it

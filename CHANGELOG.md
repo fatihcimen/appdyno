@@ -110,6 +110,7 @@
 - **What a click does while you record is said in whole words**, after "A click will": **Tap**, **Copy How to Find It** or **Check It Is There**. They were Touch, Copy and Assert.
 - **A replay that failed has Show in File**, which opens the flow's file; under the pointer it says the line of the step. The pane named the line with no way to the file.
 - **The Send panel names its fields, Link and App, and is as tall as what it holds.** It grows as links are kept. It opened with half of it empty.
+- **A symbol means one thing** in the Mac app: a stopwatch is a measure of time, a hare or a tortoise the network's speed, a server a host. One gauge stood for a pane, a measure and the network's speed.
 
 ### Fixed
 

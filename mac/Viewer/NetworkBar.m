@@ -30,7 +30,7 @@ NSMenuItem *MVNetworkBarItem(NSString *name, id target) {
   NSArray *all = @[@[@"networkGo", @"Start Capture", @"record.circle", @""],
                    @[@"networkRead", @"Refresh", @"arrow.clockwise", @""],
                    @[@"networkWay", @"Way to Capture", @"arrow.triangle.branch", @""],
-                   @[@"networkThrottle", @"Network Speed", @"gauge.high", @""],
+                   @[@"networkThrottle", @"Network Speed", @"hare", @""],
                    @[@"networkClear", @"Clear List", @"trash", @"Empties this list, except for the requests you pinned. AI clients can still read all of them"],
                    @[@"networkRules", @"Show Rules", @"arrow.triangle.turn.up.right.diamond", @""],
                    @[@"networkNew", @"New Request…", @"square.and.pencil", @""],
