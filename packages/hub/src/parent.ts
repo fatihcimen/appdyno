@@ -222,7 +222,7 @@ export class Parent {
     const power = windowPower(this.ctx, () => session);
     const settings = windowSettings(() => session);
     const undo = windowUndo(() => session);
-    const taken = windowTakeover(serial, () => session);
+    const taken = windowTakeover(serial, () => session, this.ctx.person.clientNamed);
     const panes = [flow, sends, logs, network, naming, views, data, design, sweep];
     const parts = [...panes, power, settings, undo, taken];
     const session: MirrorSession = new MirrorSession({

@@ -8,7 +8,11 @@ export const READ_SHOWN_MS = 10_000;
  * What a person does about an agent in a device's window: takes the device over, which has what the agent sends wait
  * until it is handed back, and leaves it a word for its next answer. The device is handed back as the window ends.
  */
-export function windowTakeover(serial: string, window: () => Pick<MirrorSession, 'tell'>) {
+export function windowTakeover(
+  serial: string,
+  window: () => Pick<MirrorSession, 'tell'>,
+  named: (said: string) => string = (said) => said,
+) {
   let mine = false;
   let shown = '[]';
   const tell = () => window().tell({ op: 'taken', on: mine });
@@ -22,7 +26,11 @@ export function windowTakeover(serial: string, window: () => Pick<MirrorSession,
     const said = JSON.stringify(notes);
     if (said === shown && !(anew && notes.length > 0)) return;
     shown = said;
-    window().tell({ op: 'notes', notes });
+    // a server writes down the name its client gave itself: the window has it as everywhere else
+    window().tell({
+      op: 'notes',
+      notes: notes.map((n) => (n.by ? { ...n, by: named(n.by) } : n)),
+    });
   };
   return {
     onWindow: (m: WindowControl) => {

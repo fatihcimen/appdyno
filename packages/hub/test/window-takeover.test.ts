@@ -19,7 +19,11 @@ afterEach(() => {
 
 const opened = () => {
   const told: Record<string, unknown>[] = [];
-  const part = windowTakeover('phone', () => ({ tell: (m) => void told.push(m) }));
+  const part = windowTakeover(
+    'phone',
+    () => ({ tell: (m) => void told.push(m) }),
+    (said) => (said === 'acme-agent' ? 'Acme Agent' : said),
+  );
   const press = (m: Record<string, unknown>) =>
     part.onWindow({ op: 'control', ...m } as WindowControl);
   return { told, part, press };
@@ -84,11 +88,12 @@ describe('a word for the agent', () => {
     ]);
     part.look();
     expect(told).toHaveLength(1);
-    readBy(String(note?.id), 'Claude Code');
+    // as the client says its own name, which the window has as a person knows it
+    readBy(String(note?.id), 'acme-agent');
     part.look();
     expect(told.at(-1)).toEqual({
       op: 'notes',
-      notes: [expect.objectContaining({ id: note?.id, by: 'Claude Code' })],
+      notes: [expect.objectContaining({ id: note?.id, by: 'Acme Agent' })],
     });
     vi.advanceTimersByTime(READ_SHOWN_MS - 1);
     part.look();
