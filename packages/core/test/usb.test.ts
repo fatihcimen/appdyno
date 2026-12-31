@@ -13,7 +13,38 @@ const block = (
     }
 `;
 
+/** A part of a device, as the bus prints it beneath: its place and maker are the device's, and it has no serial. */
+const part = (
+  name: string,
+  vendor: number,
+  location: number,
+  kind: number,
+) => `  +-o ${name}@0  <class IOUSBHostInterface>
+      {
+        "idVendor" = ${vendor}
+        "USB Product Name" = "${name}"
+        "locationID" = ${location}
+        "bInterfaceClass" = ${kind}
+      }
+`;
+const withSerial = (of: string, serial: string) =>
+  of.replace('"locationID"', `"kUSBSerialNumberString" = "${serial}"\n      "locationID"`);
+
 describe('phones on a USB bus', () => {
+  it('keeps the serial of a phone, which its parts beneath it do not repeat', () => {
+    const phone = withSerial(block('REDMI 15C', 0x2717, 1), 'Y9DE');
+    expect(phonesIn(phone + part('REDMI 15C', 0x2717, 1, 255))).toEqual([
+      { maker: 'xiaomi', name: 'REDMI 15C', serial: 'Y9DE' },
+    ]);
+  });
+
+  it("takes a phone maker's disk, printer, hub or headset for no phone", () => {
+    for (const kind of [3, 7, 8, 9])
+      expect(phonesIn(block('PSSD T7', 0x04e8, 1) + part('PSSD T7', 0x04e8, 1, kind))).toEqual([]);
+    // what a phone shows with its debugging off: its files, by the class of a camera
+    expect(phonesIn(block('SM-S928B', 0x04e8, 1) + part('SM-S928B', 0x04e8, 1, 6))).toHaveLength(1);
+  });
+
   it('finds a phone by who made it, and who makes a Samsung or a Xiaomi matters', () => {
     expect(phonesIn(block('SM-S928B', 0x04e8, 1) + block('2312DRA50G', 0x2717, 2))).toEqual([
       { maker: 'samsung', name: 'SM-S928B' },

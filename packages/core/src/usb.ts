@@ -86,18 +86,27 @@ export const needBeside = (need: Need | undefined, covered: Need[]) =>
 const field = (block: string, name: string) =>
   new RegExp(`"${name}" = "?([^"\\n]*)"?`).exec(block)?.[1];
 
-/** What the registry prints, by the place on the bus: a device stands under its hub and again by itself. */
+/** What a phone maker sells beside phones, by the USB class of its parts: a keyboard or a headset, a printer, a disk, a hub. */
+const NO_PHONE = new Set([3, 7, 8, 9]);
+
+/**
+ * What the registry prints, by the place on the bus: a device stands under its hub and again by itself, each time with
+ * its parts beneath it, which have its place, its maker and its name, and not its serial.
+ */
 export function phonesIn(registry: string): UsbPhone[] {
   const found = new Map<string, UsbPhone>();
+  const others = new Set<string>();
   for (const block of registry.split('+-o ')) {
     const vendor = Number(field(block, 'idVendor'));
     const name = field(block, 'USB Product Name') ?? '';
     const maker = vendor === APPLE && /^i(Phone|Pad)/.test(name) ? 'apple' : ANDROID_MAKERS[vendor];
     if (!maker) continue;
-    const serial = field(block, 'kUSBSerialNumberString');
-    found.set(field(block, 'locationID') ?? name, { maker, name, ...(serial && { serial }) });
+    const place = field(block, 'locationID') ?? name;
+    if (NO_PHONE.has(Number(field(block, 'bInterfaceClass') ?? NaN))) others.add(place);
+    const serial = field(block, 'kUSBSerialNumberString') ?? found.get(place)?.serial;
+    found.set(place, { maker, name, ...(serial && { serial }) });
   }
-  return [...found.values()];
+  return [...found].flatMap(([place, phone]) => (others.has(place) ? [] : [phone]));
 }
 
 /**
