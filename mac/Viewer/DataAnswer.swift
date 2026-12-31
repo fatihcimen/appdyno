@@ -16,7 +16,7 @@ struct DataOwner {
     groups = told.list("groups").compactMap { $0 as? String }
   }
 
-  var says: String { MVFormat("The data of %@", [name]) }
+  var says: String { name }
 }
 
 /// A part of an app's data, as read.
@@ -29,12 +29,11 @@ struct DataPart {
   var says: String {
     let hidden = told.count("hidden"), more = told.count("more")
     if hidden > 0 {
-      let one = "The data of %@: %@ value hidden as a secret", many = "The data of %@: %@ values hidden as secrets"
-      return MVFormat(hidden == 1 ? one : many, [owner.name, String(hidden)])
+      return MVFormat(hidden == 1 ? "%@ · %@ value hidden" : "%@ · %@ values hidden", [owner.name, String(hidden)])
     }
     if more > 0 {
-      let one = "The data of %@: %@ more file not listed", many = "The data of %@: %@ more files not listed"
-      return MVFormat(more == 1 ? one : many, [owner.name, String(more)])
+      return MVFormat(
+        more == 1 ? "%@ · %@ more file not listed" : "%@ · %@ more files not listed", [owner.name, String(more)])
     }
     return owner.says
   }

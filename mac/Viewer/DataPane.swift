@@ -37,6 +37,9 @@ extension MVDataPart {
   // needs. Refresh, as Views has none: an app writes its data in the background with no change on the screen, so a read
   // asked for finds what the read the screen brings does not
   let head = MVPaneHead(saying: "", refresh: "dataRead", target: nil, action: #selector(read))
+  lazy var column = MVPaneFrame(
+    in: self, segments: sections, head: head, narrows: [search, containers],
+    shows: [tree, room, query, card, picture, gridPart, realBox, revealing, editRow], adds: [pushing], acts: [pulling])
   /// What the head says once a part is read, said again after a line of progress or an act's answer; nothing before,
   /// as the tab says it is data.
   private final var lasting = ""
@@ -63,7 +66,6 @@ extension MVDataPart {
   @objc(_reveal) lazy final var revealing = MVPlaceButton("Reveal in Finder", "dataReveal", self, #selector(reveal))
   @objc(_pull) lazy final var pulling = MVPlaceButton("Save All to Desktop", "dataPull", self, #selector(pull))
   @objc(_push) lazy final var pushing = MVPlaceButton("Add File…", "dataPush", self, #selector(push))
-  lazy final var fileButtons = newFileButtons()
   @objc(_value) lazy final var value = MVSendField(
     "dataValue", "Value", "The value of the key chosen", self, #selector(save))
   /// Under Value: that a write quits the app first.
@@ -110,9 +112,9 @@ extension MVDataPart {
     }
     setUpTree()
     setUpPicture()
-    // Show Real Values stands under what it reveals, the values the card and the list show
-    let lists = [head, containers, sections, search, tree, room, query]
-    MVPaneFill(self, lists + [card, picture, gridPart, realBox, fileButtons, editRow], 8)
+    setUpFoot()
+    // a group's name takes no more of the row than the filter
+    containers.widthAnchor.constraint(lessThanOrEqualTo: column.narrows.widthAnchor, multiplier: 0.5).isActive = true
     // the list gives way first, as it is the one that takes what room the pane has
     let gives = NSLayoutConstraint.Priority.dragThatCannotResizeWindow.rawValue
     let listed = tree.heightAnchor.constraint(greaterThanOrEqualToConstant: listHigh)
@@ -226,8 +228,7 @@ extension MVDataPart {
   private final func showPart(_ part: MVDataPart) {
     shown = part
     sections.chosen = part.rawValue
-    fileButtons.isHidden = part != .files
-    revealing.isHidden = told.files?.reveals != true
+    revealing.isHidden = part != .files || told.files?.reveals != true
     query.isHidden = part != .sql
     editRow.isHidden = true
     chosen = nil

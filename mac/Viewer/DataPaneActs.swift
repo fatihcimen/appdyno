@@ -32,19 +32,12 @@ import AppKit
     return box
   }
 
-  /// Add File and Save at the pane's foot, each as wide as its words, Save, its primary act, trailing; Reveal in Finder
-  /// over them where the container is on this Mac: three in a row would cut their words in either language.
-  final func newFileButtons() -> NSView {
+  /// Add File and Save at the pane's foot, each as wide as its words, Save, its primary act, trailing.
+  final func setUpFoot() {
     // a long name is cut in its middle, its ends being what tells one file from another, and widens no Inspector for it
     pulling.lineBreakMode = .byTruncatingMiddle
     pulling.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
     nameTargets()
-    let foot = MVPaneFoot([pushing], [pulling]), rows = NSStackView(views: [revealing, foot])
-    rows.orientation = .vertical
-    rows.alignment = .leading
-    rows.spacing = 8
-    foot.widthAnchor.constraint(equalTo: rows.widthAnchor).isActive = true
-    return rows
   }
 
   /// The app's own container and each of its App Groups, where it is in any: a group's data is the app's too.
@@ -100,13 +93,11 @@ import AppKit
     let isLost = isRead && !sought.isEmpty && tree.shown == 0
     room.isHidden = isRead && !isLost
     tree.isHidden = !room.isHidden
-    sections.isHidden = isShut
-    search.isHidden = !isRead
+    column.hasSegments = !isShut
+    column.hasNarrows = isRead
+    column.hasFoot = isRead && part == .files
     realBox.isHidden = !isRead
-    if isShut { containers.isHidden = true }
-    if !isRead {
-      for view in [query, card, picture, gridPart, fileButtons, editRow] { view.isHidden = true }
-    }
+    if !isRead { for view in [query, card, picture, gridPart, revealing, editRow] { view.isHidden = true } }
     if !isLost { return }
     none.waits = false
     none.mark("magnifyingglass", color: MVQuietColor())

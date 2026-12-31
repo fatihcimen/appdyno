@@ -85,7 +85,7 @@ static void checkFiles(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
   [pane show:named];
   NSView *roomy = [pane valueForKey:@"_tree"];
   [pane layoutSubtreeIfNeeded];
-  MVCheck(@"data: it names the app as a person knows it, says a folder of nothing is empty, and its list takes the pane's room", pane.said.length && [pane.said isEqual:MVFormat(@"The data of %@", @[@"Dev App"])] && [pane.head.line isDescendantOf:pane.head] && [pane.rows.lastObject.detail isEqual:MVWord(@"Empty")] && NSHeight(roomy.frame) > 200, [NSString stringWithFormat:@"%@ | %@ | %.0f of %.0f", pane.said, pane.rows.lastObject.detail, NSHeight(roomy.frame), NSHeight(pane.bounds)]);
+  MVCheck(@"data: it names the app as a person knows it, says a folder of nothing is empty, and its list takes the pane's room", pane.said.length && [pane.said isEqual:@"Dev App"] && [pane.head.line isDescendantOf:pane.head] && [pane.rows.lastObject.detail isEqual:MVWord(@"Empty")] && NSHeight(roomy.frame) > 200, [NSString stringWithFormat:@"%@ | %@ | %.0f of %.0f", pane.said, pane.rows.lastObject.detail, NSHeight(roomy.frame), NSHeight(pane.bounds)]);
   [pane show:filesSaid()];
   MVCheck(@"data: the top of the tree, each folder with what its files come to", [titles(pane.rows) isEqual:(@[@"Documents", @"Library"])] && [pane.rows[1].detail isEqual:MVFormat(@"%@, %@ files", @[@"2.2 KB", @"2"])], [NSString stringWithFormat:@"%@ %@", titles(pane.rows), pane.rows.lastObject.detail]);
   MVTestTurkish(YES);
@@ -135,7 +135,7 @@ static void checkPrefs(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
   [pane choosePart:MVDataPrefs];
   MVCheck(@"data: Preferences asks for them as it is first chosen", [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"dataRead", @"part": @"prefs"})], sent.description);
   [pane show:prefsSaid(NO)];
-  MVCheck(@"data: each file's keys under its name, a secret's value hidden, and how many were, one a value, then what it does not read", [titles(pane.rows) isEqual:(@[@"dev.app", @"greeting", @"auth_token", MVWord(@"Not read"), @"files/datastore/settings.preferences_pb: DataStore, which only the app reads"])] && [pane.rows[2].detail containsString:@"•••"] && [pane.said isEqual:@"The data of dev.app: 1 value hidden as a secret"], [NSString stringWithFormat:@"%@ %@", titles(pane.rows), pane.said]);
+  MVCheck(@"data: each file's keys under its name, a secret's value hidden, and how many were, one a value, then what it does not read", [titles(pane.rows) isEqual:(@[@"dev.app", @"greeting", @"auth_token", MVWord(@"Not read"), @"files/datastore/settings.preferences_pb: DataStore, which only the app reads"])] && [pane.rows[2].detail containsString:@"•••"] && [pane.said isEqual:MVFormat(@"%@ · %@ value hidden", @[@"dev.app", @"1"])], [NSString stringWithFormat:@"%@ %@", titles(pane.rows), pane.said]);
   MVCheck(@"data: real values are not shown until a person asks", !pane.real, nil);
   [sent removeAllObjects];
   [pane showReal:YES];
@@ -299,7 +299,7 @@ static void checkShut(MVDataPane *pane) {
   MVEmptyState *none = [pane valueForKey:@"_none"];
   NSMutableArray<NSString *> *shown = [NSMutableArray array];
   shownWords(pane, shown);
-  MVCheck(@"data: an app no one may read says so by its name, with what to do, whole in the middle of the pane, and shows no part, card or button", [shown isEqual:(@[MVFormat(@"The data of %@", @[@"Release App"]), MVWord(@"This build keeps its data closed"), MVFormat(line, @[@"Release App"])])] && !none.waits, [shown componentsJoinedByString:@" | "]);
+  MVCheck(@"data: an app no one may read says so by its name, with what to do, whole in the middle of the pane, and shows no part, card or button", [shown isEqual:(@[@"Release App", MVWord(@"This build keeps its data closed"), MVFormat(line, @[@"Release App"])])] && !none.waits, [shown componentsJoinedByString:@" | "]);
   MVTestTurkish(YES);
   [pane show:shut];
   NSString *turkish = none.words.stringValue, *table = MVSentence(MVFormat(line, @[@"Release App"]));
