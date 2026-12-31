@@ -1,11 +1,12 @@
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   figmaDir,
   figmaToken,
   figmaWays,
+  stateDir,
   type FigmaTold,
   type FigmaWays,
   type SecretTool,
@@ -269,6 +270,18 @@ describe("Settings' switch for notices", () => {
     expect(hubArgs({ focus: false })).toContain('--ask-first-on');
     await ask({ op: 'hub', action: 'askFirst', on: false });
     expect([askFirstOn(), hubArgs({ focus: false })]).toEqual([false, ['--hub']]);
+  });
+
+  it('asks where what a person chose of that cannot be read, until they choose again', async () => {
+    const file = join(stateDir(), 'ask-first.json');
+    for (const broken of ['', '{"on":', '{"on":"yes"}']) {
+      writeFileSync(file, broken);
+      expect(askFirstOn(), broken).toBe(true);
+    }
+    await ask({ op: 'hub', action: 'askFirst', on: false });
+    expect(askFirstOn()).toBe(false);
+    rmSync(file);
+    expect(askFirstOn()).toBe(false);
   });
 
   it('is what its window starts with, beside the tile the Dock shows and its welcome', () => {

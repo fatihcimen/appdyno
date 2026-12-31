@@ -103,10 +103,14 @@ function slim(schema: unknown): unknown {
 }
 
 /**
- * What a client of the 2026-07-28 revision may keep, and for how long: the tools and what the server says of itself hold
- * while it runs. With none given they went out as stale at once, and a client that follows that fetched 37 KB each time.
+ * What a client of the 2026-07-28 revision may keep, and for how long: the tools hold while the server runs. With no time
+ * given they went out as stale at once, and a client that follows that fetched 37 KB each time. What the server says of
+ * itself is short, and the next server may say another thing of who is asked, as a person sets it in the Mac app.
  */
-const FIXED = { ttlMs: 3_600_000, cacheScope: 'private' } as const;
+const KEPT = {
+  'tools/list': { ttlMs: 3_600_000, cacheScope: 'private' },
+  'server/discover': { ttlMs: 300_000, cacheScope: 'private' },
+} as const;
 
 /**
  * The MCP server, one tool per op; an unexpected failure is logged to stderr by its message only. No
@@ -129,7 +133,7 @@ export function createServer(
   const server = new McpServer(SERVER_INFO, {
     instructions: instructionsFor(Object.keys(ops), http !== undefined || asks !== undefined),
     inputRequired: { roundTimeoutMs: ASK_MS },
-    cacheHints: { 'server/discover': FIXED, 'tools/list': FIXED },
+    cacheHints: KEPT,
     requestState: { verify: verifyRound },
   });
   for (const { name, ...t } of Object.values(ops)) {

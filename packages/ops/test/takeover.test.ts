@@ -161,6 +161,37 @@ describe('a device a person took over in its window', () => {
   });
 
   it(
+    'is not said to be handed back by a person whose window went while a touch waited',
+    fakeTimed(async () => {
+      const window = spawn('sleep', ['60'], { stdio: 'ignore' });
+      try {
+        const t = await connect();
+        const pid = must(window.pid, 'the window');
+        takeOver(t.device.serial, { ...APP, pid, started: must(startOf(pid), 'its start') });
+        const tap = t.textOf('tap_screen', { selector: { text: 'Form' } });
+        await pause(3_000);
+        expect(acts(t.device)).toBe(0);
+        const ended = new Promise((resolve) => window.once('exit', resolve));
+        window.kill('SIGKILL');
+        await ended;
+        expect(await tap).toEqual({
+          error: true,
+          text: [
+            'STALE: the window a person took the device over in is gone: nothing was done, as the screen may be another now',
+            `hint: ${STALE_HINT}`,
+          ].join('\n'),
+        });
+        // said with that, and not again
+        const next = await t.textOf('tap_screen', { selector: { text: 'Form' } });
+        expect(next.error).toBe(false);
+        expect(next.text).not.toContain('a person');
+      } finally {
+        window.kill('SIGKILL');
+      }
+    }),
+  );
+
+  it(
     'stops a run of steps an agent sent at the step it came to, and names the steps that ran',
     fakeTimed(async () => {
       const t = await connect();

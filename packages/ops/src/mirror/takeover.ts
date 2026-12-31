@@ -144,8 +144,13 @@ export async function pastPerson(ctx: ServerContext, serial: string, by = callDe
   }
   if (!byAgent()) return;
   saidIn(ctx).add(backOf(last.id));
+  const left = readState(takenFile(serial), Taken);
+  const how =
+    left?.id === last.id && left.until === undefined
+      ? 'the window a person took the device over in is gone'
+      : `a person had the device for ${lasted(Date.now() - last.since)} and handed it back`;
   throw new ToolError(
-    `a person had the device for ${lasted(Date.now() - last.since)} and handed it back: nothing was done, as the screen may be another now`,
+    `${how}: nothing was done, as the screen may be another now`,
     'STALE',
     STALE_HINT,
     false,

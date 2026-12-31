@@ -195,11 +195,14 @@ it('lists the same tools on both revisions, byte for byte, and says the same of 
   expect(modern.getServerVersion()).toEqual(legacy.getServerVersion());
   expect(modern.getInstructions()).toBe(legacy.getInstructions());
   expect(modern.getServerCapabilities()).toEqual(legacy.getServerCapabilities());
-  // both hold while the server runs: a client that asks by their time to live fetches 37 KB once, not each time
-  const kept = answers.filter((a) => /"(tools|supportedVersions)":/.test(a));
-  expect(kept).toHaveLength(2);
-  for (const a of kept) expect(a).toContain('"ttlMs":3600000');
-  for (const a of kept) expect(a).toContain('"cacheScope":"private"');
+  // the tools hold while the server runs: a client that asks by their time to live fetches 37 KB once, not each time;
+  // what the server says of itself is short, and says whether a person is asked, which they may turn on or off
+  const kept = ['"tools":[', '"supportedVersions":'].map((k) =>
+    answers.filter((a) => a.includes(k)),
+  );
+  expect(kept.map((a) => a.length)).toEqual([1, 1]);
+  expect(kept.map(([a]) => /"ttlMs":(\d+)/.exec(a ?? '')?.[1])).toEqual(['3600000', '300000']);
+  for (const [a] of kept) expect(a).toContain('"cacheScope":"private"');
 });
 
 it('names in its instructions only the tools it serves, and with them all says the whole', async () => {
