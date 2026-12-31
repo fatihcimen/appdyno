@@ -537,12 +537,14 @@ describe('the helpers prove themselves', () => {
 
   it('starts the input helper anew where it ended between two touches, as with a simulator shut down and booted', async () => {
     const helpers = [helping(() => ({ ok: true })), helping(() => ({ ok: true }))];
-    const hid = vi.fn(() => Promise.resolve(must(helpers[hid.mock.calls.length - 1]).helper));
+    const hid = vi.fn(() =>
+      Promise.resolve(must(helpers[hid.mock.calls.length - 1], 'a helper').helper),
+    );
     const d = new DirectSim('u', { ax: () => Promise.resolve(ax()), hid }, undefined);
     await d.read('a.b');
     const ops = () => helpers.map(({ call }) => call.mock.calls.map(([q]) => q.op));
     expect(await d.send({ kind: 'tap', x: 1, y: 1 })).toBe(true);
-    must(helpers[0]).helper.closed = true;
+    must(helpers[0], 'a helper').helper.closed = true;
     expect(await d.send({ kind: 'tap', x: 1, y: 1 })).toBe(true);
     // the new one is asked first too, and none is started while it is up
     expect(await d.send({ kind: 'tap', x: 1, y: 1 })).toBe(true);

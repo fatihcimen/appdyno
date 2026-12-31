@@ -61,7 +61,7 @@ Ekran klavyesi tek bir öğedir: `@keyboard keyboard`. Tuşları listelenmez ve 
 
 Odakta bir alan yokken `type_text`, `NO_FOCUS` ile reddedilir. Önce alana dokunun ya da alanı hedef olarak verin.
 
-iOS'ta klavye, yazılanı otomatik düzeltmeyle ya da kıvrık tırnaklarla değiştirebilir. Bir simulator'da oturumun ilk `type_text` çağrısı bunu kapatır ve sonunda geri koyar. Bir iPhone'da bu ayarlanamaz: yazdıktan sonra alanı denetleyin.
+iOS'ta klavye, yazılanı ilk harfi büyüterek, otomatik düzeltmeyle ya da kıvrık tırnaklarla değiştirebilir. Bir simulator'da oturumun ilk `type_text` çağrısı bunu kapatır ve sonunda geri koyar. Bir iPhone'da bu ayarlanamaz: yazdıktan sonra alanı denetleyin.
 
 Uygulamanın kendi çizdiği bir düzenleyici, Flutter'daki zengin metin sayfası gibi, yalnızca düz ASCII alır. Başka harfler ve `replace` orada `UNSUPPORTED` ile reddedilir.
 

@@ -45,8 +45,9 @@ const SIM_READER =
 /** How `defaults` says that a key is not set; the last is of a domain nothing wrote to yet, on iOS 27.2. */
 const NOT_SET = /does not exist|Could not find key|Domain '[^']*' not found/;
 
-/** What the keyboard does to text after it is typed, by its keys: the helper inside the simulator has what each does. */
+/** What the keyboard does to text typed, by its keys: the helper inside the simulator has what each does. */
 const CORRECTIONS = [
+  'KeyboardAutocapitalization',
   'KeyboardAutocorrection',
   'HWKeyboardAutocorrection',
   'KeyboardPrediction',
@@ -401,18 +402,21 @@ export class SimulatorSettings implements DeviceSettings {
     return said;
   }
 
-  /** `off`, `default`, or each as `corrections` reads it: one not set is deleted, so that it is the system's again. */
+  /**
+   * `off`, `default`, or each as `corrections` reads it: one not set is deleted, so that it is the system's again. One
+   * the value does not name stays as it is, as what 1.7 wrote down has no word for the capitals.
+   */
   private async correct(value: string) {
     const said = new Map(value.split(' ').map((w) => w.split('=') as [string, string]));
-    const values = CORRECTIONS.map((key) =>
-      value === 'off' ? '0' : value === 'default' ? '-' : said.get(key),
-    );
-    if (values.some((v) => v !== '-' && v !== '0' && v !== '1'))
+    const changes = CORRECTIONS.map(
+      (key) => [key, value === 'off' ? '0' : value === 'default' ? '-' : said.get(key)] as const,
+    ).filter(([, v]) => v !== undefined);
+    if (changes.length === 0 || changes.some(([, v]) => !/^[01-]$/.test(v ?? '')))
       throw new DeviceError(
         'INVALID_ARGUMENT',
         `autocorrect: off, default, or as get reads it, not ${value}`,
       );
-    await this.sight('keyboard', ...CORRECTIONS.map((key, i) => `${key}=${values[i] ?? '-'}`));
+    await this.sight('keyboard', ...changes.map(([key, v]) => `${key}=${v ?? '-'}`));
     return undefined;
   }
 

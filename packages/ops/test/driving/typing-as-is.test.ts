@@ -30,7 +30,7 @@ describe("a simulator keyboard's corrections, while appdyno types", () => {
     const { ctx, call } = await connect(k.device);
     const first = (await call('type_text', { text: 'Grace Hopper' })).text;
     expect(first).toContain(
-      "the keyboard's autocorrection and smart punctuation are off: put back when this session ends",
+      "the keyboard's capitals, autocorrection and smart punctuation are off: put back when this session ends",
     );
     expect(k.done).toEqual(['off, written down: default']);
     expect((await call('type_text', { text: 'Ada' })).text).not.toContain('autocorrection');
@@ -48,7 +48,7 @@ describe("a simulator keyboard's corrections, while appdyno types", () => {
     expect((await call('set_device', { name: 'restore' })).text).toContain('autocorrect: default');
     expect(k.now()).toBe('default');
     expect((await call('type_text', { text: 'Grace Hopper' })).text).toContain(
-      "the keyboard's autocorrection and smart punctuation are off",
+      "the keyboard's capitals, autocorrection and smart punctuation are off",
     );
     expect(k.now()).toBe('off');
     expect(conditions.read(k.device.serial)?.autocorrect?.was).toBe('default');

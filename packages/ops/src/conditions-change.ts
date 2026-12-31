@@ -243,7 +243,7 @@ export async function typingAsIs(s: Session) {
       if (held.first && (await readsAsItWas(s, 'autocorrect'))) await forget(s, 'autocorrect');
       throw e;
     }
-    return `the keyboard's autocorrection and smart punctuation are off: ${whenBack(s)}`;
+    return `the keyboard's capitals, autocorrection and smart punctuation are off: ${whenBack(s)}`;
   });
   // what failed is tried again at the next typing
   typesAsIs.set(s, said !== undefined);

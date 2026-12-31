@@ -13,6 +13,7 @@ import { endSession, opsOn } from './helpers.js';
 const udid = process.env.APPDYNO_IOS_UDID ?? '';
 const FORM = join(import.meta.dirname, '../docs/examples/vitest/flows/form.flow');
 const KEYS = [
+  'com.apple.keyboard.preferences KeyboardAutocapitalization',
   'com.apple.keyboard.preferences KeyboardAutocorrection',
   'com.apple.keyboard.predictive KeyboardPrediction',
   'com.apple.keyboard.preferences SmartTyping',

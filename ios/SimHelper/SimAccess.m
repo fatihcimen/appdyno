@@ -85,7 +85,7 @@ static int colorFilter(const char *value) {
 }
 
 /// What the keyboard does to text after it is typed, each by its key and its domain, as iOS 26.5 and 27.2 name them, and
-/// each seen doing it: autocorrection replaces a phrase as its field loses the focus, from what prediction offers; two
+/// each seen doing it: capitals make a field's first letter one, a hardware keyboard's key too; autocorrection replaces a phrase as its field loses the focus, from what prediction offers; two
 /// spaces make a period; smart punctuation curls quotes and makes two hyphens a dash. Autocorrection and the period come
 /// twice, the second for a hardware keyboard, which Simulator connects as a person chooses.
 static NSString *const kKeyboard = @"com.apple.keyboard.preferences";
@@ -93,6 +93,7 @@ static NSString *const kPredictive = @"com.apple.keyboard.predictive";
 
 static NSArray<NSArray<NSString *> *> *corrections(void) {
   return @[
+    @[@"KeyboardAutocapitalization", kKeyboard],
     @[@"KeyboardAutocorrection", kKeyboard],
     @[@"HWKeyboardAutocorrection", kKeyboard],
     @[@"KeyboardPrediction", kPredictive],

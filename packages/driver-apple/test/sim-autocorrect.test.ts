@@ -8,6 +8,7 @@ import { SimulatorSettings } from '../src/sim-settings.js';
 
 const SIM = 'AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE';
 const KEYS = [
+  'KeyboardAutocapitalization',
   'KeyboardAutocorrection',
   'HWKeyboardAutocorrection',
   'KeyboardPrediction',
@@ -87,12 +88,24 @@ describe("a simulator keyboard's corrections", () => {
     const { settings, store } = simulator(own);
     const was = await settings.get('autocorrect');
     expect(was).toBe(
-      'KeyboardAutocorrection=1 HWKeyboardAutocorrection=- KeyboardPrediction=- KeyboardPeriodShortcut=- HWKeyboardPeriodShortcut=- SmartTyping=0',
+      'KeyboardAutocapitalization=- KeyboardAutocorrection=1 HWKeyboardAutocorrection=- KeyboardPrediction=- KeyboardPeriodShortcut=- HWKeyboardPeriodShortcut=- SmartTyping=0',
     );
     await settings.set('autocorrect', 'off');
     await settings.set('autocorrect', was);
     expect(Object.fromEntries(store)).toEqual(own);
     expect(await settings.get('autocorrect')).toBe(was);
+  });
+
+  it('puts back what an earlier version wrote down, which had no word for the capitals, and leaves those as they are', async () => {
+    const { settings, store } = simulator({ KeyboardAutocapitalization: '1', SmartTyping: '0' });
+    await settings.set(
+      'autocorrect',
+      'KeyboardAutocorrection=1 HWKeyboardAutocorrection=- KeyboardPrediction=- KeyboardPeriodShortcut=- HWKeyboardPeriodShortcut=- SmartTyping=-',
+    );
+    expect(Object.fromEntries(store)).toEqual({
+      KeyboardAutocapitalization: '1',
+      KeyboardAutocorrection: '1',
+    });
   });
 
   it('refuses a value of another shape, and writes nothing', async () => {

@@ -127,6 +127,7 @@ appdyno 1.8.0 lets your agent work without stopping to ask: you see every step i
 - **`list_devices` under `--allow-devices` names only the devices on your list.** The others are counted: `2 more, not allowed on this server`. It gave the serial and the model of each.
 - A client of the 2026-07-28 revision may keep the list of tools for an hour. It was told to fetch its 37 KB each time.
 - The first `type_text` on a simulator and the put-back at a session's end are faster: the keyboard's settings are read and set by one process each, not by six and eight.
+- **The first `type_text` of a session on a simulator takes 2.6 s where it took 6.4 s**, for text that begins with a small letter. The simulator's keyboard made that letter a capital, so the text was cleared, typed a second time and then set another way. The keyboard's capitals now go off with its autocorrection, and come back with it.
 - A wait on a device that cannot wait itself, as a simulator, answers sooner: it looks again after 60 ms at first and less often as it goes on, up to 300 ms. It looked every 300 ms from the start.
 - The hub does less while nothing changes: a simulator's live numbers cost this Mac one `ps` a second, not two, and its CPU is that of the whole second. A window's file on disk is written every 10 s for its numbers, not each second.
 - `appdyno install` asks `Add to all of these? [Y/n, or numbers]`, and Return means yes. `n` says `Nothing was changed.` Before, Return did nothing and said nothing.

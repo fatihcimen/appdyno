@@ -61,7 +61,7 @@ The on-screen keyboard is one element, `@keyboard keyboard`. Its keys are not li
 
 `type_text` with no field in focus is refused with `NO_FOCUS`. Tap the field first, or give it as the target.
 
-On iOS the keyboard may rewrite what was typed, with autocorrection or curled quotes. On a simulator a session's first `type_text` turns that off, and it is put back at the end. On an iPhone it cannot be set: check the field after typing.
+On iOS the keyboard may rewrite what was typed, with a capital first letter, autocorrection or curled quotes. On a simulator a session's first `type_text` turns that off, and it is put back at the end. On an iPhone it cannot be set: check the field after typing.
 
 An editor the app draws itself, as a rich-text page in Flutter, takes plain ASCII only. Other letters and `replace` are refused there with `UNSUPPORTED`.
 
