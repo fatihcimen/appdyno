@@ -5,7 +5,7 @@
 import AppKit
 import UniformTypeIdentifiers
 
-private let frameWords = "Figma frame link or frame file"
+private let frameWords = "Figma frame link or frame file", frameHint = "Figma link or file"
 private let fileWords = "Chooses a frame's file: Figma's JSON or XML, or appdyno's own JSON"
 /// The card's words, at the pane's own sizes, grown by the text size a person chose.
 private let titleSize = 13.0, wordsSize = 12.0
@@ -40,13 +40,20 @@ extension String {
   var onMark: (([AnyHashable: Any]?) -> Void)?
   var onCompare: (([AnyHashable: Any]?) -> Void)?
   let head = MVPaneHead(saying: "", refresh: "designAgain", target: nil, action: #selector(again))
+  // what to compare with stands where every pane has what its list is of, and Compare at the foot: neither moves as what
+  // came of it comes
+  lazy var column = MVPaneFrame(
+    in: self, segments: nil, head: head, narrows: [MVFieldPlate(field, nil), chooseButton],
+    shows: [token, found, none, list, card, notes, MVPaneGap()], adds: [], acts: [compareButton])
   @objc(_list) final let list = MVList()
   final let card = DesignCard()
-  private let field = MVSendField("designFrame", frameWords, frameWords, NSNull(), #selector(compareTyped))
+  private let field = MVSendField("designFrame", frameHint, frameWords, NSNull(), #selector(compareTyped))
   private let compareButton = MVPlaceMain("Compare", "designCompare", NSNull(), #selector(compareTyped))
+  private let chooseButton = MVPlaceButton("Choose File…", "designChoose", NSNull(), #selector(chooseFile))
   /// Where a link needs a token and none is saved: the words, and Open Settings… beside them.
   private let token = MVPaneStack([], 6)
-  private let notes = MVPaneNote("")
+  /// How much matched and what did not, over the list; and under it, what was not compared.
+  private let found = MVPaneNote(""), notes = MVPaneNote("")
   /// Before the first comparison: what the pane is for, in the middle of its room.
   @nonobjc private lazy var none: NSView = {
     let none = MVEmptyState(name: "designNone", symbol: "ruler", acts: [], inPane: true)
@@ -62,11 +69,10 @@ extension String {
 
   override init(frame: NSRect) {
     super.init(frame: frame)
-    for control in [head.refresh, field, compareButton] as [NSControl?] { control?.target = self }
+    for control in [head.refresh, field, compareButton, chooseButton] as [NSControl?] { control?.target = self }
     head.refresh?.toolTip = MVWord("Compares the screen shown with the same frame again")
     field.delegate = self
-    let choose = MVPlaceButton("Choose File…", "designChoose", self, #selector(chooseFile))
-    choose.toolTip = MVWord(fileWords)
+    chooseButton.toolTip = MVWord(fileWords)
     let needs = MVPaneNote("A Figma link needs a token, saved in Settings › Figma. A frame's file needs none.")
     let settings = MVPlaceButton("Open Settings…", "designSettings", self, #selector(openSettings))
     // the column was made empty: what it is made with takes its width, and what comes later has to be told
@@ -78,11 +84,8 @@ extension String {
     offerOnRows()
     notes.maximumNumberOfLines = 0
     notes.isSelectable = true
-    for later in [token, head, list, card, notes] { later.isHidden = true }
-    // what came of it stands under what was asked, so that neither the field nor Compare moves as it comes
-    let asks = [MVFieldPlate(field, nil), MVPaneFoot([choose], [compareButton]), token, head]
-    let stack = MVPaneFill(self, asks + [none, list, card, notes, MVPaneGap()], 10)
-    card.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+    for later in [token, found, list, card, notes] { later.isHidden = true }
+    card.widthAnchor.constraint(equalTo: column.shows.widthAnchor).isActive = true
     card.act(self)
     registerForDraggedTypes([.fileURL, .URL, .string])
     let told = NotificationCenter.default
@@ -98,7 +101,7 @@ extension String {
 
   var compared: [AnyHashable: Any]? { shown?.told }
   var rows: [MVRow] { list.rows }
-  var said: String { head.said }
+  var said: String { [head.said, found.stringValue].joined(separator: "\n") }
   final var chosenDifference: DesignDifference? { shown?.difference(at: chosen) }
   final func difference(at key: String?) -> DesignDifference? { shown?.difference(at: key) }
 
@@ -119,7 +122,10 @@ extension String {
     let can = "Compares the screen shown with the frame", cannot = "Paste a Figma link or choose a frame's file first"
     compareButton.isEnabled = named
     compareButton.toolTip = MVWord(named ? can : cannot)
-    if let refresh = head.refresh, !refresh.busy { refresh.isEnabled = asked != nil }
+    guard let refresh = head.refresh else { return }
+    if !refresh.busy { refresh.isEnabled = asked != nil }
+    // with nothing compared there is nothing to compare again
+    refresh.isHidden = asked == nil
   }
 
   func controlTextDidChange(_: Notification) {
@@ -147,10 +153,7 @@ extension String {
   }
 
   /// A comparison was asked for, here or by what the parent says of one: the head tells of it from now on.
-  private final func begin() {
-    head.isHidden = false
-    none.isHidden = true
-  }
+  private final func begin() { none.isHidden = true }
 
   private func chooseFile() {
     if MVPlaceIsBehind() { MVOpenOutside("frame panel") }
@@ -251,8 +254,10 @@ extension String {
     head.clear()
     mark(nil)
     shown = now
-    // the head says what was compared with what, and what was found; the notes under the list, what was not compared
-    head.say(now.head.joined(separator: "\n"))
+    // the head says what was compared with what, over what was found; the notes under the list, what was not compared
+    head.say(now.head)
+    found.stringValue = now.found.joined(separator: "\n")
+    found.isHidden = false
     notes.stringValue = now.notes.joined(separator: "\n")
     notes.isHidden = now.notes.isEmpty
     list.rows = rowsOf(now)

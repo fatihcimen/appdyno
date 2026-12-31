@@ -3,6 +3,7 @@
 #import "SelfTestColumn.h"
 #import "AuditPane.h"
 #import "DataPane.h"
+#import "DesignPane.h"
 #import "EmptyState.h"
 #import "PaneFrame.h"
 #import "PaneHead.h"
@@ -15,7 +16,7 @@
 #import "Words.h"
 
 /// The panes that stand in it, by the index `showPane:` takes.
-static const NSInteger kPanes[] = {MVPaneLogs, MVPaneData, MVPaneAccessibility, MVPaneViews};
+static const NSInteger kPanes[] = {MVPaneLogs, MVPaneData, MVPaneAccessibility, MVPaneViews, MVPaneDesign};
 static const size_t kPaneCount = sizeof kPanes / sizeof kPanes[0];
 
 /// How far under the top of the row of tabs each part's top is, the tabs 60 points from the window's top with the name in
@@ -133,6 +134,16 @@ static void tell(MVInspector *inspector, NSInteger pane) {
     [inspector.views show:@{@"op": @"answer",
                             @"name": @"views",
                             @"read": @1795000000000}];
+  }
+  if (pane == MVPaneDesign) {
+    [inspector.design show:@{@"op": @"answer",
+                             @"name": @"design",
+                             @"ok": @YES,
+                             @"compared": @{@"device": @"iPhone 17 Pro", @"frame": @{@"name": kLongName}, @"rows": @[]}}];
+    [inspector.design show:@{@"op": @"answer",
+                             @"name": @"design",
+                             @"ok": @NO,
+                             @"text": kRefused}];
   }
 }
 

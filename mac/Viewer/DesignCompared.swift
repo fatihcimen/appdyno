@@ -84,8 +84,10 @@ struct DesignCompared {
   let told: [AnyHashable: Any]
   let device, frame: String
   let rows: [DesignDifference]
-  /// What the head says of it, and under the list what was not compared: a line to each.
-  let head, notes: [String]
+  /// What was compared with what, as the head says it.
+  let head: String
+  /// What was found, over the list, and under it what was not compared: a line to each.
+  let found, notes: [String]
 
   init?(_ any: Any?) {
     guard let all = any as? [AnyHashable: Any] else { return nil }
@@ -95,16 +97,14 @@ struct DesignCompared {
     frame = c["frame"].words("name") ?? ""
     let rows = c.list("rows").map { DesignDifference(Told($0)) }
     self.rows = rows
-    let found = DesignKind.allCases.map { kind in rows.count { $0.kind == kind } }
-    let counts = ([c.count("matched"), c.count("compared")] + found).map { MVCount(UInt(max(0, $0))) }
-    var head = [
-      MVFormat("“%@” on %@", [frame, device]),
-      MVFormat("%@ of %@ matched: %@ differ, %@ missing, %@ extra", counts)
-    ]
+    let kinds = DesignKind.allCases.map { kind in rows.count { $0.kind == kind } }
+    let counts = ([c.count("matched"), c.count("compared")] + kinds).map { MVCount(UInt(max(0, $0))) }
+    head = MVFormat("“%@” on %@", [frame, device])
+    var found = [MVFormat("%@ of %@ matched: %@ differ, %@ missing, %@ extra", counts)]
     let below = c.count("below")
-    if below > 0 { head.append(MVFormat("%@ below the screen were not looked for", [MVCount(UInt(below))])) }
-    if rows.isEmpty { head.append(MVWord("No difference found by this comparison.")) }
-    self.head = head
+    if below > 0 { found.append(MVFormat("%@ below the screen were not looked for", [MVCount(UInt(below))])) }
+    if rows.isEmpty { found.append(MVWord("No difference found by this comparison.")) }
+    self.found = found
     func each(_ key: String, _ english: String, _ said: (String) -> String) -> [String] {
       c.list(key).map { MVFormat(english, [said("\($0)")]) }
     }
