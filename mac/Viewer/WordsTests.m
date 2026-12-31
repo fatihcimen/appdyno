@@ -61,7 +61,7 @@ const MVWordRow MVWordTableTests[] = {
     {"Recent Results", "Son Sonuçlar"},
     {"Opening…", "Açılıyor…"},
     {"The results page was not written. %@", "Sonuç sayfası yazılamadı. %@"},
-    {"%@ of %@ flows", "%2$@ flow'dan %1$@ tanesi"},
+    {"%@ of %@ flows passed", "%2$@ flow'dan %1$@ tanesi geçti"},
     {"%@ devices", "%@ cihaz"},
     {"Passed only on a retry", "Ancak yeniden denemede geçti"},
     {"Bug", "Hata"},

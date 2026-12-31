@@ -109,7 +109,7 @@ private struct Outcome {
       }
     guard let name = row.words("name") else {
       let all = row.count("all"), passed = row.count("passed")
-      let count = MVFormat("%@ of %@ flows", [String(passed), String(all)])
+      let count = MVFormat("%@ of %@ flows passed", [String(passed), String(all)])
       self.init(mark, MVWord(said), passed == all ? flowsSaid(all) : count)
       return
     }

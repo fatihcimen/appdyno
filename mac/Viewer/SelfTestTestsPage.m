@@ -207,7 +207,7 @@ static NSArray<NSString *> *rowsSaid(MVHub *hub) {
 static void checkResults(MVHub *hub, MVTestsHeard *heard) {
   [hub showClients:@{@"results": @{@"rows": MVTestsResults(), @"flows": @{@"folder": @"/flows", @"count": @6}, @"compared": @{@"app": @"com.acme.shop", @"measure": @"launch", @"stands": @"measured", @"runs": @3, @"at": @0}}}];
   MVPump(0.1);
-  NSArray *want = @[@"Passed, checkout, iPhone 17, 12 minutes ago", @"Launch got 18% slower, com.acme.shop, iPhone 17, 1 hour ago", @"The app crashed, Bug in com.acme.shop, iPhone 17, 2 hours ago", @"Some failed, 3 of 4 flows, 3 devices, 1 day ago", @"Could not tell: Scrolling, com.acme.shop, iPhone 17, 2 days ago"];
+  NSArray *want = @[@"Passed, checkout, iPhone 17, 12 minutes ago", @"Launch got 18% slower, com.acme.shop, iPhone 17, 1 hour ago", @"The app crashed, Bug in com.acme.shop, iPhone 17, 2 hours ago", @"Some failed, 3 of 4 flows passed, 3 devices, 1 day ago", @"Could not tell: Scrolling, com.acme.shop, iPhone 17, 2 days ago"];
   MVCheck(@"tests: the newest results say how each came out, of what, where and when", [rowsSaid(hub) isEqual:want], [rowsSaid(hub) componentsJoinedByString:@" / "]);
   NSString *words = MVTestsWords(hub);
   MVCheck(@"tests: a job says where it stands: the folder's flows, and a comparison half done", [words containsString:@"6 flows"] && [words containsString:@"Old build measured. The new one is next."], words);
