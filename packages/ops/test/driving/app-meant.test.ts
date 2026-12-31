@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { APP_SETTINGS, must, type AppManager, type DeviceProvider } from '@appdyno/core';
+import { type AppManager, type DeviceProvider } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { checkedOps, opCaller } from '@appdyno/testing/calls.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
@@ -132,13 +132,7 @@ describe('the app the calls after a launch, a build or an install mean', () => {
     s.device.settings.inSettingsApp = () => false;
     expect([
       await conditionApp(ctx.policy, s, 'locale', undefined, undefined),
-      await conditionApp(
-        ctx.policy,
-        s,
-        must(APP_SETTINGS[0], 'an app setting'),
-        undefined,
-        undefined,
-      ),
+      await conditionApp(ctx.policy, s, 'standby_bucket', undefined, undefined),
     ]).toEqual([undefined, 'dev.shop']);
   });
 
