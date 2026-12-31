@@ -36,6 +36,7 @@ Added to Gemini CLI.
    On iPhone 17 Pro, open my app, go through its main screens and tell me what breaks.
    On iPhone 17 Pro, sign in and watch the requests of my app. If one fails, tell me what the server said.
    Record what you just did as a test, and run it once.
+   No app at hand? npx -y appdyno demo installs a small shop with a bug left in, and says what to ask.
 See it happen: npx -y appdyno hub
 ```
 

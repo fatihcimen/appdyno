@@ -24,7 +24,11 @@ function firstOf(found: Found[]) {
   }[kind];
   // two of a kind are told apart, as an agent would ask which is meant
   const alone = ready.filter((d) => kindOf(d) === kind && d.platform === platform).length === 1;
-  return { now, on: alone ? plain : (name ?? serial) };
+  return {
+    now,
+    on: alone ? plain : (name ?? serial),
+    iphone: kind === 'phone' && platform === 'ios',
+  };
 }
 
 const START = "an emulator in Android Studio's Device Manager";
@@ -33,7 +37,7 @@ const START = "an emulator in Android Studio's Device Manager";
  * Step two: what to ask first, to paste one by one, of the device running now, or how to start one. The three are those
  * the Mac app opens its AI Clients page with, in its words: a person who has both reads the same.
  */
-function firstPrompts(found: Found[]) {
+function firstPrompts(found: Found[], app: boolean) {
   const device = firstOf(found);
   const ios = hostCan('iOS');
   const { now, on } = device ?? {
@@ -45,6 +49,12 @@ function firstPrompts(found: Found[]) {
     `   On ${on}, open my app, go through its main screens and tell me what breaks.`,
     `   On ${on}, sign in and watch the requests of my app. If one fails, tell me what the server said.`,
     '   Record what you just did as a test, and run it once.',
+    // an iPhone takes only an app its owner's own team signed, and the Mac app has the sample beside these
+    ...(app || device?.iphone
+      ? []
+      : [
+          '   No app at hand? npx -y appdyno demo installs a small shop with a bug left in, and says what to ask.',
+        ]),
   ];
 }
 
@@ -77,7 +87,7 @@ export async function lastLines(
   return [
     what,
     `1. ${reopen}`,
-    ...firstPrompts(found),
+    ...firstPrompts(found, o.app),
     ...(o.app
       ? ['See it happen in the Appdyno app.']
       : hostCan('hub')

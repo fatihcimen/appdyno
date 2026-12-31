@@ -26,6 +26,7 @@ describe('appdyno with no command', () => {
     );
     expect(named).toEqual([
       'install',
+      'demo',
       'hub',
       'doctor',
       'devices',

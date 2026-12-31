@@ -5,6 +5,7 @@ import { COMMANDS } from './usage.js';
 export const FIRST_LOOK = `usage: appdyno <command> [flags]
 
 Start         install   add appdyno to the agents on this Mac
+              demo      a sample app with a bug in it, to try appdyno on
               hub       every device of this Mac in one window
               doctor    what this Mac is missing, and how to get it
               devices   the devices connected now

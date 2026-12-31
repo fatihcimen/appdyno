@@ -60,6 +60,10 @@ const asks = (on: string) => [
   '   Record what you just did as a test, and run it once.',
 ];
 
+/** For whoever has no app to try it on. */
+const SAMPLE =
+  '   No app at hand? npx -y appdyno demo installs a small shop with a bug left in, and says what to ask.';
+
 const running =
   (...devices: Found[]) =>
   () =>
@@ -73,8 +77,23 @@ describe('the end of an install', () => {
       '1. Quit and reopen them.',
       '2. iPhone 17 Pro is running. Ask:',
       ...asks('iPhone 17 Pro'),
+      SAMPLE,
       'See it happen: npx -y appdyno hub',
     ]);
+  });
+
+  it('offers the sample app, but not on an iPhone, which takes none, nor beside the app that has it', async () => {
+    const iphone = { ...SIMULATOR, serial: '00001234-0123456789ABCDEF', state: 'usb' };
+    expect(await ended(homeOf(PLAIN), { devices: running(EMULATOR) })).toContain(SAMPLE);
+    expect(await ended(homeOf(PLAIN), { devices: running() })).toContain(SAMPLE);
+    expect(await ended(homeOf(PLAIN), { devices: running(iphone) })).not.toContain(SAMPLE);
+    const server = {
+      command: '/Applications/Appdyno.app/Contents/Resources/bin/appdyno',
+      args: [],
+    };
+    expect(await ended(homeOf(PLAIN), { devices: running(EMULATOR), server })).not.toContain(
+      SAMPLE,
+    );
   });
 
   it.each<[string, Found[], string, string]>([
