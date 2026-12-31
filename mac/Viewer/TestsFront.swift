@@ -17,6 +17,8 @@ private let tileSide = 44.0, appLeast = 120.0, leadInset = 16.0
     says: "Measures two builds the same way and says the difference.")
   private let results = MVPageRows([], 32), all: NSButton, failed = quietParagraph("")
   private var section = NSView()
+  /// The bug to catch, which another page may lead to.
+  private(set) var bug = NSView()
   /// What the dashboard's writing said last.
   private var said = ""
 
@@ -73,7 +75,8 @@ private let tileSide = 44.0, appLeast = 120.0, leadInset = 16.0
     let words = MVPlaceColumn([MVParagraph("Catch a Bug", .title), quietParagraph(about, .body)], 4)
     let named = NSStackView(views: [MVTile("ladybug.fill", MVFill(), tileSide), words])
     named.spacing = 12
-    return MVCardInset(MVPlaceColumn([MVPlaceRow(named, [act.button]), act.note], 12), leadInset, leadInset)
+    bug = MVCardInset(MVPlaceColumn([MVPlaceRow(named, [act.button]), act.note], 12), leadInset, leadInset)
+    return bug
   }
 
   private func jobs() -> NSView {

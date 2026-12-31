@@ -108,6 +108,7 @@ void MVCheckPlaces(void);
 void MVCheckPaths(void);
 /// Tests: its first page, the pages behind it, and what the hub does for it.
 void MVCheckTestsPage(void);
+void MVCheckTestsBehind(void);
 /// Every word of the window's own under `view` that shows and is cut, or stands past `pane`'s edges.
 void MVCutWords(NSView *view, NSView *pane, NSMutableArray<NSString *> *found);
 void MVCheckConnect(void);

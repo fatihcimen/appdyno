@@ -122,25 +122,30 @@ static void checkGoal(MVHub *hub, MVTestsHeard *heard) {
   MVCheck(@"tests: Close It and Open This One closes that goal, then opens this one", [[heard.goals valueForKey:@"do"] isEqual:@[@"close", @"open"]] && ![MVTestsWords(hub) containsString:note], heard.sent.description);
 }
 
-/// A test recorded: the device comes up with its Flow pane and is asked to record once, and one that goes on already is
-/// left to go on, as the same control stops it.
-static void checkRecord(MVHub *hub, MVTestsHeard *heard) {
+MVStage *MVStandTests(MVHub *hub) {
   MVStage *stage = [[MVStage alloc] initNamed:@"SIM-A" room:hub.room windowless:NO];
   stage.behind = YES;
   stage.onGone = ^{
   };
-  NSUInteger (^controls)(void) = ^NSUInteger {
-    return [heard.sent filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"op == 'control' AND name == 'recordFlow'"]].count;
-  };
-  [heard forget];
-  MVPressTests(hub, @"testsRecord");
-  BOOL waits = !hub.placeShown && controls() == 0;
   [stage handle:@"attach"
         message:@{@"stage": @"SIM-A",
                   @"title": @"iPhone 17",
                   @"source": @{@"kind": @"pixels", @"file": @"/nonexistent"},
                   @"look": @{@"frame": @{@"platform": @"ios"}, @"controls": @[@"home"]}}];
   MVPump(0.2);
+  return stage;
+}
+
+/// A test recorded: the device comes up with its Flow pane and is asked to record once, and one that goes on already is
+/// left to go on, as the same control stops it.
+static void checkRecord(MVHub *hub, MVTestsHeard *heard) {
+  NSUInteger (^controls)(void) = ^NSUInteger {
+    return [heard.sent filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"op == 'control' AND name == 'recordFlow'"]].count;
+  };
+  [heard forget];
+  MVPressTests(hub, @"testsRecord");
+  BOOL waits = !hub.placeShown && controls() == 0;
+  MVStage *stage = MVStandTests(hub);
   MVWindow *window = [hub standing];
   MVCheck(@"tests: Record a Test brings the device up, and records in its Flow pane once it stands", waits && window && window.inspector.chosen == MVPaneFlow && controls() == 1, [NSString stringWithFormat:@"waits %d, stands %d, pane %ld, asked %lu", waits, window != nil, (long)window.inspector.chosen, (unsigned long)controls()]);
   [window showFlow:@{@"on": @YES}];

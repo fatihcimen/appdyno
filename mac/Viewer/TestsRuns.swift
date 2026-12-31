@@ -25,7 +25,12 @@ import AppKit
   }
 
   /// A row by what it says of itself: its command, title, sentence, what it cannot run without and its button.
-  func row(_ about: [String]) -> NSView { rows.add(about).view }
+  /// `main`: what its page is for.
+  func row(_ about: [String], main: Bool = false) -> NSView {
+    let row = rows.add(about)
+    row.main = main
+    return row.view
+  }
 
   /// What a row lacks first, in a word.
   private func lack(of row: MVToolRow) -> String? {

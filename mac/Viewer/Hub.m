@@ -305,7 +305,7 @@ static NSString *const kFoldsKept = @"foldedKinds";
       [self markChosen];
     }
   [self openNetworkWaiting];
-  [self recordWaiting];
+  [self standWaiting];
 }
 
 - (void)poke:(NSDictionary *)message {

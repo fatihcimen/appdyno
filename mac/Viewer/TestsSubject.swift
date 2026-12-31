@@ -2,7 +2,19 @@
 import AppKit
 
 /// The pages of Tests, by the names a test asks for them by.
-enum TestsPageName: String { case front, run, slower }
+enum TestsPageName: String {
+  case front, run, slower
+
+  var title: String {
+    switch self {
+    case .front: "Tests"
+    case .run: "Run My Tests"
+    case .slower: "Did the App Get Slower?"
+    }
+  }
+  /// The first page's row that leads to it.
+  var row: String { self == .slower ? "testsSlower" : "testsRun" }
+}
 
 private let folderKept = "testsFolder"
 
@@ -12,7 +24,12 @@ private let folderKept = "testsFolder"
   var app = MVFrontAppId() ?? ""
   /// Kept for the next launch; a window kept behind others for a test reads and leaves nothing kept.
   var folder = MVPlaceIsBehind() ? "" : MVDefaults().string(forKey: folderKept) ?? "" {
-    didSet { if !MVPlaceIsBehind() { MVDefaults().set(folder, forKey: folderKept) } }
+    didSet {
+      if folder == oldValue { return }
+      if !MVPlaceIsBehind() { MVDefaults().set(folder, forKey: folderKept) }
+      // the count was the other folder's
+      told.flows = nil
+    }
   }
   /// What two builds are measured by: a launch, a scroll or a flow's file.
   var measure = "launch"
@@ -26,6 +43,8 @@ private let folderKept = "testsFolder"
   var onDevice: (([AnyHashable: Any]) -> Void)?
   var onOpen: ((TestsPageName) -> Void)?
   var onRecord: (() -> Void)?
+  /// The same is to be measured again, on the device.
+  var onMeasure: (() -> Void)?
 
   /// Its serial where it runs, and the id it is listed by where it does not.
   var serial: String? { device?["serial"] as? String ?? device?["id"] as? String }
@@ -44,6 +63,12 @@ private let folderKept = "testsFolder"
     if app.isEmpty { return MVWord("Choose the app too, or type its id.") }
     guard let front = MVFrontAppId(), front != app else { return nil }
     return MVFormat("%@ is chosen, though %@ was last seen in front.", [app, front])
+  }
+
+  /// What a measure is of, for its own page: what to choose first, or both by name.
+  var measured: String {
+    guard let name, !app.isEmpty else { return MVWord("Choose the device and the app in Tests first.") }
+    return MVFormat("Measures %@ on %@, before and after a change.", [app, name])
   }
 
   /// The device's name, for a result that names its device by the serial.

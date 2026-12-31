@@ -63,9 +63,19 @@ enum TestsMeasure: String {
     }
   }
 
+  /// What begins a comparison by it.
+  var begins: String {
+    switch self {
+    case .launch: "Measure Launch Time"
+    case .scroll: "Measure Scrolling"
+    case .flow: "Measure the Flow"
+    }
+  }
+
   /// A number with what it is a number of.
   func value(_ value: Double, _ unit: String) -> String {
-    let count = MVFigure(value, 0)
+    // a share of frames moves by less than one in a hundred
+    let count = MVFigure(value, self == .scroll && value != value.rounded() ? 1 : 0)
     if self == .scroll { return MVFormat("%@% jank", [count]) }
     return unit == "ms" && value >= 10_000 ? MVFormat("%@ s", [MVFigure(value / 1000, 1)]) : MVFormat("%@ ms", [count])
   }
@@ -158,7 +168,7 @@ struct TestsResult {
 @MainActor struct TestsTold {
   let rows: NSArray
   /// How many flows the folder has; nil: not asked yet, or not to be read.
-  let flows: Int?
+  var flows: Int?
   let compared: TestsCompared?
 
   init(_ all: [AnyHashable: Any]) {

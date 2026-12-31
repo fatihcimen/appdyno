@@ -1,4 +1,5 @@
 // What the checks of Tests share: what the page asked of the parent, a press, and what it says.
+#import "HubParts.h"
 #import "Place.h"
 
 NS_ASSUME_NONNULL_BEGIN
@@ -20,6 +21,8 @@ NSArray<NSDictionary *> *MVTestsResults(void);
 void MVOpenTests(MVHub *hub);
 void MVPressTests(MVHub *hub, NSString *name);
 NSString *MVTestsWords(MVHub *hub);
+/// The first device's window, stood in the hub's room as its parent stands it there.
+MVStage *MVStandTests(MVHub *hub);
 /// No word of the window's own is cut on a page made anew, in either language, narrow and as wide as it reads well.
 void MVCheckTestsFits(NSString *name, NSView * (^make)(void));
 

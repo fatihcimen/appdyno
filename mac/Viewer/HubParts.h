@@ -179,8 +179,9 @@ NSString *MVProblemWords(NSDictionary *problem);
   MVToolsPane *_tools;
   MVGoalsPane *_goals;
   MVTestsPane *_tests;
-  /// The device Tests has a test recorded on, by its id, until it stands in the room.
-  NSString *_recordWaits;
+  /// The device Tests asked for, by its id, until it stands in the room, and what is then done in its window.
+  NSString *_standWaits;
+  void (^_whenStands)(MVWindow *window);
   MVPathPane *_path;
   /// The device a goal was just asked to open on: its answer stands that device up.
   NSString *_pathOpening;
@@ -266,8 +267,8 @@ NSString *MVProblemWords(NSDictionary *problem);
 /// Tests' page, and what the hub does for it.
 @interface MVHub (Tests)
 @property(nonatomic, readonly) MVTestsPane *testsPane;
-/// The recording Tests asked for, begun once its device stands.
-- (void)recordWaiting;
+/// What Tests asked for of a device, done once it stands.
+- (void)standWaiting;
 @end
 
 /// The hub's own keys: its sidebar's search, and its first eight devices by number.

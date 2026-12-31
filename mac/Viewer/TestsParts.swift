@@ -24,7 +24,7 @@ private final class BackButton: MVAccentButton {
 }
 
 /// The head of a page behind the first: the way back beside its name, and what it is for.
-@MainActor func testsHead(_ title: String, _ sentence: String, _ target: AnyObject, _ back: Selector) -> NSView {
+@MainActor func testsHead(_ title: String, _ sentence: NSView, _ target: AnyObject, _ back: Selector) -> NSView {
   let button = BackButton()
   button.isBordered = false
   button.title = ""
@@ -34,10 +34,12 @@ private final class BackButton: MVAccentButton {
   button.identifier = .init("testsBack")
   button.toolTip = MVWord("Back to Tests")
   button.setAccessibilityLabel(MVWord("Back to Tests"))
+  // Esc, as it leaves a sheet; a field being typed in keeps its own
+  button.keyEquivalent = "\u{1b}"
   button.setContentHuggingPriority(.required, for: .horizontal)
   let name = NSStackView(views: [button, MVText(title, .hero)])
   name.spacing = 8
-  return MVPlaceColumn([name, quietParagraph(sentence, .body)], 4)
+  return MVPlaceColumn([name, sentence], 4)
 }
 
 /// Rows on one ground, a line between each two from where their words begin.

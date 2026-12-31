@@ -1,6 +1,8 @@
 // The place of the sidebar a person tests an app from: which of its pages stands, and what the hub tells it.
 import AppKit
 
+private let slides = 12.0
+
 @objc @implementation extension MVTestsPane {
   var devices: [[AnyHashable: Any]] = [] {
     didSet { tell(devices) }
@@ -9,12 +11,18 @@ import AppKit
   var onOpen: (([AnyHashable: Any]) -> Void)?
   var onRecord: (([AnyHashable: Any]) -> Void)?
   var onFree: (() -> Void)?
+  var onMeasure: (([AnyHashable: Any], String) -> Void)?
 
   @nonobjc private final let subject = TestsSubject()
   @nonobjc private final let goals: TestsGoals
   @nonobjc private final let runs: TestsRuns
   @nonobjc private final let front: TestsFront
+  /// Each made as it is first opened.
+  @nonobjc private final var flows: TestsRunPage?
+  @nonobjc private final var slower: TestsSlowerPage?
   @nonobjc private final var shown = TestsPageName.front
+  /// The pool is told while its part shows, as other processes boot and hold its devices.
+  @nonobjc private final var watches = false
 
   override init(frame: NSRect) {
     goals = TestsGoals(subject)
@@ -40,12 +48,19 @@ import AppKit
     subject.onRecord = { [weak self] in
       if let self, let device = subject.device { onRecord?(device) }
     }
+    subject.onMeasure = { [weak self] in
+      if let self, let device = subject.device { onMeasure?(device, subject.measure) }
+    }
     goals.onOpen = { [weak self] in self?.onOpen?($0) }
     runs.window = { [weak self] in self?.window }
     runs.onFree = { [weak self] in self?.onFree?() }
-    runs.onHeard = { [weak self] _, ended in
-      self?.refresh()
-      if ended { self?.ask() }
+    runs.onHeard = { [weak self] name, ended in
+      guard let self else { return }
+      refresh()
+      if !ended { return }
+      ask()
+      // the pool as a command left it, at once
+      if watches, name == "lanes" || name.hasPrefix("pool-") { MVAskClients("pool", ["watch": true]) }
     }
   }
 
@@ -60,6 +75,8 @@ import AppKit
     runs.refresh()
     goals.refresh()
     front.refresh()
+    flows?.refresh()
+    slower?.refresh()
   }
 
   /// What was done before is read again while a person looks: as the page comes, as a run ends and as a choice is made.
@@ -71,6 +88,7 @@ import AppKit
 
   override public func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()
+    watch()
     if window == nil || isHidden { return }
     MVAskClients("apps", [:])
     ask()
@@ -80,6 +98,25 @@ import AppKit
   override public func viewDidUnhide() {
     super.viewDidUnhide()
     viewDidMoveToWindow()
+  }
+
+  /// Left for another place, which hides it at once and takes it out a pass or two later.
+  override public func viewDidHide() {
+    super.viewDidHide()
+    watch()
+  }
+
+  /// A window that closes ends the hub, and what it asked with it.
+  override public func viewWillMove(toWindow next: NSWindow?) {
+    super.viewWillMove(toWindow: next)
+    if next == nil, window?.isVisible == false { watches = false }
+  }
+
+  @nonobjc private final func watch() {
+    let wants = window != nil && !isHidden && shown == .run && flows?.isSeveral == true
+    if wants == watches { return }
+    watches = wants
+    MVAskClients("pool", ["watch": wants])
   }
 
   // MARK: what the hub tells it
@@ -128,9 +165,37 @@ import AppKit
     if let page = TestsPageName(rawValue: name) { show(page) }
   }
 
+  @nonobjc private final func view(of name: TestsPageName) -> NSView {
+    let back = (self as NSObject, #selector(backPressed))
+    switch name {
+    case .front: return front.page
+    case .run:
+      let page = flows ?? TestsRunPage(subject, runs, goals, back)
+      if flows == nil { page.onSeveral = { [weak self] in self?.watch() } }
+      flows = page
+      return page.page
+    case .slower:
+      let page = slower ?? TestsSlowerPage(subject, runs, goals, back)
+      slower = page
+      return page.page
+    }
+  }
+
+  /// Another of its pages in this one's place, as it was left: it comes from the side it lies on.
   @nonobjc private final func show(_ name: TestsPageName) {
     if name == shown { return }
+    let left = shown, page = view(of: name)
+    view(of: left).removeFromSuperview()
     shown = name
+    stand(page)
+    refresh()
+    watch()
+    MVSlideIn(page, name == .front ? -slides : slides)
+    guard let window else { return }
+    // the row that led there, or the way back: where the keyboard goes from control to control it goes on from it
+    let at = MVFindControl(page, name == .front ? left.row : "testsBack")
+    if let at, at.canBecomeKeyView { window.makeFirstResponder(at) }
+    MVAnnounce(name.title)
   }
 
   func goBack() -> Bool {
@@ -139,9 +204,35 @@ import AppKit
     return true
   }
 
+  private func backPressed(_: Any?) { _ = goBack() }
+
+  /// ⌘[, as a browser and Finder go back; Esc is the button's own.
+  override public func performKeyEquivalent(with event: NSEvent) -> Bool {
+    let held = event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([.capsLock, .numericPad])
+    let isBack = held == .command && event.charactersIgnoringModifiers == "["
+    if isBack, !isHiddenOrHasHiddenAncestor, goBack() { return true }
+    return super.performKeyEquivalent(with: event)
+  }
+
   func showGoal(_ path: String) {
     guard let goal = TestsGoal(rawValue: path) else { return }
     show(goal.page)
+    let part =
+      switch goal {
+      case .bug: front.bug
+      case .slower: slower?.goal()
+      case .test: flows?.unfold()
+      }
+    // a page's last parts come a pass each after its first
+    guard let part, window != nil else {
+      if window != nil { MVInPasses([{ [weak self] in self?.showGoal(path) }]) }
+      return
+    }
+    layoutSubtreeIfNeeded()
+    part.scrollToVisible(part.bounds)
+    MVPointOut(part)
+    if let button = goals.button(of: goal), button.canBecomeKeyView { window?.makeFirstResponder(button) }
+    MVAnnounce(goal.title)
   }
 
   // MARK: for a test

@@ -18,7 +18,7 @@ static const double kPlaceSeconds = 0.18;
 - (void)choosePlace:(MVPlace *)place {
   if (place == _networkPlace && [self openNetworkHere]) return [self markChosen];
   _networkWaits = nil;
-  _recordWaits = nil;
+  _standWaits = nil;
   if (place.view == _placeShown) return;
   _placeByItself = NO;
   NSSplitViewItem *inspector = ((MVRoomView *)_room).slot.item;
