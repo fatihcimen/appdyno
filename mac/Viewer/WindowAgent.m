@@ -1,0 +1,76 @@
+// The agents on a window's device: the capsule and the ring say one is at work, and a strip at the device's foot who it is
+// and what it did, with the device taken over there and handed back.
+#import "AgentStrip.h"
+#import "Inspector.h"
+#import "WindowParts.h"
+
+static const double kComesSeconds = 0.25;
+
+@implementation MVWindow (Agent)
+
+- (void)setDriving:(BOOL)driving tool:(NSString *)tool client:(nullable NSString *)client {
+  _line.tool = driving ? tool : nil;
+  _line.client = driving ? client : nil;
+  [driving ? self.madeStrip : _agent setHere:driving client:client];
+  [self showState];
+}
+
+- (void)addActivity:(NSDictionary *)call {
+  [_inspector addActivity:call];
+  [_agent showCalls:call];
+}
+
+- (void)showApps:(NSDictionary *)message {
+  [_inspector showApps:message];
+  _apps = message;
+  [_agent showApps:message];
+}
+
+- (void)showTaken:(NSDictionary *)message {
+  _line.taken = [message[@"on"] boolValue];
+  [self.madeStrip showTaken:message];
+  [self showState];
+}
+
+- (void)showNotes:(NSDictionary *)message {
+  [self.madeStrip showNotes:message];
+}
+
+@end
+
+@implementation MVWindow (AgentStrip)
+
+- (nullable MVAgentStrip *)agentStrip {
+  return _agent;
+}
+
+- (MVAgentStrip *)madeStrip {
+  if (_agent) return _agent;
+  _agent = [[MVAgentStrip alloc] initWithFrame:NSZeroRect];
+  __weak MVWindow *weak = self;
+  _agent.onMove = ^{
+    [weak agentMoved];
+  };
+  _agent.onOpen = ^{
+    [weak showPane:MVPaneActivity];
+  };
+  if (_apps) [_agent showApps:_apps];
+  [_stage addSubview:_agent];
+  return _agent;
+}
+
+/// The device takes another size as the strip comes or goes: the new one fades in over the old, with no jump.
+- (void)agentMoved {
+  MVCrossfade(_stage.layer, kCATransition, kComesSeconds);
+  [self layoutPicture];
+}
+
+- (double)agentRoom {
+  return _agent.room;
+}
+
+- (void)layOutAgent {
+  [_agent sitUnder:_picture.width > 0 ? _frame.frame : NSZeroRect];
+}
+
+@end

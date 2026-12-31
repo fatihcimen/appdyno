@@ -23,6 +23,7 @@ Only the latest release is supported. A fix comes out as a new release, and olde
 | What can a model do with it?          | what a person holding the device can: read the screen, tap, type, open apps and links, read an app's logs         |
 | Does it ask me before it acts?        | no, unless you start it with `--ask`. The answer says what cannot be undone                                       |
 | What does a real phone keep for me?   | erasing or resetting it, powering it off or restarting it, an emergency call, and placing a call                  |
+| How do I stop it while it works?      | **Take Over** in the device's window: what it sends waits until you hand the device back                          |
 | Can the model allow itself more?      | no. Nothing a tool call carries changes your flags, or stands for a yes                                           |
 | What does it never do?                | restart, reset or erase a device, or delete a simulator                                                           |
 | How do I hold it tighter?             | with lists of the devices, apps and links it may touch, and with [`--locked`](#--locked) where nobody is watching |

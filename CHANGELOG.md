@@ -15,6 +15,9 @@
 - An agent can download what an Android emulator is made of once Google's terms are accepted on this Mac, and is never asked again: in Android Studio or the SDK Manager, by the Mac app's **New Emulator**, or by the new `appdyno tools accept-license`. Until then the download is refused, naming that command, since the terms are yours to accept. An iOS runtime, which has none, is downloaded at once.
 - **The Mac app no longer asks "are you sure?"** either. It stops or starts a capture, deletes a rule, removes a preference, replaces an app's file, updates an accessibility baseline, trusts a certificate and forgets a Figma token at the click. What can be taken back says so with **Undo**, for 12 seconds beside what was done and longer in the Edit menu (⌘Z). It still asks before it removes an app from a real phone, or the pool's devices.
 - A capture stopped in the Mac app that had rules or a slowed network says what ended with it, and **Start Again** starts it with them. A new capture still offers to save the requests that were pinned in the last one.
+- **You see what an agent does, and can take the device from it.** A strip under the device names the agent and what it did last. **Take Over** (⌃⌘T) has the agents wait while you use the device, reading still allowed, and **Hand Back** lets them go on. After it an agent's waiting touch is refused with nothing done, so that it looks at the screen you left first.
+- **Tell the Agent…** (⌃⌘M) leaves the agent a note, such as "Use the other account", which it reads with the answer to its next call on the device. The strip says when it was read, and by whom.
+- The window says that an agent is driving for 20 seconds after its last call. It said so for 2, and went on and off while the agent was thinking.
 - `capture_network` `rule` takes several `rules`: they go where that one rule was, in their order. It took one line, or none to take the rule out.
 
 ### Fixed

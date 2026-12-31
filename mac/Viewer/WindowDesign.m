@@ -311,7 +311,7 @@ static NSString *tagOf(NSDictionary *row) {
   // under the device's middle, and as far from the stage's sides as from its foot
   double wide = MIN(_wide, NSWidth(stage.bounds) - 2 * kBarBelow);
   double x = MAX(kBarBelow, MIN(NSWidth(stage.bounds) - kBarBelow - wide, round(NSMidX(at) - wide / 2)));
-  _holder.frame = NSMakeRect(x, kBarBelow, wide, kBarHigh);
+  _holder.frame = NSMakeRect(x, self.foot + kBarBelow, wide, kBarHigh);
 }
 
 @end
@@ -343,6 +343,7 @@ static NSString *tagOf(NSDictionary *row) {
 }
 
 - (void)layOutDesign {
+  _design.foot = self.agentRoom;
   [_design layOut];
 }
 

@@ -9,6 +9,13 @@ export type Control =
    * what is put back is one a person chose a place for.
    */
   | { name: 'undo'; id: number; file?: string }
+  /**
+   * A person takes the device over from the agents on it, whose touches wait until it is handed back; and a word for
+   * the agent, said in its next answer on the device, or taken back while it waits, by its id.
+   */
+  | { name: 'takeOver' | 'handBack' }
+  | { name: 'tellAgent'; text: string }
+  | { name: 'untellAgent'; note: string }
   | {
       name:
         | 'auditAgain'

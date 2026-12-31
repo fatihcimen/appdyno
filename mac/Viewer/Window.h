@@ -73,6 +73,7 @@ typedef NS_ENUM(NSInteger, MVTone) { MVToneLive,
                                      MVToneBad,
                                      MVToneFailed,
                                      MVToneYou,
+                                     MVToneYours,
                                      MVToneDrop };
 /// A state's symbol and colour, as the capsule shows it; the ring around a device takes the same colour.
 NSString *MVToneSymbol(MVTone tone);
@@ -103,6 +104,8 @@ NSColor *MVToneColor(MVTone tone);
 @property(nonatomic, copy, nullable) NSString *tool;
 /// The AI client that drives, where it says.
 @property(nonatomic, copy, nullable) NSString *client;
+/// A person took the device over: what an agent does there waits.
+@property(nonatomic) BOOL taken;
 /// What a measure is at, and how far, as a part of 1.
 @property(nonatomic, copy, nullable) NSString *measuring;
 @property(nonatomic) double progress;

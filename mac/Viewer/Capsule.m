@@ -53,6 +53,7 @@ static const double kHigh = 28, kMark = 12, kDotMark = 8, kBar = 2, kStepSeconds
   // of what: a flow is recorded beside a movie of the screen, and with the Inspector closed nothing else says so
   if (self.recording) return @"Recording screen";
   if (self.flow) return @"Recording flow";
+  if (self.taken) return @"You have the device";
   if (self.tool) return self.client.length ? [NSString stringWithFormat:@"%@ driving", self.client] : @"AI client driving";
   return self.liveWords;
 }
@@ -88,6 +89,7 @@ static NSString *shortNote(NSString *note) {
 - (NSString *)briefValue {
   if (self.over || _note || self.failing || self.waitsFor || !self.live || self.measuring) return self.stringValue;
   if (self.recording || self.flow) return @"Recording";
+  if (self.taken) return self.stringValue;
   // the agent's symbol stands before its name
   if (self.tool) return self.client.length ? self.client : self.stringValue;
   return self.pairing ?: self.input      ?
@@ -106,6 +108,7 @@ static NSString *shortNote(NSString *note) {
   if (self.recording || self.flow) return MVToneBad;
   if (self.stuck) return MVToneNeedsYou;
   if (!self.live || self.measuring) return MVToneBusy;
+  if (self.taken) return MVToneYours;
   return self.tool ? MVToneAgent : MVToneLive;
 }
 
@@ -128,6 +131,8 @@ NSString *MVToneSymbol(MVTone tone) {
       return @"exclamationmark.octagon.fill";
     case MVToneYou:
       return @"hand.raised.fill";
+    case MVToneYours:
+      return @"person.fill";
     case MVToneDrop:
       return @"arrow.down.circle.fill";
   }
@@ -150,6 +155,7 @@ NSColor *MVToneColor(MVTone tone) {
     case MVToneFailed:
     case MVToneYou:
       return MVOrange();
+    case MVToneYours:
     case MVToneDrop:
       return MVAccent();
   }

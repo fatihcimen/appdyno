@@ -26,6 +26,7 @@ import { windowNetwork } from './window-network.js';
 import { windowSends } from './window-sends.js';
 import { windowSettings } from './settings.js';
 import { windowSweep } from './window-sweep.js';
+import { windowTakeover } from './window-takeover.js';
 import { windowUndo } from './window-undo.js';
 import {
   answerWatches,
@@ -218,8 +219,9 @@ export class Parent {
     const power = windowPower(this.ctx, () => session);
     const settings = windowSettings(() => session);
     const undo = windowUndo(() => session);
+    const taken = windowTakeover(serial, () => session);
     const panes = [flow, sends, logs, network, naming, views, data, design, sweep];
-    const parts = [...panes, power, settings, undo];
+    const parts = [...panes, power, settings, undo, taken];
     const session: MirrorSession = new MirrorSession({
       mirror: device.mirror,
       viewer: this.o.viewer?.(serial) ?? startViewer(this.o.headless, undefined, this.o.behind),
@@ -257,7 +259,10 @@ export class Parent {
         if (status.state !== 'stopped')
           writeMirrorFile({ ...file, status, ...(this.unseen.has(serial) && { kept: true }) });
         // what a window was told is gone with a viewer that came up again
-        if (status.state === 'live' && !live) this.pair?.again(serial);
+        if (status.state === 'live' && !live) {
+          this.pair?.again(serial);
+          taken.again();
+        }
         live = status.state === 'live';
         const line = describe(status);
         if (line !== said) {
@@ -270,15 +275,13 @@ export class Parent {
     });
     if (this.unseen.has(serial)) session.shown(false);
     this.sessions.set(serial, session);
-    const watches = answerWatches(serial, session);
-    const asked = pausedWhenAsked(serial, session);
+    const watches = [answerWatches(serial, session), pausedWhenAsked(serial, session), taken.look];
     const unfollow = followDevice(
       serial,
       this.asksOf(serial, session),
       () => {
         flow.follow();
-        watches();
-        asked();
+        for (const watch of watches) watch();
       },
       both(network.heard, controls.heard),
     );
@@ -286,10 +289,9 @@ export class Parent {
       serial,
       session.stopped.then(async (status) => {
         unfollow();
+        taken.end();
         await flow.end();
-        logs.end();
-        views.end();
-        data.end();
+        for (const part of [logs, views, data]) part.end();
         await design.end();
         const unstopped = await network.end();
         if (unstopped) this.o.log(`${serial}: the network capture did not stop: ${unstopped}`);
@@ -308,16 +310,21 @@ export class Parent {
       }),
     );
     await session.start();
-    if (!this.o.pair && !this.pairing) return;
-    this.sides.push({
-      serial,
-      name: hardware?.name ?? hardware?.model ?? serial,
-      read: controls.read,
-      session,
-      press: controls.press,
-      journey: controls.journey,
-      stopMeasure: controls.stopMeasure,
-    });
+    if (this.o.pair || this.pairing)
+      this.standBeside({
+        serial,
+        name: hardware?.name ?? hardware?.model ?? serial,
+        read: controls.read,
+        session,
+        press: controls.press,
+        journey: controls.journey,
+        stopMeasure: controls.stopMeasure,
+      });
+  }
+
+  /** A side of a pair: the second begins it. */
+  private standBeside(side: PairSide) {
+    this.sides.push(side);
     const [one, other] = this.sides;
     if (one && other) {
       this.pair = pairWindows([one, other]);

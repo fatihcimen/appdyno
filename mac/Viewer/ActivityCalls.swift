@@ -22,6 +22,14 @@ private func took(_ ms: Double) -> String {
     ? MVFormat("%@ s", [MVFigure(ms / 1000, 1)]) : MVFormat("%@ min", [MVFigure(ms / 60000, 1)])
 }
 
+/// The device's apps by their ids, as the parent tells them: a call names an app by its name.
+func appNames(_ message: [AnyHashable: Any]) -> [String: String] {
+  let apps = Told(message).list("apps").map(Told.init).compactMap { app in
+    app.words("id").flatMap { id in app.words("name").map { (id, $0) } }
+  }
+  return Dictionary(apps) { $1 }
+}
+
 /// One call, its words made once: a list of thousands draws them, and a search reads them, without saying them again.
 struct ActivityCall {
   /// What the list knows it by from one telling to the next: its number among the calls the pane took.

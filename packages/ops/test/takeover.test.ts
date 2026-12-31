@@ -1,11 +1,14 @@
+import { spawn } from 'node:child_process';
 import { mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   inCall,
+  must,
   pause,
   startOf,
   thisOwner,
+  type MirrorStatus,
   type Startable,
   type VirtualDevices,
 } from '@appdyno/core';
@@ -22,6 +25,7 @@ import {
   tellAgent,
   untellAgent,
 } from '../src/mirror/takeover.js';
+import { writeMirrorFile } from '../src/mirror-state.js';
 import { STALE_HINT } from '../src/tool.js';
 import { connect as connectTo } from './driving/shared.js';
 import { connect } from './tools/shared.js';
@@ -38,6 +42,33 @@ beforeEach(() => {
 const acts = (device: FakeDevice) => device.calls.filter((c) => c.name === 'act').length;
 
 describe('a device a person took over in its window', () => {
+  it('keeps its window: an agent that closes it would have the device back', async () => {
+    const t = await connect();
+    const { serial } = t.device;
+    const window = spawn('sleep', ['60'], { stdio: 'ignore' });
+    try {
+      const pid = must(window.pid, 'the window');
+      const status = { state: 'live' } as MirrorStatus;
+      writeMirrorFile({
+        pid,
+        started: must(startOf(pid), 'its start'),
+        session: 's',
+        serial,
+        status,
+      });
+      takeOver(serial, APP);
+      const kept = await t.textOf('show_mirror', { action: 'close' });
+      expect(kept.error).toBe(true);
+      expect(kept.text).toContain('a person has the device in this window: it stays open');
+      expect(window.signalCode).toBeNull();
+      handBack(serial);
+      expect((await t.textOf('show_mirror', { action: 'close' })).text).toContain('closed');
+      expect(window.signalCode).toBe('SIGTERM');
+    } finally {
+      window.kill();
+    }
+  });
+
   it(
     'reads go on, and a touch waits, then does nothing once the device is handed back',
     fakeTimed(async () => {

@@ -272,6 +272,7 @@ What it takes:
 | `measuring`  | A line on a measure under way.                                                                                |
 | `network`    | The capture, what it saw and the ways the device has.                                                         |
 | `note`       | How the device stands, for a few seconds in its capsule.                                                      |
+| `notes`      | The words a person left for the agent, each with who read it where one has.                                   |
 | `pair`       | The other device of a pair.                                                                                   |
 | `path`       | Where a device's goal stands, or which goal is open there.                                                    |
 | `perf`       | Live numbers.                                                                                                 |
@@ -284,6 +285,7 @@ What it takes:
 | `results`    | What was measured on this device before.                                                                      |
 | `snapshot`   | Write the window to this file; with none, say its words only.                                                 |
 | `status`     | The state to show.                                                                                            |
+| `taken`      | Whether a person took the device over in this window.                                                         |
 | `tick`       | A new frame in the shared file.                                                                               |
 | `toast`      | What a press came to, under the toolbar, with the file it wrote where it wrote one.                           |
 | `touchAt`    | Show where a touch landed.                                                                                    |

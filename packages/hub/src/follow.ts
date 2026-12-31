@@ -14,8 +14,8 @@ import { callOf } from './activity-words.js';
 import { WINDOW } from './measures.js';
 
 const POLL_MS = 250;
-/** The pill goes this long after the last call. */
-const DRIVING_MS = 2_000;
+/** An agent is on the device until this long after its last call: it thinks between two, as the Activity pane's runs do. */
+const DRIVING_MS = 20_000;
 /** A device that waits for a person shows it this long after it was last seen waiting. */
 export const NOTICE_SHOWN_MS = 15_000;
 

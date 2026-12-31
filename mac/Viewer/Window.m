@@ -167,12 +167,12 @@ static const double kOpensWide = 780;
   [self fitBar];
   CGFloat hud = MVHudWide(NSScroller.preferredScrollerStyle);
   _hud.frame = NSMakeRect(all.size.width - under.right - hud - kInset, kInset, hud, all.size.height - kTop - kInset);
-  if (_picture.width <= 0) return;
+  if (_picture.width <= 0) return [self layOutAgent];
   [CATransaction begin];
   [CATransaction setDisableActions:YES];
   double margin = _frame.showsFrame ? kMargin : 0;
-  // a design beside the device takes the stage's other half, and the compare bar the room under it
-  double half = self.designBeside ? 2 : 1, below = kBottom + self.designRoom;
+  // a design beside the device takes the stage's other half, and the compare bar and the agent's strip the room under it
+  double half = self.designBeside ? 2 : 1, below = kBottom + self.designRoom + self.agentRoom;
   CGSize room = CGSizeMake(_stage.frame.size.width / half - 2 * margin, all.size.height - kTop - below);
   CGSize body = [_frame bodyFor:_picture];
   double scale = MVFitScale(body, room);
@@ -187,6 +187,7 @@ static const double kOpensWide = 780;
   CGSize portrait = screen.width > screen.height ? CGSizeMake(screen.height, screen.width) : screen;
   [_layers layOut:screen turns:_turns cutout:_frame.showsFrame && !drawsItsOwn ? MVCutoutRect(_frame.spec, portrait) : CGRectZero];
   [CATransaction commit];
+  [self layOutAgent];
   [self layOutDesign];
 }
 
@@ -305,12 +306,6 @@ static const double kOpensWide = 780;
   [_overlay showState:live ? nil : state title:message[@"title"] fix:message[@"fix"] need:_line.need];
 }
 
-- (void)setDriving:(BOOL)driving tool:(NSString *)tool client:(nullable NSString *)client {
-  _line.tool = driving ? tool : nil;
-  _line.client = driving ? client : nil;
-  [self showState];
-}
-
 - (void)sayNote:(NSString *)note {
   [_line say:note];
 }
@@ -371,14 +366,6 @@ static const double kOpensWide = 780;
   _line.waitsFor = !_waitingForPerson ? nil : message[@"text"] ? MVSentence(message[@"text"])
                                                                : MVWord(@"A person is needed");
   [self showState];
-}
-
-- (void)addActivity:(NSDictionary *)call {
-  [_inspector addActivity:call];
-}
-
-- (void)showApps:(NSDictionary *)message {
-  [_inspector showApps:message];
 }
 
 - (BOOL)recording {

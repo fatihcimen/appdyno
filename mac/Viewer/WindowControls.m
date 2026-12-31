@@ -1,4 +1,5 @@
 // A window's bar and what its controls do.
+#import "AgentStrip.h"
 #import "AppsPane.h"
 #import "Choices.h"
 #import "Defaults.h"
@@ -44,6 +45,7 @@ static NSMutableArray<MVToolbar *> *keptIn(NSView *room) {
   NSColor *edge = _line.over ? MVToneColor(MVToneDrop) : _line.failing          ? MVToneColor(MVToneFailed)
                                                      : _waitingForPerson        ? MVOrange()
                                                      : _recording || _line.flow ? MVRed()
+                                                     : _line.taken              ? MVToneColor(MVToneYours)
                                                      : _line.tool               ? MVAgent()
                                                      : _line.both               ? MVAccent()
                                                                                 : nil;
@@ -164,7 +166,7 @@ static NSArray<NSString *> *singlesOf(BOOL hosted) {
   NSArray<NSMenuItem *> *taken = [MVControlMenu(@"Capture", nil).itemArray arrayByAddingObjectsFromArray:MVControlMenu(@"File", nil).itemArray];
   for (NSMenuItem *item in [[_view deviceMenu].itemArray arrayByAddingObjectsFromArray:taken])
     if (![shown containsObject:item.representedObject]) [menu addItem:[item copy]];
-  for (NSString *name in @[@"selectElement", @"compareDesign"]) [menu addItem:MVControlItem(name)];
+  for (NSString *name in @[@"selectElement", @"compareDesign", @"takeOver", @"tellAgent"]) [menu addItem:MVControlItem(name)];
   [menu addItem:NSMenuItem.separatorItem];
   if (_hosted) {
     NSMenuItem *alone = [menu addItemWithTitle:MVWord(@"Open in New Window") action:@selector(control:) keyEquivalent:@""];
@@ -258,6 +260,8 @@ static NSArray<NSString *> *singlesOf(BOOL hosted) {
   if ([name isEqual:@"install"]) return [self chooseInstall];
   if ([name isEqual:@"compareDesign"]) return [self compareWithDesign];
   if ([name isEqual:@"selectElement"]) return [self selectElement];
+  if ([name isEqual:@"takeOver"]) return [self.madeStrip turn:nil];
+  if ([name isEqual:@"tellAgent"]) return [self.madeStrip tell:nil];
   // a view of the Inspector by its name in View › Inspector
   if ([name hasPrefix:@"pane:"]) {
     NSInteger pane = [_inspector paneNamed:[name substringFromIndex:5]];
@@ -312,6 +316,14 @@ void MVKeepArrowKeys(void) {
                                               }];
 }
 
+/// What a control does now, said by its item in a menu or by its button on the bar.
+static void entitle(id item, NSString *title) {
+  if ([item isKindOfClass:NSMenuItem.class]) ((NSMenuItem *)item).title = title;
+  if (![item isKindOfClass:NSToolbarItem.class] || [((NSToolbarItem *)item).label isEqual:title]) return;
+  NSToolbarItem *button = item;
+  button.label = button.toolTip = button.view.toolTip = button.view.accessibilityLabel = title;
+}
+
 - (BOOL)validateUserInterfaceItem:(id<NSValidatedUserInterfaceItem>)item {
   if (item.action == @selector(toggleBar:)) return MVValidateBarItem(item, _window);
   if (item.action == @selector(openDocument:) && [(id)item isKindOfClass:NSMenuItem.class]) ((NSMenuItem *)item).title = MVOpenName(MVOpenKinds(YES));
@@ -327,6 +339,7 @@ void MVKeepArrowKeys(void) {
                                                         : [object hasPrefix:@"pane:"]       ? self.inspecting && [_inspector shows:[object substringFromIndex:5]]
                                                                                             : NO;
   menu.state = on ? NSControlStateValueOn : NSControlStateValueOff;
+  if ([object isEqual:@"takeOver"]) entitle((id)item, MVWord(_line.taken ? @"Hand Back" : @"Take Over"));
   if ([object isEqual:@"power"]) menu.toolTip = [self shutsDown] ? nil : MVWord(@"Only a simulator or an emulator shuts down from here");
   // a device's own, put on the bar alone, on a device that has none; a menu holds only the device's own
   if (!menu && MVDeviceControl(object) && ![_view.controls containsObject:object]) return NO;

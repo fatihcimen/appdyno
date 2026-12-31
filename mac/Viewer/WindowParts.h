@@ -5,7 +5,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-@class MVDesignShow;
+@class MVAgentStrip, MVDesignShow;
 
 @interface MVWindow () {
   MVOffscreenWindow *_window;
@@ -50,6 +50,9 @@ NS_ASSUME_NONNULL_BEGIN
   BOOL _zoomChosen;
   /// A design compared with the screen, drawn over the device with the compare bar under it, once one is.
   MVDesignShow *_design;
+  /// The agent at the device's foot, once there was one or a person asked for it; and the device's apps, told before it.
+  MVAgentStrip *_agent;
+  NSDictionary *_apps;
 }
 - (double)fitZoom;
 - (void)setZoom:(double)zoom;
@@ -202,6 +205,15 @@ extern NSString *const MVDropInstalls, *const MVDropCompares;
 @property(nonatomic, readonly) NSRect deviceInWindow, inspectorInWindow;
 @end
 
+@interface MVWindow (AgentStrip)
+@property(nonatomic, readonly, nullable) MVAgentStrip *agentStrip;
+/// The same, made where there was none.
+@property(nonatomic, readonly) MVAgentStrip *madeStrip;
+/// What it takes of the stage's foot.
+@property(nonatomic, readonly) double agentRoom;
+- (void)layOutAgent;
+@end
+
 /// How the compare bar shows a design against the screen.
 typedef NS_ENUM(NSInteger, MVDesignMode) { MVDesignOverlay,
                                            MVDesignOnion,
@@ -230,6 +242,8 @@ extern const CGFloat MVDesignTagFont;
 @property(nonatomic, copy, nullable) void (^onMove)(void);
 /// Shown, in the mode chosen last; nil: the bar closed and nothing drawn.
 - (void)show:(nullable NSDictionary *)compared;
+/// What the stage's foot has under the bar.
+@property(nonatomic) double foot;
 /// Every part where the screen and the stage stand now.
 - (void)layOut;
 @end

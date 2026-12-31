@@ -1,0 +1,39 @@
+// The agent on a device, at the device's foot.
+#import "Viewer.h"
+
+NS_ASSUME_NONNULL_BEGIN
+
+/// Who the agent on the device is and what it did last, and what a person may do about it: take the device over, which
+/// has what the agent sends wait, hand it back, and leave the agent a word for its next answer. It comes with an agent's
+/// first call and stands some minutes past its last, so that the device does not change its size between two.
+@interface MVAgentStrip : NSView
+/// A person has the device.
+@property(nonatomic, readonly) BOOL taken;
+/// What it takes of the stage's foot: nothing while it has nothing to say.
+@property(nonatomic, readonly) double room;
+/// It came or went, and the device has another room.
+@property(nonatomic, copy, nullable) void (^onMove)(void);
+/// Its words were clicked: what the agent did, one call after another.
+@property(nonatomic, copy, nullable) void (^onOpen)(void);
+/// An agent is on the device, by the name its client gave it, or is no longer.
+- (void)setHere:(BOOL)here client:(nullable NSString *)client;
+/// The parent's `activity`, `apps`, `taken` and `notes`.
+- (void)showCalls:(NSDictionary *)message;
+- (void)showApps:(NSDictionary *)message;
+- (void)showTaken:(NSDictionary *)message;
+- (void)showNotes:(NSDictionary *)message;
+/// Take Over, or Hand Back while a person has the device.
+- (void)turn:(nullable id)sender;
+/// Tell the Agent…: a field over the strip, or over the stage's foot while it is away.
+- (void)tell:(nullable id)sender;
+/// Under the device, whose frame in the stage this is.
+- (void)sitUnder:(NSRect)device;
+/// What it says now, for a test: who, and what under that.
+@property(nonatomic, readonly) NSString *title, *line;
+/// The field, while it asks.
+@property(nonatomic, readonly, nullable) NSTextField *field;
+/// The agent is long gone: nothing of it stands, as the strip does by itself minutes after its last call.
+- (void)forget;
+@end
+
+NS_ASSUME_NONNULL_END

@@ -365,10 +365,7 @@ private enum ActivityItem {
 
 @objc(Apps) @implementation extension MVActivityPane {
   func showApps(_ message: [AnyHashable: Any]) {
-    let apps = Told(message).list("apps").map(Told.init).compactMap { app in
-      app.words("id").flatMap { id in app.words("name").map { (id, $0) } }
-    }
-    name(Dictionary(apps) { $1 })
+    name(appNames(message))
   }
 }
 

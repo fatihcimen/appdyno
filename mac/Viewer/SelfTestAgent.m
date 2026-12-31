@@ -1,0 +1,196 @@
+// The agent on a device, at the device's foot: who it is and what it did last, the device taken over and handed back, and
+// a word left for it. In a window kept behind, with what the parent tells handed to its stage, in both languages.
+#import "SelfTestAgent.h"
+#import "AgentStrip.h"
+#import "SelfTest.h"
+#import "WindowParts.h"
+#import "Words.h"
+
+static NSDictionary *call(NSString *said, BOOL ok) {
+  NSMutableDictionary *call = [@{@"at": @(MVNowMs()),
+                                 @"ms": @120,
+                                 @"ok": @(ok),
+                                 @"said": said,
+                                 @"client": @"Acme Agent"} mutableCopy];
+  if (!ok) call[@"failure"] = @"Not found";
+  return @{@"calls": @[call]};
+}
+
+static NSDictionary *note(NSString *text, BOOL read) {
+  NSMutableDictionary *note = [@{@"id": @"n1",
+                                 @"text": text,
+                                 @"at": @(MVNowMs())} mutableCopy];
+  if (read) [note addEntriesFromDictionary:@{@"read": @(MVNowMs()),
+                                             @"by": @"Acme Agent"}];
+  return @{@"notes": @[note]};
+}
+
+static NSMenuItem *_Nullable itemNamed(MVWindow *window, NSString *name) {
+  NSMenu *menu = [NSMenu new];
+  MVFillDeviceMenu(menu, @[@"home"]);
+  NSInteger at = [menu indexOfItemWithRepresentedObject:name];
+  if (at < 0) return nil;
+  NSMenuItem *item = [menu itemAtIndex:at];
+  item.enabled = [(id)window validateUserInterfaceItem:item];
+  return item;
+}
+
+static BOOL seen(MVAgentStrip *strip, NSString *name) {
+  NSView *part = MVViewNamed(strip, name);
+  return part && !part.isHiddenOrHasHiddenAncestor && NSWidth(part.frame) > 0 && NSContainsRect(NSInsetRect(strip.bounds, -0.5, -0.5), [part convertRect:part.bounds toView:strip]);
+}
+
+static NSRect inStage(MVWindow *window, NSString *key) {
+  NSView *part = [window valueForKey:key], *stage = [window valueForKey:@"_stage"];
+  return [part convertRect:part.bounds toView:stage];
+}
+
+/// It comes with an agent's first call, under the device, and goes some minutes past its last.
+static void checkComes(MVStage *stage, MVWindow *window, NSString *in) {
+  NSRect alone = inStage(window, @"_frame");
+  [stage handle:@"activity" message:call(@"Tapped Old", YES)];
+  MVCheck([@"agent: what a device kept from before brings no agent to its foot" stringByAppendingString:in], !window.agentStrip || window.agentStrip.hidden, nil);
+  [stage handle:@"agent" message:@{@"driving": @YES,
+                                   @"tool": @"tap",
+                                   @"client": @"Acme Agent"}];
+  MVAgentStrip *strip = window.agentStrip;
+  NSString *first = strip.line;
+  [stage handle:@"apps" message:@{@"apps": @[@{@"id": @"dev.acme.shop", @"name": @"Shop"}]}];
+  [stage handle:@"activity" message:call(@"Launched dev.acme.shop", YES)];
+  MVPump(0.05);
+  NSRect at = strip.frame, device = inStage(window, @"_frame");
+  MVCheck([@"agent: who is on the device and what it did last stand under it, an app by its name" stringByAppendingString:in], !strip.hidden && [strip.title isEqual:@"Acme Agent"] && [first isEqual:MVWord(@"Working on this device")] && [strip.line containsString:@"Shop"] && ![strip.line containsString:@"dev."], [NSString stringWithFormat:@"%@ | %@ | %@", strip.title, first, strip.line]);
+  MVCheck([@"agent: it covers no part of the device, which makes room for it" stringByAppendingString:in], NSMinY(device) >= NSMaxY(at) && NSMinY(at) >= 8 && NSHeight(device) < NSHeight(alone) && fabs(NSMidX(at) - NSMidX(device)) <= 1, [NSString stringWithFormat:@"%@ over %@, alone %@", NSStringFromRect(device), NSStringFromRect(at), NSStringFromRect(alone)]);
+  MVCheck([@"agent: Take Over and Tell the Agent are at hand, and no Hand Back" stringByAppendingString:in], seen(strip, @"agentTake") && seen(strip, @"agentTell") && !seen(strip, @"agentBack") && !seen(strip, @"agentNoteDrop"), nil);
+  [stage handle:@"activity" message:call(@"Tapped Pay", NO)];
+  MVCheck([@"agent: a call that failed says so" stringByAppendingString:in], [strip.line isEqual:MVFormat(@"Failed: %@", @[MVSentence(@"Tapped Pay")])], strip.line);
+  [window showPane:MVPaneLogs];
+  [MVFindControl(strip, @"agentWords") performClick:nil];
+  MVCheck([@"agent: a click on what it did opens all it did" stringByAppendingString:in], window.inspector.chosen == MVPaneActivity, nil);
+  NSRect stood = inStage(window, @"_frame");
+  [stage handle:@"agent" message:@{@"driving": @NO}];
+  MVCheck([@"agent: between two of its turns it stays, with what it did last, and the device keeps its size" stringByAppendingString:in], !strip.hidden && [strip.title isEqual:@"Acme Agent"] && [strip.line hasPrefix:MVFormat(@"Failed: %@", @[MVSentence(@"Tapped Pay")])] && NSEqualRects(stood, inStage(window, @"_frame")), strip.line);
+  [strip forget];
+  MVCheck([@"agent: minutes after its last call it goes, and the device has its room again" stringByAppendingString:in], strip.hidden && strip.room == 0 && NSHeight(inStage(window, @"_frame")) == NSHeight(alone), NSStringFromRect(inStage(window, @"_frame")));
+}
+
+/// Taken over by the strip, by the menu and its key, and handed back.
+static void checkTaken(MVStage *stage, MVWindow *window, NSMutableArray<NSDictionary *> *sent, NSString *in) {
+  NSMenuItem *item = itemNamed(window, @"takeOver");
+  MVCheck([@"agent: the Device menu has Take Over, on a key of its own, with no agent there too" stringByAppendingString:in], item.enabled && [item.title isEqual:MVWord(@"Take Over")] && [item.keyEquivalent isEqual:@"t"] && item.keyEquivalentModifierMask == (NSEventModifierFlagCommand | NSEventModifierFlagControl), item.title);
+  [stage handle:@"agent" message:@{@"driving": @YES,
+                                   @"tool": @"tap",
+                                   @"client": @"Acme Agent"}];
+  MVAgentStrip *strip = window.agentStrip;
+  [sent removeAllObjects];
+  [MVFindControl(strip, @"agentTake") performClick:nil];
+  MVCheck([@"agent: Take Over asks the parent, which says when the device is taken" stringByAppendingString:in], [sent isEqual:@[@{@"op": @"control", @"name": @"takeOver"}]] && !strip.taken, sent.description);
+  [stage handle:@"taken" message:@{@"on": @YES}];
+  MVPump(0.05);
+  CAShapeLayer *ring = [[window valueForKey:@"_frame"] valueForKey:@"_ring"];
+  MVCheck([@"agent: a device taken over says so at its foot, with Hand Back alone" stringByAppendingString:in], strip.taken && [strip.title isEqual:MVWord(@"You have the device")] && [strip.line isEqual:MVFormat(@"%@ waits meanwhile", @[@"Acme Agent"])] && seen(strip, @"agentBack") && !seen(strip, @"agentTake") && seen(strip, @"agentTell"), [NSString stringWithFormat:@"%@ | %@", strip.title, strip.line]);
+  MVCheck([@"agent: the capsule, the ring and a screen reader say it too" stringByAppendingString:in], [window.line.stringValue isEqual:@"You have the device"] && window.line.tone == MVToneYours && CGColorEqualToColor(ring.strokeColor, MVColorIn(window.screenView, MVAccent()).CGColor) && [MVLastAnnounced() isEqual:MVWord(@"You have the device")], [NSString stringWithFormat:@"%@ | %@", window.line.stringValue, MVLastAnnounced()]);
+  MVToolbar *bar = window.bar;
+  NSToolbarItem *button = [bar toolbar:bar.toolbar itemForItemIdentifier:@"takeOver" willBeInsertedIntoToolbar:YES];
+  [button validate];
+  MVCheck([@"agent: put on the toolbar by a person, its button says what it does now" stringByAppendingString:in], [@[button.label, button.view.toolTip, button.view.accessibilityLabel] isEqual:@[MVWord(@"Hand Back"), MVWord(@"Hand Back"), MVWord(@"Hand Back")]], [NSString stringWithFormat:@"%@ | %@", button.label, button.view.toolTip]);
+  item = itemNamed(window, @"takeOver");
+  [sent removeAllObjects];
+  [window control:item];
+  [MVFindControl(strip, @"agentBack") performClick:nil];
+  NSDictionary *back = @{@"op": @"control", @"name": @"handBack"};
+  MVCheck([@"agent: the menu's item then hands it back, as the strip's button does" stringByAppendingString:in], [item.title isEqual:MVWord(@"Hand Back")] && [sent isEqual:(@[back, back])], [NSString stringWithFormat:@"%@ %@", item.title, sent]);
+  [stage handle:@"agent" message:@{@"driving": @NO}];
+  [strip forget];
+  MVCheck([@"agent: it stays as long as a person has the device, whoever left" stringByAppendingString:in], !strip.hidden && [strip.line isEqual:MVWord(@"Agents wait meanwhile")], strip.line);
+  [stage handle:@"taken" message:@{@"on": @NO}];
+  MVCheck([@"agent: handed back with no agent there, it goes" stringByAppendingString:in], strip.hidden && !strip.taken && ![window.line.stringValue isEqual:@"You have the device"] && [MVLastAnnounced() isEqual:MVWord(@"Handed back")], window.line.stringValue);
+}
+
+/// A word for the agent: typed at its button or by the menu, taken back while it waits, and read.
+static void checkNote(MVStage *stage, MVWindow *window, NSMutableArray<NSDictionary *> *sent, NSString *in) {
+  NSMenuItem *item = itemNamed(window, @"tellAgent");
+  MVCheck([@"agent: the Device menu has Tell the Agent, on a key of its own" stringByAppendingString:in], item.enabled && [item.title isEqual:MVWord(@"Tell the Agent…")] && [item.keyEquivalent isEqual:@"m"] && item.keyEquivalentModifierMask == (NSEventModifierFlagCommand | NSEventModifierFlagControl), item.title);
+  [window control:item];
+  MVAgentStrip *strip = window.agentStrip;
+  MVPump(0.05);
+  NSTextField *field = strip.field;
+  NSButton *send = MVFindControl(field.window.contentView, @"agentNoteSend");
+  BOOL none = field && !send.enabled;
+  [sent removeAllObjects];
+  field.stringValue = @"Use the other account, please";
+  [NSNotificationCenter.defaultCenter postNotificationName:NSControlTextDidChangeNotification object:field];
+  BOOL some = send.enabled;
+  [send performClick:nil];
+  MVPumpUntil(1, ^BOOL {
+    return !strip.field;
+  });
+  MVCheck([@"agent: its words are asked for in a field, and sent once there are any" stringByAppendingString:in], none && some && !strip.field && [sent isEqual:@[@{@"op": @"control", @"name": @"tellAgent", @"text": @"Use the other account, please"}]], [NSString stringWithFormat:@"%d %d %@", none, some, sent]);
+  [stage handle:@"notes" message:note(@"Use the other account, please", NO)];
+  MVPump(0.05);
+  MVCheck([@"agent: words that wait stand at the device's foot with no agent there, and can be deleted" stringByAppendingString:in], !strip.hidden && [strip.line isEqual:MVFormat(@"Reads with its next call: “%@”", @[@"Use the other account, please"])] && seen(strip, @"agentNoteDrop"), strip.line);
+  [sent removeAllObjects];
+  [MVFindControl(strip, @"agentNoteDrop") performClick:nil];
+  MVCheck([@"agent: deleting them asks the parent by their id" stringByAppendingString:in], [sent isEqual:@[@{@"op": @"control", @"name": @"untellAgent", @"note": @"n1"}]], sent.description);
+  [stage handle:@"agent" message:@{@"driving": @YES,
+                                   @"tool": @"tap",
+                                   @"client": @"Acme Agent"}];
+  [stage handle:@"notes" message:note(@"Use the other account, please", YES)];
+  MVPump(0.05);
+  MVCheck([@"agent: read, they say so, to a screen reader too, and are no longer to delete" stringByAppendingString:in], [strip.line isEqual:MVFormat(@"Read: “%@”", @[@"Use the other account, please"])] && !seen(strip, @"agentNoteDrop") && [MVLastAnnounced() isEqual:MVFormat(@"Read by %@", @[@"Acme Agent"])], [NSString stringWithFormat:@"%@ | %@", strip.line, MVLastAnnounced()]);
+  [stage handle:@"notes" message:@{@"notes": @[]}];
+  MVCheck([@"agent: then it says what the agent does again" stringByAppendingString:in], [strip.line isEqual:MVWord(@"Working on this device")], strip.line);
+}
+
+/// Whole at the least a window is wide, and over it the bar of a design compared.
+static void checkRoom(MVStage *stage, MVWindow *window, NSString *in) {
+  MVAgentStrip *strip = window.agentStrip;
+  [window openInspector:NO];
+  [window.nsWindow setContentSize:NSMakeSize(380, 700)];
+  NSMutableArray<NSString *> *cut = [NSMutableArray array];
+  for (NSNumber *taken in @[@NO, @YES]) {
+    [stage handle:@"taken" message:@{@"on": taken}];
+    MVPump(0.05);
+    [strip layoutSubtreeIfNeeded];
+    MVWordsCut(strip, strip, cut);
+    for (NSString *name in @[@"agentTell", taken.boolValue ? @"agentBack" : @"agentTake", @"agentWords"])
+      if (!seen(strip, name)) [cut addObject:name];
+    if ([(id<MVFitsWords>)MVFindControl(strip, @"agentWords") cut]) [cut addObject:strip.title];
+  }
+  MVCheck([@"agent: at the least a window is wide its words are whole and its buttons stand" stringByAppendingString:in], !cut.count && NSWidth(strip.frame) <= 360, [NSString stringWithFormat:@"%@ in %@", [cut componentsJoinedByString:@", "], NSStringFromRect(strip.frame)]);
+  [window.nsWindow setContentSize:NSMakeSize(700, 800)];
+  [window showDesign:@{@"rows": @[]}];
+  MVPump(0.05);
+  NSRect bar = window.designShow.bar.frame, device = inStage(window, @"_frame");
+  MVCheck([@"agent: a design's bar stands over it, and the device over both" stringByAppendingString:in], NSMinY(bar) >= NSMaxY(strip.frame) && NSMinY(device) >= NSMaxY(bar), [NSString stringWithFormat:@"%@ %@ %@", NSStringFromRect(strip.frame), NSStringFromRect(bar), NSStringFromRect(device)]);
+  [window showDesign:nil];
+}
+
+void MVCheckAgent(void) {
+  for (NSNumber *turkish in @[@NO, @YES]) {
+    MVTestTurkish(turkish.boolValue);
+    NSString *in = turkish.boolValue ? @", in Turkish" : @"";
+    MVStage *stage = [[MVStage alloc] initNamed:@"agent" room:nil windowless:NO];
+    stage.behind = YES;
+    MVWindow *window = [MVWindow new];
+    window.behind = YES;
+    [window configure:@{@"title": @"agent",
+                        @"look": @{@"controls": @[@"home"]}}];
+    [stage setValue:window forKey:@"_window"];
+    NSMutableArray<NSDictionary *> *sent = [NSMutableArray array];
+    MVTapEmits(^(NSDictionary *message) {
+      if ([message[@"op"] isEqual:@"control"]) [sent addObject:message];
+    });
+    [window setStatus:@{@"state": @"live"}];
+    [window setPicture:CGSizeMake(1320, 2868)];
+    [window.nsWindow setContentSize:NSMakeSize(1000, 800)];
+    MVPump(0.1);
+    checkComes(stage, window, in);
+    checkTaken(stage, window, sent, in);
+    checkNote(stage, window, sent, in);
+    checkRoom(stage, window, in);
+    MVTapEmits(nil);
+    [window.nsWindow orderOut:nil];
+  }
+  MVTestTurkish(NO);
+}

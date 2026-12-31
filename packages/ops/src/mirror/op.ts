@@ -23,6 +23,7 @@ import {
   mirrorLog,
   type MirrorFile,
 } from '../mirror-state.js';
+import { leaveToPerson } from './takeover.js';
 
 /** A first use compiles the viewer: 25 s was measured at load 270. */
 const OPEN_MS = 180_000;
@@ -185,6 +186,7 @@ export function mirrorOps(ctx: ServerContext) {
           : 'no mirror is open',
         'NOT_FOUND',
       );
+    leaveToPerson(f.serial);
     // only its own parent, as the file names it with its start time
     process.kill(f.pid, 'SIGTERM');
     const end = Date.now() + CLOSE_MS;

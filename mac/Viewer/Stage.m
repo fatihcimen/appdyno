@@ -117,6 +117,8 @@
   if ([op isEqual:@"approval"]) return [_window askApproval:m];
   if ([op isEqual:@"activity"]) return [_window addActivity:m];
   if ([op isEqual:@"apps"]) return [_window showApps:m];
+  if ([op isEqual:@"taken"]) return [_window showTaken:m];
+  if ([op isEqual:@"notes"]) return [_window showNotes:m];
   if ([op isEqual:@"perf"]) return [_window showPerf:m];
   if ([op isEqual:@"flow"]) return [_window showFlow:m];
   if ([op isEqual:@"element"]) return [_window showElement:m];

@@ -26,7 +26,7 @@ Oradaki hız, görüntünün Mac'inize ulaşma hızıdır. Uygulamanızın çizd
 
 - Çerçevedeki düğmeler çalışır. Siri için yan düğmeyi basılı tutun.
 - Bir uygulama paketini kurmak için cihazın üstüne bırakın.
-- Mor halka bir ajanın cihazı kullandığını gösterir; dokunduğu yerde bir nokta belirip söner. Turuncu halka bir şeyin sizi beklediğini söyler.
+- Mor halka bir ajanın cihazı kullandığını gösterir; dokunduğu yerde bir nokta belirip söner. Turuncu halka bir şeyin sizi beklediğini, mavi halka da cihazı devraldığınızı söyler.
 - Bütün denetimler **Diğer Denetimler**'de ve menü çubuğundadır. Şu an işe yaramayan soluk durur, cihazda olmayan hiç görünmez.
 - Görünüm › **Araç Çubuğunu Özelleştir…** istediğinizi çubuğa koyar. Görünüm › **Cihaz Çerçevesini Göster** çerçeveyi her pencerede gösterir ya da gizler.
 - Her pencere, cihazı için boyutunu ve yerini korur.
@@ -86,6 +86,8 @@ Yazdığınız yalnızca cihaza gider: hiçbir log, oturum kaydı ya da çağrı
 | Digital Crown'a Bas, Digital Crown'u Yukarı Çevir, Digital Crown'u Aşağı Çevir |                 | Apple Watch simulator'ı                                                      |
 | Sola Döndür, Sağa Döndür                                                       | ⌘←, ⌘→          | cihazın kendisini döndürür                                                   |
 | Salla                                                                          | ⌃⌘Z             | Android emulator'ı                                                           |
+| Devral, Geri Ver                                                               | ⌃⌘T             | bkz. [Devralmak ve geri vermek](#devralmak-ve-geri-vermek)                   |
+| Ajana Söyle…                                                                   | ⌃⌘M             | bkz. [Ajana söylemek](#ajana-söylemek)                                       |
 | Yapıştır                                                                       | ⌘V              | Mac'teki metni yazar                                                         |
 | Ekran Görüntüsünü Kaydet, Ekranı Kopyala                                       | ⌘S, ⇧⌘C         | Masaüstüne ya da Ayarlar'da seçilen klasöre; panoya                          |
 | Ekranı Kayda Al                                                                | ⌥⌘R             | Filmler'e; aynı tuşlar durdurur                                              |
@@ -211,6 +213,23 @@ Performans panelindeki **Akışı Ölç…** bir flow'u önce bir cihazda, sonra
 Pencere cihazı kimsenin elinden almaz: ajan çalışırken de açılır ve dokunuşlarınız her an geçer. `show_mirror status` ajana pencereye en son ne zaman dokunduğunuzu söyler. [Yapay Zekâ İstemcisi paneli](inspector.tr.md#yapay-zekâ-i̇stemcisi) ajanın yaptıklarını listeler.
 
 Ajan pencereleri `show_mirror` ile açar ve kapatır. Bu yoldan ona görüntü gitmez; ekrana `take_screenshot` ile bakar. İlk pencerenin açılması 45 s'den uzun sürebilir; çağrı o zaman `TIMEOUT` yanıtlar ve aynı çağrı yinelenince o pencereyi bekler.
+
+Cihazın altındaki şerit ajanın adını ve en son ne yaptığını söyler. Tüm liste için ona tıklayın. Ajanın son çağrısından 10 dakika sonra gider.
+
+### Devralmak ve geri vermek
+
+**Devral** (⌃⌘T), siz cihazı kullanırken ajanları bekletir: oturum açmak, bir şeye bakmak ya da uygulamayı düzeltmek için. Ajanın o anda yaptığı iş önce biter. Ekranın çevresindeki halka maviye döner, pencere **Cihaz sizde** der. **Geri Ver** ajanların sürdürmesini sağlar; pencereyi kapatmak da öyle.
+
+- Ajan bu sırada ekranı okumayı sürdürür. Bir sonraki dokunuşu bekler ve siz cihazı geri verince hiçbir şey yapılmadan `STALE` ile reddedilir: ajan sürdürmeden önce bıraktığınız ekrana bakar.
+- Bir çağrı en çok 45 s bekler, sonra `TIMEOUT` yanıtlar. Aynı çağrı yinelenince beklemeyi sürdürür.
+- Terminaldeki bir komut, `appdyno test` ve bir program da bekler, sonra kaldıkları adımdan sürdürür.
+- Cihaz sizdeyken ajan pencereyi kapatamaz.
+
+### Ajana söylemek
+
+**Ajana Söyle…** (⌃⌘M) cihazdaki ajana "Öbür hesabı kullan" gibi bir not bırakır. Ajan onu oradaki bir sonraki çağrısının yanıtıyla okur, şerit de o zaman kimin okuduğunu söyler. O zamana kadar notun yanındaki × onu siler. Bir not en çok 1.000 karakter alır ve 24 saat bekler.
+
+İkisi de Cihaz menüsündedir; cihaza henüz hiçbir ajan gelmemişken de.
 
 ### Ajan size ihtiyaç duyduğunda
 

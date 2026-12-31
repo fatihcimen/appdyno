@@ -26,7 +26,7 @@ That rate is how fast the picture reaches your Mac. What your app drew is **App 
 
 - The buttons on the frame work. Hold the side button for Siri.
 - Drop an app's package on the device to install it.
-- A purple ring means an agent is driving, and a dot fades where each of its taps landed. An orange ring means something waits for you.
+- A purple ring means an agent is driving, and a dot fades where each of its taps landed. An orange ring means something waits for you, and a blue one that you took the device over.
 - Every control is in **More Controls** and in the menu bar. One that can do nothing now is dimmed, and one the device does not have is not shown.
 - View › **Customize Toolbar…** puts any of them on the bar. View › **Show Device Frame** shows or hides the frame in every window.
 - Each window keeps its size and place for its device.
@@ -86,6 +86,8 @@ What you type goes to the device alone: no log, session record or list of calls 
 | Press Digital Crown, Turn Digital Crown Up, Turn Digital Crown Down |                 | an Apple Watch simulator                                           |
 | Rotate Left, Rotate Right                                           | ⌘←, ⌘→          | turns the device itself                                            |
 | Shake                                                               | ⌃⌘Z             | an Android emulator                                                |
+| Take Over, Hand Back                                                | ⌃⌘T             | see [Take over and hand back](#take-over-and-hand-back)            |
+| Tell the Agent…                                                     | ⌃⌘M             | see [Tell the agent](#tell-the-agent)                              |
 | Paste                                                               | ⌘V              | types the Mac's text                                               |
 | Save Screenshot, Copy Screen                                        | ⌘S, ⇧⌘C         | to the Desktop, or the folder chosen in Settings; to the clipboard |
 | Record Screen                                                       | ⌥⌘R             | to Movies; the same keys stop it                                   |
@@ -211,6 +213,23 @@ Both screens are read before each touch. That took 30 to 60 ms on a simulator an
 A window does not take the device from anyone: it opens while an agent works, and your touches go through at any time. `show_mirror status` tells the agent when you last touched the window. The [AI Client pane](inspector.md#ai-client) lists what the agent did.
 
 An agent opens and closes windows with `show_mirror`. No picture passes to it that way; it looks with `take_screenshot`. A first window can take longer than 45 s to open, and the call then answers `TIMEOUT`: the same call again waits for that window.
+
+A strip under the device names the agent and says what it did last. Click it for the whole list. It goes 10 minutes after the agent's last call.
+
+### Take over and hand back
+
+**Take Over** (⌃⌘T) has the agents wait while you use the device: to sign in, to look at something, or to set the app right. What an agent is doing at that moment ends first. The ring around the screen turns blue, and the window says **You have the device**. **Hand Back** lets the agents go on, and so does closing the window.
+
+- An agent still reads the screen meanwhile. Its next touch waits, and is refused as `STALE` once you hand the device back, with nothing done: the agent looks at the screen you left before it goes on.
+- A call waits 45 s at most and then answers `TIMEOUT`. The same call again waits on.
+- A command at a terminal, `appdyno test` and a program wait too, and then go on with the step they were at.
+- An agent cannot close the window while you have the device.
+
+### Tell the agent
+
+**Tell the Agent…** (⌃⌘M) leaves a note for the agent on the device, such as "Use the other account". The agent reads it with the answer to its next call there, and the strip then says who read it. Until then the × beside the note deletes it. A note holds up to 1,000 characters and waits for 24 hours.
+
+Both are in the Device menu too, where no agent has been on the device yet.
 
 ### When an agent needs you
 

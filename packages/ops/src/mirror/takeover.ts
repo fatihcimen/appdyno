@@ -31,7 +31,7 @@ const TOLD_MS = 30 * 60_000;
 /** A person's word waits this long for an agent: after, it was about another day's screen. */
 const NOTE_MS = 24 * 3_600_000;
 /** The longest a person's word to the agent may be. */
-export const NOTE_CHARS = 1_000;
+const NOTE_CHARS = 1_000;
 
 /**
  * A device a person took over in its window, whose process alone writes this. With no `until`, and that process alive, a
@@ -101,6 +101,16 @@ const saidIn = (ctx: ServerContext) => {
   return said;
 };
 const backOf = (id: string) => `${id} back`;
+
+/** Refuses an agent that would close the window a person has the device in, which would hand it back for them. */
+export function leaveToPerson(serial: string) {
+  if (byAgent() && takenFromHere(serial))
+    throw new ToolError(
+      'a person has the device in this window: it stays open until they hand it back',
+      'POLICY_DENIED',
+      'what only reads answers meanwhile',
+    );
+}
 
 const lasted = (ms: number) =>
   ms < 120_000 ? `${Math.round(ms / 1000)} s` : `${Math.round(ms / 60_000)} min`;

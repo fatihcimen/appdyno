@@ -44,6 +44,7 @@ export const VIEWER_OPS = {
     'measuring',
     'network',
     'note',
+    'notes',
     'pair',
     'path',
     'perf',
@@ -56,6 +57,7 @@ export const VIEWER_OPS = {
     'results',
     'snapshot',
     'status',
+    'taken',
     'tick',
     'toast',
     'touchAt',
@@ -356,6 +358,8 @@ export type ViewerOrder = Staged &
       } & NetworkToldMore)
     /** How the device stands, said for a few seconds in its capsule: a press's result is a `toast`. `fix`: what to do, in the hub's. */
     | { op: 'note'; text: string; fix?: string }
+    /** The words a person left for the agent, oldest first, `by` the client that read one. */
+    | { op: 'notes'; notes: { id: string; text: string; at: number; read?: number; by?: string }[] }
     | { op: 'pair'; both?: boolean; with?: string; failing?: string; ended?: boolean }
     | PathTold
     | { op: 'perf'; sample: unknown; noise: unknown }
@@ -376,6 +380,8 @@ export type ViewerOrder = Staged &
     /** `fold`: one appdyno sends goes out now, and a foldable simulator's window holds its picture through the wipe. */
     | { op: 'tick'; w?: number; h?: number; seq?: number; turns?: number; fold?: boolean }
     /** What a press came to, said once under the toolbar: `file`, what it wrote, which Show in Finder shows. */
+    /** A person has the device: an agent's touches wait until it is handed back. */
+    | { op: 'taken'; on: boolean }
     | { op: 'toast'; text: string; file?: string }
     | { op: 'touchAt'; x: number; y: number; agent?: boolean }
     | { op: 'turns'; turns: number; w?: number; h?: number }

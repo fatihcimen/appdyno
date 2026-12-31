@@ -23,6 +23,7 @@ Yalnızca son sürüm desteklenir. Bir düzeltme yeni bir sürüm olarak çıkar
 | Bir model onunla ne yapabilir?        | cihazı elinde tutan kişi ne yapabilirse: ekranı okur, dokunur, yazar, uygulama ve bağlantı açar, bir uygulamanın loglarını okur |
 | Bir şey yapmadan önce bana sorar mı?  | `--ask` ile başlatmadıkça hayır. Yanıt neyin geri alınamayacağını söyler                                                        |
 | Gerçek bir telefonda bana ne kalır?   | onu silmek ya da sıfırlamak, kapatmak ya da yeniden başlatmak, acil arama ve arama yapmak                                       |
+| Çalışırken onu nasıl durdururum?      | cihazın penceresinde **Devral** ile: siz cihazı geri verene kadar gönderdikleri bekler                                          |
 | Model kendine izin verebilir mi?      | hayır. Bir araç çağrısının taşıdığı hiçbir şey seçeneklerinizi değiştirmez, evet yerine de geçmez                               |
 | Neyi hiçbir zaman yapmaz?             | bir cihazı yeniden başlatmaz, sıfırlamaz ya da silmez, bir simulator'ı kaldırmaz                                                |
 | Onu nasıl daha sıkı tutarım?          | dokunabileceği cihazların, uygulamaların ve bağlantıların listesiyle, kimsenin izlemediği yerde de [`--locked`](#--locked) ile  |

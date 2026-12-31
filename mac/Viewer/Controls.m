@@ -55,6 +55,9 @@ static const MVControlRow kControls[] = {
     // has room for no more, and a tenth button sent Save Screenshot and the recordings into its overflow
     {"selectElement", "Select Element", "scope", 'i', kCmd | kShift, "None"},
     {"compareDesign", "Compare with Design…", "square.on.square.dashed", 0, 0, "None"},
+    // the strip's at the device's foot, for a device no agent is on yet too; the first reads Hand Back while it is taken
+    {"takeOver", "Take Over", "person", 't', kCmd | kCtl, "None"},
+    {"tellAgent", "Tell the Agent…", "text.bubble", 'm', kCmd | kCtl, "None"},
     {"reconnect", "Reconnect", "arrow.clockwise", 'r', kCmd | kShift, "View"},
     {"back", "Back", "chevron.backward", '[', kCmd, "Device"},
     {"home", "Home", "house", 'h', kCmd | kShift, "Device"},
@@ -213,7 +216,8 @@ static NSMenu *helpMenu(BOOL hub) {
 }
 
 /// What a device does, the pair's touches and the bar's More, then what is taken of its screen, then an element of it
-/// selected and the screen compared with a design: the same items in a window of its own and in the hub's.
+/// selected and the screen compared with a design, then the agents on it: the same items in a window of its own and in
+/// the hub's.
 void MVFillDeviceMenu(NSMenu *menu, NSArray<NSString *> *_Nullable names) {
   for (NSMenuItem *item in MVControlMenu(@"Device", names).itemArray) [menu addItem:item];
   [menu addItem:MVControlItem(@"both")];
@@ -223,6 +227,9 @@ void MVFillDeviceMenu(NSMenu *menu, NSArray<NSString *> *_Nullable names) {
   [menu addItem:NSMenuItem.separatorItem];
   [menu addItem:MVControlItem(@"selectElement")];
   [menu addItem:MVControlItem(@"compareDesign")];
+  [menu addItem:NSMenuItem.separatorItem];
+  [menu addItem:MVControlItem(@"takeOver")];
+  [menu addItem:MVControlItem(@"tellAgent")];
 }
 
 /// As a Mac app's File has it, after what `file` makes: Open…, for a run's report, a HAR file or a flow in one panel, those

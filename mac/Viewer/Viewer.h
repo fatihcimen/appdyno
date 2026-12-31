@@ -214,7 +214,6 @@ void MVLayoutTurned(CALayer *layer, CGSize parent, int turns);
 /// The same from any thread, for a source's pictures, which go to their layer whatever the main thread is doing.
 - (BOOL)takeImage:(CVImageBufferRef)image;
 - (void)setStatus:(NSDictionary *)message;
-- (void)setDriving:(BOOL)driving tool:(NSString *)tool client:(nullable NSString *)client;
 - (void)askPerson:(NSDictionary *)message;
 /// Words in the capsule for a few seconds: how the device stands, as a picture that lags.
 - (void)sayNote:(NSString *)note;
@@ -223,8 +222,6 @@ void MVLayoutTurned(CALayer *layer, CGSize parent, int turns);
 /// A movie of the screen is being made.
 @property(nonatomic) BOOL recording;
 - (void)showPane:(NSInteger)pane;
-- (void)addActivity:(NSDictionary *)call;
-- (void)showApps:(NSDictionary *)message;
 /// Comes forward, with no keyboard: asked for by a second start, or an agent.
 - (void)raise;
 @property(nonatomic) BOOL behind;
@@ -240,6 +237,15 @@ void MVLayoutTurned(CALayer *layer, CGSize parent, int turns);
 @property(readonly) MVStatusLine *line;
 @property(readonly) NSDictionary *look;
 @property(nonatomic, copy, nullable) void (^onHidden)(BOOL hidden);
+@end
+
+/// The agents on a window's device: who is, what each did, and a person who takes the device over.
+@interface MVWindow (Agent)
+- (void)setDriving:(BOOL)driving tool:(NSString *)tool client:(nullable NSString *)client;
+- (void)addActivity:(NSDictionary *)call;
+- (void)showApps:(NSDictionary *)message;
+- (void)showTaken:(NSDictionary *)message;
+- (void)showNotes:(NSDictionary *)message;
 @end
 
 /// What a window shows of its device's numbers.

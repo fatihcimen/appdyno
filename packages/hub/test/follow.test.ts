@@ -104,7 +104,7 @@ describe('what a window is told', () => {
     }
   });
 
-  it('marks that an agent is driving while calls come, and for 2 s after', async () => {
+  it('marks that an agent is on the device while calls come, and for 20 s after', async () => {
     vi.useFakeTimers();
     try {
       rmSync(activityFile(), { force: true });
@@ -116,7 +116,8 @@ describe('what a window is told', () => {
       await vi.advanceTimersByTimeAsync(300);
       expect(told[0]).toEqual({ op: 'agent', driving: true, tool: 'tap_screen' });
       expect(told[1]).toMatchObject({ op: 'activity', calls: [{ ms: 3, ok: true, said: 'Tap' }] });
-      await vi.advanceTimersByTimeAsync(1_500);
+      // it thinks between two calls
+      await vi.advanceTimersByTimeAsync(19_500);
       expect(told.filter((m) => m.driving === false)).toEqual([]);
       await vi.advanceTimersByTimeAsync(600);
       expect(told.at(-1)).toEqual({ op: 'agent', driving: false });
