@@ -196,7 +196,7 @@ static void checkFileActs(void) {
                  @"entries": @[@{@"path": @"notes.json", @"size": @"26 B"}]}];
     [window layoutIfNeeded];
     NSMutableArray<NSString *> *cut = [NSMutableArray array];
-    for (NSString *name in @[@"dataReveal", @"dataPush", @"dataPull"]) {
+    for (NSString *name in @[@"dataPush", @"dataMore", @"dataPull"]) {
       NSButton *button = (NSButton *)MVFindControl(pane, name);
       NSRect at = button ? placeIn(button, pane) : NSZeroRect;
       if (!button || button.hiddenOrHasHiddenAncestor) [wrong addObject:[name stringByAppendingString:@" is not there"]];

@@ -19,17 +19,6 @@ private let overRows = 10.0
   return floor
 }
 
-extension MVDataPart {
-  /// What to choose, quiet in the preview while nothing is.
-  fileprivate var hint: String {
-    switch self {
-    case .files: "Choose a file to see it here"
-    case .prefs: "Choose a key to see its value here"
-    case .sql: "Choose a table, or write a query, to see it here"
-    }
-  }
-}
-
 @objc @implementation extension MVDataPane {
   var onSend: (([AnyHashable: Any]) -> Void)?
   var reveals = true
@@ -39,7 +28,7 @@ extension MVDataPart {
   let head = MVPaneHead(saying: "", refresh: "dataRead", target: nil, action: #selector(read))
   lazy var column = MVPaneFrame(
     in: self, segments: sections, head: head, narrows: [search, containers],
-    shows: [tree, room, query, card, picture, gridPart, realBox, revealing, editRow], adds: [pushing], acts: [pulling])
+    shows: [tree, room, query, card, picture, gridPart, editRow], adds: [pushing, more], acts: [pulling])
   /// What the head says once a part is read, said again after a line of progress or an act's answer; nothing before,
   /// as the tab says it is data.
   private final var lasting = ""
@@ -54,7 +43,6 @@ extension MVDataPart {
   lazy final var room = none.room()
   @objc(_text) final let text: NSTextView
   @objc(_card) final let card: NSView
-  @objc(_hint) final let hint: NSTextField
   @objc(_picture) final let picture = NSImageView()
   final let query = MVSendField(
     "dataQuery", "SELECT …", "A query of the database chosen", NSNull(), #selector(queried))
@@ -62,8 +50,11 @@ extension MVDataPart {
   @objc(_grid) final let grid = MVDataGrid()
   @objc(_gridNote) final let gridNote = MVPaneNote("")
   @objc(_gridPart) lazy final var gridPart = newGridPart()
-  @objc(_realBox) lazy final var realBox = newRealBox()
-  @objc(_reveal) lazy final var revealing = MVPlaceButton("Reveal in Finder", "dataReveal", self, #selector(reveal))
+  /// What is done now and then, under the foot's mark: values shown as they are, whose mark the button then wears, and
+  /// the app's folder in Finder.
+  @objc(_more) final let more = NSPopUpButton(frame: .zero, pullsDown: true)
+  @objc(_realBox) final let realBox = NSMenuItem()
+  @objc(_reveal) final let revealing = NSMenuItem()
   @objc(_pull) lazy final var pulling = MVPlaceButton("Save All to Desktop", "dataPull", self, #selector(pull))
   @objc(_push) lazy final var pushing = MVPlaceButton("Add File…", "dataPush", self, #selector(push))
   @objc(_value) lazy final var value = MVSendField(
@@ -102,8 +93,6 @@ extension MVDataPart {
     var holder: NSView?
     text = MVReadText("dataPreview", "What the file holds", &holder)
     card = holder ?? text
-    // what to choose, quiet in the card while nothing is: a blank card read as one that failed
-    hint = MVHintIn(card)
     super.init(frame: frame)
     for control in [head.refresh, search, query] as [NSControl?] { control?.target = self }
     sections.setAccessibilityLabel(MVWord("Data"))
@@ -179,7 +168,7 @@ extension MVDataPart {
       // the parent lets real values go as the pane hides: what it read may hold them, and goes with the box; what an
       // act came to is no news to the pane shown again
       if !watching {
-        realBox.state = .off
+        markReal(false)
         told = DataTold()
         awaited = nil
         value.stringValue = ""
@@ -228,7 +217,6 @@ extension MVDataPart {
   private final func showPart(_ part: MVDataPart) {
     shown = part
     sections.chosen = part.rawValue
-    revealing.isHidden = part != .files || told.files?.reveals != true
     query.isHidden = part != .sql
     editRow.isHidden = true
     chosen = nil
@@ -240,13 +228,12 @@ extension MVDataPart {
     list()
   }
 
+  /// The card comes with the first row chosen: the list has its room until then.
   final func showText(_ words: String) {
     picture.isHidden = true
     gridPart.isHidden = true
-    card.isHidden = false
+    card.isHidden = words.isEmpty && chosen == nil
     text.string = words
-    hint.stringValue = MVWord(part.hint)
-    hint.isHidden = !words.isEmpty
   }
 
   /// The part's rows, from what the parent last told of it.
@@ -291,7 +278,7 @@ extension MVDataPart {
   /// Another app's rows: what stood open and was chosen of the one before goes, and its real values, which the parent
   /// hides again for the app that came.
   private final func forgetTree() {
-    realBox.state = .off
+    markReal(false)
     told = DataTold()
     opened = []
     tree.expanded = []

@@ -23,17 +23,17 @@ import AppKit
     return part
   }
 
-  final func newRealBox() -> NSButton {
-    let box = NSButton(checkboxWithTitle: MVWord("Show Real Values"), target: self, action: #selector(realChosen))
-    box.identifier = .init("dataReal")
-    // the least a pointer is sure to land on, its row as tall
-    box.heightAnchor.constraint(greaterThanOrEqualToConstant: 20).isActive = true
-    box.toolTip = MVWord("Shows the values hidden as secrets in this window, until the pane hides")
-    return box
-  }
-
-  /// Add File and Save at the pane's foot, each as wide as its words, Save, its primary act, trailing.
+  /// Add File and the rest at the pane's foot, each as wide as its words, and Save, its primary act, trailing.
   final func setUpFoot() {
+    paneMore(more, "dataMore")
+    let acts = [(realBox, "Show Real Values", "dataReal", #selector(realPressed)),
+      (revealing, "Reveal in Finder", "dataReveal", #selector(reveal))]
+    for (item, title, name, action) in acts {
+      (item.title, item.identifier, item.target, item.action) = (MVWord(title), .init(name), self, action)
+      more.menu?.addItem(item)
+    }
+    realBox.toolTip = MVWord("Shows the values hidden as secrets in this window, until the pane hides")
+    markReal(false)
     // a long name is cut in its middle, its ends being what tells one file from another, and widens no Inspector for it
     pulling.lineBreakMode = .byTruncatingMiddle
     pulling.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
@@ -95,9 +95,11 @@ import AppKit
     tree.isHidden = !room.isHidden
     column.hasSegments = !isShut
     column.hasNarrows = isRead
-    column.hasFoot = isRead && part == .files
-    realBox.isHidden = !isRead
-    if !isRead { for view in [query, card, picture, gridPart, revealing, editRow] { view.isHidden = true } }
+    column.hasFoot = isRead
+    // a file is added among the files
+    pushing.isHidden = part != .files
+    revealing.isHidden = told.files?.reveals != true
+    if !isRead { for view in [query, card, picture, gridPart, editRow] { view.isHidden = true } }
     if !isLost { return }
     none.waits = false
     none.mark("magnifyingglass", color: MVQuietColor())
@@ -111,7 +113,16 @@ import AppKit
     if view.isItemExpanded(row) { view.collapseItem(row) } else { view.expandItem(row) }
   }
 
-  private func realChosen() {
+  /// The mark a person sees while values stand as they are in this window, which its menu's tick alone would hide.
+  final func markReal(_ shows: Bool) {
+    realBox.state = shows ? .on : .off
+    paneMoreFace(more, shows ? "eye.circle.fill" : "ellipsis.circle", shows ? MVOrange() : nil)
+    more.toolTip = MVWord(shows ? "More. Real values show in this window." : "More")
+  }
+
+  private func realPressed(_: Any?) { showReal(!real) }
+
+  private final func realChosen() {
     MVPaneSend(self, ["op": "control", "name": "dataReal", "on": real])
     // what shows is read again as the person now asked for it, and what was read before of the other parts goes
     told.keep(only: part)
@@ -128,7 +139,7 @@ import AppKit
   }
 
   func showReal(_ shows: Bool) {
-    realBox.state = shows ? .on : .off
+    markReal(shows)
     realChosen()
   }
 

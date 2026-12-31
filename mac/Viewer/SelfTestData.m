@@ -3,6 +3,7 @@
 // person asks, and Reveal in Finder, Save and Add File as what the parent is asked: Finder is not opened here, and nothing
 // reaches the Desktop.
 #import "DataPane.h"
+#import "PaneFrame.h"
 #import "Present.h"
 #import "SelfTest.h"
 #import "Toast.h"
@@ -91,11 +92,11 @@ static void checkFiles(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
   NSString *turkish = MVFormat(@"%@, %@ file", @[@"26 B", @"1"]);
   MVTestTurkish(NO);
   MVCheck(@"data: one file is one, in English and Turkish", [pane.rows[0].detail isEqual:@"26 B, 1 file"] && [turkish isEqual:@"26 B, 1 dosya"], [NSString stringWithFormat:@"%@ | %@", pane.rows[0].detail, turkish]);
-  NSTextField *hint = [pane valueForKey:@"_hint"];
-  NSStackView *column = (NSStackView *)[[pane valueForKey:@"_card"] superview];
-  // what it reveals: a file's text in the card, and a table's rows in the grid under it, the last of them
-  NSUInteger card = [column.arrangedSubviews indexOfObject:[pane valueForKey:@"_card"]], grid = [column.arrangedSubviews indexOfObject:[pane valueForKey:@"_gridPart"]], real = [column.arrangedSubviews indexOfObject:[pane valueForKey:@"_realBox"]];
-  MVCheck(@"data: with nothing chosen the card says what to choose, and Show Real Values stands under what it reveals", !hint.hidden && [hint.stringValue isEqual:MVWord(@"Choose a file to see it here")] && card < grid && real == grid + 1, [NSString stringWithFormat:@"%@ %d; real at %lu, the grid at %lu", hint.stringValue, hint.hidden, (unsigned long)real, (unsigned long)grid]);
+  // nothing chosen: no card, and the list has its room; then the first file's, over the foot
+  NSView *card = [pane valueForKey:@"_card"], *list = [pane valueForKey:@"_tree"], *foot = pane.column.foot;
+  [pane.window layoutIfNeeded];
+  double all = NSHeight(list.frame);
+  BOOL bare = card.hidden;
   [pane choose:@"f:Library"];
   MVOutline *tree = [pane valueForKey:@"_tree"];
   NSUInteger closed = pane.rows.count;
@@ -106,6 +107,11 @@ static void checkFiles(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
   [pane choose:@"f:Documents/notes.json"];
   [pane show:@{@"op": @"answer", @"name": @"data", @"opened": @"Documents/notes.json", @"size": @"26 B", @"text": @"{\"notes\":[\"milk\"]}"}];
   MVCheck(@"data: a file chosen is asked for, and its text shown", [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"dataOpen", @"path": @"Documents/notes.json"})] && [pane.preview hasSuffix:@"{\"notes\":[\"milk\"]}"], pane.preview);
+  [pane.window layoutIfNeeded];
+  MVCheck(@"data: the card comes with the first file chosen, and until then the list has its room", bare && !card.hidden && NSHeight(list.frame) < all - 100, [NSString stringWithFormat:@"no card %d, then one %d, the list %.0f and %.0f high", bare, !card.hidden, all, NSHeight(list.frame)]);
+  NSPopUpButton *more = [pane valueForKey:@"_more"];
+  NSArray *names = [[more.menu.itemArray valueForKey:@"identifier"] subarrayWithRange:NSMakeRange(1, (NSUInteger)more.numberOfItems - 1)];
+  MVCheck(@"data: Add File, the rest in one menu and Save stand at the pane's foot", [more isDescendantOf:foot] && NSHeight(more.frame) == 24 && [names isEqual:(@[@"dataReal", @"dataReveal"])] && [[pane valueForKey:@"_push"] isDescendantOf:foot] && [[pane valueForKey:@"_pull"] isDescendantOf:foot], [names componentsJoinedByString:@", "]);
   NSString *file = picture();
   [pane choose:@"f:Library/Caches/a.png"];
   [pane.window layoutIfNeeded];
@@ -138,6 +144,7 @@ static void checkPrefs(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
   MVCheck(@"data: real values are not shown until a person asks", !pane.real, nil);
   [sent removeAllObjects];
   [pane showReal:YES];
+  MVCheck(@"data: while real values show the menu's button says so", [[[pane valueForKey:@"_more"] toolTip] isEqual:MVWord(@"More. Real values show in this window.")], [[pane valueForKey:@"_more"] toolTip]);
   MVCheck(@"data: Show Real Values says so to the parent and reads the preferences again", pane.real && [sent.firstObject isEqual:(@{@"op": @"control",
                                                                                                                                      @"name": @"dataReal",
                                                                                                                                      @"on": @YES})] &&
@@ -313,7 +320,7 @@ static void checkShut(MVDataPane *pane) {
   shownWords(pane, shown);
   NSString *chosen = [pane valueForKey:@"_chosen"];
   NSString *pull = [chosen hasPrefix:@"f:"] ? MVFormat(@"Save “%@”", @[chosen.lastPathComponent]) : MVWord(@"Save All to Desktop");
-  MVCheck(@"data: an app it reads brings its parts, card and buttons back, and the band says no more of the one before", !pane.head.band.said.length && [shown containsObject:MVWord(@"Files")] && [shown containsObject:MVWord(@"Show Real Values")] && [shown containsObject:pull] && [shown containsObject:@"Documents"], [shown componentsJoinedByString:@" | "]);
+  MVCheck(@"data: an app it reads brings its parts, card and buttons back, and the band says no more of the one before", !pane.head.band.said.length && [shown containsObject:MVWord(@"Files")] && ![[pane valueForKey:@"_more"] isHiddenOrHasHiddenAncestor] && [shown containsObject:pull] && [shown containsObject:@"Documents"], [shown componentsJoinedByString:@" | "]);
 }
 
 static void checkGroups(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {

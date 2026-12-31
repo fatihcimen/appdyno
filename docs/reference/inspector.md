@@ -57,11 +57,11 @@ An app of the system's is named and not read. On an iPhone the log begins at the
 
 What the app in front has stored: files, preferences and SQLite databases. It works on a simulator, an emulator, a debuggable Android app and an iPhone app signed for development. A release build on an Android phone cannot be read, and the pane says so.
 
-- **Files:** choose a file to see a picture, a plist, JSON, text or a database's tables. **Save All to Desktop** copies the whole container. **Add File…** puts a file of yours in the folder chosen. **Reveal in Finder** works for a simulator.
+- **Files:** choose a file to see a picture, a plist, JSON, text or a database's tables. **Save All to Desktop** copies the whole container. **Add File…** puts a file of yours in the folder chosen. **Reveal in Finder**, in **…** at the foot, works for a simulator.
 - **Preferences:** choose a key, then **Set** or **Remove**, each with **Undo**. The app is stopped first. On an iPhone preferences can only be read. A DataStore file and encrypted preferences are listed under **Not read**.
 - **Databases:** a table shows its first 50 rows. A `SELECT` typed in the field runs on a copy, so nothing is written back. **Copy as CSV** takes the rows shown.
 
-Values that look like a token, a secret or a password are hidden. **Show Real Values** shows them in this window until the pane closes; an agent never gets them this way.
+Values that look like a token, a secret or a password are hidden. **Show Real Values**, in **…** at the foot, shows them in this window until the pane closes; an agent never gets them this way.
 
 On a simulator, the groups of an app in an App Group are offered beside its own data.
 

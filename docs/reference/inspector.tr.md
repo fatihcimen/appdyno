@@ -57,11 +57,11 @@ Sistemin kendi uygulamasının adı yazılır, logu okunmaz. iPhone'da log, otur
 
 Öndeki uygulamanın sakladıkları: dosyalar, tercihler ve SQLite veritabanları. Simulator'da, emulator'da, debug edilebilir bir Android uygulamasında ve geliştirme için imzalı bir iPhone uygulamasında çalışır. Android telefondaki bir release build okunamaz, panel de bunu söyler.
 
-- **Dosyalar:** bir resmi, plist'i, JSON'u, metni ya da bir veritabanının tablolarını görmek için dosyayı seçin. **Masaüstüne Kaydet** bütün kabı kopyalar. **Dosya Ekle…** seçili klasöre kendi dosyanızı koyar. **Finder'da Göster** simulator'da çalışır.
+- **Dosyalar:** bir resmi, plist'i, JSON'u, metni ya da bir veritabanının tablolarını görmek için dosyayı seçin. **Masaüstüne Kaydet** bütün kabı kopyalar. **Dosya Ekle…** seçili klasöre kendi dosyanızı koyar. Panelin altındaki **…** içinde duran **Finder'da Göster** simulator'da çalışır.
 - **Tercihler:** bir anahtar seçin, sonra **Yaz** ya da **Kaldır**; ikisinin de **Geri Al**'ı vardır. Uygulama önce durdurulur. iPhone'da tercihler yalnızca okunur. DataStore dosyası ve şifreli tercihler **Okunmayanlar** altında listelenir.
 - **Veritabanları:** bir tablo ilk 50 satırını gösterir. Alana yazılan bir `SELECT` kopya üzerinde çalışır, böylece hiçbir şey geri yazılmaz. **CSV Olarak Kopyala** görünen satırları alır.
 
-Token'a, gizli bir değere ya da parolaya benzeyenler gizlenir. **Gerçek Değerleri Göster** onları panel kapanana kadar bu pencerede gösterir; bir ajan bu yoldan asla almaz.
+Token'a, gizli bir değere ya da parolaya benzeyenler gizlenir. Panelin altındaki **…** içinde duran **Gerçek Değerleri Göster** onları panel kapanana kadar bu pencerede gösterir; bir ajan bu yoldan asla almaz.
 
 Simulator'da, App Group'ta olan bir uygulamanın grupları kendi verisinin yanında sunulur.
 

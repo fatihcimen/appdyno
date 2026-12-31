@@ -24,16 +24,8 @@ import AppKit
   }
 
   private final func setUpMore() {
-    let menu = more.menu ?? NSMenu(), one = NSMenu()
-    menu.autoenablesItems = false
-    // a pull-down's first item is its face: the mark alone, as a toolbar's ⋯ is
-    let face = menu.addItem(withTitle: "", action: nil, keyEquivalent: "")
-    face.image = NSImage(systemSymbolName: "ellipsis.circle", accessibilityDescription: nil)
-    (more.cell as? NSPopUpButtonCell)?.arrowPosition = .noArrow
-    // with no arrow it is as tall as its mark alone: as tall as the standard's choice beside it
-    more.heightAnchor.constraint(equalToConstant: 24).isActive = true
-    more.identifier = .init("auditMore")
-    more.setAccessibilityLabel(MVWord("More"))
+    let one = NSMenu()
+    paneMore(more, "auditMore")
     more.toolTip = MVWord("A check with one setting, and the baseline file")
     one.autoenablesItems = false
     for setting in AuditSetting.allCases {
@@ -42,7 +34,7 @@ import AppKit
       one.addItem(item)
     }
     update.toolTip = MVWord("Writes this screen's findings to the baseline file, so only new ones count")
-    for item in [sweepOne, .separator(), baseline, update] { menu.addItem(item) }
+    for item in [sweepOne, .separator(), baseline, update] { more.menu?.addItem(item) }
     // once it is the pull-down's, which gives an item with no action its own
     sweepOne.submenu = one
   }
