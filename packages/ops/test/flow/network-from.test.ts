@@ -126,7 +126,7 @@ describe('a rule made of an answer', () => {
       'what was hidden when it was saved (•••) is answered as it is written',
     );
     expect(made.text).toContain('unmatched fail: a request of the app that no rule takes fails');
-    expect(made.text).toMatch(/\nunmatched: fail$/);
+    expect(made.text).toMatch(/\nunmatched: fail\nforeground: dev\.app\n/);
     expect(at.probe.told?.unmatched).toBe('fail');
     expect(at.probe.told?.rules).toHaveLength(5);
     // again as it is, as a flow that replays it runs more than once; and narrowed

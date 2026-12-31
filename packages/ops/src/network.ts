@@ -8,6 +8,7 @@ import {
   type NetworkAnswer,
 } from '@appdyno/core';
 import { STATUS } from '@appdyno/flows';
+import type { Answers } from './answers.js';
 import type { ServerContext } from './context.js';
 import { WINDOW } from './context-options.js';
 import { endedLines, flightLine, networkAnswers, type Asked } from './network-answer.js';
@@ -32,6 +33,7 @@ import { NETWORK_WORDS, NetworkIn, NetworkOut } from './network-schemas.js';
 import { release } from './network-hold.js';
 import { countOf, judged, judgeOf } from './network-problems.js';
 import { sendAgain } from './network-send.js';
+import { onceItStands } from './network-stands.js';
 import { startedBy, takenAs } from './network-started.js';
 import { networkSetting } from './network-set.js';
 import { bestWay, probeInto, waysBest } from './network-ways.js';
@@ -193,7 +195,7 @@ async function stopped(
   });
 }
 
-export function networkOps(ctx: ServerContext) {
+export function networkOps(ctx: ServerContext, shown: Answers) {
   const answers = networkAnswers(ctx);
   const { clean, answer } = answers;
 
@@ -283,13 +285,8 @@ export function networkOps(ctx: ServerContext) {
         setsOnly();
         if (action === 'mock' || action === 'throttle') {
           const left = await apartFromRules(s, now, (c, end) => answer(s, c, end, asked, c.via));
-          return setting(
-            s,
-            left,
-            target,
-            { action, rules, add, rule, from, unmatched, strict, throttle, bodies },
-            asked,
-          );
+          const set = { action, rules, add, rule, from, unmatched, strict, throttle, bodies };
+          return onceItStands(s, shown, () => setting(s, left, target, set, asked));
         }
         if (action === 'start') {
           const over = now && (await endOf(s, now));
@@ -350,9 +347,11 @@ export function networkOps(ctx: ServerContext) {
           }
           // what it sees, paths says
           const into = via === 'probe' ? await probeInto(s, ctx.policy, aim) : aim;
-          await startOwn(s, via, into, bodies === true);
-          if (strict !== undefined) await setKept(s, into, { strict });
-          return told(startedBy(via, String(into), { strict, bodies, why: best?.why }));
+          return onceItStands(s, shown, async () => {
+            await startOwn(s, via, into, bodies === true);
+            if (strict !== undefined) await setKept(s, into, { strict });
+            return told(startedBy(via, String(into), { strict, bodies, why: best?.why }));
+          });
         }
         if (action === 'stop') {
           if (!now) throw new ToolError(`no capture runs on ${serial}`, 'NOT_FOUND');

@@ -42,6 +42,8 @@ export class FakeProbe implements NetworkSource {
  * capture in the very millisecond an earlier suite's had.
  */
 let stopped = 0;
+/** How far ahead of its clock a test puts a request, one that comes at intervals: the next test begins past them all. */
+const AHEAD_MS = 60_000;
 
 /**
  * A fake device with a fake probe for each test of a suite, in a folder of its own that the server runs in, on a faked
@@ -72,7 +74,7 @@ export function probeSetup() {
     vi.useFakeTimers({ now: Math.max(Date.now(), stopped + 1) });
   });
   afterEach(() => {
-    stopped = Date.now();
+    stopped = Date.now() + AHEAD_MS;
     vi.useRealTimers();
     vi.unstubAllEnvs();
     vi.restoreAllMocks();

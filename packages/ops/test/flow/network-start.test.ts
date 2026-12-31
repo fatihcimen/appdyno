@@ -19,8 +19,8 @@ describe('a start with no way named', () => {
 
   it('takes the one that lists an app’s requests, where there is one, and names it', async () => {
     ways({ via: 'probe', sees: 'requests' }, { via: 'dart', refused: 'no Flutter app' }, ...counts);
-    expect((await start({ bodies: true })).text).toBe(
-      "capturing by probe, as no other way here lists requests and leaves the device's settings alone: dev.app was restarted with it",
+    expect((await start({ bodies: true })).text).toContain(
+      "capturing by probe, as no other way here lists requests and leaves the device's settings alone: dev.app was restarted with it\nforeground: dev.app\n",
     );
     expect(at.probe.started).toEqual([{ app: 'dev.app', bodies: true }]);
   });
@@ -94,7 +94,7 @@ describe('the best way for the app', () => {
 
   it('is the probe for a debug build, and the answer says which, why and what it did to the app', async () => {
     android(DEBUG);
-    expect((await start({ bodies: true })).text).toBe(
+    expect((await start({ bodies: true })).text.split('\n')[0]).toBe(
       'capturing by probe, as dev.app is a debug build: it was restarted with it',
     );
     expect(at.probe.started).toEqual([{ app: 'probe dev.app', bodies: true }]);
@@ -103,7 +103,7 @@ describe('the best way for the app', () => {
 
   it('is the probe for any app of a device that lets it into every build, as a simulator does', async () => {
     android({ debuggable: true, anyBuild: true });
-    expect((await start({ bodies: true })).text).toBe(
+    expect((await start({ bodies: true })).text.split('\n')[0]).toBe(
       'capturing by probe, as a simulator lets it into any app: dev.app was restarted with it',
     );
   });

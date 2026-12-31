@@ -65,7 +65,7 @@ export const piecesOf = (
     ...handoffOps(ctx),
     ...report.ops(),
     ...measureOps(ctx),
-    ...networkOps(ctx),
+    ...networkOps(ctx, answers),
     ...webOps(ctx),
     ...reactNativeOps(ctx),
     ...visualOps(ctx),

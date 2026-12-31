@@ -82,8 +82,8 @@ describe("an Android probe through appdyno's proxy", () => {
     const none = () => new ServerContext({ ...DEFAULT_POLICY }, [provider()], {});
     Object.assign(device, { network: probeOnProxy().network });
     const call = callerOf(none());
-    expect((await call('capture_network', { action: 'start', via: 'probe' })).text).toBe(
-      'capturing by probe: dev.app was restarted with it\nbodies are not kept: stop, then appdyno capture-network start --bodies, to read them or to use has, path, shape and diff',
+    expect((await call('capture_network', { action: 'start', via: 'probe' })).text).toContain(
+      'capturing by probe: dev.app was restarted with it\nbodies are not kept: stop, then appdyno capture-network start --bodies, to read them or to use has, path, shape and diff\nforeground: dev.app\n',
     );
     await call('capture_network', { action: 'stop' });
     // a launcher in front is no app to restart with the probe
@@ -109,7 +109,9 @@ describe("an Android probe through appdyno's proxy", () => {
     const ctx = server();
     const call = callerOf(ctx);
     const started = await call('capture_network', { action: 'start', via: 'probe', bodies: true });
-    expect(started.text).toBe('capturing by probe: dev.app was restarted with it');
+    expect(started.text).toMatch(
+      /^capturing by probe: dev\.app was restarted with it\nforeground: dev\.app\n/,
+    );
     const given = probe.started[0] ?? {};
     expect(given).toMatchObject({ via: 'proxy', port: expect.any(Number) as number });
     expect(readFileSync(String(given.ca), 'utf8')).toMatch(/^-----BEGIN CERTIFICATE-----/);

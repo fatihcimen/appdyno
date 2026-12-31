@@ -98,6 +98,7 @@ type Aftermath = {
   notes?: string[];
   /** The action saw its own effect where the list cannot show it, as a keyboard Android lists no key of. */
   seen?: boolean | undefined;
+  apart?: boolean | undefined;
 };
 
 /** Whether the app watched was in front on the last read before an action: what it ran as when the action began. */
@@ -163,7 +164,7 @@ async function afterAction(
     ...(changed === false && !o.launched ? [noChange(o.ms, o.idleMs, !!d && differs(d))] : []),
     ...deathUnread(s),
     // what the app asked for and did not get, said with the action that asked
-    ...(await failedSince(s, o.started, done, clean)),
+    ...(o.apart ? [] : await failedSince(s, o.started, done, clean)),
   ];
   return reply(
     [`${done}${fg}${moving}`, ...notes, diff ?? headerOf(screen, clean)].join('\n'),
@@ -307,6 +308,8 @@ type Was = {
   since: number;
   seen?: true;
   started?: true;
+  /** The app's requests are no action's, as those it makes while a capture's own start restarts it: none is judged. */
+  apart?: true;
   /** The screen before the change, by its nodes, where it was read since the last action. */
   prior?: Screen['tree']['nodes'] | undefined;
 };
@@ -331,7 +334,7 @@ async function afterChange(
   clean: Clean,
   cleanLog: Clean,
   s: Session,
-  { before, base, ran: wasInFront, since, seen, started: fresh, prior }: Was,
+  { before, base, ran: wasInFront, since, seen, started: fresh, apart, prior }: Was,
   said: Said,
   read: ReadMode,
   launched?: string,
@@ -367,7 +370,9 @@ async function afterChange(
     screen,
     settled,
     notes: waited,
-  } = await afterRequests(s, since, clean, content.screen, content.settled);
+  } = apart
+    ? { ...content, notes: [] }
+    : await afterRequests(s, since, clean, content.screen, content.settled);
   return afterAction(clean, cleanLog, s, saidOf(said, screen), read, screen, {
     app,
     before,
@@ -391,6 +396,7 @@ async function afterChange(
       ...waited,
     ],
     seen,
+    apart,
   });
 }
 

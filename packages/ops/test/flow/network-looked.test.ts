@@ -32,13 +32,15 @@ describe('what a capture says it did not look in', () => {
   };
 
   it('is the bodies, where it was started with none kept', async () => {
-    expect((await start({})).started).toBe(
-      'capturing by probe: dev.app was restarted with it\nbodies are not kept: stop, then appdyno capture-network start --bodies, to read them or to use has, path, shape and diff',
+    expect((await start({})).started).toContain(
+      'capturing by probe: dev.app was restarted with it\nbodies are not kept: stop, then appdyno capture-network start --bodies, to read them or to use has, path, shape and diff\nforeground: dev.app\n',
     );
   });
 
   it('is nothing where it keeps them', async () => {
-    expect((await start()).started).toBe('capturing by probe: dev.app was restarted with it');
+    expect((await start()).started).toMatch(
+      /^capturing by probe: dev\.app was restarted with it\nforeground: dev\.app\n/,
+    );
   });
 
   it('is all but the addresses for contains, where it finds none', async () => {

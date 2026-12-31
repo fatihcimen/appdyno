@@ -1,6 +1,7 @@
 import { MAX_COUNT } from '@appdyno/flows';
 import { z } from 'zod';
 import { VIA } from './network-capture.js';
+import { ActionOut } from './schemas.js';
 import { App } from './step-schemas.js';
 import { MAX_RULES } from './network-rules.js';
 
@@ -141,8 +142,8 @@ const Entry = z.object({
     .optional(),
 });
 
-export const NetworkOut = z.object({
-  done: z.string().optional(),
+/** `foreground` and what else an action answers of its screen come where a capture's start restarted the app. */
+export const NetworkOut = ActionOut.partial().extend({
   paths: z
     .array(
       z.object({
