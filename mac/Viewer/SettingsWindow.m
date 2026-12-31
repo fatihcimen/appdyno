@@ -100,6 +100,12 @@ NSView *MVSettingsPage(NSArray<NSArray *> *rows) {
   return page;
 }
 
+/// A plate with a field to type in.
+static BOOL holdsField(NSView *control) {
+  NSTextField *field = (NSTextField *)control.subviews.firstObject;
+  return [field isKindOfClass:NSTextField.class] && field.editable;
+}
+
 void MVSettingsAddRows(NSView *page, NSArray<NSArray *> *rows) {
   NSGridView *grid = page.subviews.firstObject;
   for (NSArray *row in rows) {
@@ -113,8 +119,8 @@ void MVSettingsAddRows(NSView *page, NSArray<NSArray *> *rows) {
     // a new group stands apart from the one before; a note under a box starts where the box's title does
     if (named && before) added.topPadding = kGroupRoom;
     // a box is taller than its words, and says the baseline they would have in one that is not: its name stood 2 points
-    // over them
-    if (named && control.tag == kBoxTag) {
+    // over them. A field's plate says none
+    if (named && (control.tag == kBoxTag || holdsField(control))) {
       NSView *name = row.firstObject;
       added.rowAlignment = NSGridRowAlignmentNone;
       NSGridCell *beside = [grid cellForView:name];

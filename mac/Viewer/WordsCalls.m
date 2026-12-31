@@ -41,7 +41,7 @@ const MVWordRow MVWordTableCalls[] = {
     {"Could not inspect “%@”", "“%@” öğesini inceleyemedi"},
     {"Could not inspect %@", "%@ uygulamasını inceleyemedi"},
     {"Could not use the session recording", "Oturum kaydını kullanamadı"},
-    {"Could not record %@", "%@ uygulamasını kaydedemedi"},
+    {"Could not record %@", "%@ uygulamasını kayda alamadı"},
     {"Could not measure performance", "Performansı ölçemedi"},
     {"Could not measure %@", "%@ uygulamasını ölçemedi"},
     {"Could not compare performance", "Performansı karşılaştıramadı"},

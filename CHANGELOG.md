@@ -173,6 +173,7 @@ appdyno 1.8.0 lets your agent work without stopping to ask: you see every step i
 - Two agents that ask you for something on one device take turns. The second's request took the place of the first's, and the end of one took the other's away.
 - `manage_app` `uninstall` of an app a simulator does not have is refused with `NOT_FOUND`. It said it had uninstalled it.
 - The Mac app gives back the memory of a window with a field to type in as it closes, a device's own window among them. It kept each until the app was quit, and what opened after them took longer to fill.
+- In light, where to type can be seen in the sheet of a new simulator or emulator, in **Run on Several Devices** and in Settings, Figma: each field has an edge, and a hint dark enough to read. The Mac's own edge hardly shows on white.
 
 ## 1.7.1 - 2026-12-31
 

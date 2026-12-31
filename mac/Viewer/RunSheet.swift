@@ -98,8 +98,9 @@ private struct PoolLot {
   }
 
   private final func form() -> NSGridView {
-    folder.widthAnchor.constraint(equalToConstant: fieldWide).isActive = true
-    let place = NSStackView(views: [folder, MVPlaceButton("Choose…", "runSheetChoose", self, #selector(chooseFolder))])
+    let plate = MVFieldPlate(folder, nil)
+    plate.widthAnchor.constraint(equalToConstant: fieldWide).isActive = true
+    let place = NSStackView(views: [plate, MVPlaceButton("Choose…", "runSheetChoose", self, #selector(chooseFolder))])
     // a tick as wide as its words: a click past them is no click on it
     let ticks = NSStackView(views: boxes.map(\.box) + [each]), none = NSGridCell.emptyContentView
     ticks.orientation = .vertical
@@ -107,11 +108,16 @@ private struct PoolLot {
     ticks.spacing = 4
     let grid = NSGridView(views: [
       [MVText("Folder", .body), place], [MVText("Lanes", .body), NSStackView(views: [lots, lanes])], [none, ticks],
-      [MVText("Shard", .body), shard], [none, measure]
+      [MVText("Shard", .body), MVFieldPlate(shard, nil)], [none, measure]
     ])
     grid.rowSpacing = 10
     grid.columnSpacing = 8
     grid.rowAlignment = .firstBaseline
+    // a plate has no baseline of its own: its words stand in its middle
+    for row in [0, 3] {
+      grid.row(at: row).rowAlignment = .none
+      grid.row(at: row).yPlacement = .center
+    }
     grid.column(at: 0).xPlacement = .trailing
     devicesRow = grid.row(at: 2)
     return grid

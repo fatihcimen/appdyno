@@ -306,7 +306,7 @@ void MVTestSlowConnect(double seconds) {
   } else {
     [parts addObject:symbol(symbolOf(state, need), NSColor.whiteColor)];
   }
-  [parts addObject:words(MVWord(title ?: state), 14, NSFontWeightSemibold, MVInkColor())];
+  [parts addObject:words(MVWord(title ?: state), 15, NSFontWeightSemibold, MVInkColor())];
   if (fix.length) [parts addObject:words(MVFixSaid(fix), 12, NSFontWeightRegular, MVInkColor())];
   if (slow) [parts addObject:words(MVWord(@"This is taking longer than usual."), 12, NSFontWeightRegular, MVInkColor())];
   // what no one can wait out alone gets a step of its own
@@ -382,7 +382,7 @@ void MVTestSlowConnect(double seconds) {
   _bannerSaid = m;
   NSMutableArray<NSView *> *parts = [NSMutableArray arrayWithArray:@[
     symbol(@"hand.raised", MVMarkAmber()),
-    words(m[@"title"] ?: MVWord(@"Needs you"), 14, NSFontWeightSemibold, MVInkColor()),
+    words(m[@"title"] ?: MVWord(@"Needs you"), 15, NSFontWeightSemibold, MVInkColor()),
     // an agent's own reason as it came; what a device waits for in the window's language
     words(m[@"text"] ? MVSentence(m[@"text"]) : MVWord(@"A person is needed"), 12, NSFontWeightRegular, MVInkColor()),
   ]];

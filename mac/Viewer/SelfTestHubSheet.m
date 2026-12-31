@@ -9,7 +9,9 @@
 /// Where each field and menu of a view ends on the right, in its window.
 static void addEdges(NSView *view, NSMutableSet<NSNumber *> *edges) {
   BOOL field = [view isKindOfClass:NSTextField.class] && ((NSTextField *)view).editable;
-  if (field || [view isKindOfClass:NSPopUpButton.class]) [edges addObject:@(round(NSMaxX([view convertRect:view.bounds toView:nil])))];
+  // a field ends where the plate it stands on does
+  NSView *seen = field ? view.superview : view;
+  if (field || [view isKindOfClass:NSPopUpButton.class]) [edges addObject:@(round(NSMaxX([seen convertRect:seen.bounds toView:nil])))];
   for (NSView *sub in view.subviews) addEdges(sub, edges);
 }
 

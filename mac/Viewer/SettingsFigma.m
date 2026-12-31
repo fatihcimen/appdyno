@@ -3,6 +3,7 @@
 // at the click on Save, and the field is emptied at that click: nothing here keeps it.
 #import "Figma.h"
 #import "Network.h"
+#import "Place.h"
 #import "SettingsParts.h"
 #import "Style.h"
 #import "Undo.h"
@@ -50,8 +51,14 @@ static NSTextField *field(NSTextField *field, NSString *identifier, NSString *pl
   field.identifier = identifier;
   field.placeholderString = MVWord(placeholder);
   field.delegate = delegate;
-  [field.widthAnchor constraintEqualToConstant:kField].active = YES;
   return field;
+}
+
+/// The field on the app's own plate: the system's edge is 1.1:1 on a white window, and its hint under 4:1.
+static NSView *plated(NSTextField *field) {
+  NSView *plate = MVFieldPlate(field, nil);
+  [plate.widthAnchor constraintEqualToConstant:kField].active = YES;
+  return plate;
 }
 
 static NSStackView *beside(NSArray<NSView *> *views) {
@@ -91,7 +98,7 @@ static NSStackView *beside(NSArray<NSView *> *views) {
     _forget = MVSettingsButton(@"Forget", @"figmaForget", self, @selector(forget:));
     _saved = MVSettingsNote(@"");
     NSTextField *make = MVSettingsNote(@"Make one in Figma, in Settings › Security. Figma tokens last at most 90 days.");
-    _view = MVSettingsPage(@[@[MVSettingsName(@"Token:"), _token], @[NSNull.null, beside(@[_save, _forget])], @[NSNull.null, _saved], @[NSNull.null, make]]);
+    _view = MVSettingsPage(@[@[MVSettingsName(@"Token:"), plated(_token)], @[NSNull.null, beside(@[_save, _forget])], @[NSNull.null, _saved], @[NSNull.null, make]]);
     _boxes = [NSMutableArray array];
   } else if (part <= scopes().count) {
     NSArray<NSString *> *scope = scopes()[part - 1];
@@ -120,7 +127,7 @@ static NSStackView *beside(NSArray<NSView *> *views) {
     _answer.textColor = NSColor.labelColor;
     _last = MVSettingsNote(@"");
     _last.identifier = @"figmaLast";
-    MVSettingsAddRows(_view, @[@[NSNull.null, MVSettingsNote(@"Tick those you gave the token, as Figma tells no one. Post comments is needed only to comment on a frame from Appdyno.")], @[MVSettingsName(@"Test:"), _link], @[NSNull.null, beside(@[_test, _spinner, _mark])], @[NSNull.null, _answer], @[NSNull.null, _last]]);
+    MVSettingsAddRows(_view, @[@[NSNull.null, MVSettingsNote(@"Tick those you gave the token, as Figma tells no one. Post comments is needed only to comment on a frame from Appdyno.")], @[MVSettingsName(@"Test:"), plated(_link)], @[NSNull.null, beside(@[_test, _spinner, _mark])], @[NSNull.null, _answer], @[NSNull.null, _last]]);
   } else {
     _kept = [NSTextField labelWithString:@""];
     _kept.identifier = @"figmaKept";

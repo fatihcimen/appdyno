@@ -60,7 +60,7 @@ static void heardOf(id element, NSString *words, NSMutableArray<NSString *> *fou
 static void checkSave(NSMutableArray<NSDictionary *> *asked) {
   told(NO, nil, 0, nil);
   BOOL none = [words(@"figmaToken") isEqual:@""] && !((NSButton *)MVSettingsShown(@"figmaSave")).enabled && !((NSButton *)MVSettingsShown(@"figmaForget")).enabled && !((NSButton *)MVSettingsShown(@"figmaTest")).enabled;
-  MVCheck(@"figma: with no token saved it says so, Save waits for one, and Forget and Test are off", none && [((NSTextField *)MVViewNamed(MVSettings.shared.window.contentView, @"figmaToken")).placeholderString isEqual:MVWord(@"Paste a personal access token")], nil);
+  MVCheck(@"figma: with no token saved it says so, Save waits for one, and Forget and Test are off", none && [((NSTextField *)MVViewNamed(MVSettings.shared.window.contentView, @"figmaToken")).placeholderAttributedString.string isEqual:MVWord(@"Paste a personal access token")], nil);
   MVCheck(@"figma: reading and versions are ticked for the next save, commenting is not", ticked(@"file_content:read") && ticked(@"file_metadata:read") && !ticked(@"file_comments:write"), nil);
   type(@"figmaToken", kStandIn);
   BOOL clicked = MVSettingsClick(@"figmaSave");
@@ -133,8 +133,8 @@ static void checkTest(NSMutableArray<NSDictionary *> *asked) {
                                           @"said": refused});
   NSString *turkish = words(@"figmaAnswer");
   NSTextField *link = (NSTextField *)MVViewNamed(MVSettings.shared.window.contentView, @"figmaLink");
-  double hint = [link.placeholderString sizeWithAttributes:@{NSFontAttributeName: link.font}].width;
-  MVCheck(@"figma: in Turkish the link's hint fits its field, and its label and its button are one word", hint <= NSWidth(link.frame) - 12 && [MVWord(@"Test:") hasPrefix:@"Test"], [NSString stringWithFormat:@"“%@” %.0f of %.0f; %@ %@", link.placeholderString, hint, NSWidth(link.frame), MVWord(@"Test:"), MVWord(@"Test")]);
+  double hint = link.placeholderAttributedString.size.width;
+  MVCheck(@"figma: in Turkish the link's hint fits its field, and its label and its button are one word", hint > 0 && hint <= NSWidth(link.frame) - 4 && [MVWord(@"Test:") hasPrefix:@"Test"], [NSString stringWithFormat:@"“%@” %.0f of %.0f; %@ %@", link.placeholderAttributedString.string, hint, NSWidth(link.frame), MVWord(@"Test:"), MVWord(@"Test")]);
   MVTestTurkish(NO);
   [MVSettings.shared.window close];
   [MVSettings.shared setValue:nil forKey:@"window"];

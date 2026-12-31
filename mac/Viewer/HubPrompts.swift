@@ -39,7 +39,7 @@ private let rowTall = 10.0, underGoal = 2.0
 
 /// The three a person begins with, which stand open.
 @MainActor private let first = [
-  Ask(goal: "Find what breaks") {
+  Ask(goal: "Find what breaks", does: "Changes the device: it taps and types as you would.") {
     MVFormat("%@, open %@, go through its main screens and tell me what breaks.", [$0.device, $0.object])
   },
   Ask(goal: "Ask why a request failed") {

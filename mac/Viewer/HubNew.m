@@ -101,7 +101,8 @@ static NSPopUpButton *popUp(NSString *name) {
   NSTextField * (^caption)(NSString *) = ^(NSString *text) {
     return [NSTextField labelWithString:text];
   };
-  NSMutableArray<NSArray<NSView *> *> *rows = [@[@[caption(MVWord(@"Name")), _name], @[caption(MVWord(@"Model")), _model], @[caption(_os.accessibilityLabel), _os]] mutableCopy];
+  NSView *plate = MVFieldPlate(_name, nil);
+  NSMutableArray<NSArray<NSView *> *> *rows = [@[@[caption(MVWord(@"Name")), plate], @[caption(MVWord(@"Model")), _model], @[caption(_os.accessibilityLabel), _os]] mutableCopy];
   // a simulator or an emulator is made lean unless a person says otherwise, each said in what it leaves out
   _lighterWanted = YES;
   _lighter = [NSButton checkboxWithTitle:MVWord(@"Lighter") target:self action:@selector(lighterChosen:)];
@@ -133,6 +134,9 @@ static NSPopUpButton *popUp(NSString *name) {
   grid.columnSpacing = 8;
   // a caption on the line its control's words stand on, as a form of the system's has it
   grid.rowAlignment = NSGridRowAlignmentFirstBaseline;
+  // a plate has no baseline of its own: its words stand in its middle
+  [grid rowAtIndex:0].rowAlignment = NSGridRowAlignmentNone;
+  [grid rowAtIndex:0].yPlacement = NSGridCellPlacementCenter;
   [grid columnAtIndex:0].xPlacement = NSGridCellPlacementTrailing;
   // one edge for the field and both menus, as wide as the widest of them
   [grid columnAtIndex:1].xPlacement = NSGridCellPlacementFill;
@@ -187,8 +191,8 @@ static NSPopUpButton *popUp(NSString *name) {
   // its margin at the trailing side too: a stack aligned leading has none of its own there, and the fields, the menus and
   // Create stood against the sheet's edge, cut where an answer came as the sheet still opened
   [_stack.trailingAnchor constraintGreaterThanOrEqualToAnchor:grid.trailingAnchor constant:20].active = YES;
-  [_name.widthAnchor constraintGreaterThanOrEqualToConstant:260].active = YES;
-  [_features.widthAnchor constraintEqualToAnchor:_name.widthAnchor constant:-20].active = YES;
+  [plate.widthAnchor constraintGreaterThanOrEqualToConstant:260].active = YES;
+  [_features.widthAnchor constraintEqualToAnchor:plate.widthAnchor constant:-20].active = YES;
   _fitLater = YES;
   [self askAgain:nil];
   // its parts are laid out a pass after they are made, its window is made a pass after that, and the sheet comes a pass

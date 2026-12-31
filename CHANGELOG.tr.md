@@ -173,6 +173,7 @@ appdyno 1.8.0'da ajanınız size sormadan çalışır: her adımını görür, i
 - Bir cihazda sizden bir şey isteyen iki ajan sırayla sorar. İkincinin isteği birincininkinin yerine geçerdi ve birinin bitmesi ötekinin isteğini de kaldırırdı.
 - Simülatörde olmayan bir uygulama için `manage_app` `uninstall` `NOT_FOUND` ile reddedilir. Eskiden kaldırdığını söylerdi.
 - Mac uygulaması, içinde yazı alanı olan bir pencerenin belleğini pencere kapanınca geri verir; bir cihazın kendi penceresi de bunlardandır. Eskiden her birini uygulamadan çıkılana dek tutardı ve sonra açılanların dolması uzardı.
+- Açık görünümde, yeni simulator ya da emulator sayfasında, **Birkaç Cihazda Çalıştır**'da ve Ayarlar, Figma'da nereye yazılacağı görünür: her alanın bir kenarı ve okunacak kadar koyu bir ipucu var. Mac'in kendi kenarı beyazda neredeyse hiç görünmez.
 
 ## 1.7.1 - 2026-12-31
 

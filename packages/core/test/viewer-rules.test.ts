@@ -45,6 +45,8 @@ describe("the window's type", () => {
       ),
       ...size(/\bMVRoundedFont\((\d+)/g).filter((l) => l.size !== 20),
       ...size(/\btitleSize = (\d+)/g).filter((l) => ![13, 15].includes(l.size)),
+      // a card over a device: its title and its sentences
+      ...size(/\bwords\(.*, (\d+), NSFontWeight/g).filter((l) => ![12, 15].includes(l.size)),
     ];
     expect(off.filter((l) => !drawn[l.file]).map((l) => `${l.file}:${l.at} ${l.size}`)).toEqual([]);
   });
@@ -134,5 +136,15 @@ describe("the window's symbols", () => {
     expect(
       [...new Set(lines.filter((l) => symbol.test(l.text)).map((l) => l.file))].sort(),
     ).toEqual(files);
+  });
+
+  /** The system's bezel is a black slab on a dark card and 1.1:1 on a white one, and its hint 3.95:1. */
+  it('stands each field that is typed in on a plate of its own', () => {
+    const made =
+      /\[NSTextField (?:textFieldWithString:|new\])|NSTextField\(string:|\[NSSecureTextField new\]/;
+    const bare = [...new Set(lines.filter((l) => made.test(l.text)).map((l) => l.file))].filter(
+      (file) => !/\b(?:MVFieldPlate|MVAppPlate|appPlate)\(/.test(viewerSource(file)),
+    );
+    expect(bare).toEqual([]);
   });
 });

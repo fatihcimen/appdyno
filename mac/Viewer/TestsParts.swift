@@ -2,7 +2,9 @@
 // result, which is one button.
 import AppKit
 
-private let backSize = 13.0, markSize = 16.0, markWide = 20.0, wordsAt = 32.0, rowTall = 11.0, resultTall = 36.0
+/// Where the words of a card's row begin, and the line between two of them.
+let cardWords = 32.0
+private let backSize = 13.0, markSize = 16.0, markWide = 20.0, rowTall = 11.0, rowLeast = 52.0, resultTall = 36.0
 private let apart = 12.0, round = 6.0, past = 8.0, pressedBy = 0.08
 
 /// Words that are not the first thing to read, wrapped to their page.
@@ -43,12 +45,17 @@ private final class BackButton: MVAccentButton {
 }
 
 /// Rows on one ground, a line between each two from where their words begin.
-@MainActor func rowsCard(_ rows: [NSView]) -> NSView { MVCard(MVPageRows(rows, wordsAt), 0) }
+@MainActor func rowsCard(_ rows: [NSView]) -> NSView { MVCard(MVPageRows(rows, cardWords), 0) }
 
 /// A row as `MVRowButton` stands, but that it acts: it ends in a button and leads nowhere.
 @MainActor func actingRow(_ symbol: String, _ title: String, _ says: String, _ button: NSButton) -> NSView {
-  let mark = MVInk(symbol: symbol, color: MVAccent(), size: markSize), row = NSView()
-  let words = MVPlaceRow(MVPlaceColumn([MVParagraph(title, .strong), quietParagraph(says)], 1), [button])
+  let words = MVPlaceColumn([MVParagraph(title, .strong), quietParagraph(says)], 1)
+  return cardRow(MVInk(symbol: symbol, color: MVAccent(), size: markSize), words, button)
+}
+
+/// A row of a card: what it is of, its mark in the row's middle, and the button at its end.
+@MainActor func cardRow(_ mark: NSView, _ about: NSView, _ button: NSButton) -> NSView {
+  let row = NSView(), words = MVPlaceRow(about, [button])
   for part in [mark, words] {
     part.translatesAutoresizingMaskIntoConstraints = false
     row.addSubview(part)
@@ -57,10 +64,15 @@ private final class BackButton: MVAccentButton {
   NSLayoutConstraint.activate([
     mark.leadingAnchor.constraint(equalTo: row.leadingAnchor),
     mark.widthAnchor.constraint(equalToConstant: markWide),
-    words.leadingAnchor.constraint(equalTo: row.leadingAnchor, constant: wordsAt),
+    words.leadingAnchor.constraint(equalTo: row.leadingAnchor, constant: cardWords),
     words.trailingAnchor.constraint(equalTo: row.trailingAnchor),
-    words.topAnchor.constraint(equalTo: row.topAnchor, constant: rowTall)
+    words.topAnchor.constraint(greaterThanOrEqualTo: row.topAnchor, constant: rowTall),
+    row.heightAnchor.constraint(greaterThanOrEqualToConstant: rowLeast)
   ])
+  // as tall as its words ask for, and no more
+  let tight = row.heightAnchor.constraint(equalToConstant: 0)
+  tight.priority = .defaultLow
+  tight.isActive = true
   return row
 }
 
@@ -97,7 +109,7 @@ final class TestsResultRow: MVBarButton {
       heightAnchor.constraint(equalToConstant: resultTall),
       mark.leadingAnchor.constraint(equalTo: leadingAnchor),
       mark.widthAnchor.constraint(equalToConstant: markWide),
-      verdict.leadingAnchor.constraint(equalTo: leadingAnchor, constant: wordsAt),
+      verdict.leadingAnchor.constraint(equalTo: leadingAnchor, constant: cardWords),
       about.leadingAnchor.constraint(equalTo: verdict.trailingAnchor, constant: apart),
       about.firstBaselineAnchor.constraint(equalTo: verdict.firstBaselineAnchor),
       about.trailingAnchor.constraint(lessThanOrEqualTo: when.leadingAnchor, constant: -apart),
