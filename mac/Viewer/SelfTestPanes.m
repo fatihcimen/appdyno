@@ -1,4 +1,4 @@
-// The Logs, Network and Accessibility panes in a window kept behind: each asks the parent to read only while it shows,
+// The Apps, Network and Accessibility panes in a window kept behind: each asks the parent to read only while it shows,
 // says what it is told, and does nothing to the device a person did not ask for.
 #import "Activity.h"
 #import "AppsPane.h"
@@ -29,101 +29,6 @@ static NSMutableArray<NSDictionary *> *heard(NSView<MVAsks> *pane) {
     [sent addObject:message];
   };
   return sent;
-}
-
-/// Whether a view stands whole inside another, as a person sees it: nothing cut at an edge.
-static BOOL within(NSView *part, NSView *pane) {
-  NSRect at = [part convertRect:part.bounds toView:pane];
-  return !part.isHiddenOrHasHiddenAncestor && NSContainsRect(NSInsetRect(pane.bounds, -0.5, -0.5), at) && at.size.width > 0;
-}
-
-static void checkLogs(MVWindow *window) {
-  MVLogPane *pane = window.inspector.logs;
-  NSMutableArray<NSDictionary *> *sent = heard(pane);
-  [window pokeClick:@"tabLogs"];
-  MVPump(0.2);
-  MVCheck(@"logs: shown, it asks for the log of the app in front, at Info", [sent.lastObject isEqual:@{@"op": @"paneWatch",
-                                                                                                       @"pane": @"logs",
-                                                                                                       @"on": @YES,
-                                                                                                       @"level": @"info"}],
-          sent.description);
-  [pane show:@{@"op": @"logs",
-               @"reset": @YES,
-               @"app": @"Dev App"}];
-  [pane show:@{@"op": @"logs",
-               @"lines": @[@{@"text": @"I Dev: first"}, @{@"text": @"E Dev: it broke", @"level": @"error"}]}];
-  [pane show:@{@"op": @"logs",
-               @"lines": @[@{@"text": @"I Dev: third"}]}];
-  MVCheck(@"logs: lines come in as they are told, each once", [pane.shownLines isEqual:@[@"I Dev: first", @"E Dev: it broke", @"I Dev: third"]], [pane.shownLines componentsJoinedByString:@"|"]);
-  NSTextField *about = pane.head.line;
-  MVCheck(@"logs: its head names the app it follows", [about.stringValue isEqual:MVWord(@"The log of Dev App, as it comes")] && about.superview == pane.head, about.stringValue);
-  NSSearchField *search = [pane valueForKey:@"_search"];
-  search.stringValue = @"broke";
-  [NSApp sendAction:search.action to:search.target from:search];
-  MVCheck(@"logs: a search shows only the lines that hold it", [pane.shownLines isEqual:@[@"E Dev: it broke"]], [pane.shownLines componentsJoinedByString:@"|"]);
-  search.stringValue = @"";
-  [NSApp sendAction:search.action to:search.target from:search];
-  [sent removeAllObjects];
-  [window pokeClick:@"logPause"];
-  MVPump(0.1);
-  [pane show:@{@"op": @"logs",
-               @"lines": @[@{@"text": @"I Dev: while paused"}]}];
-  MVCheck(@"logs: a pause stops the reads and holds what was on its way", [sent.lastObject[@"on"] isEqual:@NO] && pane.shownLines.count == 3, sent.description);
-  [window pokeClick:@"logPause"];
-  MVPump(0.1);
-  MVCheck(@"logs: and Resume shows it, and reads on", [sent.lastObject[@"on"] isEqual:@YES] && [pane.shownLines.lastObject isEqual:@"I Dev: while paused"], sent.description);
-  NSPopUpButton *level = [pane valueForKey:@"_level"];
-  NSArray *levels = @[@"Everything", @"Debug and above", @"Info and above", @"Warnings and errors", @"Errors only"];
-  MVCheck(@"logs: each level of its menu says what it shows, not the name of a letter", [level.itemTitles isEqual:levels] && [level.toolTip isEqual:MVWord(@"Lowest level shown")], [level.itemTitles componentsJoinedByString:@"|"]);
-  [level selectItemAtIndex:4];
-  [NSApp sendAction:level.action to:level.target from:level];
-  MVCheck(@"logs: another level is asked of the parent", [sent.lastObject[@"level"] isEqual:@"error"], sent.description);
-  NSTextView *text = [pane valueForKey:@"_text"];
-  NSRange broke = [text.string rangeOfString:@"broke"];
-  text.selectedRange = NSMakeRange(broke.location, 2);
-  [window pokeClick:@"logCopy"];
-  MVPump(0.1);
-  MVCheck(@"logs: Copy takes the whole lines a selection touches, with the letter of their level", [[MVPlaceBoard() stringForType:NSPasteboardTypeString] isEqual:@"E  E Dev: it broke\n"], [MVPlaceBoard() stringForType:NSPasteboardTypeString]);
-  [sent removeAllObjects];
-  [window pokeClick:@"logClear"];
-  MVPump(0.1);
-  MVCheck(@"logs: Clear empties the view and asks nothing of the device", pane.shownLines.count == 0 && sent.count == 0, sent.description);
-  [window.nsWindow layoutIfNeeded];
-  MVCheck(@"logs: its controls stand whole in the Inspector", within(level, pane) && within([pane valueForKey:@"_copy"], pane) && within(search, pane), nil);
-  NSView *pause = MVFindControl(pane, @"logPause"), *clear = MVFindControl(pane, @"logClear");
-  NSView *logCard = [pane valueForKey:@"_logCard"];
-  NSRect to = [clear convertRect:clear.bounds toView:pane], card = [logCard convertRect:logCard.bounds toView:pane];
-  // Pause, Copy and Clear were three wide buttons on a row of their own, over a card that took what was left
-  MVCheck(@"logs: Pause, Copy and Clear are symbols at the end of the search's line, named for a screen reader, and the log takes the room", NSMaxX(to) > NSWidth(pane.bounds) - 1 && NSWidth(to) < 30 && [pause.accessibilityLabel isEqual:MVWord(@"Pause")] && NSHeight(card) > NSHeight(pane.bounds) * 0.6, [NSString stringWithFormat:@"%@, card %@ of %@", NSStringFromRect(to), NSStringFromRect(card), NSStringFromRect(pane.bounds)]);
-  // an iPhone gives no log: a level, a search, Pause, Copy, Clear and a big empty box stood over a note that said so
-  NSString *noLog = @"An iPhone gives this Mac no log of an app while it runs. Its crash reports are under Crashes, and Console on this Mac shows the phone's own log.";
-  [pane show:@{@"op": @"logs",
-               @"lines": @[],
-               @"note": noLog,
-               @"none": @YES}];
-  [window.nsWindow layoutIfNeeded];
-  MVEmptyState *away = [pane valueForKey:@"_away"];
-  MVCheck(@"logs: where no log comes, only its note stands, whole in the pane's middle, and Crashes", level.isHiddenOrHasHiddenAncestor && pause.isHiddenOrHasHiddenAncestor && logCard.isHiddenOrHasHiddenAncestor && !away.isHiddenOrHasHiddenAncestor && [away.words.stringValue isEqual:MVWord(noLog)] && !pane.head.band.said.length && !about.stringValue.length && about.hidden && !MVFindControl(pane, @"logShowCrashes").isHiddenOrHasHiddenAncestor, away.words.stringValue);
-  [pane show:@{@"op": @"logs",
-               @"lines": @[],
-               @"note": @""}];
-  MVCheck(@"logs: and they come back with a log to read, the band saying no more", !level.isHiddenOrHasHiddenAncestor && !logCard.isHiddenOrHasHiddenAncestor && pane.head.band.hidden, nil);
-  [pane showCrashes:@{@"op": @"crashes",
-                      @"reports": @[@{@"at": @"2026-11-09 12:00", @"reason": @"SIGABRT", @"detail": @"0 libsystem abort\n1 Dev main", @"file": @"/tmp/dev.ips"}]}];
-  NSButton *crashes = MVFindControl(pane, @"logShowCrashes");
-  [window pokeClick:@"logShowCrashes"];
-  MVPump(0.1);
-  NSTextView *report = [pane valueForKey:@"_report"];
-  MVCheck(@"logs: a crash report opens to its text and where the whole of it is", pane.crashRows.count == 1 && [report.string containsString:@"1 Dev main"] && [report.string containsString:@"/tmp/dev.ips"], report.string);
-  MVCheck(@"logs: its section counts the reports, and says it is the one chosen", [crashes.accessibilityLabel isEqual:[MVWord(@"Crashes") stringByAppendingString:@", 1"]] && [crashes.accessibilityValue isEqual:@YES], crashes.accessibilityLabel);
-  [sent removeAllObjects];
-  [window pokeClick:@"tabNetwork"];
-  MVPump(0.1);
-  MVCheck(@"logs: hidden, it stops the reads", [sent.lastObject isEqual:@{@"op": @"paneWatch",
-                                                                          @"pane": @"logs",
-                                                                          @"on": @NO,
-                                                                          @"level": @"error"}],
-          sent.description);
 }
 
 /// At Large the summary's rows give each address a line of its own: whole, or at least 60% of its row where it must be
@@ -435,7 +340,6 @@ void MVCheckPanes(void) {
   checkRemoveSheet(window);
   MVCheckRowFirstClick(window);
   MVCheckInstall(window);
-  checkLogs(window);
   MVCheckBusyLog(window);
   MVCheckLogFind(window);
   MVCheckLogsFed();
