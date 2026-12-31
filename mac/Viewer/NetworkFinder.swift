@@ -33,10 +33,10 @@ extension NSView {
   init(named name: String, hint: String) {
     super.init(frame: .zero)
     field.identifier = NSUserInterfaceItemIdentifier(name)
-    field.placeholderString = MVWord(hint)
-    field.setAccessibilityLabel(field.placeholderString)
+    field.setAccessibilityLabel(MVWord(hint))
     field.controlSize = .small
     field.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+    MVFieldHint(field, MVWord(hint))
     field.delegate = self
     count.identifier = NSUserInterfaceItemIdentifier("networkBodyCount")
     steps = [

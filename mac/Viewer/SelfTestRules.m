@@ -77,7 +77,9 @@ static void sentences(NSView *view, NSMutableSet<NSString *> *into) {
   // nor is its tooltip, which says it whole
   BOOL content = [view respondsToSelector:NSSelectorFromString(@"content")] && [[view valueForKey:@"content"] boolValue];
   NSMutableArray<NSString *> *all = content ? [NSMutableArray array] : [NSMutableArray arrayWithObjects:view.toolTip ?: @"", view.accessibilityLabel ?: @"", nil];
-  if ([view isKindOfClass:NSTextField.class] && !content) [all addObject:((NSTextField *)view).editable ? ((NSTextField *)view).placeholderString ?: @"" : ((NSTextField *)view).stringValue];
+  if ([view isKindOfClass:NSTextField.class] && !content) [all addObject:((NSTextField *)view).editable ? ((NSTextField *)view).placeholderAttributedString.string ?: ((NSTextField *)view).placeholderString ?
+                                                                                                                                                                                                              : @""
+                                                                                                        : ((NSTextField *)view).stringValue];
   if ([view isKindOfClass:NSButton.class] && ![view isKindOfClass:NSPopUpButton.class]) [all addObject:((NSButton *)view).title];
   if (![view isKindOfClass:NSControl.class] && [view.accessibilityValue isKindOfClass:NSString.class]) [all addObject:view.accessibilityValue];
   for (NSString *one in all)

@@ -1,5 +1,6 @@
 // The titles the app draws itself: the Network window's, a request's own, Send's and Settings' say which device or page
-// a window is of, and each is read with the window behind others, where the system's own fades to 2:1.
+// a window is of, and each is read with the window behind others, where the system's own fades to 2:1. And what the
+// searches ask for while they are empty.
 #import "HubParts.h"
 #import "SelfTest.h"
 #import "SelfTestNetworkCompare.h"
@@ -104,6 +105,20 @@ static void checkOthers(NSMutableArray<NSString *> *wrong) {
   [settings.window close];
 }
 
+static void checkSearches(void) {
+  MVHub *hub = MVOpenHub(NO);
+  MVNetworkPane *pane = [MVNetworkPane new];
+  NSSearchField *devices = [hub valueForKey:@"_search"], *requests = [pane.filter valueForKey:@"_field"];
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  for (NSArray *one in @[@[devices, @"Search Devices"], @[requests, @"Search"]]) {
+    NSAttributedString *says = ((NSSearchField *)one[0]).placeholderAttributedString;
+    NSColor *ink = says.length ? [says attribute:NSForegroundColorAttributeName atIndex:0 effectiveRange:NULL] : nil;
+    if (![says.string isEqual:MVWord(one[1])] || !ink || ![MVColorParts(ink) isEqual:MVColorParts(MVQuietColor())]) [wrong addObject:[NSString stringWithFormat:@"%@ in %@", says.string, ink]];
+  }
+  MVCheck(@"titles: what the searches of the hub and of the Network window ask for is in the app's quiet ink, not the system's fainter one", !wrong.count, [wrong componentsJoinedByString:@"; "]);
+  [hub.room.window orderOut:nil];
+}
+
 void MVCheckTitles(void) {
   for (NSNumber *turkish in @[@NO, @YES]) {
     MVTestTurkish(turkish.boolValue);
@@ -114,4 +129,5 @@ void MVCheckTitles(void) {
     MVCheck([NSString stringWithFormat:@"titles: the Network window, a request's own, Send and Settings each say their title whole, read at 4.5:1 with the window behind others, in light and dark, in %@", turkish.boolValue ? @"Turkish" : @"English"], !wrong.count, [wrong componentsJoinedByString:@"; "]);
   }
   MVTestTurkish(NO);
+  checkSearches();
 }

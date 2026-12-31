@@ -78,7 +78,8 @@ static const double kBelowLights = 46;
 - (void)fillSidebar {
   NSView *view = _sidebarItem.viewController.view;
   _search = [NSSearchField new];
-  _search.placeholderString = _search.accessibilityLabel = MVWord(@"Search Devices");
+  _search.accessibilityLabel = MVWord(@"Search Devices");
+  MVFieldHint(_search, _search.accessibilityLabel);
   _search.delegate = self;
   _new = [MVBarButton buttonWithImage:[NSImage new] target:self action:@selector(askNew:)];
   _new.bordered = NO;

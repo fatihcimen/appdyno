@@ -115,6 +115,9 @@ NSString *_Nullable MVLastOpened(void);
 @interface MVPageView : NSView
 @end
 
+/// What an empty field asks for, in the quiet ink every other word of the app has: the system's own is under 4:1.
+void MVFieldHint(NSTextField *field, NSString *words);
+
 /// A page of one column, as wide as it reads well, that scrolls in what room it has.
 NSScrollView *MVPlacePage(NSView *column);
 /// A column's views past its first `shown`, each added in a pass of its own once the column is first in a window: a

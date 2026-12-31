@@ -24,10 +24,10 @@ private let side = 14.0, apart = 8.0
   override init(frame: NSRect) {
     super.init(frame: frame)
     field.identifier = NSUserInterfaceItemIdentifier("networkMessagesFind")
-    field.placeholderString = MVWord("Search Messages")
-    field.setAccessibilityLabel(field.placeholderString)
+    field.setAccessibilityLabel(MVWord("Search Messages"))
     field.controlSize = .small
     field.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+    MVFieldHint(field, MVWord("Search Messages"))
     // the parent is asked once a person pauses, not at each key
     field.sendsSearchStringImmediately = false
     field.sendsWholeSearchString = false

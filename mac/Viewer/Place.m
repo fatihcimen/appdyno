@@ -297,13 +297,17 @@ NSView *MVEditorPlate(NSScrollView *scroll) {
   return MVInsetIn(MVPlate(), scroll, NSEdgeInsetsMake(1, 1, 1, 1));
 }
 
+void MVFieldHint(NSTextField *field, NSString *words) {
+  field.placeholderAttributedString = [[NSAttributedString alloc] initWithString:words attributes:@{NSForegroundColorAttributeName: MVQuietColor(), NSFontAttributeName: field.font}];
+}
+
 NSView *MVFieldPlate(NSTextField *field, NSView *_Nullable end) {
   field.bezeled = NO;
   field.bordered = NO;
   field.drawsBackground = NO;
   field.focusRingType = NSFocusRingTypeNone;
   field.textColor = MVInkColor();
-  if (field.placeholderString) field.placeholderAttributedString = [[NSAttributedString alloc] initWithString:field.placeholderString attributes:@{NSForegroundColorAttributeName: MVQuietColor(), NSFontAttributeName: field.font}];
+  if (field.placeholderString) MVFieldHint(field, field.placeholderString);
   NSView *plate = MVPlate();
   field.translatesAutoresizingMaskIntoConstraints = NO;
   [plate addSubview:field];

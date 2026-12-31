@@ -1,6 +1,7 @@
 // The head every Inspector pane wears, and the foot its primary action stands in: the same line of state, the same
 // Refresh and the same band in each, where each had its own. Words of a pane, and a heading over them, are made here too.
 #import "PaneHead.h"
+#import "Place.h"
 #import "Words.h"
 
 /// The Inspector's width, less what it leaves at its sides: the most the line is measured at.
@@ -60,7 +61,7 @@ NSStackView *MVPaneFoot(NSArray<NSView *> *leading, NSArray<NSView *> *trailing)
 NSSearchField *MVPaneFilter(NSString *name, NSString *label, id target, SEL action) {
   NSSearchField *field = [NSSearchField new];
   field.identifier = name;
-  field.placeholderAttributedString = [[NSAttributedString alloc] initWithString:MVWord(@"Filter") attributes:@{NSForegroundColorAttributeName: MVQuietColor(), NSFontAttributeName: field.font}];
+  MVFieldHint(field, MVWord(@"Filter"));
   field.accessibilityLabel = MVWord(label);
   field.target = target;
   field.action = action;

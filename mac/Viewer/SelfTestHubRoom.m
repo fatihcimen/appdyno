@@ -95,7 +95,7 @@ static void checkNoDevices(void) {
   MVCheck(@"room: with no device listed it says there is none yet and how one comes; a list still being asked for, or with one in it, is chosen from", [none isEqual:([NSString stringWithFormat:@"%@ | %@", MVWord(@"No Devices Yet"), MVWord(@"Make a simulator or an emulator, or connect a phone.")])] && [asking isEqual:choose] && [some isEqual:choose], [@[none, asking, some] componentsJoinedByString:@" / "]);
   if (@available(macOS 15, *)) MVCheck(@"room: with no device listed the bar has no switch for an Inspector of nothing, and has it back with one", !openHidden && noneHidden && !someHidden, nil);
   NSSearchField *search = [hub valueForKey:@"_search"];
-  MVCheck(@"room: the sidebar's search is called what the Edit menu calls it", [search.placeholderString isEqual:MVWord(@"Search Devices")] && [search.accessibilityLabel isEqual:search.placeholderString], search.placeholderString);
+  MVCheck(@"room: the sidebar's search is called what the Edit menu calls it", [search.placeholderAttributedString.string isEqual:MVWord(@"Search Devices")] && [search.accessibilityLabel isEqual:search.placeholderAttributedString.string], search.placeholderAttributedString.string);
   [hub.room.window orderOut:nil];
 }
 
