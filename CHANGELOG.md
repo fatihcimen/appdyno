@@ -51,6 +51,20 @@
 - **`read_logs` says a line the log repeats once**, where it came first, with its count and when it came last: `… No such file or directory ×84, last 12:33:38.542`. `limit` counts the lines shown, and a stack trace is never folded. Only a line that came again at once was counted, and one error of an emulator's graphics could fill most of an answer.
 - **`capture_network` `start` with no `via` takes the best way for the app**, and the answer says which and why: `capturing by probe, as com.example.app is a debug build: it was restarted with it`. `paths` lists that way first, marked `best here`. It was refused wherever a device had more than one way, with their names to choose from. On a phone it still never changes the proxy unless you ask for that.
 - **`read_logs` with `source: crashes` gives each Android crash a report file of its own**, made once, with that crash alone, and the refusal of a tap that ended the app names it. Every look wrote a new file with every crash the device kept for the app, megabytes of them, and gave that one path for each. The newest crash is shown whole and each older one in a line, on every device.
+- With no app selected, the calls after `launch_app` or `manage_app` `build_and_run` are for the app it opened, and after `manage_app` `install` for the app it installed where none was opened. The answer says `later calls mean it`. An app chosen by `use_device` or `--app` stays the choice. Before, the next call without `app` was refused.
+- A call that names no app, with none selected, is refused with the app in front by name: `give app: dev.example.app is in front`. Before, it said only `give app`.
+- `appdyno install` asks `Add to all of these? [Y/n, or numbers]`, and Return means yes. `n` says `Nothing was changed.` Before, Return did nothing and said nothing.
+- `appdyno install` ends with the clients to quit and reopen, and three requests to paste for the device that runs now, in the words of the Mac app's AI Clients page. With none running it says how to start one, and for want of an app of your own it names `appdyno demo`. Before, it said only to restart a client.
+- A mistyped command is named, with the nearest real one: `no command devcies. Did you mean devices?`. Before, the whole usage text came, 118 lines, and not the mistake.
+- `appdyno` alone and `appdyno --help` print the nine commands to start with. `appdyno help --all` prints the whole text, as both did before, and `appdyno help devices` is `appdyno devices --help`.
+- What to do next is written for whoever asked: over MCP the tool's call with its arguments, `run_flow run with file: "a.flow", from: 8`, and at a terminal the command, `appdyno run-flow run a.flow --from 8`. Before, an agent with no shell was told commands, and a person the names of tools.
+- `run_flow` names every value a flow lacks at once, `params: ["USER=…", "PASSWORD=…"]`, ends a saved flow with the call that runs it, and says where the page of a `test` is. Before, it named the first value, and neither of the others.
+- A baseline of launches looks at the Mac's load before each run. Over the limit it waits up to 60 s, then stops: `this Mac's load is 33, and a baseline needs 8 or less: nothing was measured`, and says what to end. Before, it measured all three runs, kept none, and gave neither number.
+- `compare_performance` and a launch kept under a scenario say once that there is no baseline and how to keep one. Before, both said it twice, the launch with two different calls.
+- The prompts `check_slowdown` and `make_regression_test` mark `measure` and `flow` as required, so a client asks for them. Before, a client could show no field to fill, and the goal was then refused.
+- A goal's text no longer says when each step was last seen to work, and the server's instructions no longer name the prompts, which a person picks and a model cannot.
+- The list of tools an agent reads no longer has the `dashboard`, `functions`, `prune` and `query` of `compare_performance`, nor the eight arguments only they take: 36,373 characters. They stay commands, as `appdyno perf dashboard`, and an older call that names one is answered as before.
+- A client that searches for its tools finds `inspect_app` by "webview" and "javascript", `check_screen` by "screenshot" and `swipe_screen` by "scroll a list".
 
 ### Fixed
 
@@ -74,6 +88,7 @@
 - In light the sidebar and the toolbar stand apart from the ground behind the device, which is a step darker, and the dashboard's page with it.
 - A rule or a throttle set through the probe on Android says what it reaches there: this app's requests by `HttpURLConnection` and OkHttp, and no other app's. It spoke of URLSession and of the Mac's network, which are a simulator's.
 - Of an Android app that crashed twice within five seconds, each crash is given its own stack. Both were given the same one.
+- `appdyno launch-app --device B` with no `--app` starts nothing on B when the folder's remembered app was chosen on another device. Before, it started that app on B and then refused the command.
 
 ## 1.7.1 - 2026-12-31
 

@@ -51,6 +51,20 @@
 - **`read_logs`, logun yinelediği bir satırı bir kez söyler**: ilk geldiği yerde, sayısıyla ve en son ne zaman geldiğiyle: `… No such file or directory ×84, last 12:33:38.542`. `limit` gösterilen satırları sayar, bir stack trace ise hiç katlanmaz. Önceden yalnızca hemen ardından yinelenen satır sayılıyordu ve bir emulator'ın grafiklerinin tek hatası yanıtın çoğunu doldurabiliyordu.
 - **`via` verilmeyen `capture_network` `start`, uygulama için en iyi yolu seçer** ve yanıtı hangisini, neden seçtiğini söyler: `capturing by probe, as com.example.app is a debug build: it was restarted with it`. `paths` o yolu `best here` işaretiyle en başta listeler. Önceden bir cihazda birden çok yol varsa, aralarından seçilecek adlarla reddediliyordu. Bir telefonda, siz istemedikçe proxy'yi yine hiç değiştirmez.
 - **`source: crashes` ile `read_logs`, her Android crash'ine kendi rapor dosyasını verir**: bir kez yapılır ve yalnızca o crash'i tutar; uygulamayı bitiren bir dokunuşun reddi de onu gösterir. Önceden her bakış, cihazın o uygulama için sakladığı bütün crash'lerle megabaytlarca yeni bir dosya yazıyor ve her biri için o tek yolu veriyordu. Her cihazda en yeni crash bütünüyle, daha eskilerin her biri bir satırda gösterilir.
+- Seçili uygulama yokken `launch_app`'ten ya da `manage_app` `build_and_run`'dan sonraki çağrılar açtığı uygulama içindir; `manage_app` `install`'dan sonrakiler de, henüz biri açılmadıysa, kurduğu uygulama içindir. Yanıt `later calls mean it` der. `use_device`'ın ya da `--app`'in seçtiği uygulama seçili kalır. Önceden `app` vermeyen sonraki çağrı reddedilirdi.
+- Seçili uygulama yokken uygulama vermeyen bir çağrı, öndeki uygulamanın adıyla reddedilir: `give app: dev.example.app is in front`. Önceden yalnızca `give app` derdi.
+- `appdyno install` artık `Add to all of these? [Y/n, or numbers]` diye sorar ve Return evet demektir. `n`, `Nothing was changed.` der. Önceden Return hiçbir şey yapmaz ve bir şey söylemezdi.
+- `appdyno install` sonunda kapatıp yeniden açacağınız istemcileri ve o anda çalışan cihaz için yapıştıracağınız üç isteği, Mac uygulamasının AI Clients sayfasındaki sözlerle yazar. Çalışan cihaz yoksa birinin nasıl başlatılacağını söyler; kendi uygulamanız yoksa `appdyno demo`'yu gösterir. Önceden yalnızca bir istemciyi yeniden başlatmanızı söylerdi.
+- Yanlış yazılan bir komut, en yakın gerçek komutla birlikte söylenir: `no command devcies. Did you mean devices?`. Önceden 118 satırlık kullanım metninin tamamı gelir, yanlış yazılan komut söylenmezdi.
+- Tek başına `appdyno` ve `appdyno --help`, başlangıç için dokuz komutu yazar. Önceden ikisinin de yazdığı metnin tamamını `appdyno help --all` yazar; `appdyno help devices` ise `appdyno devices --help` ile aynıdır.
+- Sırada ne olduğu, soran kimse ona göre yazılır: MCP'de argümanlarıyla araç çağrısı, `run_flow run with file: "a.flow", from: 8`; terminalde komut, `appdyno run-flow run a.flow --from 8`. Önceden kabuğu olmayan bir ajana komut, bir kişiye araç adı söyleniyordu.
+- `run_flow` bir flow'un eksik değerlerinin hepsini birden söyler, `params: ["USER=…", "PASSWORD=…"]`; kaydedilen bir flow'u onu çalıştıran çağrıyla bitirir ve bir `test`'in sayfasının nerede olduğunu söyler. Önceden yalnız ilk değeri söylüyor, öbür ikisini söylemiyordu.
+- Açılışların baseline'ı, her çalıştırmadan önce Mac'in yüküne bakar. Sınırın üstündeyse en çok 60 s bekler, sonra durur: `this Mac's load is 33, and a baseline needs 8 or less: nothing was measured`; neyin sonlandırılacağını da söyler. Önceden üç çalıştırmanın hepsini ölçer, hiçbirini saklamaz ve iki sayıyı da söylemezdi.
+- `compare_performance` ve bir senaryo altında saklanan bir açılış, baseline olmadığını ve nasıl saklanacağını bir kez söyler. Önceden ikisi de iki kez söylerdi; açılış iki ayrı çağrıyla.
+- `check_slowdown` ve `make_regression_test` istemleri `measure` ve `flow` için zorunlu der, böylece istemci bunları sorar. Önceden istemci doldurulacak bir alan göstermeyebilir, hedef de sonra reddedilirdi.
+- Bir hedefin metni artık her adımın en son ne zaman sınandığını yazmaz. Sunucunun talimatları da istemlerin adını anmaz: onları bir kişi seçer, model seçemez.
+- Bir ajanın okuduğu araç listesinde artık `compare_performance`'ın `dashboard`, `functions`, `prune` ve `query` eylemleri ile yalnız onların aldığı sekiz argüman yoktur; liste 36.373 karakterdir. `appdyno perf dashboard` gibi komut olarak kalırlar ve bunlardan birini anan eski bir çağrı yine yanıtlanır.
+- Araçlarını arayarak bulan bir istemci `inspect_app`'i "webview" ve "javascript", `check_screen`'i "screenshot", `swipe_screen`'i "scroll a list" ile bulur.
 
 ### Düzeltilenler
 
@@ -74,6 +88,7 @@
 - Açık görünümde kenar çubuğu ve araç çubuğu cihazın arkasındaki zeminden ayrılıyor: zemin bir ton koyulaştı, dashboard'un sayfası da onunla birlikte.
 - Android'de probe ile konan bir kural ya da throttle, orada neye ulaştığını söyler: bu uygulamanın `HttpURLConnection` ve OkHttp isteklerine; başka uygulamalara dokunmaz. Önceden URLSession'dan ve Mac'in ağından söz ediyordu, bunlar bir simulator'ındır.
 - Beş saniye içinde iki kez çöken bir Android uygulamasında her crash'e kendi yığını verilir. Önceden ikisine de aynısı veriliyordu.
+- `--app` verilmeden `appdyno launch-app --device B`, klasörün hatırladığı uygulama başka bir cihazda seçildiyse B'de hiçbir şey başlatmaz. Önceden o uygulamayı B'de başlatır, sonra komutu reddederdi.
 
 ## 1.7.1 - 2026-12-31
 
