@@ -29,7 +29,7 @@ import { alertOver, alertRefusal } from './apps-guard.js';
 import { overApp } from './between.js';
 import { UNREAD } from './checks.js';
 import { ALERT_OPEN, alertInFront } from './noticed.js';
-import { windowAt } from './power.js';
+import { windowAt } from './power-tree.js';
 import type { Session } from './session.js';
 import { NAME_AN_ELEMENT, PICK_ONE, showSelector } from './step-schemas.js';
 import { STALE_HINT, ToolError } from './tool.js';

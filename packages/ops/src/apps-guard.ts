@@ -5,7 +5,8 @@ import { heldTo } from './other-apps.js';
 import { byPerson, type Policy } from './policy.js';
 import { BUTTONS, LEAVES, SIDE_KEYS } from './keys.js';
 import { systemAsks } from './noticed.js';
-import { inAlert, overTheApp, powerGuard, windowAt, type Input, type InputGuard } from './power.js';
+import { inAlert, overTheApp, powerGuard, type Input, type InputGuard } from './power.js';
+import { windowAt } from './power-tree.js';
 import type { Session } from './session.js';
 import { ToolError } from './tool.js';
 

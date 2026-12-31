@@ -19,6 +19,7 @@ import type { Policy } from './policy.js';
 import type { Session } from './session.js';
 import { ToolError } from './tool.js';
 import { controlId, screenId } from './power-ids.js';
+import { area, clickable, contains, plain, windowAt, type Node } from './power-tree.js';
 
 /**
  * What an input would reach: the points a finger comes down on, a key, or text typed (at a point, if given); `named`: an
@@ -149,34 +150,6 @@ const alertOf = (tree: Tree, i: number): number | undefined => {
 
 /** Whether node `i` lies in an alert. */
 export const inAlert = (tree: Tree, i: number) => alertOf(tree, i) !== undefined;
-
-/** Words as compared: no case nor accent, Turkish's dotless i an i, one space between, no closing mark. */
-const plain = (s: string) =>
-  s
-    .normalize('NFKD')
-    .replace(/\p{M}/gu, '')
-    .replace(/ı/g, 'i')
-    .replace(/[‘’]/g, "'")
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .replace(/[\s.…?!:]+$/, '')
-    .trim();
-
-type Node = Tree['nodes'][number];
-
-const contains = (n: Node, p: Point) =>
-  p.x >= n.b[0] && p.x <= n.b[2] && p.y >= n.b[1] && p.y <= n.b[3];
-
-const clickable = (n: Node) => (n.f & NODE_FLAGS.clickable) !== 0;
-
-const area = (n: Node) => (n.b[2] - n.b[0]) * (n.b[3] - n.b[1]);
-
-/** The window a finger coming down at `p` reaches, as the system routes it: the top one there. */
-export const windowAt = (tree: Tree, p: Point) =>
-  tree.windows
-    .map((win, i) => ({ win, i }))
-    .filter(({ win }) => p.x >= win.b[0] && p.x <= win.b[2] && p.y >= win.b[1] && p.y <= win.b[3])
-    .sort((a, b) => b.win.layer - a.win.layer)[0]?.i;
 
 /** The node's own words that name such a control, as an answer quotes them. */
 const words = (n: Node) => {
