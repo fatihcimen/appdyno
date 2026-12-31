@@ -126,6 +126,7 @@ A gate that cannot judge must not pass. So `few-samples`, `noisy` and `refused` 
 | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | who holds a device, agent addresses                           | `~/Library/Caches/appdyno`, on Linux `~/.local/state/appdyno`, or `APPDYNO_STATE_DIR`                                    |
 | runs, traces                                                  | under the same folder, or `--measurements`                                                                               |
+| the command line's compiled code                              | your own temporary folder, `node-compile-cache` in it: Node's, and none where others may write there                     |
 | a saved passcode's wrong tries, an iPhone's pairing for Wi-Fi | `~/Library/Application Support/appdyno`, on Linux `~/.local/state/appdyno`: no folder of caches, which a cleaner empties |
 | baselines and budgets                                         | `.appdyno/perf/` in your project, to commit                                                                              |
 

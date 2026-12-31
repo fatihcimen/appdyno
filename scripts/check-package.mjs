@@ -187,6 +187,7 @@ try {
     const [pack] = /** @type {{ files: { path: string }[]; filename: string }[]} */ (packed);
     const files = must(pack, "npm's pack").files.map((f) => f.path);
     for (const f of [
+      'dist/appdyno.js',
       'dist/main.js',
       'dist/index.js',
       'dist/index.d.ts',

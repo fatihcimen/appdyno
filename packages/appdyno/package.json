@@ -63,7 +63,7 @@
     }
   },
   "bin": {
-    "appdyno": "dist/main.js"
+    "appdyno": "dist/appdyno.js"
   },
   "files": [
     "dist",

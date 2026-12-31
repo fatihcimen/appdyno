@@ -126,6 +126,7 @@ Karar veremeyen bir kapı geçirmemelidir. Bu yüzden `few-samples`, `noisy` ve 
 | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | bir cihazı kim tutuyor, ajan adresleri                                    | `~/Library/Caches/appdyno`, Linux'ta `~/.local/state/appdyno` ya da `APPDYNO_STATE_DIR`                                              |
 | çalıştırmalar, trace'ler                                                  | aynı klasörün altında ya da `--measurements`                                                                                         |
+| komut satırının derlenmiş kodu                                            | kendi geçici klasörünüz, içinde `node-compile-cache`: Node'undur; başkalarının yazabildiği bir klasörde tutulmaz                     |
 | kayıtlı bir parolanın yanlış denemeleri, bir iPhone'un Wi-Fi eşleştirmesi | `~/Library/Application Support/appdyno`, Linux'ta `~/.local/state/appdyno`: bir temizleyicinin boşalttığı bir önbellek klasörü değil |
 | baseline'lar ve bütçeler                                                  | projenizde `.appdyno/perf/`, commit etmek için                                                                                       |
 

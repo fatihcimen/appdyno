@@ -29,7 +29,7 @@ const dist = join(pkg, 'dist');
 const main = await build({
   ...options,
   outdir: 'dist',
-  entryPoints: ['src/main.ts', 'src/index.ts', 'src/device.ts'],
+  entryPoints: ['src/appdyno.ts', 'src/main.ts', 'src/index.ts', 'src/device.ts'],
   // once in the package, not once in each: in chunks beside them, so a file found by its own place is found from any
   splitting: true,
   metafile: true,
@@ -55,7 +55,7 @@ if (existsSync(stream)) {
   });
   metafiles.push(worker.metafile);
 }
-chmodSync(join(dist, 'main.js'), 0o755);
+for (const f of ['appdyno.js', 'main.js']) chmodSync(join(dist, f), 0o755);
 
 // the public face and nothing behind it: the workspace is inlined, and shows no types
 const PUBLIC = [
