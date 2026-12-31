@@ -443,5 +443,6 @@ void MVCheckNetworkRuleTakes(void) {
   checkText(pane, sent);
   [pane leaveHome];
   MVCheckNetworkRuleDeletes();
+  MVCheckNetworkRuleLike();
   MVCheckNetworkRuleEffect();
 }

@@ -188,7 +188,7 @@ static void checkList(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
   [pane show:probing(two, @{})];
   MVScopeChip *failed = (MVScopeChip *)MVFindControl(pane, @"networkFailed");
   MVCheck(@"requests: each stands in the order it began, by its method and path, the card gone and the filter in the toolbar", [[list.rows valueForKey:@"title"] isEqual:(@[@"GET /x", @"POST /pay"])] && [[pane valueForKey:@"_card"] isHidden] && MVStands(list, pane) && MVStands(filter, top) && NSMaxY([filter convertRect:filter.bounds toView:top]) > NSMaxY([pane convertRect:pane.bounds toView:top]), [[list.rows valueForKey:@"title"] componentsJoinedByString:@"|"]);
-  MVCheck(@"requests: one a rule answered says so, and one the server refused is marked", [pane.rows[0].detail containsString:MVWord(@"Mocked")] && pane.rows[1].tint != nil && !pane.note.length, pane.rows[0].detail);
+  MVCheck(@"requests: one a rule answered says so, and one the server refused is marked", [pane.rows[0].detail containsString:MVWord(@"Answered by a rule")] && pane.rows[1].tint != nil && !pane.note.length, pane.rows[0].detail);
   [pane show:probing([two arrayByAddingObject:@{@"id": @9,
                                                 @"method": @"GET",
                                                 @"url": @"https://a.test/feed",
@@ -207,11 +207,11 @@ static void checkList(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
     return MVNetworkTitles(pane);
   };
   NSString *turkish = [@[found(@"başarısız"), found(@"BAŞARISIZ"), found(@"basarisiz"), found(@"failed"), found(@"FAILED"), found(@"5xx")] componentsJoinedByString:@" "];
-  NSString *mocked = [@[found(@"yanıt kuralı"), found(@"YANIT KURALI"), found(@"mocked"), found(@"2xx get")] componentsJoinedByString:@" "];
+  NSString *mocked = [@[found(@"yanıt kuralı"), found(@"YANIT KURALI"), found(@"kural yanıtladı"), found(@"mocked"), found(@"2xx get")] componentsJoinedByString:@" "];
   MVTestTurkish(NO);
   [pane show:probing(two, @{})];
   NSString *english = [@[found(@"failed"), found(@"Failed"), found(@"başarısız"), found(@"mocked"), found(@"post 500")] componentsJoinedByString:@" "];
-  MVCheck(@"requests: `failed` and `başarısız` find what failed in a Turkish window and an English one, in capitals and without the marks", [turkish isEqual:@"POST /pay POST /pay POST /pay POST /pay POST /pay POST /pay"] && [mocked isEqual:@"GET /x GET /x GET /x GET /x"] && [english isEqual:@"POST /pay POST /pay POST /pay GET /x POST /pay"], [NSString stringWithFormat:@"%@ ; %@ ; %@", turkish, mocked, english]);
+  MVCheck(@"requests: `failed` and `başarısız` find what failed in a Turkish window and an English one, in capitals and without the marks", [turkish isEqual:@"POST /pay POST /pay POST /pay POST /pay POST /pay POST /pay"] && [mocked isEqual:@"GET /x GET /x GET /x GET /x GET /x"] && [english isEqual:@"POST /pay POST /pay POST /pay GET /x POST /pay"], [NSString stringWithFormat:@"%@ ; %@ ; %@", turkish, mocked, english]);
   filter.words = @"nothing-has-this";
   MVCheck(@"requests: words that leave nothing are said to be looked for, and the filter stays to be changed", !pane.rows.count && [pane.note isEqual:MVWord(@"Searching headers and bodies")] && MVStands(filter, top), pane.note);
   // searched for in the whole capture with the window behind, as a person gone to another window leaves it: macOS draws
@@ -292,7 +292,7 @@ static void checkRequest(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   NSString *notKept = pane.detail;
   MVTestTurkish(NO);
   NSArray<NSString *> *wantEnglish = @[@"#7 GET https://a.test/x", @"DNS 1 ms · Connect 2 ms · Wait 5 ms · Receive 1.25 s", @"http/1.1 · New connection · 39 B on the wire", @"Request headers\n  Authorization: •••", @"Response headers\n  Content-Type: application/json", @"Response body (16 B)\n{\"error\":\"down\"}"];
-  NSArray<NSString *> *wantTurkish = @[@"#7 GET https://a.test/x", @"DNS 1 ms · Bağlantı 2 ms · Bekleme 5 ms · Alma 1,25 s", @"http/1.1 · Yeni bağlantı · hatta 39 B", @"İstek başlıkları\n  Authorization: •••", @"Yanıt başlıkları\n  Content-Type: application/json", @"Yanıt gövdesi (16 B)\n{\"error\":\"down\"}", @"Yanıt kuralı"];
+  NSArray<NSString *> *wantTurkish = @[@"#7 GET https://a.test/x", @"DNS 1 ms · Bağlantı 2 ms · Bekleme 5 ms · Alma 1,25 s", @"http/1.1 · Yeni bağlantı · hatta 39 B", @"İstek başlıkları\n  Authorization: •••", @"Yanıt başlıkları\n  Content-Type: application/json", @"Yanıt gövdesi (16 B)\n{\"error\":\"down\"}", @"Kural yanıtladı"];
   NSString * (^lacks)(NSString *, NSArray<NSString *> *) = ^(NSString *text, NSArray<NSString *> *all) {
     NSMutableArray<NSString *> *missing = [NSMutableArray array];
     for (NSString *one in all)
@@ -334,7 +334,7 @@ static void checkRequest(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   NSDictionary *mock = @{@"op": @"control",
                          @"name": @"networkMockFrom",
                          @"id": @7};
-  MVCheck(@"request: Mock This Answer asks for a rule of the request chosen", [sent.lastObject isEqual:mock], [sent.lastObject description]);
+  MVCheck(@"request: Answer It Yourself asks for a rule of the request chosen", [sent.lastObject isEqual:mock], [sent.lastObject description]);
   [pane show:@{@"op": @"network",
                @"rule": @"\"a.test/x\" status=200 body=ok",
                @"form": @{@"host": @"a.test", @"path": @"/x", @"does": @"answer", @"status": @"200", @"body": @"ok"}}];
@@ -386,7 +386,7 @@ static void checkStopped(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   [sent removeAllObjects];
   [pane choose:@"networkSave"];
   [pane choose:@"networkReal"];
-  MVCheck(@"stopped: what reads the capture is off, asks for nothing, and the pane says why; its list is still ordered by host or time", !MVNetworkOffers(pane, @"networkCurl") && [actions.toolTip isEqual:MVWord(@"You can still search. Copying, mocking and saving require an active capture.")] && more.enabled && sent.count == 0 && !pane.real && [((MVNetworkKept *)MVViewNamed(pane, @"networkStopped")).said containsString:MVWord(@"You can still search its requests.")] && [more.toolTip isEqual:MVWord(@"You can still search. Copying, mocking and saving require an active capture.")] && [pane.detail hasPrefix:@"POST https://b.test/pay"] && [pane.detail hasSuffix:MVWord(@"The capture has ended, and the headers and bodies it kept went with it.")], [NSString stringWithFormat:@"%@ | %@", sent, pane.note]);
+  MVCheck(@"stopped: what reads the capture is off, asks for nothing, and the pane says why; its list is still ordered by host or time", !MVNetworkOffers(pane, @"networkCurl") && [actions.toolTip isEqual:MVWord(@"You can still search. Copying, answering and saving need an active capture.")] && more.enabled && sent.count == 0 && !pane.real && [((MVNetworkKept *)MVViewNamed(pane, @"networkStopped")).said containsString:MVWord(@"You can still search its requests.")] && [more.toolTip isEqual:MVWord(@"You can still search. Copying, answering and saving need an active capture.")] && [pane.detail hasPrefix:@"POST https://b.test/pay"] && [pane.detail hasSuffix:MVWord(@"The capture has ended, and the headers and bodies it kept went with it.")], [NSString stringWithFormat:@"%@ | %@", sent, pane.note]);
   MVLook(window, @"stopped");
   MVCheck(@"stopped: its note comes in the window's own size, the list and the request under it", NSHeight(pane.home.frame) < 1000 && NSHeight([[pane valueForKey:@"_split"] frame]) > 300, NSStringFromRect(pane.home.frame));
   pane.filter.words = @"";

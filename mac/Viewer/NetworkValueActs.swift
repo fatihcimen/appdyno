@@ -9,7 +9,7 @@ import AppKit
   var value: Int?
   /// Its body came back: an answer's value is one a rule can change.
   var isAnswer = false
-  /// Why no rule can be made now, or that one can: as the window's own Mock says it.
+  /// Why no rule can be made now, or that one can: as the window's own Answer It Yourself says it.
   var whyNoRule: (() -> String?)?
   var onOnly: ((String) -> Void)?
   var onAnswer: ((_ path: String) -> Void)?

@@ -26,6 +26,10 @@ final class RuleFormView: NSStackView {
 
   /// What it was given last: the words no field has stay from there.
   private var given = RuleForm()
+  /// What the capture lacks of the body the answer was made of.
+  private var lacking: String?
+  /// How many answers were asked of the parent, each by its number.
+  private var asks = 0
   /// How long it pauses, as its field was filled with it.
   private var givenPause = ""
 
@@ -71,6 +75,12 @@ final class RuleFormView: NSStackView {
   private let timesWord = MVText("times", .callout)
   /// Each thing a rule may do, with its fields: only those of the one chosen stand.
   private var deeds: [RuleDeed] = []
+  /// A person turned to an answer that the parent is to give.
+  var onLike: (([AnyHashable: Any]) -> Void)?
+  /// Beside Answer, the answer of the request that worked, where the rule is made of one that did not.
+  var like: RuleLike? {
+    didSet { offerLike() }
+  }
 
   private static func field(_ name: String, _ holds: String, _ label: String) -> NSTextField {
     MVSendField(name, holds, label, NSNull(), #selector(submitted))
@@ -138,9 +148,10 @@ final class RuleFormView: NSStackView {
         ], ruleRowGap)),
       RuleDeed(.wait, "Only Wait", "Only waits the delay before it goes on as it was", nil)
     ]
-    for one in deeds {
+    for (at, one) in deeds.enumerated() {
       does.addItem(withTitle: MVWord(one.title))
       does.lastItem?.toolTip = MVWord(one.tip)
+      does.lastItem?.tag = at
     }
     let then = MVText("Then", .strong)
     then.widthAnchor.constraint(equalToConstant: ruleNameWide).isActive = true
@@ -165,7 +176,7 @@ final class RuleFormView: NSStackView {
     (choice.target, choice.action) = (self, #selector(chosen))
   }
 
-  private var deed: RuleForm.Does { deeds[max(0, does.indexOfSelectedItem)].does }
+  private var deed: RuleForm.Does { deeds[does.selectedItem?.tag ?? 0].does }
 
   /// What stands of it, by what is chosen in it.
   private func lay() {
@@ -205,7 +216,8 @@ extension RuleFormView {
       path.isEnabled = !newValue.byPattern
       conditions.entries = newValue.conditions
       also.stringValue = newValue.also.joined(separator: "\n")
-      does.selectItem(at: deeds.firstIndex { $0.does == newValue.does } ?? 0)
+      does.selectItem(withTag: deeds.firstIndex { $0.does == newValue.does } ?? 0)
+      if deed == .answer, like?.isChosen == true { does.select(likeItem) }
       answer.show(newValue)
       changes.entries = newValue.changes
       fail.selectItem(at: RuleForm.fails.firstIndex { $0.0 == newValue.fail } ?? 0)
@@ -275,7 +287,10 @@ extension RuleFormView {
   }
 
   /// What the capture kept of the body the rule was made of: a `part`, or `none`.
-  func lacks(_ kept: String?) { answer.lacks(kept) }
+  func lacks(_ kept: String?) {
+    lacking = kept
+    answer.lacks(kept)
+  }
 
   /// A file the rule answers with, as a person chose it.
   func use(_ path: String) { answer.use(path) }
@@ -286,12 +301,48 @@ extension RuleFormView {
   }
 
   @objc private func chosen() {
+    if deed == .answer { turnLike(does.selectedItem === likeItem) }
     lay()
     if !timesPlate.isHidden, times.stringValue.isEmpty { times.stringValue = "1" }
     edited()
   }
 
   @objc private func submitted() { onSubmit?() }
+
+  private var likeItem: NSMenuItem? { does.menu?.items.first { $0.representedObject is String } }
+
+  /// Its choice after Answer, which it is a way of; and gone with the form it was offered for.
+  private func offerLike() {
+    let item = likeItem
+    guard let like else {
+      if let item { does.menu?.removeItem(item) }
+      return
+    }
+    let title = MVFormat("Answer Like #%@", [like.worked]), shown = item ?? NSMenuItem()
+    (shown.title, shown.representedObject) = (title, like.worked)
+    shown.toolTip = MVWord("Answers with what the last request like it that worked got")
+    if item == nil { does.menu?.insertItem(shown, at: 1) }
+    if deed == .answer { does.select(like.isChosen ? shown : does.menu?.item(at: 0)) }
+  }
+
+  /// From the one answer to the other: what stood is kept as it was left, and one not here yet is asked for.
+  private func turnLike(_ isLike: Bool) {
+    guard var like, like.isChosen != isLike else { return }
+    asks += 1
+    let turned = like.turn(leaving: (form, lacking), asking: asks)
+    self.like = like
+    if let ask = turned.ask { onLike?(ask) }
+    guard let shown = turned.shown else { return }
+    answer.show(shown.form)
+    lacks(shown.lacks)
+  }
+
+  /// The answer asked for has come: it takes the fields, and the rest of the form stays as a person has it.
+  func take(_ answered: RuleForm, lacks: String?) {
+    form = form.answering(as: answered)
+    self.lacks(lacks)
+    edited()
+  }
 
   /// The capture's hosts, the one written checked.
   var hostMenu: NSMenu {

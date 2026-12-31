@@ -142,10 +142,13 @@ private let ruleHigh = 40.0, rulesSide = 12.0
   func fill(_ told: [AnyHashable: Any]) {
     let lacks = told["lacks"] as? String
     editor.open(
-      nil, form: RuleForm(told["form"]), line: told["rule"] as? String, isFromRequest: true, lacks: lacks)
+      nil, form: RuleForm(told["form"]), line: told["rule"] as? String, isFromRequest: true, like: RuleLike(told),
+      lacks: lacks)
     lay()
     editor.focus()
   }
+
+  func takesAnswer(_ told: [AnyHashable: Any]) -> Bool { editor.takes(told) }
 
   func showTrying(_ trying: [AnyHashable: Any]) { editor.tried(trying as NSDictionary) }
   func answered(_ isSet: Bool, turn: Int) { editor.answered(isSet, turn: turn) }

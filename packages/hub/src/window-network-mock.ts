@@ -208,7 +208,7 @@ export function mockControls(
      * A rule of a request's answer, or of another's by `like`, for the person to change or set; or, by a path, of one
      * value of its real answer, as it stands.
      */
-    networkMockFrom: async ({ id, path, like }: ViewerControl<'networkMockFrom'>) => {
+    networkMockFrom: async ({ id, path, like, turn }: ViewerControl<'networkMockFrom'>) => {
       const one = await listed.whole(id);
       if (!one) return;
       if (path !== undefined) {
@@ -222,7 +222,8 @@ export function mockControls(
       const form: RuleForm = { ...asksOf(one), ...answer };
       const rule = savedLine(form);
       // its line and its older fields, for a window that knows no form
-      tell({ form, rule, fields: ruleFields(rule), ...(lacks && { lacks }) });
+      const of = { id, ...(like !== undefined && { like }), ...(turn && { turn }) };
+      tell({ form, rule, of, fields: ruleFields(rule), ...(lacks && { lacks }) });
     },
   };
 }

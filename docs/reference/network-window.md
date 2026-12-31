@@ -32,7 +32,7 @@ While no capture runs, the phone has no network through this Mac. The sidebar sa
 
 ## Find a request
 
-- The sidebar has **All Requests** and **Problems**, **Mocked**, **Paused** and **Pinned** while there are any, and each host with its count. A red dot marks a host with a problem. A problem is a request that failed on its way, got a 4xx or a 5xx, or has errors in its GraphQL answer; what a rule made fail is none.
+- The sidebar has **All Requests** and **Problems**, **Answered by a Rule**, **Paused** and **Pinned** while there are any, and each host with its count. A red dot marks a host with a problem. A problem is a request that failed on its way, got a 4xx or a 5xx, or has errors in its GraphQL answer; what a rule made fail is none.
 - What an iPhone calls by itself is folded under **iOS Services**. Its eye hides them all.
 - **Filter** narrows the list by **Method**, **Status**, **Type** and **Host**.
 - In a window under 1,060 points, or with the sidebar put away by ⌃⌘S, the same choices stand over the list. There ⌘ with a click adds one to another.
@@ -70,7 +70,7 @@ Hidden values, such as tokens and passwords, say **Hidden**. **Show Real Values*
 
 ## Compare two requests
 
-The **Changes** tab compares a request with the latest earlier one of the same method, host and path, and its pop-up offers up to 30 others. One that went wrong is compared with the last one that worked, and **Answer Like #31…** makes a rule of that one's answer. To choose both yourself, select two rows and press ⇧⌘D.
+The **Changes** tab compares a request with the latest earlier one of the same method, host and path, and its pop-up offers up to 30 others. One that went wrong is compared with the last one that worked, and **Answer It Yourself…** there makes a rule of that one's answer. To choose both yourself, select two rows and press ⇧⌘D.
 
 A line says how the two ended, and each row under it **Added**, **Removed** or **Changed**: the response body first, then the request body, the address and the query. Headers come last, folded, and those that differ every time, such as `Date`, in a line of their own.
 
@@ -86,7 +86,7 @@ All three are sent from your Mac, not from the app. A new request goes without t
 
 ## Rules: mock, change, fail
 
-**Mock This Answer…** (⇧⌘M) opens a rule filled with the request and its answer. Change what you like and choose **Save** (⌘↩).
+**Answer It Yourself…** (⇧⌘M) mocks a request: it opens a rule filled with the request and its answer. Change what you like and choose **Save** (⌘↩). For one that went wrong, **Then** has **Answer Like #31** too, with what the last one like it that worked got. **New Rule…** in the Rules list starts an empty one.
 
 **Rules** (⌥⌘L) lists every rule with its switch and how many requests it took. The first that matches is used. In a rule, **When a request is** says which requests it takes, and **Then** what happens:
 
@@ -129,17 +129,17 @@ Copy as cURL, fetch or URLSession is under **Copy Request** in a request's card.
 
 They work while the Network window is in front.
 
-| action                                      | keys         |
-| ------------------------------------------- | ------------ |
-| Repeat, Edit and Repeat…, Mock This Answer… | ⌘↩, ⌥⌘↩, ⇧⌘M |
-| New Request…                                | ⌥⌘C          |
-| Compare with Earlier, or two chosen         | ⇧⌘D          |
-| Open in Window                              | ⌥⌘O          |
-| Copy the addresses, Copy as cURL            | ⌘C, ⌥⇧⌘C     |
-| Find in Body, Find Next, Find Previous      | ⇧⌘F, ⌘G, ⇧⌘G |
-| next tab, previous tab of the card          | ⇧⌘], ⇧⌘[     |
-| Pin, Save as HAR…                           | Space, ⇧⌘S   |
-| Clear List, Show Rules                      | ⌘K, ⌥⌘L      |
+| action                                        | keys         |
+| --------------------------------------------- | ------------ |
+| Repeat, Edit and Repeat…, Answer It Yourself… | ⌘↩, ⌥⌘↩, ⇧⌘M |
+| New Request…                                  | ⌥⌘C          |
+| Compare with Earlier, or two chosen           | ⇧⌘D          |
+| Open in Window                                | ⌥⌘O          |
+| Copy the addresses, Copy as cURL              | ⌘C, ⌥⇧⌘C     |
+| Find in Body, Find Next, Find Previous        | ⇧⌘F, ⌘G, ⇧⌘G |
+| next tab, previous tab of the card            | ⇧⌘], ⇧⌘[     |
+| Pin, Save as HAR…                             | Space, ⇧⌘S   |
+| Clear List, Show Rules                        | ⌘K, ⌥⌘L      |
 
 In a draft or a paused request ⌘↩ sends what you wrote, and in a rule it saves.
 

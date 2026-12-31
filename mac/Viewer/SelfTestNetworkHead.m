@@ -67,7 +67,7 @@ static void checkEnds(void) {
       @"*Failed | 212 ms · @ | socket hang up"],
     @[asked(5, @"POST", @{@"status": @503,
                           @"how": @"mocked"}),
-      @"*503 Service Unavailable | Mocked · 212 ms · 1.4 KB · @"],
+      @"*503 Service Unavailable | Answered by a rule · 212 ms · 1.4 KB · @"],
     @[asked(6, @"GET", @{@"how": @"changed", @"unset": @"its body has no data.title"}), @"200 OK | Changed by a rule · 212 ms · 1.4 KB · @ | Not set: its body has no data.title"],
     @[asked(7, @"POST", @{@"graphqlErrors": @YES}), @"200 OK | GraphQL errors · 212 ms · 1.4 KB · @"],
     @[asked(8, @"GET", @{@"status": @0,
@@ -162,10 +162,12 @@ static void checkDeeds(void) {
     [head layoutSubtreeIfNeeded];
     return [[(NSArray *)all valueForKey:@"shownWords"] componentsJoinedByString:@"|"];
   };
-  NSArray<NSString *> *names = @[@"Repeat", @"Mock…", @"Pin", @"Copy Request"];
+  NSArray<NSString *> *names = @[@"Repeat", @"Answer It Yourself…", @"Pin", @"Copy Request"];
   // from the width that has them all, each a point narrower: what goes is the last word there is, and only for room
   NSString *wide = words(600), *off = nil;
   NSUInteger most = names.count;
+  // in the card as it first stands beside the list, what a request is most opened for has its words
+  NSString *first3 = words(440);
   double all5 = 0;
   NSMutableIndexSet *seen = [NSMutableIndexSet indexSet];
   for (CGFloat at = 600; at >= 200 && !off; at -= 4) {
@@ -178,7 +180,7 @@ static void checkDeeds(void) {
     if (!first || shown > most || NSMaxX(all.lastObject.frame) > at) off = [NSString stringWithFormat:@"at %.0f: %@, to %.0f", at, said, NSMaxX(all.lastObject.frame)];
     most = shown;
   }
-  MVCheck(@"head: Repeat, Mock, Pin and Copy Request have the words there is room for, and lose them from the last, More is a mark, and each has its name", [wide isEqual:[[names componentsJoinedByString:@"|"] stringByAppendingString:@"|"]] && !off && seen.count == names.count + 1 && all5 <= 440 && [repeat.toolTip isEqual:@"Repeat"] && [mock.toolTip isEqual:@"Mock This Answer…"] && [mock.accessibilityLabel isEqual:@"Mock This Answer…"] && [more.accessibilityLabel isEqual:@"More"] && [more.toolTip isEqual:@"More"], [NSString stringWithFormat:@"%@ | %@ | %@ | all of them from %.0f | %@ %@", wide, off, seen, all5, repeat.toolTip, mock.toolTip]);
+  MVCheck(@"head: Repeat, Answer It Yourself, Pin and Copy Request have the words there is room for, and lose them from the last, More is a mark, and each has its name", [wide isEqual:[[names componentsJoinedByString:@"|"] stringByAppendingString:@"|"]] && !off && seen.count == names.count + 1 && [first3 hasPrefix:@"Repeat|Answer It Yourself…|Pin|"] && all5 <= 520 && [repeat.toolTip isEqual:@"Repeat"] && [mock.toolTip isEqual:@"Answer It Yourself…"] && [mock.accessibilityLabel isEqual:@"Answer It Yourself…"] && [more.accessibilityLabel isEqual:@"More"] && [more.toolTip isEqual:@"More"], [NSString stringWithFormat:@"%@ | %@ | %@ | all of them from %.0f | %@ %@", wide, off, seen, all5, repeat.toolTip, mock.toolTip]);
   [repeat performClick:nil];
   head.whyOff = ^NSString *(NSString *name) {
     return [name isEqual:@"networkMockFrom"] ? @"Requires an active capture" : nil;
@@ -214,7 +216,7 @@ static void checkOfFile(void) {
   NSString *ofFile = row();
   file = NO;
   NSString *live = row();
-  MVCheck(@"head: a file's request begins with what works on it, and a capture's has every button again", [ofFile isEqual:@"Pin|Copy Request|"] && [live isEqual:@"Repeat|Mock…|Pin|Copy Request|"], [NSString stringWithFormat:@"%@ | %@", ofFile, live]);
+  MVCheck(@"head: a file's request begins with what works on it, and a capture's has every button again", [ofFile isEqual:@"Pin|Copy Request|"] && [live isEqual:@"Repeat|Answer It Yourself…|Pin|Copy Request|"], [NSString stringWithFormat:@"%@ | %@", ofFile, live]);
 }
 
 /// Copy opens the copies there are, by their names, each taken as More takes it.

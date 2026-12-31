@@ -297,7 +297,7 @@ static void checkWorked(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sen
                          @"name": @"networkMockFrom",
                          @"id": @34,
                          @"like": @32};
-  MVCheck(@"changes: a button makes a rule that answers it as that one was", stands && [title isEqual:@"Answer Like #32…"] && [sent.lastObject isEqual:rule], [NSString stringWithFormat:@"%@ %@", title, sent.lastObject]);
+  MVCheck(@"changes: a button makes a rule that answers it as that one was", stands && [title isEqual:@"Answer It Yourself…"] && [like.toolTip isEqual:@"Opens a rule that answers as #32 was answered"] && [sent.lastObject isEqual:rule], [NSString stringWithFormat:@"%@ %@", title, sent.lastObject]);
   [opened(card) selectItemAtIndex:1];
   [against(card) sendAction:against(card).action to:against(card).target];
   shut(against(card));

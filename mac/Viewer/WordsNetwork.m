@@ -102,7 +102,7 @@ const MVWordRow MVWordTableNetwork[] = {
     {"HAR · Read Only", "HAR · Salt Okunur"},
     {"Close HAR", "HAR'ı Kapat"},
     {"A HAR file is read-only. Repeating and pausing require an active capture.", "HAR dosyası salt okunurdur. Yeniden göndermek ve duraklatmak için etkin bir yakalama gerekir."},
-    {"To mock an answer from this file, open it in a device's Network window.", "Bu dosyadaki bir yanıttan kural oluşturmak için dosyayı bir cihazın Ağ penceresinde açın."},
+    {"To answer a request of this file yourself, open it in a device's Network window.", "Bu dosyadaki bir isteği kendiniz yanıtlamak için dosyayı bir cihazın Ağ penceresinde açın."},
     {"Rules and network speed act on a capture, not on a HAR file", "Kurallar ve ağ hızı bir yakalamada geçerlidir, HAR dosyasında değil"},
     // a search in a file's headers and bodies, and the part that held what was looked for
     {"Searching headers and bodies", "Başlıklarda ve gövdelerde aranıyor"},
@@ -123,14 +123,14 @@ const MVWordRow MVWordTableNetwork[] = {
     {"Headers and bodies were not saved", "Başlıklar ve gövdeler kaydedilmedi"},
     {"Only the host is known", "Yalnızca host biliniyor"},
     {"Requires an active capture", "Etkin bir yakalama gerekir"},
-    {"WebSockets and streams cannot be repeated or mocked", "WebSocket ve akışlar yeniden gönderilemez, yanıt kuralı da almaz"},
+    {"WebSockets and streams cannot be repeated or answered by a rule", "WebSocket ve akışlar yeniden gönderilemez, kuralla da yanıtlanamaz"},
     {"No response yet", "Henüz yanıt yok"},
     {"Already open in this window", "Zaten bu pencerede açık"},
     {"Only the first %@ was copied", "Yalnızca ilk %@ kopyalandı"},
     {"Copied without headers or body. They were not saved.", "Başlıklar ve gövde olmadan kopyalandı. Bunlar kaydedilmemişti."},
     {"Copied without the body. It was not saved as it was sent.", "Gövde olmadan kopyalandı. Gövde, gönderildiği haliyle kaydedilmemişti."},
     // a capture this window stopped, which it keeps whole
-    {"You can still copy. Mocking, pausing and repeating require an active capture.", "Kopyalama hâlâ çalışır. Yanıt kuralı oluşturmak, duraklatmak ve yeniden göndermek için etkin bir yakalama gerekir."},
+    {"You can copy and answer it. Pausing and repeating need an active capture.", "Kopyalayabilir ve yanıtlayabilirsiniz. Duraklatmak ve yeniden göndermek etkin bir yakalama ister."},
     {"Save HAR…", "HAR Kaydet…"},
     {"HAR saved", "HAR kaydedildi"},
     // the requests a person pins in the list, and some of them saved

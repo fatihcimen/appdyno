@@ -54,7 +54,7 @@
   // and a HAR is opened from it wherever the pane is
   _more.hidden = NO;
   _more.enabled = YES;
-  if (!probe) _more.toolTip = over && !_kept ? MVWord(@"You can still search. Copying, mocking and saving require an active capture.") : MVWord(@"More");
+  if (!probe) _more.toolTip = over && !_kept ? MVWord(@"You can still search. Copying, answering and saving need an active capture.") : MVWord(@"More");
   [self sayCompare];
   [self tellRules];
   [self nameHome];

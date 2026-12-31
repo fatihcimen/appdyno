@@ -130,7 +130,7 @@ static void checkRows(void) {
   NSString *one = MVSourcesSaid(pane);
   [pane show:MVNetworkProbing(mixed())];
   NSString *all = MVSourcesSaid(pane);
-  MVCheck(@"sources: a row for all, for the problems, and for what is mocked, paused or pinned while there is any", [one isEqual:@"All Requests, 1 request | Problems, 0 requests | Hosts | api.test, 1 request"] && [all hasPrefix:@"All Requests, 5 requests | Problems, 2 requests | Mocked, 1 request | Paused, 1 request | Hosts | "], [NSString stringWithFormat:@"%@ ; %@", one, all]);
+  MVCheck(@"sources: a row for all, for the problems, and for what is mocked, paused or pinned while there is any", [one isEqual:@"All Requests, 1 request | Problems, 0 requests | Hosts | api.test, 1 request"] && [all hasPrefix:@"All Requests, 5 requests | Problems, 2 requests | Answered by a Rule, 1 request | Paused, 1 request | Hosts | "], [NSString stringWithFormat:@"%@ ; %@", one, all]);
   MVCheck(@"sources: a row for each host with how many requests, the most first and those as many by name, and that one of them failed", [all hasSuffix:@"Hosts | api.test, 2 requests, 1 problem | pay.test, 2 requests | cdn.test, 1 request, 1 problem"], all);
   // the parent counts the whole capture, of which the list has the latest: with what is under way, which it does not count
   NSMutableDictionary *whole = [MVNetworkProbing(mixed()) mutableCopy];
@@ -140,7 +140,7 @@ static void checkRows(void) {
                        @"hosts": @{@"api.test": @[@300, @0], @"pay.test": @[@500, @40], @"old.test:8443": @[@100, @0]},
                        @"endpoints": @{}};
   [pane show:whole];
-  MVCheck(@"sources: the counts are the whole capture's where the parent gives them, with what is under way", [MVSourcesSaid(pane) isEqual:@"All Requests, 901 requests | Problems, 40 requests | Mocked, 1 request | Paused, 1 request | Hosts | pay.test, 501 requests, 40 problems | api.test, 300 requests | old.test:8443, 100 requests | cdn.test, 1 request, 1 problem"], MVSourcesSaid(pane));
+  MVCheck(@"sources: the counts are the whole capture's where the parent gives them, with what is under way", [MVSourcesSaid(pane) isEqual:@"All Requests, 901 requests | Problems, 40 requests | Answered by a Rule, 1 request | Paused, 1 request | Hosts | pay.test, 501 requests, 40 problems | api.test, 300 requests | old.test:8443, 100 requests | cdn.test, 1 request, 1 problem"], MVSourcesSaid(pane));
   [pane show:MVNetworkProbing(mixed())];
   [pane show:@{@"op": @"network",
                @"pins": @[@2]}];
@@ -163,7 +163,7 @@ static void checkChooses(void) {
   BOOL paused = narrow.paused && !narrow.failed && [MVListedKeys(pane) isEqual:@"4"];
   press(pane, @"pay.test");
   BOOL host = !narrow.paused && [narrow.chosen[@"host"] isEqual:@"pay.test"] && [MVListedKeys(pane) isEqual:@"3 4"] && [MVSourcesOf(pane).chosen isEqual:@"pay.test"];
-  press(pane, @"Mocked");
+  press(pane, @"Answered by a Rule");
   BOOL mocked = narrow.mocked && !narrow.chosen.count && [MVListedKeys(pane) isEqual:@"3"];
   narrow.chosen[@"method"] = @"GET";
   press(pane, @"All Requests");

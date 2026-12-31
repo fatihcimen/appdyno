@@ -1,5 +1,6 @@
 // Every control of a window, once: its name, its words, its symbol and its shortcut. The menus and the glass bar
 // are both made from this table, so that a control cannot be in one and missing from the other.
+#import "HelpSearch.h"
 #import "HubParts.h"
 #import "Inspector.h"
 #import "Peers.h"
@@ -212,6 +213,7 @@ static NSMenu *helpMenu(BOOL hub) {
   // the hub writes a report to show first; a device's own window has no hub to ask, and opens the page
   add(menu, @"Report a Problem…", hub ? @selector(reportProblem:) : @selector(reportIssue:), @"", 0).target = own;
   NSApp.helpMenu = menu;
+  [NSApp registerUserInterfaceItemSearchHandler:MVHelpSearch()];
   return menu;
 }
 

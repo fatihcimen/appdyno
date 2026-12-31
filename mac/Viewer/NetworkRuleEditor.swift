@@ -22,18 +22,6 @@ struct RuleTold {
   var sentence: String { form?.sentence ?? line }
 }
 
-/// A form a person closed with changes in it, as it stood.
-private struct LeftRule {
-  let id, line: String?
-  let maker: String
-  let form: RuleForm
-  let opened: NSDictionary
-  /// Its text where it stood as text.
-  let text: String?
-  let openedText: String
-  let isInFields, isFromRequest: Bool
-}
-
 final class RuleEditor: NSStackView {
   var onSend: (([AnyHashable: Any]) -> Void)?
   /// The form closed, whichever way; one closed stands open again; and the requests it takes changed.
@@ -103,6 +91,7 @@ final class RuleEditor: NSStackView {
     maker.setContentCompressionResistancePriority(.init(1), for: .horizontal)
     fields.onEdit = { [weak self] in self?.edited() }
     fields.onSubmit = { [weak self] in self?.saveRule() }
+    fields.onLike = { [weak self] in self?.send("networkMockFrom", $0) }
     let head = MVPaneFoot([title, maker], [more]), foot = MVPaneFoot([remove], [twice, cancel, save])
     movedNote.setContentCompressionResistancePriority(.init(1), for: .horizontal)
     moved.distribution = .fill
@@ -122,7 +111,8 @@ final class RuleEditor: NSStackView {
 
   /// A rule of the list, or a new one: filled with `form` where it is made of something.
   func open(
-    _ rule: RuleTold?, form: RuleForm? = nil, line: String? = nil, isFromRequest: Bool = false, lacks: String? = nil
+    _ rule: RuleTold?, form: RuleForm? = nil, line: String? = nil, isFromRequest: Bool = false, like: RuleLike? = nil,
+    lacks: String? = nil
   ) {
     let form = rule.map(\.form) ?? (line == nil ? form ?? .fresh : form)
     (id, isOpen, self.isFromRequest, isMoved, isWaiting) = (rule?.id, true, isFromRequest, false, false)
@@ -130,6 +120,7 @@ final class RuleEditor: NSStackView {
     unsure = 0
     maker.stringValue = (rule?.all["by"] as? String).map { MVFormat("by %@", [$0]) } ?? ""
     isInFields = form != nil
+    fields.like = like
     fields.form = form.map(withItsText) ?? RuleForm()
     opened = fields.form.told
     // a rule with a word this window has no place for is its text, whole
@@ -143,7 +134,7 @@ final class RuleEditor: NSStackView {
   }
 
   /// A long body the parent keeps in a file of its own is the person's text all the same.
-  private func withItsText(_ form: RuleForm) -> RuleForm {
+  func withItsText(_ form: RuleForm) -> RuleForm {
     let own = "/mock [0-9a-f]{12}\\.(json|txt)$"
     guard let file = form.file, file.range(of: own, options: .regularExpression) != nil else { return form }
     guard let text = ruleText(ofFile: file) else { return form }
@@ -180,9 +171,12 @@ final class RuleEditor: NSStackView {
     enable()
   }
 
+  /// Its Then names an answer that has not come: the fields still have the other one's.
+  private var isAwaited: Bool { fields.like?.isAwaited == true }
+
   /// A form that is no rule yet can be saved too: that goes to what it lacks.
   private var canSave: Bool {
-    off == nil && !isWaiting && wrong == nil && !(isAsText && text.string.trimmed.isEmpty)
+    off == nil && !isWaiting && !isAwaited && wrong == nil && !(isAsText && text.string.trimmed.isEmpty)
   }
 
   private func enable() {
@@ -261,7 +255,8 @@ final class RuleEditor: NSStackView {
   func leave(_ then: () -> Void) {
     let left = isChanged ? LeftRule(
       id: id, line: line, maker: maker.stringValue, form: fields.form, opened: opened,
-      text: isAsText ? text.string : nil, openedText: openedText, isInFields: isInFields, isFromRequest: isFromRequest
+      like: fields.like, text: isAsText ? text.string : nil, openedText: openedText, isInFields: isInFields,
+      isFromRequest: isFromRequest
     ) : nil, window = window
     close()
     then()
@@ -280,6 +275,7 @@ final class RuleEditor: NSStackView {
     (line, wrong, takes, hiddenBy, read) = (left.line, nil, nil, nil, nil)
     unsure = 0
     maker.stringValue = left.maker
+    fields.like = left.like?.settled
     (fields.form, opened, isInFields) = (left.form, left.opened, left.isInFields)
     turnText(left.text != nil)
     if let words = left.text { (text.string, openedText) = (words, left.openedText) }
@@ -409,7 +405,7 @@ extension RuleEditor: NSTextViewDelegate, NSMenuItemValidation {
   func validateMenuItem(_ item: NSMenuItem) -> Bool {
     if item.action == #selector(turnAsText) {
       item.state = isAsText ? .on : .off
-      return isAsText ? hasFields : line != nil
+      return isAsText ? hasFields : line != nil && !isAwaited
     }
     return line != nil
   }

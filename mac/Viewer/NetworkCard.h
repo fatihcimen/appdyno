@@ -120,6 +120,8 @@ id<MVJsonNode> _Nullable MVJsonParse(NSString *text);
 /// Which of a list a request can be compared with, the one it is first: the one it was sent again from; of a problem,
 /// the last of its endpoint that worked; then the earlier ones there, the latest first. And the first request of each endpoint there, by its key.
 NSArray<NSDictionary *> *MVNetworkEarlier(NSDictionary *entry, NSArray<NSDictionary *> *entries);
+/// Of a problem, the key of the last request like it that worked, whose answer a rule may give it instead.
+NSString *_Nullable MVNetworkWorkedLike(NSDictionary *entry, NSArray<NSDictionary *> *entries);
 NSDictionary<NSString *, NSString *> *MVNetworkFirsts(NSArray<NSDictionary *> *entries);
 
 @class MVWaterfall;

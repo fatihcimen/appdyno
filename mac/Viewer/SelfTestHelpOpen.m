@@ -1,11 +1,41 @@
 // Help opened from a pane of a device's Inspector: what the pane left open is for leads it. And from AI Clients, by a
 // client just added, whose next step it is.
+#import "HelpSearch.h"
 #import "HubHelpParts.h"
 #import "Place.h"
 #import "SelfTest.h"
 #import "SelfTestHub.h"
 #import "SelfTestPlaces.h"
 #import "Words.h"
+
+/// The search of the menu bar's Help: "mock", which no menu says, finds what it is called here and opens its page.
+static void checkSearch(void) {
+  id<NSUserInterfaceItemSearching> search = MVHelpSearch();
+  NSArray * (^found)(NSString *) = ^(NSString *typed) {
+    __block NSArray *items = nil;
+    [search searchForItemsWithSearchString:typed
+                               resultLimit:10
+                        matchedItemHandler:^(NSArray *all) {
+                          items = all;
+                        }];
+    return items;
+  };
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  for (NSString *typed in @[@"mock", @"Mock ", @"MOC", @"sahte"])
+    if (found(typed).count != 1) [wrong addObject:typed];
+  for (NSString *typed in @[@"", @"m", @"mockery", @"rule"])
+    if (!found(typed) || found(typed).count) [wrong addObject:[NSString stringWithFormat:@"`%@` found", typed]];
+  for (NSNumber *turkish in @[@NO, @YES]) {
+    MVTestTurkish(turkish.boolValue);
+    id item = found(@"mock").firstObject;
+    NSString *title = [search localizedTitlesForItem:item].firstObject;
+    [search performActionForItem:item];
+    NSURL *page = MVLastOpened() ? [NSURL URLWithString:MVLastOpened()] : nil;
+    if (![title isEqual:turkish.boolValue ? @"Bir İsteği Kendiniz Yanıtlayın (Mock)" : @"Answer a Request Yourself (Mock)"] || ![page.lastPathComponent isEqual:turkish.boolValue ? @"network-window.tr.md" : @"network-window.md"] || !page.fragment.length) [wrong addObject:[NSString stringWithFormat:@"%@ opens %@", title, MVLastOpened()]];
+  }
+  MVTestTurkish(NO);
+  MVCheck(@"help: the menu bar's search finds how to answer a request yourself by the word mock, and opens its page, in English and Turkish", !wrong.count, [wrong componentsJoinedByString:@"; "]);
+}
 
 static void wordsUnder(NSView *view, NSMutableArray<NSString *> *into) {
   if ([view isKindOfClass:NSTextField.class]) [into addObject:((NSTextField *)view).stringValue];
@@ -179,6 +209,7 @@ void MVCheckHelpOfOpen(MVHub *hub) {
                       @"stage": @"u",
                       @"look": @{}}];
   [window useToolbar];
+  checkSearch();
   // the app a check before this one saw in front, which a prompt would name
   NSString *kept = MVFrontApp(), *keptId = MVFrontAppId();
   MVNoteFrontApp(nil, nil);

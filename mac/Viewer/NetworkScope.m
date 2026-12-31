@@ -36,7 +36,7 @@ static const double kFourWide = 840;
     _counts = @{};
     _all = [self chip:@"networkAll" words:@"All" tip:@"Shows every request" symbol:nil hue:nil];
     _failed = [self chip:@"networkFailed" words:@"Problems" tip:@"Shows only what went wrong: HTTP, connection and GraphQL errors" symbol:@"exclamationmark.triangle.fill" hue:MVRed()];
-    _mocked = [self chip:@"networkMocked" words:@"Mocked" tip:@"Shows only the listed requests a rule answered or changed" symbol:@"arrow.triangle.turn.up.right.diamond.fill" hue:MVAgent()];
+    _mocked = [self chip:@"networkMocked" words:@"Answered by a Rule" tip:@"Shows only the listed requests a rule answered or changed" symbol:@"arrow.triangle.turn.up.right.diamond.fill" hue:MVAgent()];
     _paused = [self chip:@"networkPaused" words:@"Paused" tip:@"Shows only the requests a rule has paused" symbol:@"pause.circle.fill" hue:MVOrange()];
     _kept = [self chip:@"networkKept" words:@"Pinned" tip:@"Shows only the requests you pinned" symbol:@"pin.fill" hue:nil];
     _kinds = [[MVScopeKinds alloc] initWithFilter:filter list:list];
@@ -248,8 +248,8 @@ static NSString *faultNamed(MVNetworkFault fault) {
 }
 
 /// Its parts from its start and from its end, each as wide as it asks, in the middle of the bar. Where they do not all
-/// fit, Group is its mark alone; then the four menus stand in one, and Paused, Mocked, Pinned and the hosts hidden go into it,
-/// then Compare, which a row's menu has too, and the count is the last to go.
+/// fit, Group is its mark alone; then the four menus stand in one, and Paused, Answered by a Rule, Pinned and the hosts
+/// hidden go into it, then Compare, which a row's menu has too, and the count is the last to go.
 - (void)layout {
   [super layout];
   CGFloat room = NSWidth(self.bounds) - 2 * kSide + kApart;

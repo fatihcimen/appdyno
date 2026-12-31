@@ -165,6 +165,10 @@ static void openPage(NSString *english, NSString *turkish) {
   openPage(@"/blob/main/docs/reference/tools.md", @"/blob/main/docs/reference/tools.tr.md");
 }
 
+- (void)openRulesHelp:(id)sender {
+  openPage(@"/blob/main/docs/reference/network-window.md#rules-mock-change-fail", @"/blob/main/docs/reference/network-window.tr.md#kurallar-mock");
+}
+
 - (void)reportIssue:(id)sender {
   openPage(@"/issues/new", @"/issues/new");
 }

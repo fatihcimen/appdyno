@@ -97,7 +97,7 @@ void MVCheckNetworkCard(MVWindow *window, MVNetworkPane *pane, NSDictionary *par
   [window pokeClick:@"networkTiming"];
   MVPump(0.05);
   NSString *spent = [card.shown stringByReplacingOccurrencesOfString:@"\u00A0" withString:@" "];
-  MVCheck(@"card: its head says how the request ended, what was done to it, its method and path and its host, and Timing how its time was spent", [plain isEqual:@"200 OK | Mocked · 3 ms | GET /x | a.test"] && [spent hasPrefix:@"DNS 1 ms"] && [spent containsString:@"Connect 2 ms"] && [spent containsString:@"Wait 5 ms"] && [spent containsString:@"Receive 1.25 s"], [NSString stringWithFormat:@"%@ / %@", plain, spent]);
+  MVCheck(@"card: its head says how the request ended, what was done to it, its method and path and its host, and Timing how its time was spent", [plain isEqual:@"200 OK | Answered by a rule · 3 ms | GET /x | a.test"] && [spent hasPrefix:@"DNS 1 ms"] && [spent containsString:@"Connect 2 ms"] && [spent containsString:@"Wait 5 ms"] && [spent containsString:@"Receive 1.25 s"], [NSString stringWithFormat:@"%@ / %@", plain, spent]);
   [window pokeClick:@"networkResponse"];
   // one a rule's set= changed, with what of the rule it could not set, in the row and in the card's head
   NSDictionary *changed = @{@"id": @9,

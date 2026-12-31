@@ -310,6 +310,10 @@ describe('a rule made of a request', () => {
       status: '200',
       body: '{"id":7,"state":"open"}',
     });
+    // whose answer it has, by which a form that is open tells the one it asked for
+    expect(p.last('of')).toEqual({ id: 1, like: 0 });
+    p.control({ name: 'networkMockFrom', id: 1, like: 0, turn: 7 });
+    await expect.poll(() => p.last('of')).toEqual({ id: 1, like: 0, turn: 7 });
     // what is lacking is said of the answer it takes
     p.control({ name: 'networkMockFrom', id: 0, like: 3 });
     await expect.poll(() => p.last('lacks')).toBe('part');

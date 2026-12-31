@@ -244,7 +244,7 @@ static NSString *const kBodiesKept = @"networkBodies";
   // and one sent again needs the capture itself
   if (!self.probing && !((_har || _kept) && (copies || mocks))) return @"Requires an active capture";
   BOOL repeats = [name isEqual:@"networkRepeat"] || [name isEqual:@"networkEditRepeat"];
-  if ((repeats || mocks) && [e[@"kind"] isKindOfClass:NSString.class]) return @"WebSockets and streams cannot be repeated or mocked";
+  if ((repeats || mocks) && [e[@"kind"] isKindOfClass:NSString.class]) return @"WebSockets and streams cannot be repeated or answered by a rule";
   // ⌘↩ is the open form's Save
   if (repeats && _onRules && _rules.editing) return @"Close the open rule first";
   return repeats && [e[@"inFlight"] boolValue] ? @"No response yet" : nil;

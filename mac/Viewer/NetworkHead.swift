@@ -241,7 +241,7 @@ final class ChipGround: NSView {
   override open func performKeyEquivalent(with _: NSEvent) -> Bool { false }
 
   func showLive(_ live: Bool, why: String?) {
-    let said = why ?? MVWord("You can still search. Copying, mocking and saving require an active capture.")
+    let said = why ?? MVWord("You can still search. Copying, answering and saving need an active capture.")
     deeds.more.toolTip = live ? MVWord("More") : said
     sayDeeds()
   }

@@ -24,8 +24,11 @@ NSString *MVNetworkFailWord(NSString *fail);
 @property(nonatomic, copy, nullable) void (^onShow)(void);
 /// The parent's rules, each with its line and its form, what it took, who made it, and whether it is off or hidden.
 - (void)show:(NSArray<NSDictionary *> *)rules;
-/// A new rule in its form, filled as the parent told it: made of a request's answer, or of one value of it.
+/// A new rule in its form, filled as the parent told it: made of a request's answer, or of one value of it. `worked` is
+/// the request like it whose answer it may take instead, where that one failed.
 - (void)fill:(NSDictionary *)told;
+/// The other of the two answers, where the form that is open asked for it: it takes that, and stays open.
+- (BOOL)takesAnswer:(NSDictionary *)told;
 /// Which requests the form's rule would take, as the parent tells it; and its answer to the Save of that turn.
 - (void)showTrying:(NSDictionary *)trying;
 - (void)answered:(BOOL)ok turn:(NSInteger)turn;

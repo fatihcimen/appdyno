@@ -144,11 +144,13 @@ export type NetworkToldMore = {
   messages?: unknown;
   /**
    * The form of a rule made of a request, as `networkMockFrom` asked for it, and what its body lacks of the answer:
-   * `none` of it was kept, or a `part`; and which requests a form's rule would take, as `networkRuleTry` asked, with how
-   * many are `unsure`, the rule's line, the form of one asked of as text, the id of one above that hides it, or what is
-   * wrong with it.
+   * `none` of it was kept, or a `part`; `of` which request, `like` whose answer it has where that is another's, and the
+   * `turn` of an open form that asked for it; and which requests a form's rule would take, as `networkRuleTry` asked,
+   * with how many are `unsure`, the rule's line, the form of one asked of as text, the id of one above that hides it,
+   * or what is wrong with it.
    */
   form?: unknown;
+  of?: { id: number; like?: number; turn?: number };
   lacks?: 'none' | 'part';
   trying?: {
     turn: number;

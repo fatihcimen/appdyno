@@ -242,6 +242,16 @@ func networkEarlier(_ entry: NSDictionary, _ entries: NSArray) -> NSArray {
   return ([origin].compactMap { $0 } + sorted).map(\.entry) as NSArray
 }
 
+/// The one a problem's rule may answer like, by its key: the last request of its endpoint that worked before it, but
+/// for the one it was sent again from. None for a request that is no problem.
+@_cdecl("MVNetworkWorkedLike")
+func networkWorkedLike(_ entry: NSDictionary, _ entries: NSArray) -> NSString? {
+  let shown = Listed(entry: entry)
+  if !shown.isProblem { return nil }
+  let others = networkEarlier(entry, entries).lazy.compactMap { ($0 as? NSDictionary).map(Listed.init) }
+  return others.first { $0.worked && $0.key != shown.origin && $0.isBefore(shown) }.map { $0.key as NSString }
+}
+
 /// The request made first at each endpoint of a list, by its key: any other there has an earlier one to be compared
 /// with, which a row asks as it is made.
 @_cdecl("MVNetworkFirsts")

@@ -2,6 +2,7 @@
 // told what the list holds, and the bar at the start of each request the rule open would take. Closed, the card that
 // stood there stands again.
 #import "Choices.h"
+#import "NetworkCard.h"
 #import "NetworkColumns.h"
 #import "NetworkPane.h"
 #import "Place.h"
@@ -113,7 +114,11 @@
   [_rules list:keys hosts:[hosts.allObjects sortedArrayUsingSelector:@selector(localizedStandardCompare:)]];
 }
 
-- (void)fillRule:(NSDictionary *)told {
+- (void)fillRule:(NSDictionary *)form {
+  if ([_rules takesAnswer:form]) return;
+  NSMutableDictionary *told = [form mutableCopy];
+  NSDictionary *of = [form[@"of"] isKindOfClass:NSDictionary.class] ? [self entryOf:[form[@"of"][@"id"] description]] : nil;
+  if (of) told[@"worked"] = MVNetworkWorkedLike(of, _entries);
   __weak MVNetworkPane *weak = self;
   // one a person is writing is offered back
   [self.rules leave:^{

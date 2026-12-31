@@ -9,7 +9,7 @@ private let high = 24.0, side = 10.0, gap = 5.0, between = 6.0
 /// The buttons, first to last: each by its deed's name, with the short word it goes by here.
 private let offered = [
   (name: "networkRepeat", words: "Repeat", symbol: "arrow.clockwise"),
-  (name: "networkMockFrom", words: "Mock…", symbol: "arrow.triangle.turn.up.right.diamond"),
+  (name: "networkMockFrom", words: "Answer It Yourself…", symbol: "arrow.triangle.turn.up.right.diamond"),
   (name: "networkPin", words: "Pin", symbol: "pin")
 ]
 

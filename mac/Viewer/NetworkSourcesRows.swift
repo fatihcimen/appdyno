@@ -49,7 +49,7 @@ private let faults = [
 private let scopes = [
   (name: "networkAll", words: "All Requests", symbol: "list.bullet"),
   (name: "networkFailed", words: "Problems", symbol: "exclamationmark.triangle"),
-  (name: "networkMocked", words: "Mocked", symbol: "arrow.triangle.turn.up.right.diamond"),
+  (name: "networkMocked", words: "Answered by a Rule", symbol: "arrow.triangle.turn.up.right.diamond"),
   (name: "networkPaused", words: "Paused", symbol: "pause.circle"),
   (name: "networkKept", words: "Pinned", symbol: "pin")
 ]

@@ -91,8 +91,9 @@ BOOL MVNetworkIsOf(NSString *kind, NSString *_Nullable said, NSString *choice);
 - (void)showChosen;
 @end
 
-/// The bar: All, Problems, and Mocked, Paused and Pinned while there are any; the menus of what a request is; at its end the hosts
-/// hidden, Compare while two are chosen, how many stand in the list, and the menu that groups and sorts it.
+/// The bar: All, Problems, and Answered by a Rule, Paused and Pinned while there are any; the menus of what a request
+/// is; at its end the hosts hidden, Compare while two are chosen, how many stand in the list, and the menu that groups
+/// and sorts it.
 @interface MVNetworkScope : NSView
 - (instancetype)initWithFilter:(MVFilterField *)filter list:(MVNetworkTable *)list;
 /// A deed of the pane's own, by its name: `networkByNone`, `networkCompare`.

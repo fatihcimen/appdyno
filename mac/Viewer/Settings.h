@@ -47,6 +47,8 @@ BOOL MVSettingsHeard(NSDictionary *message);
 /// What a device's own window can do: it has no hub, whose Help is a page of the app.
 - (void)openWindowHelp:(nullable id)sender;
 - (void)openTools:(nullable id)sender;
+/// What a rule of the Network window does, which the Help menu's search leads to by the word "mock".
+- (void)openRulesHelp:(nullable id)sender;
 - (void)reportIssue:(nullable id)sender;
 /// The hub's: a report of this Mac and the last calls, written by the hub and shown before anything is sent.
 - (void)reportProblem:(nullable id)sender;

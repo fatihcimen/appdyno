@@ -16,7 +16,6 @@ const MVWordRow MVWordTableNetworkCard[] = {
     {"%@ item", "%@ öğe"},
     {"%@ items", "%@ öğe"},
     // its head
-    {"Mock…", "Yanıt Kuralı…"},
     {"No answer", "Yanıt yok"},
     {"Pinned (request)", "Sabitlendi"},
     // its tabs, and how its time was spent
@@ -38,7 +37,10 @@ const MVWordRow MVWordTableNetworkCard[] = {
     {"Compare with Earlier", "Öncekiyle Karşılaştır"},
     {"Compared with", "Karşılaştırılan"},
     {"Last that worked", "Çalışan son istek"},
-    {"Answer Like #%@…", "#%@ Gibi Yanıtla…"},
+    {"Answer a Request Yourself (Mock)", "Bir İsteği Kendiniz Yanıtlayın (Mock)"},
+    {"Answer Like #%@", "#%@ Gibi Yanıtla"},
+    {"Answers with what the last request like it that worked got", "Bunun gibi olup çalışan son isteğin aldığı yanıtı verir"},
+    {"Opens a rule that answers as #%@ was answered", "#%@ nasıl yanıtlandıysa öyle yanıtlayan bir kural açar"},
     {"The request it is compared with", "Karşılaştırıldığı istek"},
     {"%@ before", "%@ önce"},
     {"%@ after", "%@ sonra"},

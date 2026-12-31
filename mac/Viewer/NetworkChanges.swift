@@ -217,7 +217,7 @@ private final class AgainstRow: NSView, NSMenuDelegate {
 private final class SummaryRow: NSView {
   private static let least = 24.0, gap = 12.0
   let label = MVContentText("", .callout)
-  lazy var button = MVPlaceButton("", "networkAnswerLike", self, #selector(pressed))
+  lazy var button = MVPlaceButton("Answer It Yourself…", "networkAnswerLike", self, #selector(pressed))
   var onPress: (() -> Void)?
 
   init() {
@@ -242,7 +242,7 @@ private final class SummaryRow: NSView {
     label.toolTip = found.spoken
     label.setAccessibilityLabel(found.spoken)
     button.isHidden = key == nil
-    if let key { button.title = MVFormat("Answer Like #%@…", [key]) }
+    if let key { button.toolTip = MVFormat("Opens a rule that answers as #%@ was answered", [key]) }
     needsLayout = true
   }
 

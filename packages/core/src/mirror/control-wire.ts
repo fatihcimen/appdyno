@@ -95,9 +95,10 @@ export type Control =
   | { name: 'networkPin'; ids: number[]; on: boolean }
   /**
    * A request as the form of a rule that answers it as its server did, or, by `like`, as that other one was answered;
-   * with `path`, of a value in its JSON, that changes that value alone.
+   * with `path`, of a value in its JSON, that changes that value alone. A form that is open and asks for the other of the
+   * two answers names it by `turn`, which its answer has too, so that it opens no form of its own.
    */
-  | { name: 'networkMockFrom'; id: number; path?: string; like?: number }
+  | { name: 'networkMockFrom'; id: number; path?: string; like?: number; turn?: number }
   /**
    * One rule, by the name the window was told it by: with none, a new one after the rest. As a form's fields, as its
    * line, or as an older window's fields. `turn` names this Save in its answer, as no other answer is one to the form.

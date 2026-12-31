@@ -239,7 +239,7 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries, NSSet<NSString
 }
 
 - (void)dress:(MVNetworkDetailView *)card {
-  card.offWhy = _har ? MVWord(kHarOnly) : _kept ? MVWord(@"You can still copy. Mocking, pausing and repeating require an active capture.")
+  card.offWhy = _har ? MVWord(kHarOnly) : _kept ? MVWord(@"You can copy and answer it. Pausing and repeating need an active capture.")
                                                 : nil;
   card.live = self.probing;
   card.why = !_keeps && (self.probing || _kept) ? MVWord(@"Its headers and bodies were not kept. Start a capture with them kept to read them.") : !_capturing && _wasProbe && !_kept ? MVWord(@"The capture has ended, and the headers and bodies it kept went with it.")

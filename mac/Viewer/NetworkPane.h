@@ -11,7 +11,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// What a HAR file does not take, where a deed on one of its requests is off: what it needs, or the window that can.
 static NSString *const kHarOnly = @"A HAR file is read-only. Repeating and pausing require an active capture.";
-static NSString *const kHarNoRule = @"To mock an answer from this file, open it in a device's Network window.";
+static NSString *const kHarNoRule = @"To answer a request of this file yourself, open it in a device's Network window.";
 
 @class MVNetworkRequestWindow, MVNetworkSources;
 

@@ -34,6 +34,8 @@ void MVCheckNetworkRuleTakes(void);
 void MVCheckNetworkStopped(void);
 /// SelfTestNetworkRuleDelete.m's: a rule asked about before it goes.
 void MVCheckNetworkRuleDeletes(void);
+/// SelfTestNetworkRuleLike.m's: a rule made of a problem that answers as the one that worked did.
+void MVCheckNetworkRuleLike(void);
 /// SelfTestNetworkRuleEffect.m's: what the open rule will do, said in a line over its buttons.
 void MVCheckNetworkRuleEffect(void);
 
