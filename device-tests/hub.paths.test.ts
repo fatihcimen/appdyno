@@ -290,7 +290,10 @@ describe.runIf(serial)('a goal on a device, followed in the hub and by an agent'
     await called('open_link', { url: 'appdyno-fixture://open/form' });
     await click('testsSlower');
     await click('goal:check_slowdown');
-    await until('what holds the device', () => view()?.failed?.said.startsWith('An agent or'));
+    await until(
+      'what holds the device',
+      () => view()?.failed?.said.startsWith('An agent or') === true,
+    );
     expect(step('measure-before')?.done).toBe(false);
     await agent.close();
     const from = sent.length;
