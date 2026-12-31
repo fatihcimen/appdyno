@@ -51,7 +51,7 @@ import {
   iosScreen,
   staticTexts,
 } from './platform-screen.js';
-import { untilTaken } from './sim-open.js';
+import { followLink, type Taker, WEB_LINK } from './sim-open.js';
 import { openSettingsLink, SETTINGS_APP } from './settings-pages.js';
 import { assertBundle, runsBy } from './simctl.js';
 import { pageToCome } from './simpage.js';
@@ -63,9 +63,6 @@ const KEYS_AFTER_MS = 2_000;
 
 /** The app goes 0.9 to 1.8 s after home, at load 7 to 40 on a simulator, by either input. */
 const LEAVES_MS = 5_000;
-
-/** How long a link to an app is watched for its prompt and its screen; the screen's first change ends it. */
-const LINK_LOOK_MS = 10_000;
 
 /**
  * An iOS device driven through the runner: every command has a timeout, commands never overlap, failures are typed
@@ -360,21 +357,24 @@ export abstract class IosDevice extends RpcDevice implements Device {
   }
 
   /**
-   * Opens a link; `pkg` names the app that should handle it (it becomes the target). A link to an app
-   * first asks "Open in …?": with the app named, the prompt's Open button is tapped, and the link returns once the
-   * app's screen moved (`untilTaken`), or after its look.
+   * Opens a link; `pkg` names the app that should handle it (it becomes the target). A link to an app first asks "Open
+   * in …?": where an app that may take it is known (`takers`), the prompt's Open button is tapped, and the link returns
+   * once the app's screen moved, or after its look (`followLink`).
    */
   async openUrl(url: string, pkg?: string) {
     if (pkg) await this.target(pkg);
-    const before = pkg && this.ops.linkPrompt ? await this.tree() : undefined;
-    await this.queue.run(() => this.ops.openUrl(url, pkg));
-    if (!pkg || !before) return;
-    const name = await this.appName(pkg).catch(() => pkg);
-    // shortcut: a link that changes nothing on the app's screen costs the whole look, until the app can say it took one
-    const looks = { read: () => this.tree(), tap: (at: Point) => this.tap(at, { settle: {} }) };
-    return (await untilTaken(pkg, name, before, looks, LINK_LOOK_MS))
-      ? { answered: name }
-      : undefined;
+    const send = () => this.queue.run(() => this.ops.openUrl(url, pkg));
+    if (this.ops.linkPrompt && (pkg || !WEB_LINK.test(url))) {
+      const looks = { read: () => this.tree(), tap: (at: Point) => this.tap(at, { settle: {} }) };
+      return followLink(send, () => this.takers(url, pkg), looks);
+    }
+    await send();
+    return undefined;
+  }
+
+  /** The apps a link may open, whose "Open in …?" is answered: `pkg` alone, by its name on the device. */
+  protected async takers(_url: string, pkg?: string): Promise<Taker[]> {
+    return pkg ? [{ app: pkg, name: await this.appName(pkg).catch(() => pkg) }] : [];
   }
 
   /** What every kind of iOS device has; a subclass adds what it knows of itself. */

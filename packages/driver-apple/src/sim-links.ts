@@ -40,6 +40,15 @@ export async function schemesAndName(simctl: Simctl, udid: string, app: string) 
   return { schemes: schemesOf(types), name: text(display) ?? text(name) ?? app };
 }
 
+/** A link's scheme, in one case. */
+export const schemeOf = (url: string) => url.slice(0, url.indexOf(':')).toLowerCase();
+
+/** Whether a link is in one of these schemes. */
+export const ownScheme = (schemes: string[], url: string) => {
+  const scheme = schemeOf(url);
+  return schemes.some((s) => s.toLowerCase() === scheme);
+};
+
 /** What an app installed on a simulator says it opens: its URL schemes, and the domains its signature names. */
 export async function simulatorLinks(
   simctl: Simctl,

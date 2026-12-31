@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Tree } from '@appdyno/protocol';
 import { describe, expect, it, vi } from 'vitest';
@@ -8,6 +9,7 @@ import { openButton } from '../src/platform-screen.js';
 import { helperSeesFront } from '../src/sim-open.js';
 import type { DirectSim } from '../src/simdirect.js';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
+import { hostCan } from '@appdyno/core';
 
 const UDID = 'C8F701E7-9A02-4465-AC91-F4C85FBA788D';
 const APP = 'dev.appdyno.fixture';
@@ -61,14 +63,14 @@ describe('the prompt iOS asks before a scheme first opens an app', () => {
 });
 
 describe("a link in a scheme of the app's own on a simulator", () => {
-  const linked = (fronts: (string | undefined)[], schemes = ['appdyno-fixture']) => {
+  const linked = (fronts: (string | undefined)[]) => {
     const front = vi.fn(() => Promise.resolve(fronts.length > 1 ? fronts.shift() : fronts[0]));
     const read = vi.fn(() => Promise.resolve({ refused: 'alert', prompt: PROMPT }));
     const send = vi.fn(() => Promise.resolve(true));
     const direct = { reads: true, front, read, send, close: vi.fn() };
     const d = new IosSimulatorDevice(UDID, quiet(), direct as never);
     Object.assign(d, {
-      opener: () => Promise.resolve({ schemes, name: 'appdyno fixture' }),
+      takers: () => Promise.resolve([{ app: APP, name: 'appdyno fixture' }]),
       keepDump: () => Promise.resolve(undefined),
     });
     return { d, send, read };
@@ -147,6 +149,115 @@ describe("a link in a scheme of the app's own on a simulator", () => {
   );
 });
 
+describe('a link on a simulator with no app named, or one named that does not hold it', () => {
+  /** A simulator whose apps are bundles on this Mac: the fixture, and one whose name begins as its does. */
+  const installed = (reads: object) => {
+    const root = mkdtempSync(join(tmpdir(), 'appdyno-takers-'));
+    const listed = (
+      [
+        [APP, 'appdyno fixture', ['appdyno-fixture']],
+        ['dev.appdyno.other', 'appdyno', ['Appdyno-Fixture', 'other']],
+        ['dev.appdyno.none', 'none', []],
+      ] as const
+    ).map(([id, name, schemes]) => {
+      const Path = join(root, `${id}.app`);
+      mkdirSync(Path);
+      writeFileSync(
+        join(Path, 'Info.plist'),
+        `<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleURLTypes</key><array><dict><key>CFBundleURLSchemes</key><array>${schemes.map((x) => `<string>${x}</string>`).join('')}</array></dict></array></dict></plist>`,
+      );
+      return `<key>${id}</key><dict><key>ApplicationType</key><string>User</string><key>CFBundleDisplayName</key><string>${name}</string><key>Path</key><string>${Path}</string></dict>`;
+    });
+    const asked: string[][] = [];
+    const exec = (args: string[]) => {
+      asked.push(args);
+      return Promise.resolve(
+        args[0] === 'listapps'
+          ? `<plist version="1.0"><dict>${listed.join('')}</dict></plist>`
+          : '',
+      );
+    };
+    const direct = { close: vi.fn(), ...reads };
+    const d = new IosSimulatorDevice(
+      UDID,
+      Object.assign(new Simctl({}), { exec }),
+      direct as never,
+    );
+    Object.assign(d, { target: () => Promise.resolve(), keepDump: () => Promise.resolve() });
+    return { d, asked };
+  };
+  const seen = (fronts: string[], name = 'appdyno fixture') => ({
+    reads: true,
+    front: () => Promise.resolve(fronts.length > 1 ? fronts.shift() : fronts[0]),
+    read: () =>
+      Promise.resolve({
+        refused: 'alert',
+        prompt: { ...PROMPT, words: [`Open in “${name}”?`] },
+      }),
+    send: vi.fn(() => Promise.resolve(true)),
+  });
+
+  it.runIf(hostCan('iOS'))(
+    'has its "Open in …?" answered for the app that holds the scheme, by the name the prompt says',
+    async () => {
+      const sees = seen([HOME, HOME, APP]);
+      expect(await installed(sees).d.openUrl('appdyno-fixture://open/list')).toEqual({
+        answered: 'appdyno fixture',
+      });
+      expect(sees.send).toHaveBeenCalledExactlyOnceWith({ kind: 'tap', x: 275, y: 474 });
+      // the other of two that hold it, whose name the first one's begins with
+      const other = seen([HOME, HOME, 'dev.appdyno.other'], 'appdyno');
+      expect(await installed(other).d.openUrl('appdyno-fixture://open/list')).toEqual({
+        answered: 'appdyno',
+      });
+    },
+  );
+
+  it.runIf(hostCan('iOS'))('is answered for its own app where another is selected', async () => {
+    const sees = seen([HOME, HOME, 'dev.appdyno.other'], 'appdyno');
+    expect(await installed(sees).d.openUrl('other://x', APP)).toEqual({ answered: 'appdyno' });
+  });
+
+  it(
+    'touches no prompt that names an app which does not hold the link',
+    fakeTimed(async () => {
+      const sees = seen([HOME], 'none');
+      expect(await installed(sees).d.openUrl('other://x')).toBeUndefined();
+      expect(sees.send).not.toHaveBeenCalled();
+    }),
+  );
+
+  it('waits for nothing where no app here holds it, or it is a page on the web', async () => {
+    const sees = seen([HOME]);
+    const { d, asked } = installed(sees);
+    expect(await d.openUrl('nobody://x')).toBeUndefined();
+    asked.length = 0;
+    expect(await d.openUrl('https://example.com')).toBeUndefined();
+    expect(asked.map(([verb]) => verb)).toEqual(['openurl']);
+  });
+
+  it.runIf(hostCan('iOS'))(
+    'is answered by the runner where the helper does not read',
+    fakeTimed(async () => {
+      const { d } = installed({ reads: false, front: () => Promise.resolve(undefined) });
+      const tree = (name: string) =>
+        JSON.parse(
+          readFileSync(join(import.meta.dirname, 'fixtures', `${name}.json`), 'utf8'),
+        ) as Tree;
+      const tap = vi.fn(() => Promise.resolve({}));
+      const own = { ...tree('ios-open-in-prompt'), nodes: [] };
+      Object.assign(d, {
+        tap,
+        tree: () => Promise.resolve(tap.mock.calls.length ? own : tree('ios-open-in-prompt')),
+      });
+      expect(await d.openUrl('appdyno-fixture://open/list')).toEqual({
+        answered: 'appdyno fixture',
+      });
+      expect(tap).toHaveBeenCalledExactlyOnceWith({ x: 275, y: 474 }, { settle: {} });
+    }),
+  );
+});
+
 describe('a link on a simulator the helper does not read, by the runner', () => {
   /** A read of an iOS 27.2 simulator by the runner, with the alert up. */
   const read = (name: string) =>
@@ -187,7 +298,7 @@ describe('a link on a simulator the helper does not read, by the runner', () => 
       const r = await d.openUrl('appdyno-fixture://open/late', APP);
       return { r, ms: Date.now() - (sent ?? 0) };
     };
-    return { open, tap };
+    return { open, tap, d };
   };
   const prompt = read('ios-open-in-prompt');
 
@@ -227,6 +338,9 @@ describe('a link on a simulator the helper does not read, by the runner', () => 
     "returns once the app's screen moved, with no prompt to wait for, and not before a prompt could come",
     fakeTimed(async () => {
       const taken = linked(delayed, () => late);
+      // looked up by processes of this Mac, through which a fake clock runs on
+      const named = () => Promise.resolve([{ app: APP, name: 'appdyno fixture' }]);
+      Object.assign(taken.d, { takers: named });
       const { r, ms } = await taken.open();
       expect(r).toBeUndefined();
       expect(ms).toBeLessThan(2_000);

@@ -107,7 +107,7 @@ On Android, a link equal to the one that started the app only brings the app to 
 | `opened`        | the app shows the screen the link led to                                                                |
 | `sent`          | the link went out, and no change was seen, or an alert is still open. It may never have reached the app |
 
-A simulator asks "Open in …?" the first time an app's scheme is opened. For the selected app, `open_link` answers that by itself and says so. Any other prompt is left for `answer_alert`. With `read: none` nothing is read after the link, and the answer says `opened`.
+A simulator asks "Open in …?" the first time an app's scheme is opened. `open_link` answers that by itself for the selected app, or for the app that holds the link's scheme where another is selected or none, and says so. Any other prompt is left for `answer_alert`. With `read: none` nothing is read after the link, and the answer says `opened`.
 
 ## System alerts
 

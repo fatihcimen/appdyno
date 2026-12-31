@@ -38,7 +38,7 @@ import { type Capture, nodesBusy } from './simsettle.js';
 import { HelperActs } from './sim-act.js';
 import { afterHelper, HelperReads } from './sim-read.js';
 import { frontByRunner } from './sim-front.js';
-import { helperSeesFront, looksOf, openerOf, ownScheme, untilOpened } from './sim-open.js';
+import { helperSeesFront, looksOf, takersOf, untilOpened, WEB_LINK } from './sim-open.js';
 import { setSimClipboard } from './sim-clipboard.js';
 import { IosRunnerLauncher } from './runner.js';
 import { assertBundle, Simctl } from './simctl.js';
@@ -339,24 +339,25 @@ export class IosSimulatorDevice extends IosDevice {
     );
   }
 
-  /** A link in a scheme of the app's own returns once the app is in front: `untilOpened`, which answers its prompt. */
+  /** A link in an app's scheme returns once that app is in front: `untilOpened`, which answers its prompt. */
   override async openUrl(url: string, pkg?: string) {
     await this.wake();
-    const app = pkg && this.direct.reads ? await this.opener(pkg) : undefined;
-    if (!pkg || !app || !ownScheme(app.schemes, url)) return super.openUrl(url, pkg);
-    await this.target(pkg);
-    await this.queue.run(() => this.ops.openUrl(url, pkg));
+    if (!this.direct.reads || WEB_LINK.test(url)) return super.openUrl(url, pkg);
+    if (pkg) await this.target(pkg);
+    const sent = this.queue.run(() => this.ops.openUrl(url, pkg));
+    const [takers] = await Promise.all([this.takers(url, pkg), sent]);
     const looks = looksOf(this.direct, this.queue, this.reads, (tap) =>
       this.actByRunner(tap, { settle: false, read: 'none' }),
     );
-    const opened = await untilOpened(pkg, app.name, looks, LAUNCH_FRONT_MS);
+    const { stayed, answered } = await untilOpened(takers, looks, LAUNCH_FRONT_MS);
     // the app opening over the home screen takes no touches either
-    if (opened.stayed === false) this.acts.transitionEnds = Date.now() + TRANSITION_MS;
-    return opened.answered ? { answered: app.name } : undefined;
+    if (stayed === false) this.acts.transitionEnds = Date.now() + TRANSITION_MS;
+    return answered ? { answered } : undefined;
   }
 
-  protected opener(pkg: string) {
-    return openerOf(this.simctl, this.serial, pkg);
+  protected override async takers(url: string, pkg?: string) {
+    const here = await takersOf(this.simctl, this.serial, url, pkg).catch(() => []);
+    return here.length > 0 ? here : super.takers(url, pkg);
   }
 
   override async launch(pkg: string) {

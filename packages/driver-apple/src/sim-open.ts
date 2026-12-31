@@ -1,15 +1,24 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { type DeviceQueue, must, sleep } from '@appdyno/core';
 import type { ActParams, Point, Tree } from '@appdyno/protocol';
 import { HOME_SCREEN_APP, openButton, promptButton } from './platform-screen.js';
+import { listedApps, unopenable } from './sim-data.js';
 import type { Simctl } from './simctl.js';
 import type { DirectSim } from './simdirect.js';
-import { schemesAndName } from './sim-links.js';
+import { infoValue, ownScheme, schemeOf, schemesAndName, schemesOf } from './sim-links.js';
 import { type Prompt, sameTree } from './simtree.js';
+
+/** A page on the web, which no app's scheme holds: iOS asks nothing before it opens one. */
+export const WEB_LINK = /^https?:/i;
+
+/** An app a link may open: its id, and the name iOS's "Open in …?" gives it. */
+export type Taker = { app: string; name: string };
 
 const openers = new Map<string, Promise<{ schemes: string[]; name: string }>>();
 
 /** An installed app's schemes and the name its "Open in …?" gives it, asked once a simulator. */
-export function openerOf(simctl: Simctl, udid: string, app: string) {
+function openerOf(simctl: Simctl, udid: string, app: string) {
   const key = `${udid} ${app}`;
   if (!openers.has(key))
     openers.set(
@@ -17,6 +26,39 @@ export function openerOf(simctl: Simctl, udid: string, app: string) {
       schemesAndName(simctl, udid, app).catch(() => ({ schemes: [], name: app })),
     );
   return must(openers.get(key), "an app's schemes");
+}
+
+/**
+ * The app named where it takes the link, a web one or one in its scheme, else each on the simulator that holds the
+ * scheme: which one iOS opens is its choice where several do. An app's Info.plist is read whole only where its bytes hold
+ * the scheme, 1 to 3 of 42 on an iOS 27.2 simulator.
+ */
+export async function takersOf(
+  simctl: Simctl,
+  udid: string,
+  url: string,
+  pkg?: string,
+): Promise<Taker[]> {
+  const own = pkg ? await openerOf(simctl, udid, pkg) : undefined;
+  if (pkg && own && (WEB_LINK.test(url) || ownScheme(own.schemes, url)))
+    return [{ app: pkg, name: own.name }];
+  const holds = (path: string) => {
+    try {
+      const info = readFileSync(join(path, 'Info.plist'), 'latin1');
+      return info.toLowerCase().includes(schemeOf(url));
+    } catch {
+      return false;
+    }
+  };
+  const all = await Promise.all(
+    Object.entries(await listedApps(simctl, udid)).map(async ([app, a]) => {
+      if (!a.Path || !holds(a.Path) || unopenable(a)) return [];
+      const schemes = schemesOf(await infoValue(a.Path, 'CFBundleURLTypes'));
+      const name = a.CFBundleDisplayName ?? a.CFBundleName ?? app;
+      return ownScheme(schemes, url) ? [{ app, name }] : [];
+    }),
+  );
+  return all.flat();
 }
 
 /** What following a link asks of a simulator: what is in front, the alert over the home screen, a touch. */
@@ -57,11 +99,14 @@ export const looksOf = (
       .catch(() => false),
 });
 
-/** Whether a link is in one of these schemes. */
-export const ownScheme = (schemes: string[], url: string) => {
-  const scheme = url.slice(0, url.indexOf(':')).toLowerCase();
-  return schemes.some((s) => s.toLowerCase() === scheme);
-};
+/** The app of these a prompt names, and where its button that opens is: the longest name first, as one may hold another. */
+function asked(takers: Taker[], button: (name: string) => Point | undefined) {
+  for (const { name } of takers.toSorted((a, b) => b.name.length - a.name.length)) {
+    const at = button(name);
+    if (at) return { at, name };
+  }
+  return undefined;
+}
 
 const PROMPT_AGAIN_MS = 1_500;
 
@@ -72,27 +117,29 @@ const PROMPT_AGAIN_MS = 1_500;
 const PROMPT_COMES_MS = 1_000;
 
 /**
- * Until `app` is in front, up to `ms`, its "Open in …?" answered on the way if it names it (`name`). A prompt read while
- * it goes away is not answered twice: a second touch would land on the home screen. Whether the app stayed in front
- * throughout (undefined: it never came), and whether a prompt was answered.
+ * Until one of the apps a link may open is in front, up to `ms`, its "Open in …?" answered on the way if it names one of
+ * them. A prompt read while it goes away is not answered twice: a second touch would land on the home screen. Whether the
+ * app stayed in front throughout (undefined: it never came), and the name in the prompt answered.
  */
-export async function untilOpened(app: string, name: string, looks: LinkLooks, ms: number) {
+export async function untilOpened(takers: Taker[], looks: LinkLooks, ms: number) {
+  if (takers.length === 0) return { stayed: undefined, answered: undefined };
   const start = Date.now();
   const end = start + ms;
   let touched = 0;
-  let answered = false;
+  let answered: string | undefined;
   let stayed = true;
   while (Date.now() < end) {
     const front = await looks.front();
-    if (front === app && (!stayed || Date.now() - start >= PROMPT_COMES_MS))
-      return { stayed, answered };
-    if (front !== app) stayed = false;
+    const came = takers.some((t) => t.app === front);
+    if (came && (!stayed || Date.now() - start >= PROMPT_COMES_MS)) return { stayed, answered };
+    if (!came) stayed = false;
     if (front === HOME_SCREEN_APP && Date.now() - touched > PROMPT_AGAIN_MS) {
-      const open = openButton(await looks.prompt(), name);
+      const prompt = await looks.prompt();
+      const open = asked(takers, (name) => openButton(prompt, name));
       if (open) {
         touched = Date.now();
         // a touch that went nowhere answered nothing
-        if (await looks.tap(open)) answered = true;
+        if (await looks.tap(open.at)) answered = open.name;
       }
     }
     await sleep(20);
@@ -103,41 +150,53 @@ export async function untilOpened(app: string, name: string, looks: LinkLooks, m
 /** What a link's look by reads asks: the screen, and a touch on its prompt with the settle after it. */
 export type LinkReads = { read: () => Promise<Tree>; tap: (at: Point) => Promise<unknown> };
 
-/** A read with only `app`'s own window: a prompt or a banner over it is no change of its screen. */
-const ownOf = (t: Tree, app: string): Tree => ({
+/** A read with only these apps' own windows: a prompt or a banner over one is no change of its screen. */
+const ownOf = (t: Tree, takers: Taker[]): Tree => ({
   ...t,
-  nodes: t.nodes.filter((n) => t.windows[n.w]?.pkg === app),
+  nodes: t.nodes.filter((n) => takers.some(({ app }) => t.windows[n.w]?.pkg === app)),
 });
 
 /**
- * Until `app`'s own window differs from `before`, its read before the link, up to `ms` and no sooner than
- * `PROMPT_COMES_MS`, as a screen that moves by itself would end it before its prompt came; its "Open in …?" answered on
- * the way if it names it (`name`), not twice in `PROMPT_AGAIN_MS`. A prompt that comes after a look that ended at a time
+ * Until the own window of an app the link may open differs from `before`, the read before the link, up to `ms` and no
+ * sooner than `PROMPT_COMES_MS`, as a screen that moves by itself would end it before its prompt came; its "Open in …?"
+ * answered on the way if it names one of them, not twice in `PROMPT_AGAIN_MS`. A prompt that comes after a look that ended at a time
  * stays up, over the app and through its terminate and launch, and the link waits behind it; an answered prompt is no
- * screen of the link yet. Whether a prompt was answered.
+ * screen of the link yet. The name in the prompt answered.
  */
-export async function untilTaken(
-  app: string,
-  name: string,
-  before: Tree,
-  looks: LinkReads,
-  ms: number,
-) {
+async function untilTaken(takers: Taker[], before: Tree, looks: LinkReads, ms: number) {
   const start = Date.now();
-  const was = ownOf(before, app);
-  let answered = 0;
+  const was = ownOf(before, takers);
+  let touched = 0;
+  let answered: string | undefined;
   while (Date.now() < start + ms) {
     const now = await looks.read();
-    const open = promptButton(now, name);
-    const moved = !open && !sameTree(was, ownOf(now, app));
-    if (moved && Date.now() - start >= PROMPT_COMES_MS) return answered > 0;
-    if (open && Date.now() - answered > PROMPT_AGAIN_MS) {
-      await looks.tap(open);
-      answered = Date.now();
+    const open = asked(takers, (name) => promptButton(now, name));
+    const moved = !open && !sameTree(was, ownOf(now, takers));
+    if (moved && Date.now() - start >= PROMPT_COMES_MS) return answered;
+    if (open && Date.now() - touched > PROMPT_AGAIN_MS) {
+      await looks.tap(open.at);
+      touched = Date.now();
+      answered = open.name;
     }
     await sleep(150);
   }
-  return answered > 0;
+  return answered;
+}
+
+/** How long a link to an app is watched for its prompt and its screen; the screen's first change ends it. */
+const LINK_LOOK_MS = 10_000;
+
+/** Sends a link and follows it by reads to one of `takers`, looked up while it goes. */
+export async function followLink(
+  send: () => Promise<unknown>,
+  takers: () => Promise<Taker[]>,
+  looks: LinkReads,
+) {
+  const before = await looks.read();
+  const [found] = await Promise.all([takers(), send()]);
+  // shortcut: a link that changes nothing on the app's screen costs the whole look, until the app can say it took one
+  const answered = found.length > 0 && (await untilTaken(found, before, looks, LINK_LOOK_MS));
+  return answered ? { answered } : undefined;
 }
 
 const HOME_FRONT_MS = 3_000;

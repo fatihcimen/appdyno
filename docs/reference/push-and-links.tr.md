@@ -107,7 +107,7 @@ Android'de, uygulamayı başlatan bağlantıyla aynı olan bir bağlantı uygula
 | `opened`       | uygulama, bağlantının vardığı ekranı gösteriyor                                                              |
 | `sent`         | bağlantı gönderildi ve bir değişiklik görülmedi ya da bir uyarı hâlâ açık. Uygulamaya hiç ulaşmamış olabilir |
 
-Bir simulator, bir uygulamanın şeması ilk kez açılırken "Open in …?" diye sorar. Seçili uygulama için `open_link` bunu kendisi yanıtlar ve söyler. Başka her istem `answer_alert`'e bırakılır. `read: none` ile bağlantıdan sonra hiçbir şey okunmaz ve yanıt `opened` der.
+Bir simulator, bir uygulamanın şeması ilk kez açılırken "Open in …?" diye sorar. `open_link` bunu seçili uygulama için, başka bir uygulama seçiliyse ya da hiçbiri seçili değilse bağlantının şemasını açan uygulama için kendisi yanıtlar ve söyler. Başka her istem `answer_alert`'e bırakılır. `read: none` ile bağlantıdan sonra hiçbir şey okunmaz ve yanıt `opened` der.
 
 ## Sistem uyarıları
 

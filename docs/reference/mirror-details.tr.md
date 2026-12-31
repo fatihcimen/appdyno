@@ -282,7 +282,7 @@ Bağlantı ve bildirim cihaza kendi panelinden, **Gönder**'den gider: cihazın 
 - Bir kişinin gönderdiği bir arama bağlantısı, `tel:` ya da `facetime:`, onundur ve hiçbir şey sormaz; bir ajanınki ise kişiye sorar. Bir kişinin gönderdiği bağlantı hiçbir ajanın değildir: kapsül bir yapay zekâ istemcisinin yönettiğini söylemez ve Yapay Zekâ İstemcisi onu listelemez. İlki, bir ajanın ilk çağrısı gibi, cihazda bir oturum açar.
 - Yanıtı iş ilerledikçe gelir ve bir ret tam olarak, hub'ın sözleri varsa yapılacak şey de bir kişinin sözleriyle, İngilizce ve Türkçe gösterilir. Aracın bir ajana verdiği, bir çağrıyı değiştirip yeniden yapmasını söyleyen ipucu gösterilmez.
 - Açılan bağlantılar o cihaz için saklanır, son sekizi, en yenisi önce. Altlarında, uygulama alanındaki uygulamanın açtığı bağlantılar, `open_link` `links`'in listelediği gibi, her birinin türü ve bir alan adının durumuyla durur. Seçilen biri alana yerleşir; bir filtrenin `*` kısmı bir kişinin doldurması için bırakılır.
-- Bir simulator, bir uygulamanın şeması onu ilk kez açmadan önce sorar ve yanıt bunu söyler, çünkü bir kişi pencerede yanıtlayana kadar hiçbir şey açılmamıştır.
+- Bir simulator, bir uygulamanın şeması onu ilk kez açmadan önce sorar ve o şemayı açan uygulama için Open kendiliğinden yanıtlanır. Yanıt bunu söyler.
 
 #### Bildirim
 

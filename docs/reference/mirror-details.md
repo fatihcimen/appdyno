@@ -282,7 +282,7 @@ A link and a push go to a device from a panel of their own, **Send**, which stan
 - A call's link a person sends, `tel:` or `facetime:`, is theirs and asks nothing, where an agent's asks the person. A link a person sends is no agent's: the capsule does not say an AI client drives, and AI Client does not list it. The first one opens a session on the device, as an agent's first call does.
 - Its answer comes as it goes, and a refusal is shown whole, with what to do in a person's words where the hub has them, in English and Turkish. A hint the tool gives an agent, to change a call and make it again, is not shown.
 - The links opened stay for that device, the last eight, newest first. Under them stand the links the app in the app field opens, as `open_link` `links` lists them, with each kind and a domain's state. One chosen stands in the field, a filter's `*` left for a person to fill.
-- A simulator asks before an app's scheme first opens it, and the answer says so, as nothing has opened until a person answers it in the window.
+- A simulator asks before an app's scheme first opens it, and Open is answered by itself for the app that holds the scheme. The answer says so.
 
 #### Push
 
