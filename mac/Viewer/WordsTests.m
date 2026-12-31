@@ -7,7 +7,7 @@ const MVWordRow MVWordTableTests[] = {
     {"Back to Tests", "Testler'e Dön"},
     // what is still to choose or to start
     {"Choose the device and the app to work on.", "Çalışacağınız cihazı ve uygulamayı seçin."},
-    {"Choose the app too, or type its id.", "Uygulamayı da seçin ya da kimliğini yazın."},
+    {"With no app chosen, the one in front is used.", "Uygulama seçmezseniz öndeki kullanılır."},
     {"%@ is not running. Start it from the sidebar.", "%@ çalışmıyor. Kenar çubuğundan başlatın."},
     {"%@ is open in a window of its own. Close that window to record here.", "%@ kendi penceresinde açık. Burada kayda almak için o pencereyi kapatın."},
     {"%@ is chosen, though %@ was last seen in front.", "%1$@ seçili, ama önde en son %2$@ görüldü."},
@@ -30,7 +30,7 @@ const MVWordRow MVWordTableTests[] = {
     // run my tests
     {"Runs on %@, the device chosen in Tests.", "Testler'de seçili cihazda çalışır: %@."},
     {"Runs on the devices you pick, side by side.", "Seçtiğiniz cihazlarda yan yana çalışır."},
-    {"Choose a device in Tests first.", "Önce Testler'de bir cihaz seçin."},
+    {"Choose a running device in Tests.", "Testler'de çalışan bir cihaz seçin."},
     {"Runs on", "Nerede"},
     {"This Device", "Bu Cihaz"},
     {"Several Devices", "Birkaç Cihaz"},
@@ -48,7 +48,7 @@ const MVWordRow MVWordTableTests[] = {
     {"Appdyno's own simulators and emulators, copies made to run tests side by side. Your devices stay as they are.", "Appdyno'nun kendi simulator ve emulator'ları: testleri yan yana çalıştırmak için yapılan kopyalar. Sizin cihazlarınıza dokunulmaz."},
     {"Turn a flow into a regression test", "Bir flow'u regresyon testine dönüştür"},
     // did the app get slower
-    {"Choose the device and the app in Tests first.", "Önce Testler'de cihazı ve uygulamayı seçin."},
+    {"Measures the app in front on %@, before and after a change.", "%@ cihazında öndeki uygulamayı bir değişiklikten önce ve sonra ölçer."},
     {"Measures %@ on %@, before and after a change.", "%1$@ uygulamasını %2$@ üzerinde, değişiklikten önce ve sonra ölçer."},
     {"Compare Another Build", "Başka Bir Derlemeyi Karşılaştır"},
     {"Install it yourself, or give your agent the file.", "Kendiniz kurun ya da dosyayı ajanınıza verin."},

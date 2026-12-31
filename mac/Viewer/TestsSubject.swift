@@ -65,13 +65,13 @@ enum TestsReading { case notRead, reading, read, unread }
   var runs: Bool { device?["state"] as? String == "running" }
   private var isElsewhere: Bool { (device?["mirrored"] as? NSNumber)?.boolValue == true }
 
-  /// What is still to choose or to start, or an app a person may not have meant; nothing where all is well, as the card
-  /// over it says what is chosen.
+  /// What is still to choose or to start, which app is taken where none is chosen, or one a person may not have meant;
+  /// nothing where all is well, as the card over it says what is chosen.
   var asks: String? {
     guard let name else { return MVWord("Choose the device and the app to work on.") }
     if !runs { return MVFormat("%@ is not running. Start it from the sidebar.", [name]) }
     if isElsewhere { return MVFormat("%@ is open in a window of its own. Close that window to record here.", [name]) }
-    if app.isEmpty { return MVWord("Choose the app too, or type its id.") }
+    if app.isEmpty { return MVWord("With no app chosen, the one in front is used.") }
     guard let front = offered.front, front != app else { return nil }
     return MVFormat("%@ is chosen, though %@ was last seen in front.", [appName, offered.name(of: front)])
   }
@@ -139,9 +139,11 @@ enum TestsReading { case notRead, reading, read, unread }
     }
   }
 
-  /// What a measure is of, for its own page: what to choose first, or both by name.
+  /// What a measure is of, for its own page: which device to choose first, or both by name.
   var measured: String {
-    guard let name, !app.isEmpty else { return MVWord("Choose the device and the app in Tests first.") }
+    guard let name, runs else { return MVWord("Choose a running device in Tests.") }
+    if isElsewhere, let asks { return asks }
+    if app.isEmpty { return MVFormat("Measures the app in front on %@, before and after a change.", [name]) }
     return MVFormat("Measures %@ on %@, before and after a change.", [appName, name])
   }
 

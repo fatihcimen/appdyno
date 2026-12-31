@@ -94,7 +94,9 @@ static void checkRun(MVHub *hub, MVTestsHeard *heard) {
   MVCheck(@"tests: Choose… asks for a folder in a panel", [MVLastOpened() isEqual:@"folder panel"], MVLastOpened());
   [tests fillDevice:nil];
   NSButton *waits = control(hub, @"run:flows");
-  MVCheck(@"tests: with no device Run waits, and says for what", !waits.enabled && [waits.toolTip isEqual:MVWord(@"Needs a device")] && [MVTestsWords(hub) containsString:MVWord(@"Choose a device in Tests first.")], waits.toolTip);
+  MVCheck(@"tests: with no device Run waits, and says for what", !waits.enabled && [waits.toolTip isEqual:MVWord(@"Needs a device")] && [MVTestsWords(hub) containsString:MVWord(@"Choose a running device in Tests.")], waits.toolTip);
+  [tests fillDevice:MVTestsDevice(@"SIM-A", @"iPhone 17", @"shutdown")];
+  MVCheck(@"tests: with a device that is off Run waits too, and says for what", !waits.enabled && [waits.toolTip isEqual:MVWord(@"Needs a running device")] && [MVTestsWords(hub) containsString:MVWord(@"Choose a running device in Tests.")], waits.toolTip);
   [tests fillDevice:MVTestsDevice(@"SIM-A", @"iPhone 17", @"running")];
 }
 
@@ -262,9 +264,33 @@ static NSString *standing(MVHub *hub) {
   return all;
 }
 
+/// What it measures is said as it is: the app in front where none is chosen, and only with no device that runs is there
+/// something to choose first, and its button off.
+static void checkMeasured(MVHub *hub) {
+  MVTestsPane *tests = hub.testsPane;
+  MVAccentButton *begin = (MVAccentButton *)control(hub, @"goal:check_slowdown");
+  NSMutableArray<NSString *> *said = [NSMutableArray array];
+  void (^say)(NSString *) = ^(NSString *sentence) {
+    MVPump(0.05);
+    [said addObject:[NSString stringWithFormat:@"%d%d", [MVTestsWords(hub) containsString:sentence], begin.enabled]];
+  };
+  NSString *choose = MVWord(@"Choose a running device in Tests.");
+  [tests chooseApp:@"" folder:@"/flows"];
+  say(MVFormat(@"Measures the app in front on %@, before and after a change.", @[@"iPhone 17"]));
+  [tests fillDevice:MVTestsDevice(@"SIM-A", @"iPhone 17", @"shutdown")];
+  say(choose);
+  [tests fillDevice:nil];
+  say(choose);
+  [tests fillDevice:MVTestsDevice(@"SIM-A", @"iPhone 17", @"running")];
+  [tests chooseApp:@"com.acme.shop" folder:@"/flows"];
+  say(MVFormat(@"Measures %@ on %@, before and after a change.", @[@"com.acme.shop", @"iPhone 17"]));
+  MVCheck(@"tests: with no app the one in front is measured, and only with no device that runs is there one to choose first", [said isEqual:@[@"11", @"10", @"10", @"11"]], [said componentsJoinedByString:@" "]);
+}
+
 /// The measures of two builds, made from the page and followed on it.
 static void checkMeasuring(MVHub *hub, MVTestsHeard *heard) {
   NSString *name = @"goal:check_slowdown";
+  checkMeasured(hub);
   results(hub, @{});
   MVAccentButton *act = (MVAccentButton *)control(hub, name);
   MVCheck(@"tests: before the first press it says that measures restart the app", [MVTestsWords(hub) containsString:MVWord(@"Measures restart the app.")] && [standing(hub) isEqual:@"nlll"], standing(hub));

@@ -35,7 +35,9 @@ import AppKit
   /// What a row lacks first, in a word.
   private func lack(of row: MVToolRow) -> String? {
     if row.needs.contains("a"), subject.app.isEmpty { return "Needs an app" }
-    if row.needs.contains("d"), subject.device == nil { return "Needs a device" }
+    if row.needs.contains("d"), !subject.runs {
+      return subject.device == nil ? "Needs a device" : "Needs a running device"
+    }
     if row.needs.contains("f"), subject.folder.isEmpty { return "Needs a folder" }
     if row.needs.contains("p"), pool.size == 0 { return "Needs a pool" }
     return row.needs.contains("t") ? pool.lacks : nil

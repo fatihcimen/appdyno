@@ -132,9 +132,10 @@ private let controlWide = 320.0, inset = 4.0
 
   func refresh() {
     if folder.stringValue != subject.folder { folder.stringValue = subject.folder }
-    let runsOn = subject.name.map { MVFormat("Runs on %@, the device chosen in Tests.", [$0]) }
+    let running = subject.runs ? subject.name : nil
+    let runsOn = running.map { MVFormat("Runs on %@, the device chosen in Tests.", [$0]) }
     let several = MVWord("Runs on the devices you pick, side by side.")
-    about.stringValue = isSeveral ? several : runsOn ?? MVWord("Choose a device in Tests first.")
+    about.stringValue = isSeveral ? several : runsOn ?? MVWord("Choose a running device in Tests.")
     let isEmpty = subject.folder.isEmpty || subject.told.flows == 0
     let away = "This folder has no .flow file. Record a test, or choose another folder."
     let start = "Record one on the device, or choose a folder of .flow files."

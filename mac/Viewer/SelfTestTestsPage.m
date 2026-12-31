@@ -95,7 +95,7 @@ static void checkAsks(MVHub *hub) {
   void (^say)(void) = ^{
     MVPump(0.05);
     NSMutableArray<NSString *> *found = [NSMutableArray array];
-    for (NSString *one in @[@"iPhone SE is not running. Start it from the sidebar.", @"iPad Air is open in a window of its own. Close that window to record here.", @"Choose the app too, or type its id."])
+    for (NSString *one in @[@"iPhone SE is not running. Start it from the sidebar.", @"iPad Air is open in a window of its own. Close that window to record here.", MVWord(@"With no app chosen, the one in front is used.")])
       if ([MVTestsWords(hub) containsString:one]) [found addObject:one];
     [said addObject:[found componentsJoinedByString:@"+"]];
   };
@@ -115,7 +115,7 @@ static void checkAsks(MVHub *hub) {
   NSString *front = MVTestsWords(hub);
   MVCheck(@"tests: another app last seen in front is said by its name, and the app chosen stays", [front containsString:MVFormat(@"%@ is chosen, though %@ was last seen in front.", @[@"Acme Shop", @"Acme News"])] && [appField(hub).stringValue isEqual:@"Acme Shop"], front);
   apps(hub, @"SIM-A", @{});
-  NSArray *want = @[@"iPhone SE is not running. Start it from the sidebar.", @"iPad Air is open in a window of its own. Close that window to record here.", @"Choose the app too, or type its id.", @""];
+  NSArray *want = @[@"iPhone SE is not running. Start it from the sidebar.", @"iPad Air is open in a window of its own. Close that window to record here.", MVWord(@"With no app chosen, the one in front is used."), @""];
   MVCheck(@"tests: it says what is still to do of the device and the app, and nothing once all is chosen", [said isEqual:want] && dim, [said componentsJoinedByString:@" / "]);
 }
 
