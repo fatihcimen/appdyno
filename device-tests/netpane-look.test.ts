@@ -300,10 +300,8 @@ describe.runIf(udid && shots)('the Network pane, looked at', () => {
         sent.slice(full).some((m) => m.op === 'network' && m.throttle === 'full'),
       );
       const stopping = sent.length;
-      // the rules end with it, and are another's: Stop asks first
+      // the rules end with it, though they are another's: it stops at the click
       await click('networkGo');
-      await looked('stop-asks');
-      await click('networkStopNow', 'press');
       await until('the capture to stop', () =>
         sent.slice(stopping).some((m) => m.op === 'network' && m.capturing === false),
       );

@@ -236,8 +236,9 @@ describe.runIf(udid)('the Network pane and an agent, changing rules at once', ()
       }
       expect(lost).toEqual([]);
       expect(captures.read(udid)?.rules).toEqual([`"${PERSON}" status=${String(200 + ROUNDS)}`]);
-      // a rule set from here is a command line's, which the pane's Stop would ask about first: stopped by the op, the
-      // pane is told it ended
+      // the rules' button again: beside them the list has no room for when each request began
+      await click('networkShowRules');
+      // stopped by the op, the pane is told it ended
       const stopping = sent.length;
       await ok('capture_network', { action: 'stop' });
       await until('the pane told the capture ended', () =>
@@ -288,8 +289,13 @@ describe.runIf(udid)('the Network pane and an agent, changing rules at once', ()
         const failed = Math.floor(asked / 10);
         expect(whole()).toMatchObject({ total: asked, failed });
         expect(lastTold().entries).toHaveLength(200);
-        // who made the rule, by the name the agent's client gave itself; nothing of the window's capture
-        expect(lastTold().rules).toEqual([expect.objectContaining({ by: 'netshared-test' })]);
+        // the person's rule of the capture before is back with this one, and is no one else's; who made the other, by the
+        // name the agent's client gave itself; nothing of the window's capture
+        const rules = lastTold().rules as { rule: string; by?: string }[];
+        expect(rules.map((r) => [r.rule, r.by])).toEqual([
+          [`"${PERSON}" status=${String(200 + ROUNDS)}`, undefined],
+          ['"w2.test/never" status=204', 'netshared-test'],
+        ]);
         expect(lastTold()).not.toHaveProperty('by');
         const latest = lastTold().entries as Found[];
         expect(latest.some((e) => e.id === 12)).toBe(false);
@@ -325,7 +331,7 @@ describe.runIf(udid)('the Network pane and an agent, changing rules at once', ()
         poke({ request: '' });
         await click('networkSource.networkAll');
         const stopped = await mcp('capture_network', { action: 'stop' });
-        expect(stopped.text.split('\n')[0]).toBe('stopped; 1 rule ended with it');
+        expect(stopped.text.split('\n')[0]).toBe('stopped; 2 rules ended with it');
       } finally {
         web.close();
       }
