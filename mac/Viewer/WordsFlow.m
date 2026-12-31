@@ -110,17 +110,18 @@ const MVWordRow MVWordTableFlow[] = {
     {"Saved as %@ in %@", "%2$@ içinde %1$@ olarak kaydedildi"},
     // the line of state of a flow saved
     {"1 step", "1 adım"},
+    // before the bare count, which would take them for its own
+    {"Saved: %@ steps", "Kaydedildi: %@ adım"},
+    {"Saved in the folder of your tests: %@ steps", "Testlerinizin klasörüne kaydedildi: %@ adım"},
     {"%@ steps", "%@ adım"},
     {"Stop saves it %@ as a flow file", "Durdur, onu %@ bir flow dosyası olarak kaydeder"},
     {"to the Desktop", "Masaüstüne"},
     {"in the goal's folder", "hedefin klasörüne"},
     {"in the folder of your tests", "testlerinizin klasörüne"},
     {"Stop saves it in %@, the folder of your tests", "Durdur, onu testlerinizin klasörüne kaydeder: %@"},
-    {"Saved: %@ steps", "Kaydedildi: %@ adım"},
     {"Saved: one step", "Kaydedildi: bir adım"},
     {"Run It", "Çalıştır"},
     {"Opens Run My Tests with this folder", "Testlerimi Çalıştır'ı bu klasörle açar"},
-    {"Saved in the folder of your tests: %@ steps", "Testlerinizin klasörüne kaydedildi: %@ adım"},
     {"Saved in the folder of your tests: %@ steps, %@ to look at", "Testlerinizin klasörüne kaydedildi: %1$@ adım, bakılacak %2$@ adım"},
     {"nothing can be saved in the folder of your tests. Choose another in Tests.", "testlerinizin klasörüne bir şey kaydedilemiyor. Testler'de başka bir klasör seçin."},
     // the saved flow, exported by the agent's own export, and the line that runs it in CI
