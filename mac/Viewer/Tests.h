@@ -17,6 +17,8 @@ NS_SWIFT_UI_ACTOR
 @property(nonatomic, copy, nullable) void (^onRecord)(NSDictionary *device, NSString *folder);
 /// The person's own tests are to run on the device: its picture is let go first, as another tool may need it whole.
 @property(nonatomic, copy, nullable) dispatch_block_t onFree;
+/// The step a test failed at is to be shown on the device, in its Flow pane: `folder`, `run` and `case` say which.
+@property(nonatomic, copy, nullable) void (^onStep)(NSDictionary *device, NSDictionary *step);
 /// The parent said how a goal stands, or why what was asked was not done.
 - (void)heardGoal;
 /// Another goal is open on the device, by its name: said where this one was asked for, with the way to close that one.

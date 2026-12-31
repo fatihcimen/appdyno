@@ -133,6 +133,7 @@ int MVSelfTest(NSString *fixtures) {
   group(^{ MVCheckPaths(); });
   group(^{ MVCheckTestsPage(); });
   group(^{ MVCheckTestsBehind(); });
+  group(^{ MVCheckTestsFailed(); });
   group(^{ MVCheckConnect(); });
   group(^{ MVCheckHubDevices(); });
   group(^{ MVCheckHubOpen(); });

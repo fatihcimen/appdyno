@@ -67,6 +67,11 @@ const MVWordRow MVWordTableTests[] = {
     {"The two builds were not measured the same way, so they cannot be compared.", "İki derleme aynı biçimde ölçülmediği için karşılaştırılamıyor."},
     {"The flow's steps changed after the old build was measured.", "Eski derleme ölçüldükten sonra flow'un adımları değişti."},
     {"The measures vary too much. Measure the new build again.", "Ölçümler çok oynak. Yeni derlemeyi yeniden ölçün."},
+    // each test that failed, under the count of its run
+    {"%@: %@, setup step %@", "%1$@: %2$@, setup dosyasının %3$@. adımı"},
+    {"%@: %@, step %@", "%1$@: %2$@, %3$@. adım"},
+    {"Show the Step", "Adımı Göster"},
+    {"Open the Report", "Raporu Aç"},
     // what came of it last
     {"Recent Results", "Son Sonuçlar"},
     {"Opening…", "Açılıyor…"},

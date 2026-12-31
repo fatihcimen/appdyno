@@ -62,8 +62,8 @@ enum TestsReading { case notRead, reading, read, unread }
   var name: String? { device.map { MVDeviceRow($0).title } }
   /// One that runs, in no window of its own: a goal is followed and a test recorded where the hub shows the device.
   var isShown: Bool { runs && !isElsewhere }
-  var runs: Bool { device?["state"] as? String == "running" }
-  private var isElsewhere: Bool { (device?["mirrored"] as? NSNumber)?.boolValue == true }
+  var runs: Bool { runs(device) }
+  private var isElsewhere: Bool { isElsewhere(device) }
 
   /// What is still to choose or to start, which app is taken where none is chosen, or one a person may not have meant;
   /// nothing where all is well, as the card over it says what is chosen.
@@ -157,8 +157,19 @@ enum TestsReading { case notRead, reading, read, unread }
   }
 
   /// The device's name, for a result that names its device by the serial.
-  func name(of serial: String) -> String? {
-    devices.first { $0["serial"] as? String == serial || $0["id"] as? String == serial }.map { MVDeviceRow($0).title }
+  func name(of serial: String) -> String? { listed(serial).map { MVDeviceRow($0).title } }
+
+  private func listed(_ serial: String) -> [AnyHashable: Any]? {
+    devices.first { $0["serial"] as? String == serial || $0["id"] as? String == serial }
+  }
+
+  private func runs(_ one: [AnyHashable: Any]?) -> Bool { one?["state"] as? String == "running" }
+  private func isElsewhere(_ one: [AnyHashable: Any]?) -> Bool { (one?["mirrored"] as? NSNumber)?.boolValue == true }
+
+  /// Where a step of a test that ran on a device is shown: there, or on the one chosen where that one is gone or off;
+  /// none where the hub can show neither.
+  func device(ofTestOn serial: String) -> [AnyHashable: Any]? {
+    [listed(serial), device].compactMap { $0 }.first { runs($0) && !isElsewhere($0) }
   }
 
   /// Where a test recorded here is saved: the folder chosen, or with none one on the Desktop, which is then the chosen

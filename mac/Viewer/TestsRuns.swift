@@ -10,6 +10,10 @@ import AppKit
   var onHeard: ((_ name: String, _ ended: Bool) -> Void)?
   /// The person's own tests are about to run on the device.
   var onFree: (() -> Void)?
+  /// The step a test failed at is asked for, on a device.
+  var onStep: ((_ device: [AnyHashable: Any], _ step: [AnyHashable: Any]) -> Void)?
+  /// What failed in the last run of a folder's flows, by the run's command.
+  private var failed: [String: TestsFailed] = [:]
   /// The runs under way, by name: a page says so of one whose row it has not made yet.
   private(set) var underWay: Set<String> = []
   /// The device measured now around the tests of another runner.
@@ -32,6 +36,12 @@ import AppKit
   func row(_ about: [String], main: Bool = false) -> NSView {
     let row = rows.add(about)
     row.main = main
+    if ["flows", "lanes"].contains(row.name) {
+      let failed = TestsFailed(subject, of: row.name)
+      failed.onStep = { [weak self] in self?.onStep?($0, $1) }
+      self.failed[row.name] = failed
+      row.putUnder(failed.view)
+    }
     return row.view
   }
 
@@ -49,6 +59,7 @@ import AppKit
   func refresh() {
     pool.chosen = subject.device?["id"] as? String
     for row in rows.all { row.needs(row.running == nil ? lack(of: row) : nil) }
+    for each in failed.values { each.refresh() }
   }
 
   /// What a row's run asks with; nil where it lacks something, or a sheet asks first.
@@ -128,6 +139,7 @@ import AppKit
     let pooled = name.hasPrefix("pool-") || name == "lanes"
     if name == "lanes" { pool.heard(run) }
     let row = rows.heard(run, on: pooled ? nil : subject.name)
+    failed[name]?.heard(run)
     if ended {
       refresh()
       let good = (run["code"] as? NSNumber)?.intValue == 0

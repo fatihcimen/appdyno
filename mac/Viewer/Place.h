@@ -284,6 +284,8 @@ NS_SWIFT_UI_ACTOR
 - (void)heardText:(NSString *)text;
 - (void)ended:(NSDictionary *)run;
 - (void)armAs:(NSString *)title;
+/// More of what came of a run, under its result and over its details.
+- (void)putUnder:(NSView *)more;
 @end
 
 /// The pool in Tests: its devices and who holds them, how many of each kind Boot brings up, and a run's lanes as they go.

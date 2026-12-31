@@ -139,7 +139,7 @@ CI sistemleri farklı biçimler okuduğu için her hatanın dosyaları iki biçi
 
 ### Mac uygulamasında
 
-Hub'ın Testler sayfasındaki **Testlerimi Çalıştır** bir klasörü çalıştırır, ardından **Aç** çalıştırmanın sayfasını uygulamanın bir penceresinde gösterir. Dosya → Aç… (⌘O) herhangi bir çalıştırmanın `index.html` dosyasını orada açar.
+Hub'ın Testler sayfasındaki **Testlerimi Çalıştır** bir klasörü çalıştırır, ardından **Raporu Aç** çalıştırmanın sayfasını uygulamanın bir penceresinde gösterir. Başarısız bir çalıştırmanın altında, en çok üçü, her test nedenini ve hangi adımda olduğunu söyler; **Adımı Göster** o adımı cihazın Flow panelinde gösterir. Dosya → Aç… (⌘O) herhangi bir çalıştırmanın `index.html` dosyasını orada açar.
 
 - **Paylaş…** klasörün ne tuttuğunu listeler; videolar, loglar ve crash raporları, ekran ağaçları için birer işaret kutusuyla. Videolar işaretsiz başlar. Bir kopya paketler ve sistemin paylaşım sayfasına verir.
 - **Yeniden Çalıştır** dosyaları listeler ve seçtiğinizi, çalıştırmanın klasörünün yanındaki `appdyno-again` içine çalıştırır.

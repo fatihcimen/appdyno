@@ -56,6 +56,7 @@ import {
   everyStepSaid,
   everyWayFound,
   SAVED_WHERE,
+  STEP_LOST,
 } from '@appdyno/hub';
 import { TRIED } from '../src/hub-client-test.js';
 import { doctorSaid } from '../src/hub-services.js';
@@ -162,6 +163,7 @@ describe('the table of words', () => {
     expect(said.filter((w) => !english.has(w))).toEqual([]);
     expect(FLOW_NOTES().filter((w) => !english.has(w))).toEqual([]);
     expect(everyFailureSaid().filter((w) => !english.has(w))).toEqual([]);
+    expect(STEP_LOST.filter((w) => !english.has(w))).toEqual([]);
     // how a replay finds a step, and where Stop saves a recording
     const found = [...everyWayFound(), ...Object.values(SAVED_WHERE)];
     expect(found.filter((w) => !english.has(w))).toEqual([]);

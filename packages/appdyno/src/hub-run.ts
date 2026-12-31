@@ -3,6 +3,7 @@ import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { endChild, must, safeName, stateDir, type ViewerHubAsk } from '@appdyno/core';
+import { failuresOf } from '@appdyno/hub';
 import { readWhose, rerunWords } from '@appdyno/ops';
 import { gateVerdict } from '@appdyno/perf';
 import { parseArgs } from './args.js';
@@ -398,6 +399,10 @@ export class HubRuns {
       const file = lastOf(run.said, name === 'share' ? PACKED : name === 'bug' ? WROTE : MADE);
       const link = name === 'bug' ? lastOf(run.said, ISSUE) : undefined;
       const prompt = name === 'demo' ? lastOf(run.said, [PROMPT]) : undefined;
+      const count = countOf(name, run.said);
+      // its page lies in the run's own folder, whose record says which failed and why
+      const isFailed = count !== undefined && 'failed' in count && count.failed > 0;
+      const failures = file && isFailed ? failuresOf(dirname(file)) : [];
       say({
         run: {
           name,
@@ -407,7 +412,8 @@ export class HubRuns {
           ...(link && { link }),
           ...(prompt && { prompt }),
           ...(GATE.has(name) && { verdict: gateVerdict(run.said) }),
-          ...(countOf(name, run.said) && { count: countOf(name, run.said) }),
+          ...(count && { count }),
+          ...(failures.length > 0 && { failures }),
         },
       });
     });

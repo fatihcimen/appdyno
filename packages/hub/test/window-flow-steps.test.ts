@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { opsFor, ownReach } from '@appdyno/ops';
 import { WithKeyboard } from '@appdyno/testing/fake-device.js';
+import { aCase, aRecord } from '@appdyno/testing/run-records.js';
 import { MOVED } from '../src/flow-words.js';
 import { windowContext } from '../src/measures.js';
 import { FORM_BUTTON, nextSerial, SEND, serialsFrom, setup } from './window-setup.js';
@@ -26,6 +27,36 @@ vi.mock('node:os', async (real) => ({
 afterAll(() => rmSync(home, { recursive: true, force: true }));
 
 serialsFrom(6800);
+
+/** A run on this Mac whose one test failed at its second step, and Show the Step pressed for it. */
+function failedRun(t: ReturnType<typeof setup>) {
+  t.device.screen = 'sent';
+  const folder = mkdtempSync(join(home, 'run-'));
+  const file = join(folder, 'checkout.flow');
+  writeFileSync(file, 'app dev.app\n\nlaunch\ntap text="Pay"\npress_key enter\n');
+  const failure = {
+    message: 'line 4, step 2: no element matches {"text":"Pay"}',
+    detail: `${file}:4: step 2 failed: tap text="Pay"\nno element matches {"text":"Pay"}\nto go on from here: run_flow run from=2`,
+    line: 4,
+    n: 2,
+    step: 'tap text="Pay"',
+    code: 'NOT_FOUND',
+  };
+  const attempts = [{ n: 1, outcome: 'failed' as const, ms: 900, failure, evidence: {} }];
+  const steps = [{ n: 1, line: 3, step: 'launch', ms: 700 }];
+  const record = aRecord([aCase('checkout.flow', { file, outcome: 'failed', attempts, steps })]);
+  writeFileSync(join(folder, 'run.json'), JSON.stringify(record));
+  const press = (over: { run?: string; case?: number } = {}) =>
+    t.flow.onWindow({
+      op: 'control',
+      name: 'failedStep',
+      folder,
+      run: record.id,
+      case: 0,
+      ...over,
+    });
+  return { folder, file, press };
+}
 
 type Row = { says: string[]; note?: string; by?: string[]; at?: number; ran?: string; ms?: number };
 type Shown = {
@@ -190,6 +221,61 @@ describe("a window's flow, in a person's words", () => {
       expect(t.device.screen).toBe('sent');
       await t.toggle();
       t.flow.onWindow({ op: 'control', name: 'openFlow', file });
+      expect(t.notes().at(-1)).toBe('Stop the recording first');
+    });
+
+    it("shows a failed run's test at the step it failed at, and goes on from there", () => {
+      const t = setup();
+      const { folder, file, press } = failedRun(t);
+      press();
+      const failed = shown(t);
+      expect(failed).toMatchObject({ file, run: { state: 'failed', at: 2 } });
+      expect(failed.run?.why).toEqual(['Not on the screen']);
+      expect(failed.run?.detail).toMatch(/^.*:4: step 2 failed: tap text="Pay"\nno element/);
+      expect(failed.run?.detail).not.toContain('to go on from here');
+      expect(failed.steps.map((s) => [s.says[0], s.ran, s.ms])).toEqual([
+        ['Open the app', 'passed', 700],
+        ['Tap “%@”', 'failed', undefined],
+        ['Press the %@ key', undefined, undefined],
+      ]);
+      // nothing ran, and nothing of the run's folder changed
+      expect(t.device.screen).toBe('sent');
+      // one that was edited since is found by its line, where it now stands
+      writeFileSync(
+        file,
+        'app dev.app\n\nlaunch\npress_key back\ntap text="Pay"\npress_key enter\n',
+      );
+      press();
+      expect(shown(t).steps.map((s) => s.ran)).toEqual(['passed', undefined, 'failed', undefined]);
+      expect(shown(t).run).toMatchObject({ at: 3 });
+      // and one whose step is gone is shown as it is, with what became of it
+      writeFileSync(file, 'app dev.app\n\nlaunch\n');
+      press();
+      expect(shown(t).run).toBeUndefined();
+      expect(t.notes().at(-1)).toBe('This test was changed after the run: its step is gone');
+      rmSync(file);
+      press();
+      expect(t.notes().at(-1)).toBe("This test's file is gone. Open the report to see its step.");
+      writeFileSync(join(folder, 'run.json'), '{}');
+      press();
+      expect(t.notes().at(-1)).toBe("A later run took this one's place. Run the tests again.");
+    });
+
+    it("shows no other run's step in the place of the one pressed", () => {
+      const t = setup();
+      const { press } = failedRun(t);
+      press({ run: 'another' });
+      expect(t.notes().at(-1)).toBe("A later run took this one's place. Run the tests again.");
+      press({ case: 7 });
+      expect(t.notes().at(-1)).toBe("A later run took this one's place. Run the tests again.");
+      expect(t.told.filter((m) => m.op === 'flow' && 'run' in m)).toEqual([]);
+    });
+
+    it('leaves a recording under way as it is when a failed step is asked for', async () => {
+      const t = setup();
+      const { press } = failedRun(t);
+      await t.toggle();
+      press();
       expect(t.notes().at(-1)).toBe('Stop the recording first');
     });
 

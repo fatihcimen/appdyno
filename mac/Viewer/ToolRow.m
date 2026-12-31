@@ -15,6 +15,11 @@ static NSString *symbolOf(NSString *name) {
   return symbols[name] ?: @"gearshape";
 }
 
+/// A run of a folder's flows, on one device or in lanes.
+static BOOL runsFlows(NSString *name) {
+  return [name isEqual:@"flows"] || [name isEqual:@"lanes"];
+}
+
 /// What a command came to, in a sentence. The gate's own word comes first: an exit code cannot tell a regression from what it
 /// could not judge.
 static NSString *sentenceOf(NSDictionary *run) {
@@ -29,7 +34,7 @@ static NSString *sentenceOf(NSDictionary *run) {
   if (code == 1 && [name isEqual:@"baseline"]) return @"Saved, but it needs more runs to compare with.";
   NSDictionary *count = run[@"count"];
   // a run in lanes ends in one verdict, as a run of one device does
-  BOOL flows = [name isEqual:@"flows"] || [name isEqual:@"lanes"];
+  BOOL flows = runsFlows(name);
   // exit 3: nothing failed, and the gate could not decide a file measured after the lanes
   if (flows && code == 3) return @"Could not judge";
   if (flows && [count[@"failed"] intValue]) return [NSString stringWithFormat:@"%@ of %@ flows passed.", count[@"passed"], count[@"all"]];
@@ -62,6 +67,8 @@ static NSString *_Nullable durationOf(double seconds) {
   NSView *_told;
   NSButton *_open, *_details;
   NSView *_logCard;
+  /// All of it, its details last.
+  NSStackView *_whole;
   NSMutableString *_said;
   NSString *_command, *_device;
   NSDate *_began;
@@ -77,7 +84,7 @@ static NSString *_Nullable durationOf(double seconds) {
     _verb = about[4];
     _button = MVPlacePrimary(_verb, [@"run:" stringByAppendingString:name], owner, run);
     _button.quiet = YES;
-    _open = MVPlaceButton(@"Open", [@"open:" stringByAppendingString:name], owner, open);
+    _open = MVPlaceButton(runsFlows(name) ? @"Open the Report" : @"Open", [@"open:" stringByAppendingString:name], owner, open);
     _details = MVPlaceButton(@"Show Details", [@"details:" stringByAppendingString:name], self, @selector(toggleDetails:));
     _open.hidden = _details.hidden = YES;
     BOOL inForm = !about[1].length;
@@ -102,13 +109,19 @@ static NSString *_Nullable durationOf(double seconds) {
       _hint.textColor = MVQuietColor();
       _told = MVPlaceRow(lines, @[_details, _open]);
       _told.hidden = YES;
-      _view = MVMarkedRow(nil, _hint, MVPlaceColumn(@[MVPlaceRow(_hint, @[_button]), _told, _logCard], 8));
+      _whole = MVPlaceColumn(@[MVPlaceRow(_hint, @[_button]), _told, _logCard], 8);
+      _view = MVMarkedRow(nil, _hint, _whole);
     } else {
-      NSStackView *whole = MVPlaceColumn(@[MVPlaceRow(lines, @[_details, _open, _button]), _logCard], 8);
-      _view = MVMarkedRow(MVPageMark(symbolOf(name)), _title, whole);
+      _whole = MVPlaceColumn(@[MVPlaceRow(lines, @[_details, _open, _button]), _logCard], 8);
+      _view = MVMarkedRow(MVPageMark(symbolOf(name)), _title, _whole);
     }
   }
   return self;
+}
+
+- (void)putUnder:(NSView *)more {
+  [_whole insertArrangedSubview:more atIndex:[_whole.arrangedSubviews indexOfObject:_logCard]];
+  [more.widthAnchor constraintEqualToAnchor:_whole.widthAnchor].active = YES;
 }
 
 - (void)setMain:(BOOL)main {

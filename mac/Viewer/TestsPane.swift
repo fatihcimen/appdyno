@@ -11,6 +11,7 @@ private let slides = 12.0
   var onOpen: (([AnyHashable: Any]) -> Void)?
   var onRecord: (([AnyHashable: Any], String) -> Void)?
   var onFree: (() -> Void)?
+  var onStep: (([AnyHashable: Any], [AnyHashable: Any]) -> Void)?
 
   @nonobjc private final let subject = TestsSubject()
   @nonobjc private final let goals: TestsGoals
@@ -60,6 +61,7 @@ private let slides = 12.0
     }
     runs.window = { [weak self] in self?.window }
     runs.onFree = { [weak self] in self?.onFree?() }
+    runs.onStep = { [weak self] in self?.onStep?($0, $1) }
     runs.onHeard = { [weak self] name, ended in
       guard let self else { return }
       refresh()

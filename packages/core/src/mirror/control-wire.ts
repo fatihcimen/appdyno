@@ -76,6 +76,11 @@ export type Control =
   | { name: 'replayFlow'; file: string; from?: number }
   /** A flow's file a person opened by File › Open…, shown in the Flow pane as its steps, its Replay ready. */
   | { name: 'openFlow'; file: string }
+  /**
+   * The step a test failed at, shown in the Flow pane as a failed replay is: the run's folder, its record's id, as a
+   * later run may take its place there, and the test's place in it.
+   */
+  | { name: 'failedStep'; folder: string; run: string; case: number }
   /** The Flow pane's file as Maestro YAML, as `run_flow export` writes it, to the file a person chose in a save panel. */
   | { name: 'exportFlow'; file: string; to: string }
   /** The line that runs the Flow pane's file in CI, copied. */

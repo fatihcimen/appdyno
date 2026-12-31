@@ -229,10 +229,32 @@ export function failedSays(st: FlowStep | undefined, code: string | undefined, s
   return (code ? FAILED[code] : undefined) ?? [said.split(/; nearest: |\n/)[0] ?? said];
 }
 
+/** The same said with what the step looked for, where no step stands beside it to name that. */
+const WITH: Record<string, string> = {
+  'Not on the screen': '“%@” is not on the screen',
+  'Several elements matched it': 'Several elements matched “%@”',
+  'Did not show in %@ s': '“%@” did not show in %@ s',
+  'Still there after %@ s': '“%@” was still there after %@ s',
+  'It showed': '“%@” showed',
+  'It did not show': '“%@” did not show',
+};
+
+/** Why a step failed, away from its flow's steps, as a run's page lists its failures. */
+export function failedWith(st: FlowStep | undefined, code: string | undefined, said: string): Says {
+  const [why, ...values] = failedSays(st, code, said);
+  const target = targetOf(st?.selector, new Map());
+  const named = target === undefined ? undefined : WITH[why];
+  return named === undefined || target === undefined
+    ? [why, ...values]
+    : [named, target, ...values];
+}
+
 /** Every row a failure may be said by. */
 export const everyFailureSaid = () => [
   ...new Set([
     ...Object.values(FAILED).map((s) => s[0]),
+    ...Object.values(WITH),
+    'Not run',
     'Still there after %@ s',
     'Did not show in %@ s',
     'It showed',

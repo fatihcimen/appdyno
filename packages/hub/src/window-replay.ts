@@ -17,6 +17,7 @@ import {
 import { toastOf } from './controls.js';
 import { failedSays, flowRows, type Says } from './flow-words.js';
 import { WINDOW, windowContext } from './measures.js';
+import { failedStepOf, ownWords, placeOf, STEP_GONE, TEST_GONE } from './run-failures.js';
 
 /**
  * How a replay stands: under way, or how it ended and in how long; `why`: why its step failed, in a person's words;
@@ -84,16 +85,28 @@ export function windowReplay(
   /** A flow's file, read as the pane shows it: its lines and its steps in a person's words. */
   const read = (file: string) => {
     const flow = readFlow(file, policy);
-    return { flow, lines: flow.steps.map(stepLine), rows: flowRows(flow, names()) };
+    return { file, flow, lines: flow.steps.map(stepLine), rows: flowRows(flow, names()) };
   };
 
+  /** What the pane shows of it, with how a replay of it stands where there is one. */
+  const show = ({ file, lines, rows }: ReturnType<typeof read>, run?: Replay) =>
+    tell({
+      op: 'flow',
+      on: false,
+      starting: false,
+      look: [],
+      file,
+      lines,
+      steps: rows,
+      ...(run && { run }),
+    });
+
   const run = async (file: string, from = 1) => {
-    const { flow, lines, rows } = read(file);
+    const shown = read(file);
+    const { flow, rows } = shown;
     const began = Date.now();
     let at = 0;
     let since = began;
-    const show = (run: Replay) =>
-      tell({ op: 'flow', on: false, starting: false, look: [], file, lines, steps: rows, run });
     const step = (n: number) => rows[n - 1];
     const passed = (n: number) => {
       const row = step(n);
@@ -107,11 +120,11 @@ export function windowReplay(
       at = n;
       since = Date.now();
       row.ran = 'running';
-      show({ state: 'running' });
+      show(shown, { state: 'running' });
     };
     const ending = new AbortController();
     stop = ending;
-    show({ state: 'running' });
+    show(shown, { state: 'running' });
     try {
       if (from === 1 && !flow.fresh && flow.app && flow.steps[0]?.action === 'launch')
         await device.terminate(flow.app).catch(() => undefined);
@@ -125,7 +138,7 @@ export function windowReplay(
         const row = step(t.n);
         if (row) Object.assign(row, { ran: t.skipped ? 'skipped' : 'passed', ms: t.ms });
       }
-      show({ state: 'passed', ms: Date.now() - began });
+      show(shown, { state: 'passed', ms: Date.now() - began });
     } catch (e) {
       const lines = (e instanceof Error ? e.message : String(e)).split('\n');
       const failedAt = Number(FAILED.exec(lines[0] ?? '')?.[1] ?? 0);
@@ -137,7 +150,7 @@ export function windowReplay(
       const said = (FAILED.test(lines[0] ?? '') ? lines[1] : lines[0]) ?? '';
       const code = e instanceof ToolError ? e.code : undefined;
       const why = said && failedSays(flow.steps[n - 1], code, said);
-      show({
+      show(shown, {
         state: ending.signal.aborted ? 'stopped' : 'failed',
         ms: Date.now() - began,
         ...(!ending.signal.aborted && why && { why }),
@@ -152,6 +165,39 @@ export function windowReplay(
     }
   };
 
+  /**
+   * A test's file at the step a run of it failed at, as a replay that failed there leaves it; the file as it is now where
+   * it lost that step, and what became of it.
+   */
+  const failed = (folder: string, id: string, at: number, say: (text: string) => void) => {
+    const { file, failure, ran } = failedStepOf(folder, id, at);
+    if (!existsSync(file)) {
+      say(TEST_GONE);
+      return;
+    }
+    const shown = read(file);
+    const { flow, rows } = shown;
+    const n = placeOf(flow, failure.n, failure.step);
+    if (n === undefined) {
+      show(shown);
+      say(STEP_GONE);
+      return;
+    }
+    for (const t of ran) {
+      const row = rows[(placeOf(flow, t.n, t.step) ?? 0) - 1];
+      if (row) Object.assign(row, { ran: 'passed', ms: t.ms });
+    }
+    Object.assign(rows[n - 1] ?? {}, { ran: 'failed' });
+    const said = failure.detail.split('\n');
+    const why = failedSays(flow.steps[n - 1], failure.code, ownWords(failure.message));
+    show(shown, {
+      state: 'failed',
+      why,
+      detail: said.filter((l) => !goesOn(l)).join('\n'),
+      ...(said.some(goesOn) && { at: n }),
+    });
+  };
+
   /** A flow's file as Maestro YAML, by `run_flow export`'s own writer, to the file chosen in a panel that asked before it replaced one. */
   const exported = async (file: string, to: string) => {
     const op = opsFor(own).run_flow;
@@ -162,7 +208,7 @@ export function windowReplay(
 
   return {
     /**
-     * The pane's Replay and its Stop, a flow opened by File › Open…, and a recording asked for while a replay runs;
+     * The pane's Replay and its Stop, a flow opened by File › Open…, a failed test's step, and a recording asked for while a replay runs;
      * false: another's. `recording`: one runs, and no replay or open may meanwhile.
      */
     control(m: WindowControl, recording: boolean, say: (text: string) => void) {
@@ -183,12 +229,19 @@ export function windowReplay(
           try {
             const made = MAESTRO.test(m.file) ? fromMaestro(policy, m.file) : undefined;
             const file = made?.file ?? m.file;
-            const { lines, rows } = read(file);
-            tell({ op: 'flow', on: false, starting: false, look: [], file, lines, steps: rows });
+            show(read(file));
             if (made) tell(toastOf(made.said, file));
           } catch (e) {
             say(e instanceof Error ? e.message : String(e));
           }
+      } else if (m.name === 'failedStep') {
+        const waits = recording ? 'Stop the recording first' : stop && REPLAY_RUNS;
+        try {
+          if (waits) say(waits);
+          else failed(m.folder, m.run, m.case, say);
+        } catch (e) {
+          say(e instanceof Error ? e.message : String(e));
+        }
       } else if (m.name === 'exportFlow')
         void exported(m.file, m.to).catch((e: unknown) =>
           say(e instanceof Error ? e.message : String(e)),

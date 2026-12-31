@@ -103,6 +103,17 @@ const MVWordRow MVWordTableFlow[] = {
     {"Did not show in %@ s", "%@ sn içinde görünmedi"},
     {"It showed", "Göründü"},
     {"It did not show", "Görünmedi"},
+    // the same in a run's list of failures, which names what the step looked for
+    {"“%@” is not on the screen", "“%@” ekranda yok"},
+    {"Several elements matched “%@”", "“%@” ile birden çok öğe eşleşti"},
+    {"“%@” did not show in %@ s", "“%1$@” %2$@ sn içinde görünmedi"},
+    {"“%@” was still there after %@ s", "“%1$@” %2$@ sn sonra hâlâ oradaydı"},
+    {"“%@” showed", "“%@” göründü"},
+    {"“%@” did not show", "“%@” görünmedi"},
+    // a failed test's step asked for, which is no more
+    {"A later run took this one's place. Run the tests again.", "Bunun yerini sonraki bir çalıştırma aldı. Testleri yeniden çalıştırın."},
+    {"This test's file is gone. Open the report to see its step.", "Bu testin dosyası artık yok. Adımını görmek için raporu açın."},
+    {"This test was changed after the run: its step is gone", "Bu test çalıştırmadan sonra değişti: adımı artık yok"},
     {"Recording: %@ steps", "Kayda alınıyor: %@ adım"},
     {"Recording: one step", "Kayda alınıyor: bir adım"},
     {"Records what the client does next on this device", "İstemcinin bu cihazda bundan sonra yaptığını kaydeder"},

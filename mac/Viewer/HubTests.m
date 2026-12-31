@@ -19,6 +19,9 @@
   _tests.onFree = ^{
     [weak letDeviceGo];
   };
+  _tests.onStep = ^(NSDictionary *device, NSDictionary *step) {
+    [weak show:device step:step];
+  };
   if (_devices) _tests.devices = _devices;
   return _tests;
 }
@@ -30,6 +33,15 @@
           [window showPane:MVPaneFlow];
           // the same control stops one that goes on already
           if (!window.inspector.flow.recording) MVEmitFrom(window.screenView, @{@"op": @"control", @"name": @"recordFlow", @"folder": folder});
+        }];
+}
+
+/// The device up with its Flow pane, and in it the step of a run's test that failed, as the parent finds it.
+- (void)show:(NSDictionary *)device step:(NSDictionary *)step {
+  [self show:device
+        then:^(MVWindow *window) {
+          [window showPane:MVPaneFlow];
+          MVEmitFrom(window.screenView, @{@"op": @"control", @"name": @"failedStep", @"folder": step[@"folder"], @"run": step[@"run"], @"case": step[@"case"]});
         }];
 }
 

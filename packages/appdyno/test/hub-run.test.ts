@@ -1,8 +1,9 @@
-import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 import { stateDir } from '@appdyno/core';
 import { TOOLSETS } from '@appdyno/ops';
+import { aRecord, failed } from '@appdyno/testing/run-records.js';
 import { assert, describe, expect, it, vi } from 'vitest';
 import { HUB_RUNS, HubRuns, againIn } from '../src/hub-run.js';
 import { COMMANDS } from '../src/usage.js';
@@ -475,6 +476,28 @@ describe('a run under way', () => {
       file: '/f/appdyno-artifacts/index.html',
       count: { passed: 1, failed: 1, all: 2 },
     });
+  });
+
+  it('says which tests failed, why and at which step, with their count', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'appdyno hub run '));
+    const cases = [failed('a.flow'), failed('b.flow'), failed('c.flow'), failed('d.flow')];
+    writeFileSync(join(folder, 'run.json'), JSON.stringify(aRecord(cases)));
+    const tally = (n: number) => `report: ${folder}/index.html\\n2 passed, 0 flaky, ${n} failed`;
+    const said = await ran(script(`console.log("${tally(4)}"); process.exit(1)`), 'lanes', {
+      folder: '/f',
+      devices: 'S',
+    });
+    expect(said.at(-1)?.run).toMatchObject({
+      count: { passed: 2, failed: 4, all: 6 },
+      failures: ['a', 'b', 'c'].map((name, i) => ({ name, case: i, step: 6 })),
+    });
+    // a run that passed says none, whatever an earlier one left in the folder
+    const passed = await ran(script(`console.log("${tally(0)}")`), 'flows', {
+      folder: '/f',
+      device: 'S',
+    });
+    expect(passed.at(-1)?.run).not.toHaveProperty('failures');
+    rmSync(folder, { recursive: true });
   });
 
   it('names a page whose folder has a space in its name, however its line came in', async () => {
