@@ -55,7 +55,12 @@ export type MeasureSource = {
   readonly logTellsStalls?: boolean;
   /** The condition reading energy changes for its time, where it changes one. */
   readonly energyHolds?: SettingName;
-  cpu(app: string, windowMs?: number): Promise<Measured<CpuReading>>;
+  /** `sinceLast`: a live graph's, which may count from its own read of a second ago where a window of its own costs more. */
+  cpu(
+    app: string,
+    windowMs?: number,
+    asked?: { sinceLast?: boolean },
+  ): Promise<Measured<CpuReading>>;
   /** `others`: the app's other processes at work are named too, where naming them costs a call of its own. */
   memory(app: string, asked?: { others?: boolean }): Promise<Measured<MemoryReading>>;
   anonMemory(app: string): Promise<Measured<AnonMemory>>;

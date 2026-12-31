@@ -77,6 +77,59 @@ describe("a simulator app's process, read each second", () => {
     }
   });
 
+  it('costs a live graph one start of ps a second, whatever it reads of the app in it', async () => {
+    const asked: string[] = [];
+    let cpu = 150;
+    let began = '10:00:00';
+    vi.mocked(run).mockReset();
+    vi.mocked(run).mockImplementation(((tool: string, args: string[]) => {
+      if (tool === 'footprint')
+        return Promise.resolve({
+          stdout: 'Sample [41]: 64-bit    Footprint: 63 MB (16384 bytes per page)\n',
+          stderr: '',
+        });
+      asked.push(must(args[1], 'its columns'));
+      const time = `0:${(cpu / 100).toFixed(2).padStart(5, '0')}`;
+      return Promise.resolve({
+        stdout: args[1] === 'time=' ? `${time}\n` : `Ss   ${time} Thu Nov 19 ${began} 2026\n`,
+        stderr: '',
+      });
+    }) as never);
+    const perf = new IosSimulatorPerf(
+      '00000000-0000-0000-0000-000000000000',
+      { pid: () => Promise.resolve(41) } as unknown as Simctl,
+      () => Promise.resolve(true),
+      () => Promise.reject(new Error('none here')),
+    );
+    const second = async () => {
+      asked.length = 0;
+      const [read] = await Promise.all([
+        perf.cpu('dev.app', 100, { sinceLast: true }),
+        perf.memory('dev.app'),
+      ]);
+      return read.value;
+    };
+    // the first has nothing before it, and takes its window
+    await second();
+    expect(asked).toEqual(['stat=,time=,lstart=', 'time=']);
+    await new Promise((r) => setTimeout(r, 200));
+    cpu += 10;
+    const next = await second();
+    expect(asked).toEqual(['stat=,time=,lstart=']);
+    expect(next.cpuMs).toBe(100);
+    expect(next.windowMs).toBeGreaterThanOrEqual(190);
+    expect(next.percent).toBe(Math.round((100 / next.windowMs) * 100));
+    // started again under the same id: nothing it used before counts, and it takes a window of its own
+    began = '10:05:00';
+    cpu = 5;
+    expect((await second()).cpuMs).toBe(0);
+    expect(asked.at(-1)).toBe('time=');
+    // a measure counts its own window, whatever a graph read before it
+    asked.length = 0;
+    expect((await perf.cpu('dev.app', 100)).value.windowMs).toBeLessThan(190);
+    expect(asked).toEqual(['stat=,time=,lstart=', 'time=']);
+  });
+
   it("names the processes the system runs for it beside its own memory, as a web view's, where they are asked for", async () => {
     vi.mocked(run).mockReset();
     vi.mocked(run).mockImplementation(((tool: string) =>

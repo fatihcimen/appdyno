@@ -210,6 +210,8 @@ describe("a device's numbers each second", () => {
       const seen = await samples(d, 3);
       expect(mocks(d).memory).toHaveBeenCalledOnce();
       expect(seen.map((s) => s.memoryMb)).toEqual([200, 200, 200]);
+      // and the CPU may be counted from the second before, where a window of its own costs a simulator's Mac more
+      expect(mocks(d).cpu).toHaveBeenLastCalledWith('dev.app', 500, { sinceLast: true });
     }),
   );
 

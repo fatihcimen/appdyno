@@ -67,6 +67,22 @@ const running = (pid: number) =>
     () => undefined,
   );
 
+const cpuBetween = (from: number, to: number, wall: number): Measured<IosCpu> => ({
+  value: {
+    percent: Math.round(((to - from) / wall) * 100),
+    windowMs: Math.round(wall),
+    cpuMs: to - from,
+  },
+  raw: `${from} ${to}`,
+  at: at(),
+});
+
+/** A read this old is no second's before: the graph was closed, or this Mac was too busy to read. */
+const LAST_MS = 5_000;
+
+/** An app's process as ps has it now: its CPU time so far where ps, which proves that it runs, gave it. */
+type Found = { pid: number; began?: string; cpuMs?: number };
+
 /**
  * Performance of an app on a simulator, measured from the Mac (a simulator app is a Mac process):
  * memory (physical footprint), CPU over a window, launch time (until the app's first screen reads),
@@ -107,15 +123,27 @@ export class IosSimulatorPerf extends IosPerf implements MeasureSource {
     return (await this.process(bundle)).pid;
   }
 
-  /** The app's process id, with its CPU time so far where ps, which proves that it runs, gave it. */
-  private async process(bundle: string): Promise<{ pid: number; cpuMs?: number | undefined }> {
+  /** Asked for in this very turn: a second's CPU, memory and network ask together, and one look at ps answers them. */
+  private readonly asking = new Map<string, Promise<Found>>();
+
+  private process(bundle: string): Promise<Found> {
+    const asked = this.asking.get(bundle);
+    if (asked) return asked;
+    const look = this.look(bundle);
+    this.asking.set(bundle, look);
+    // no longer than the turn: one who asks later may ask after a launch
+    queueMicrotask(() => this.asking.delete(bundle));
+    return look;
+  }
+
+  private async look(bundle: string): Promise<Found> {
     const found = this.found.get(bundle);
     const still = found && (await running(found.pid));
-    if (found && still?.began === found.began) return { pid: found.pid, cpuMs: still.cpuMs };
+    if (found && still?.began === found.began) return { pid: found.pid, ...still };
     const pid = await this.simctl.pid(this.udid, bundle);
     const now = await running(pid);
     if (now) this.found.set(bundle, { pid, began: now.began });
-    return { pid, cpuMs: now?.cpuMs };
+    return { pid, ...now };
   }
 
   /** With `others`, what the system runs for the app beside it: 0.2 s of a simctl, so a live graph asks for none. */
@@ -146,21 +174,34 @@ export class IosSimulatorPerf extends IosPerf implements MeasureSource {
     };
   }
 
-  async cpu(bundle: string, windowMs = 2_000): Promise<Measured<IosCpu>> {
-    const { pid, cpuMs: soFar } = await this.process(bundle);
+  /** The CPU time a live graph read last of each app, of which process, and when. */
+  private readonly graphed = new Map<string, { of: string; cpuMs: number; at: number }>();
+
+  async cpu(
+    bundle: string,
+    windowMs = 2_000,
+    asked: { sinceLast?: boolean } = {},
+  ): Promise<Measured<IosCpu>> {
+    const { pid, began, cpuMs: soFar } = await this.process(bundle);
+    const of = `${pid} ${began ?? ''}`;
+    const last = asked.sinceLast ? this.graphed.get(bundle) : undefined;
+    const now = performance.now();
+    const keep = (cpuMs: number, at: number) => {
+      if (asked.sinceLast && began) this.graphed.set(bundle, { of, cpuMs, at });
+    };
+    if (last?.of === of && soFar !== undefined && now - last.at < LAST_MS) {
+      keep(soFar, now);
+      return cpuBetween(last.cpuMs, soFar, now - last.at);
+    }
     const time = async () =>
       parseCpuTime((await run('ps', ['-o', 'time=', '-p', String(pid)])).stdout);
     const c0 = soFar ?? (await time());
     const t0 = performance.now();
     await sleep(windowMs);
     const c1 = await time();
-    const wall = performance.now() - t0;
-    const cpuMs = c1 - c0;
-    return {
-      value: { percent: Math.round((cpuMs / wall) * 100), windowMs: Math.round(wall), cpuMs },
-      raw: `${c0} ${c1}`,
-      at: at(),
-    };
+    const t1 = performance.now();
+    keep(c1, t1);
+    return cpuBetween(c0, c1, t1 - t0);
   }
 
   /** Relaunches the app with the frame probe unless it runs under it already: true if it did. */

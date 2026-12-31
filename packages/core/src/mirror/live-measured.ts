@@ -88,7 +88,7 @@ async function sampleOf(
     read(
       ['cpuPercent'],
       'cpu',
-      () => measure.cpu(app, CPU_WINDOW_MS),
+      () => measure.cpu(app, CPU_WINDOW_MS, { sinceLast: true }),
       (v) => (sample.cpuPercent = v.percent),
     ),
     memoryDue &&
