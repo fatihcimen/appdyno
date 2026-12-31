@@ -17,6 +17,10 @@ const NAMES_A_PLATFORM = [
   // what is published needs no other package's types: it fails to compile until it names a device's new platform
   'packages/appdyno/src/device-types.ts',
   'packages/appdyno/src/main.ts',
+  // a listed device's platform, by its serial, for the end of an install
+  'packages/appdyno/src/setup.ts',
+  // what the end of an install calls a phone: an iPhone, or an Android phone
+  'packages/cli/src/install-end.ts',
   // whose API an element is set through, by what each tells: iOS's probe's views, Android's ids that no layout gave
   'packages/core/src/a11y/origin.ts',
   // a design frame is judged as the screen whose unit it is in: pt an iPhone's, dp an Android one's
@@ -34,6 +38,8 @@ const NAMES_A_PLATFORM = [
   'packages/ops/src/network-set.ts',
   // a simulator has no lock screen to save a passcode for, where an emulator has one
   'packages/ops/src/passcode.ts',
+  // an Android phone times its own starts, so this Mac's load is not in them; an iPhone's are timed from here
+  'packages/ops/src/perf/keep-run.ts',
   'packages/perf/src/dashboard/format.ts',
   'packages/perf/src/dashboard/measures.ts',
   'packages/perf/src/vitals.ts',
