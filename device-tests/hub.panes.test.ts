@@ -79,7 +79,7 @@ const PANES: readonly Pane[] = [
     tab: 'tabLogs',
     ms: 10_000,
     shows: (w) =>
-      w.some((t) => /^The log of .+, as it comes$/.test(t)) &&
+      w.some((t) => /^.+ · live$/.test(t)) &&
       w.some((t) => /^\d\d:\d\d:\d\d\.\d{3} /.test(t)),
   },
   {
@@ -97,7 +97,7 @@ const PANES: readonly Pane[] = [
     tab: 'tabScreen',
     segment: 'screenViews',
     ms: 20_000,
-    shows: (w) => w.some((t) => /^\d+ views( drawn$|\. Most are drawn by )/.test(t)),
+    shows: (w) => w.some((t) => /^\d+ views( drawn$|, mostly )/.test(t)),
   },
 ];
 
