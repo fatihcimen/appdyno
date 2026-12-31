@@ -40,13 +40,14 @@ describe.skipIf(!serial)('the network probe on Android', () => {
   it('starts in the app with nothing of the device changed, and reads both clients, plain and over TLS, whole and hidden', async () => {
     const paths = await s.ok('capture_network', { action: 'paths' });
     expect(paths.text).toMatch(
-      /^probe: the requests of a debuggable build, restarted with the probe/m,
+      /^probe \(best here, as dev\.appdyno\.fixture is a debug build\): the requests of a debuggable build, restarted with the probe/,
     );
     const began = Date.now();
-    const started = await s.ok('capture_network', { action: 'start', via: 'probe', bodies: true });
+    // no way named: the probe is the best for the fixture, a debug build, and changes nothing of the device
+    const started = await s.ok('capture_network', { action: 'start', bodies: true });
     out(`START ${Date.now() - began} ms`);
     expect(started.text).toMatch(
-      /^capturing by probe: dev\.appdyno\.fixture was restarted with it/,
+      /^capturing by probe, as dev\.appdyno\.fixture is a debug build: it was restarted with it/,
     );
     expect(await s.deviceProxy()).toBe('null null');
     expect(await s.markers()).toMatch(/^appdyno-net-[0-9a-f]{8}$/m);

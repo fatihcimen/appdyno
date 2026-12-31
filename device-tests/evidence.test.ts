@@ -408,7 +408,9 @@ describe.skipIf(!android)('network on Android', () => {
     // a `user` build has no packet source, and says so
     expect(r.text).toMatch(/^packets: (.*no URLs, no bodies|no: this build does not register)/m);
     // the fixture is a debuggable build, which the probe reads
-    expect(r.text).toMatch(/^probe: the requests of a debuggable build/m);
+    expect(r.text).toMatch(
+      /^probe \(best here, as dev\.appdyno\.fixture is a debug build\): the requests of a debuggable build/,
+    );
   });
 
   it('refuses a proxy nothing listens on, leaving the device as it was', async () => {
@@ -509,7 +511,7 @@ describe.skipIf(!simulator)('network on a simulator', () => {
     expect(r.text).toMatch(/^proxy: .*Now: /m);
     // its web views go through appdyno's proxy beside it
     expect(r.text).toMatch(
-      /^probe: .*web views' requests too, .*Not background sessions or Network\.framework/m,
+      /^probe \(best here, as a simulator lets it into any app\): .*web views' requests too, .*Not background sessions or Network\.framework/,
     );
     expect(r.text).toMatch(/^packets: no:/m);
     expect(r.text).toMatch(/^bytes: no:/m);

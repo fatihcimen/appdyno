@@ -275,7 +275,7 @@ describe.skipIf(!udid)('the network probe on a simulator', () => {
     if (await trusted()) expect(pin.said).toMatch(/^fetched 200/);
     const paths = await ok('capture_network', { action: 'paths' });
     expect(paths.text).toMatch(
-      /^probe: .*the app's pinning and its answers to a login or client-certificate challenge are not asked/m,
+      /^probe \(best here, [^)]*\): .*the app's pinning and its answers to a login or client-certificate challenge are not asked/m,
     );
   }, 180_000);
 
