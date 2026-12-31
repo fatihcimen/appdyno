@@ -153,6 +153,7 @@ describe.runIf(base)('the pool in the hub', () => {
       // the pool is told once its part of the page shows
       await click('on:several');
       await pool(from, () => true);
+      await click('testsPool');
       await click('run:pool-up');
       expect(await ended('pool-up', from)).toMatchObject({ code: 0 });
       const [clone] = poolDevices();

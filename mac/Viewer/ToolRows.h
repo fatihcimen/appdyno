@@ -6,7 +6,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 NS_SWIFT_UI_ACTOR
 @interface MVToolRows : NSObject
-/// A row: the command's name, its title, what it does, what it cannot run without, and the word on its button.
+/// A row: the command's name, its title, what it does, what it cannot run without, and the word on its button. With no
+/// title it is the last row of a form: the sentence, the button, and what comes of it under the two.
 - (MVToolRow *)add:(NSArray<NSString *> *)about;
 - (nullable MVToolRow *)rowNamed:(NSString *)name;
 @property(nonatomic, readonly) NSArray<MVToolRow *> *all;

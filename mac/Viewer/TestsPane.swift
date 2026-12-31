@@ -163,6 +163,7 @@ private let slides = 12.0
   func showPool(_ pool: [AnyHashable: Any]) {
     runs.pool.show(pool)
     runs.refresh()
+    flows?.poolTold()
   }
 
   func showResults(_ results: [AnyHashable: Any]) {

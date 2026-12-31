@@ -11,7 +11,7 @@ static const double kShowSeconds = 0.2, kEndGrows = 1.35, kWaitWide = 320;
 
 /// A row's own mark.
 static NSString *symbolOf(NSString *name) {
-  NSDictionary *symbols = @{@"baseline": @"flag", @"compare": @"arrow.left.arrow.right", @"why": @"magnifyingglass", @"survey": @"square.stack.3d.up", @"flows": @"play", @"timeline": @"film", @"flight": @"clock.arrow.circlepath", @"measure": @"waveform.path.ecg", @"dashboard": @"chart.bar.doc.horizontal", @"tools": @"arrow.down.circle", @"update": @"arrow.up.circle", @"path-on": @"terminal", @"path-off": @"terminal", @"pool-up": @"power", @"pool-down": @"stop.circle", @"pool-remove": @"trash", @"lanes": @"rectangle.split.3x1"};
+  NSDictionary *symbols = @{@"baseline": @"flag", @"compare": @"arrow.left.arrow.right", @"why": @"magnifyingglass", @"survey": @"square.stack.3d.up", @"flows": @"play", @"timeline": @"film", @"flight": @"clock.arrow.circlepath", @"measure": @"waveform.path.ecg", @"dashboard": @"chart.bar.doc.horizontal", @"tools": @"arrow.down.circle", @"update": @"arrow.up.circle", @"path-on": @"terminal", @"path-off": @"terminal", @"pool-up": @"power", @"pool-down": @"power", @"pool-remove": @"trash", @"lanes": @"rectangle.split.3x1"};
   return symbols[name] ?: @"gearshape";
 }
 
@@ -58,6 +58,8 @@ static NSString *_Nullable durationOf(double seconds) {
   /// A run under way, as every wait is shown, in its result's place; its Stop is the row's own button.
   MVWaitView *_wait;
   NSStackView *_resultLine;
+  /// A form's last row: what came of it, under its sentence and its button, which stay.
+  NSView *_told;
   NSButton *_open, *_details;
   NSView *_logCard;
   NSMutableString *_said;
@@ -78,8 +80,9 @@ static NSString *_Nullable durationOf(double seconds) {
     _open = MVPlaceButton(@"Open", [@"open:" stringByAppendingString:name], owner, open);
     _details = MVPlaceButton(@"Show Details", [@"details:" stringByAppendingString:name], self, @selector(toggleDetails:));
     _open.hidden = _details.hidden = YES;
+    BOOL inForm = !about[1].length;
     _title = MVText(about[1], MVStyleBody);
-    _hint = MVParagraph(about[2], MVStyleNote);
+    _hint = MVParagraph(about[2], inForm ? MVStyleBody : MVStyleNote);
     _mark = [[MVInk alloc] initWithSymbol:@"circle" color:MVQuietColor() size:12];
     [_mark.widthAnchor constraintEqualToConstant:16].active = YES;
     _result = MVParagraph(@"", MVStyleCallout);
@@ -90,13 +93,20 @@ static NSString *_Nullable durationOf(double seconds) {
     _resultLine.hidden = YES;
     _meta = MVContentText(@"", MVStyleSub);
     _meta.hidden = YES;
-    NSStackView *lines = MVPlaceColumn(@[_title, _hint, _resultLine, _meta], 1);
+    NSStackView *lines = MVPlaceColumn(inForm ? @[_resultLine, _meta] : @[_title, _hint, _resultLine, _meta], 1);
     [lines setContentHuggingPriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
     _log = MVCodeText(@"");
     _logCard = MVCard(_log, 8);
     _logCard.hidden = YES;
-    NSStackView *whole = MVPlaceColumn(@[MVPlaceRow(lines, @[_details, _open, _button]), _logCard], 8);
-    _view = MVMarkedRow(MVPageMark(symbolOf(name)), _title, whole);
+    if (inForm) {
+      _hint.textColor = MVQuietColor();
+      _told = MVPlaceRow(lines, @[_details, _open]);
+      _told.hidden = YES;
+      _view = MVMarkedRow(nil, _hint, MVPlaceColumn(@[MVPlaceRow(_hint, @[_button]), _told, _logCard], 8));
+    } else {
+      NSStackView *whole = MVPlaceColumn(@[MVPlaceRow(lines, @[_details, _open, _button]), _logCard], 8);
+      _view = MVMarkedRow(MVPageMark(symbolOf(name)), _title, whole);
+    }
   }
   return self;
 }
@@ -115,12 +125,12 @@ static NSString *_Nullable durationOf(double seconds) {
   _button.toolTip = lack ? MVWord(lack) : nil;
 }
 
-/// Its result line in its hint's place, coming in the first time: what a run is at while it runs, what it came to once
-/// it has ended.
+/// Its result line in its hint's place, or in a form under it, coming in the first time: what a run is at while it
+/// runs, what it came to once it has ended.
 - (void)showLine:(BOOL)waits {
   BOOL fresh = _resultLine.hidden;
-  _hint.hidden = YES;
-  _resultLine.hidden = NO;
+  _hint.hidden = !_told;
+  _told.hidden = _resultLine.hidden = NO;
   _wait.hidden = !waits;
   _mark.hidden = _result.hidden = waits;
   if (!fresh) return;

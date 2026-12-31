@@ -103,6 +103,18 @@ private let fromWide = 220.0, waitWide = 320.0
   }
 
   var size: UInt { UInt(told.devices.count) }
+  /// How many of its devices a run could have now, as its fold says it; nothing till it is read.
+  var stands: String {
+    if !told.isRead { return "" }
+    if told.devices.isEmpty { return "None yet" }
+    return switch told.devices.filter({ $0.heldBy == nil }).count {
+    case 0: "All in use"
+    case 1: "1 ready"
+    case let free: MVFormat("%@ ready", [String(free)])
+    }
+  }
+  /// A run waits in line for one of them.
+  var isAwaited: Bool { !told.waiting.isEmpty }
   var laneLines: [String] { lanes.lines }
   @objc(_counts) private final var counts: [String: NSStepper] {
     Dictionary(uniqueKeysWithValues: lines.map { ($0.rawValue, $1.count) })

@@ -177,7 +177,7 @@ The hub runs the same commands a terminal does. Each row ends in a sentence with
 | Save as Baseline, Compare with Baseline, Find Out Why | `perf baseline`, `perf compare`, `perf why`    |
 | Measure Everything                                    | `perf survey`                                  |
 | Dashboard                                             | `perf dashboard`                               |
-| Run Flows, Run on Several Devices                     | `test`, `test --parallel`                      |
+| Run, Run…, in Run My Tests                            | `test`, `test --parallel`                      |
 | Boot the Pool, Shut Down the Pool, Remove the Pool    | `pool up`, `pool down`, `pool remove --yes`    |
 | Timeline, Flight Recorder                             | `timeline`, `flight`                           |
 | Measure While I Test, until Stop                      | `measure --until-stopped`                      |
@@ -192,7 +192,7 @@ The hub runs the same commands a terminal does. Each row ends in a sentence with
 
 Measure While I Test closes the live view of the device first, so that your own UI tests can drive it. On Android wait about 3 s before you start them. A comparison is red for a regression, orange when it could not judge and green only for a clear answer.
 
-**The pool** is a set of simulators and emulators appdyno keeps to run flows side by side. Tests › Run My Tests › **Several Devices** shows who uses each, boots as many as you set, and says when this Mac has no room for more. [Running flows](flow-runs.md#the-pool) has the pool in full.
+**The pool** is a set of simulators and emulators appdyno keeps to run flows side by side. Tests › Run My Tests › **Several Devices** has it in a fold, which says how many are ready. Opened, it shows who uses each, boots as many as you set, and says when this Mac has no room for more. [Running flows](flow-runs.md#the-pool) has the pool in full.
 
 Commands for a CI or a script, such as `perf comment` and `perf budget`, are left to the terminal.
 

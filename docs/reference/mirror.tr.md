@@ -177,7 +177,7 @@ Hub, terminalin çalıştırdığı komutların aynısını çalıştırır. Her
 | Baseline Olarak Kaydet, Baseline ile Karşılaştır, Nedenini Bul | `perf baseline`, `perf compare`, `perf why`   |
 | Her Şeyi Ölç                                                   | `perf survey`                                 |
 | Gösterge Paneli                                                | `perf dashboard`                              |
-| Flow'ları Çalıştır, Birkaç Cihazda Çalıştır                    | `test`, `test --parallel`                     |
+| Testlerimi Çalıştır'da Çalıştır, Çalıştır…                     | `test`, `test --parallel`                     |
 | Pool'u Başlat, Pool'u Kapat, Pool'u Kaldır                     | `pool up`, `pool down`, `pool remove --yes`   |
 | Zaman Çizelgesi, Uçuş Kaydedici                                | `timeline`, `flight`                          |
 | Ben Test Ederken Ölç, Durdur'a dek                             | `measure --until-stopped`                     |
@@ -192,7 +192,7 @@ Hub, terminalin çalıştırdığı komutların aynısını çalıştırır. Her
 
 Ben Test Ederken Ölç önce cihazın canlı görüntüsünü kapatır, böylece kendi arayüz testleriniz cihazı kullanabilir. Android'de testleri başlatmadan önce 3 s kadar bekleyin. Karşılaştırma gerilemede kırmızı, karar veremediğinde turuncu, yalnızca açık bir yanıtta yeşildir.
 
-**Pool**, appdyno'nun flow'ları yan yana çalıştırmak için tuttuğu simulator ve emulator'lardır. Testler › Testlerimi Çalıştır › **Birkaç Cihaz** her birini kimin kullandığını gösterir, belirlediğiniz kadarını başlatır ve bu Mac'te yer kalmayınca söyler. Tamamı [Flow çalıştırmak](flow-runs.tr.md#pool) sayfasındadır.
+**Pool**, appdyno'nun flow'ları yan yana çalıştırmak için tuttuğu simulator ve emulator'lardır. Testler › Testlerimi Çalıştır › **Birkaç Cihaz** onu, kaç cihazın hazır olduğunu söyleyen açılır bir bölümde tutar. Açılınca her birini kimin kullandığını gösterir, belirlediğiniz kadarını başlatır ve bu Mac'te yer kalmayınca söyler. Tamamı [Flow çalıştırmak](flow-runs.tr.md#pool) sayfasındadır.
 
 `perf comment` ve `perf budget` gibi, CI ya da betik için olan komutlar terminale bırakılmıştır.
 

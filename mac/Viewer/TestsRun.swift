@@ -1,8 +1,8 @@
-// Run My Tests: a folder of flows, run on the device chosen or on several at once. The pool stands here alone, where
-// several devices are what it is for; and a flow is made a regression test in a fold, as few come for that.
+// Run My Tests: a folder of flows, run on the device chosen or on several at once, all in one card. Under it two folds:
+// the pool, where several devices are what it is for, and a flow made a regression test, as few come for either.
 import AppKit
 
-private let controlWide = 320.0
+private let controlWide = 320.0, inset = 4.0
 
 @MainActor final class TestsRunPage: NSObject, NSTextFieldDelegate {
   let page: NSScrollView
@@ -15,7 +15,10 @@ private let controlWide = 320.0
   private let places = MVSegments(names: ["on:one", "on:several"], titles: ["This Device", "Several Devices"])
   private let missing = quietParagraph("", .body), file = MVParagraph("", .sub)
   private var record: NSButton?
-  private var none = NSView(), one = NSView(), several = NSView()
+  private var none = NSView(), one = NSView(), several = NSView(), pool = NSView()
+  private let poolFold = MVRowButton(fold: "testsPool", title: "Pool: devices made for tests", says: "")
+  /// A run waited for one of the pool's devices when it was last told, and the fold was opened for it.
+  private var isAwaited = false, isOpened = false
   private let fold = MVRowButton(fold: "testsRegression", title: "Turn a flow into a regression test", says: "")
 
   init(_ subject: TestsSubject, _ runs: TestsRuns, _ goals: TestsGoals, _ back: (NSObject, Selector)) {
@@ -26,19 +29,21 @@ private let controlWide = 320.0
     // the device's name is its own
     MVHoldContent(about)
     none = nothing()
-    one = rowsCard([
-      runs.row(["flows", "Run Flows", "Replay every flow in the folder on the device.", "df", "Run"], main: true)
-    ])
-    several = lanes()
+    one = under(runs.row(["flows", "", "Each test runs in turn.", "df", "Run"], main: true))
+    let shared = "The tests are shared out. One page opens at the end."
+    several = under(runs.row(["lanes", "", shared, "", "Run…"], main: true))
     let head = testsHead("Run My Tests", about, back.0, back.1)
-    for part in [head, choices(), none, one, several, regression()] { column.addArrangedSubview(part) }
+    for part in [head, choices(), none, folds()] { column.addArrangedSubview(part) }
     column.setCustomSpacing(16, after: head)
-    // its head, what it runs and Run come with the page, and the rest a part a pass after
-    MVPlaceLater(column, 4)
+    // its head, what it runs and Run come with the page, and the folds a pass after
+    MVPlaceLater(column, 3)
     places.onChoose = { [weak self] at in self?.choose(several: at == 1) }
   }
 
   // MARK: its parts
+
+  /// A row of a card that comes and goes, with the line over it.
+  private func under(_ row: NSView) -> NSView { MVPlaceColumn([MVSeparator(), row], 0) }
 
   private func choices() -> NSView {
     folder.identifier = .init("folder")
@@ -51,7 +56,9 @@ private let controlWide = 320.0
     let row = NSStackView(views: [plate, choose])
     places.setAccessibilityLabel(MVWord("Runs on"))
     for wide in [row, places] { wide.widthAnchor.constraint(equalToConstant: controlWide).isActive = true }
-    return MVFormBox([MVFormRow("Folder", [row]), MVFormRow("Runs on", [places])])
+    let rows = MVPageRows([MVFormRow("Folder", [row]), MVFormRow("Runs on", [places])], 0)
+    for run in [one, several] { rows.addArrangedSubview(run) }
+    return MVCard(rows, inset)
   }
 
   /// In Run's place while there is nothing to run: how a person comes by a first test.
@@ -61,10 +68,21 @@ private let controlWide = 320.0
     return MVCard(MVPlaceRow(MVPlaceColumn([MVParagraph("No tests yet", .strong), missing], 4), [record]), 12)
   }
 
-  /// A run on several devices, asked in its sheet, and the pool whose devices it may run on.
-  private func lanes() -> NSView {
-    let share = "Share the folder's flows among the devices you pick, and open one page at the end."
-    let run = rowsCard([runs.row(["lanes", "Run on Several Devices", share, "", "Run…"], main: true)])
+  private func folds() -> NSView {
+    pool = MVPlaceColumn([poolPart(), MVSeparator()], 0)
+    let turn = poolFold.onPress
+    poolFold.onPress = { [weak self] in
+      // from here it stands as the person left it
+      self?.isOpened = false
+      turn?()
+    }
+    pool.isHidden = !isSeveral
+    poolTold()
+    return MVCard(MVPlaceColumn([pool, regression()], 0), inset)
+  }
+
+  /// The pool, whose devices a run on several may have: how many are ready, and under that what it holds and its rows.
+  private func poolPart() -> NSView {
     let boot = "Bring each kind up to its target: the pool's own devices first, then new copies."
     let down = "Shut down what the pool booted, and keep its copies to boot again."
     let remove = "Delete the pool's devices and what their apps hold, after you say yes."
@@ -76,9 +94,22 @@ private let controlWide = 320.0
       ], MVPageWords)
     let what = quietParagraph(
       "Appdyno's own simulators and emulators, copies made to run tests side by side. Your devices stay as they are.")
-    let pool = MVPageSection("Pool", [what, runs.pool.view, rows])
-    pool.setCustomSpacing(16, after: runs.pool.view)
-    return MVPlaceColumn([run, pool], MVPageApart)
+    let holds = MVPlaceColumn([what, runs.pool.view, rows], 8)
+    holds.setCustomSpacing(16, after: runs.pool.view)
+    return poolFold.over(holds)
+  }
+
+  /// The pool was told anew: its fold says how many are ready, and opens by itself while a run waits for one, as who has
+  /// them is what a person asks then.
+  func poolTold() {
+    poolFold.tells = runs.pool.stands
+    let waits = runs.pool.isAwaited
+    if waits == isAwaited { return }
+    isAwaited = waits
+    if waits ? poolFold.open : !isOpened { return }
+    poolFold.open = waits
+    poolFold.onPress?()
+    isOpened = waits
   }
 
   private func regression() -> NSView {
@@ -108,9 +139,10 @@ private let controlWide = 320.0
     let away = "This folder has no .flow file. Record a test, or choose another folder."
     let start = "Record one on the device, or choose a folder of .flow files."
     missing.stringValue = MVWord(subject.folder.isEmpty ? start : away)
-    none.isHidden = isSeveral || !isEmpty || runs.underWay.contains("flows")
+    none.isHidden = !isEmpty || runs.underWay.contains(isSeveral ? "lanes" : "flows")
     one.isHidden = isSeveral || !none.isHidden
-    self.several.isHidden = !isSeveral
+    self.several.isHidden = !isSeveral || !none.isHidden
+    pool.isHidden = !isSeveral
     record?.isEnabled = subject.isShown
     record?.toolTip = subject.isShown ? nil : MVWord("Needs a running device")
     file.stringValue = goals.flow ?? MVWord("No flow chosen")

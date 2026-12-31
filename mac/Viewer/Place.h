@@ -306,6 +306,8 @@ NS_SWIFT_UI_ACTOR
 - (void)heard:(NSDictionary *)run;
 /// For a test: each lane's newest line after its name, then the run's own last lines.
 @property(nonatomic, readonly) NSArray<NSString *> *laneLines;
+@property(nonatomic, readonly) NSString *stands;
+@property(nonatomic, readonly) BOOL isAwaited;
 @end
 
 /// The sheet a run in lanes starts from: what it asks is given to `done`, once, if it is not cancelled.

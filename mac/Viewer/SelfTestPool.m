@@ -299,6 +299,7 @@ static void checkFits(MVHub *hub) {
       // the page made anew in each language, as wide as the hub's room is with its sidebar given way
       MVTestsPane *fresh = [MVTestsPane new];
       [fresh openPage:@"run"];
+      [fresh chooseApp:@"" folder:@"/My Flows"];
       [MVFindControl(fresh, @"on:several") performClick:nil];
       [fresh showPool:status()];
       [fresh heard:@{@"name": @"lanes",
@@ -312,6 +313,7 @@ static void checkFits(MVHub *hub) {
       MVPresent(page, MVShowBehind);
       // its sections past its first pass, the pool's among them, come a pass at a time
       for (int pass = 0; pass < 50 && !fresh.poolPane.view.window; pass++) MVPump(0.02);
+      // the pool told has a run in line: its fold is open by itself
       [page layoutIfNeeded];
       NSMutableArray<NSString *> *found = [NSMutableArray array];
       // the Pool section: what the pool holds, and its rows
@@ -362,11 +364,14 @@ void MVCheckPool(void) {
   MVPressTests(hub, @"on:several");
   // the page's parts come a pass each, later on a busy Mac: the pool's stands before it is looked for
   NSView *content = hub.room.window.contentView;
+  for (int tries = 0; tries < 100 && !MVFindControl(content, @"testsPool"); tries++) MVPump(0.05);
+  MVPressTests(hub, @"testsPool");
   for (int tries = 0; tries < 100 && !MVFindControl(content, @"run:pool-up"); tries++) MVPump(0.05);
   MVTestsPane *tests = hub.testsPane;
   NSDictionary *watch = [gAsked filteredArrayUsingPredicate:pools].lastObject;
   MVCheck(@"pool: Tests asks the hub to tell it the pool while its part shows, and not before", !early && [watch[@"watch"] boolValue], watch.description);
-  MVCheck(@"pool: a section of its own in Tests", MVFindControl(tests.poolPane.view.superview, @"run:pool-up") && !MVFindControl(tests.poolPane.view.superview, @"run:flows"), nil);
+  MVCheck(@"pool: a part of its own in Tests", MVFindControl(tests.poolPane.view.superview, @"run:pool-up") && !MVFindControl(tests.poolPane.view.superview, @"run:flows"), nil);
+  [tests chooseApp:@"" folder:@"/My Flows"];
   checkStatus(hub);
   checkNoTarget(hub, tests);
   checkBoot(hub, tests);

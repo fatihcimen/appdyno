@@ -1,6 +1,7 @@
 // The pages behind Tests' first one: Run My Tests with the pool, and Did the App Get Slower? with what two builds came
 // to. What each shows, asks and says why it waits, the ways back, and that each stands as it was left.
 #import "HubParts.h"
+#import "RowButton.h"
 #import "SelfTest.h"
 #import "SelfTestTestsPage.h"
 #import "ToolRows.h"
@@ -71,7 +72,7 @@ static void checkRun(MVHub *hub, MVTestsHeard *heard) {
   BOOL none = [MVTestsWords(hub) containsString:MVWord(@"This folder has no .flow file. Record a test, or choose another folder.")] && [foundAs(hub, @"run:flows") isEqual:@"hidden"];
   results(hub, @{@"flows": @{@"folder": @"/flows", @"count": @6}});
   MVAccentButton *run = (MVAccentButton *)control(hub, @"run:flows");
-  MVCheck(@"tests: a folder's flows are counted, one with none is said so, and with some Run is the page's one filled button", asked && none && [foundAs(hub, @"run:flows") isEqual:@"stands"] && [foundAs(hub, @"testsRecord") isEqual:@"hidden"] && !run.quiet, [NSString stringWithFormat:@"asked %d, none %d, %@", asked, none, foundAs(hub, @"run:flows")]);
+  MVCheck(@"tests: a folder's flows are counted, one with none is said so, and with some Run is the page's one filled button", asked && none && [foundAs(hub, @"run:flows") isEqual:@"stands"] && [foundAs(hub, @"testsRecord") isEqual:@"hidden"] && !run.quiet && [MVTestsWords(hub) containsString:MVWord(@"Each test runs in turn.")] && ![MVTestsWords(hub) containsString:MVWord(@"Runs on the devices you pick, side by side.")], [NSString stringWithFormat:@"asked %d, none %d, %@", asked, none, foundAs(hub, @"run:flows")]);
   [heard forget];
   MVPressTests(hub, @"run:flows");
   NSDictionary *ask = [heard asked:@"run"];
@@ -88,7 +89,7 @@ static void checkRun(MVHub *hub, MVTestsHeard *heard) {
   [heard forget];
   [hub showClients:@{@"run": @{@"name": @"flows", @"code": @1, @"file": @"/x/run/index.html", @"count": @{@"passed": @3, @"failed": @1, @"all": @4}}}];
   MVPump(0.05);
-  MVCheck(@"tests: a run that ends says how it came out, on what, and its row is asked for", [MVTestsWords(hub) containsString:MVFormat(@"%@ of %@ flows passed.", @[@"3", @"4"])] && [foundAs(hub, @"open:flows") isEqual:@"stands"] && [heard asked:@"results"] && !run.quiet, MVTestsWords(hub));
+  MVCheck(@"tests: a run that ends says how it came out under what it runs, which stays, on what, and its row is asked for", [MVTestsWords(hub) containsString:MVFormat(@"%@ of %@ flows passed.", @[@"3", @"4"])] && [MVTestsWords(hub) containsString:MVWord(@"Each test runs in turn.")] && [foundAs(hub, @"open:flows") isEqual:@"stands"] && [heard asked:@"results"] && !run.quiet, MVTestsWords(hub));
   [hub pokeClick:@"chooseFolder"];
   MVCheck(@"tests: Choose… asks for a folder in a panel", [MVLastOpened() isEqual:@"folder panel"], MVLastOpened());
   [tests fillDevice:nil];
@@ -97,15 +98,65 @@ static void checkRun(MVHub *hub, MVTestsHeard *heard) {
   [tests fillDevice:MVTestsDevice(@"SIM-A", @"iPhone 17", @"running")];
 }
 
+static NSDictionary *pool(NSArray *devices, NSArray *waiting) {
+  return @{@"devices": devices,
+           @"waiting": waiting,
+           @"bases": @[]};
+}
+
+/// The pool is a fold that says how many devices are ready, and is open by itself only while a run waits for one.
+static void checkPoolFold(MVHub *hub) {
+  MVRowButton *fold = (MVRowButton *)control(hub, @"testsPool");
+  NSDictionary *held = @{@"pid": @1,
+                         @"tool": @"appdyno test",
+                         @"since": @"10:02"};
+  NSDictionary * (^device)(NSString *, BOOL) = ^NSDictionary *(NSString *name, BOOL isHeld) {
+    NSMutableDictionary *one = [@{@"serial": name, @"name": name, @"platform": @"ios", @"state": @"running"} mutableCopy];
+    if (isHeld) one[@"heldBy"] = held;
+    return one;
+  };
+  NSMutableArray<NSString *> *said = [NSMutableArray array];
+  void (^tell)(NSArray *, NSArray *) = ^(NSArray *devices, NSArray *waiting) {
+    [hub showClients:@{@"pool": pool(devices, waiting)}];
+    MVPump(0.05);
+    [said addObject:[NSString stringWithFormat:@"%@%@", fold.tells, fold.open ? @", open" : @""]];
+  };
+  NSArray *line = @[@{@"for": @"pool:ios",
+                      @"pid": @2,
+                      @"tool": @"appdyno test",
+                      @"since": @"10:05"}];
+  BOOL unread = !fold.tells.length;
+  tell(@[], @[]);
+  tell(@[device(@"P1", NO)], @[]);
+  tell(@[device(@"P1", YES), device(@"P2", NO), device(@"P3", NO)], @[]);
+  tell(@[device(@"P1", YES)], line);
+  tell(@[device(@"P1", NO)], @[]);
+  // put away by the person while a run waits, it stays so; opened by them, it stays open once none waits
+  tell(@[device(@"P1", YES)], line);
+  MVPressTests(hub, @"testsPool");
+  tell(@[device(@"P1", YES)], line);
+  MVPressTests(hub, @"testsPool");
+  tell(@[device(@"P1", NO)], @[]);
+  MVPressTests(hub, @"testsPool");
+  NSString *open = MVWord(@"All in use"), *one = MVWord(@"1 ready");
+  NSArray *want = @[MVWord(@"None yet"), one, MVFormat(@"%@ ready", @[@"2"]), [open stringByAppendingString:@", open"], one, [open stringByAppendingString:@", open"], open, [one stringByAppendingString:@", open"]];
+  MVCheck(@"tests: the pool's fold says how many devices are ready, opens by itself while a run waits for one, and is the person's once they press it", unread && [said isEqual:want], [said componentsJoinedByString:@" / "]);
+}
+
 /// The pool stands where several devices are what a run is for, and is told only while it does.
 static void checkSeveral(MVHub *hub, MVTestsHeard *heard) {
+  MVTestsPane *tests = hub.testsPane;
   BOOL (^told)(BOOL) = ^BOOL(BOOL on) {
     NSDictionary *ask = [heard asked:@"pool"];
     return ask && [ask[@"watch"] boolValue] == on;
   };
-  NSString *hidden = foundAs(hub, @"run:pool-up");
+  NSString *hidden = foundAs(hub, @"testsPool");
   [heard forget];
   MVPressTests(hub, @"on:several");
+  NSString *words = MVTestsWords(hub);
+  MVCheck(@"tests: on several devices one row runs them, in the card that says what and where, and the pool is a closed fold", [foundAs(hub, @"run:lanes") isEqual:@"stands"] && !((MVAccentButton *)control(hub, @"run:lanes")).quiet && [words containsString:MVWord(@"The tests are shared out. One page opens at the end.")] && ![words containsString:MVWord(@"Run on Several Devices")] && ![words containsString:MVWord(@"Each test runs in turn.")] && [foundAs(hub, @"testsPool") isEqual:@"stands"] && [foundAs(hub, @"run:pool-up") isEqual:@"hidden"], words);
+  checkPoolFold(hub);
+  MVPressTests(hub, @"testsPool");
   NSString *what = MVWord(@"Appdyno's own simulators and emulators, copies made to run tests side by side. Your devices stay as they are.");
   NSMutableArray<NSString *> *away = [NSMutableArray array];
   for (NSString *name in @[@"run:lanes", @"run:pool-up", @"run:pool-down", @"run:pool-remove"])
@@ -131,6 +182,10 @@ static void checkSeveral(MVHub *hub, MVTestsHeard *heard) {
   [hub showClients:@{@"run": @{@"name": @"pool-down", @"started": @YES, @"command": @"appdyno pool down"}}];
   [hub showClients:@{@"run": @{@"name": @"pool-down", @"code": @0}}];
   MVCheck(@"tests: a command of the pool ended has the pool read again", told(YES), heard.asks.description);
+  [tests chooseApp:@"com.acme.shop" folder:@""];
+  MVPump(0.05);
+  MVCheck(@"tests: with no folder several devices have nothing to run either, and a first test is offered", [foundAs(hub, @"run:lanes") isEqual:@"hidden"] && [foundAs(hub, @"testsRecord") isEqual:@"stands"] && [MVTestsWords(hub) containsString:MVWord(@"No tests yet")], MVTestsWords(hub));
+  [tests chooseApp:@"com.acme.shop" folder:@"/flows"];
   MVPressTests(hub, @"on:one");
 }
 
