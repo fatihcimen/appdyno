@@ -36,8 +36,8 @@ type Looked = {
   detail: Detail;
   /** Why it may lack a request the app made: what it does not hold is then no proof of none. */
   lacks?: (() => Promise<string | undefined>) | undefined;
-  /** What tells the problems among these requests, by their GraphQL answers too. */
-  judge: (entries: NetworkEntry[]) => Promise<Judge> | Judge;
+  /** What tells the problems among these requests by their GraphQL answers too; without it their statuses do. */
+  judge?: (entries: NetworkEntry[]) => Promise<Judge> | Judge;
   /** Of these, the ones whose GraphQL answer was not looked in; none of a file, which is read whole. */
   unheard?: (entries: NetworkEntry[]) => NetworkEntry[];
 };
@@ -95,7 +95,7 @@ async function lookFor(
     const scoped = entries.filter(
       (e) => e.url && (w.after === undefined || (e.id ?? Infinity) > w.after),
     );
-    w = await judged(w, () => judge(scoped));
+    w = await judged(w, () => judge?.(scoped) ?? wentWrong);
     const looked = scoped.filter((e) => (!e.inFlight || e.kind) && fits(e, w));
     const unread = looked.flatMap((e) =>
       e.id === undefined || e.inFlight || ended.has(e.id) ? [] : [e.id],
