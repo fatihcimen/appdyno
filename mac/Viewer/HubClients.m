@@ -1,6 +1,7 @@
 // AI Clients: every client of the parent's list as it truly stands, what would change before it does, and a way back. All
 // that a row knows comes from the parent; the words a client alone has, its name and how to check it, come from there too.
 #import "HubPage.h"
+#import "HubServer.h"
 #import "Place.h"
 #import "Wait.h"
 #import "Window.h"
@@ -53,11 +54,7 @@ static NSString *readOf(NSDictionary *told) {
   NSStackView *_hereGroup;
   /// Under its heading in the place of the rows, where no client is on this Mac.
   NSTextField *_noneHere;
-  /// The server's token and what it means to give it out, from Start on: nothing to know while it is off.
-  NSView *_whileOn;
-  NSTextField *_listening, *_tokenText;
-  MVInk *_serverMark;
-  NSButton *_power, *_showToken, *_copyToken, *_copyAddress;
+  MVServerPart *_server;
   NSTimer *_timer;
   /// nil till the parent first answers: a Mac with no client and one not looked at yet are told apart.
   NSArray<NSDictionary *> *_rows;
@@ -68,7 +65,7 @@ static NSString *readOf(NSDictionary *told) {
   /// Of those, the ones whose entry was changed meanwhile: what the test finds is of the entry as it was.
   NSMutableSet<NSString *> *_passed;
   NSMutableDictionary<NSString *, NSTextField *> *_stateLines;
-  NSString *_address, *_token, *_failure, *_fresh, *_near;
+  NSString *_fresh, *_near;
   NSData *_drawn;
 }
 
@@ -93,7 +90,8 @@ static NSString *readOf(NSDictionary *told) {
     _hereGroup = MVPageSection(@"On This Mac", @[_here, _noneHere]);
     _browserGroup = MVPageSection(@"In a Browser", @[_browser]);
     _awayGroup.hidden = _browserGroup.hidden = YES;
-    NSStackView *column = MVPlaceColumn(@[MVPageHead(@"AI Clients", @"Connect an AI app, and it can see and drive your devices."), _hereGroup, _awayGroup, _browserGroup, [self server]], MVPageApart);
+    _server = [MVServerPart new];
+    NSStackView *column = MVPlaceColumn(@[MVPageHead(@"AI Clients", @"Connect an AI app, and it can see and drive your devices."), _hereGroup, _awayGroup, _browserGroup, _server.view], MVPageApart);
     // its head and the clients on this Mac stand in the pass that shows it, and the rest a part a pass after
     MVPlaceLater(column, 2);
     NSScrollView *page = MVPlacePage(column);
@@ -107,9 +105,7 @@ static NSString *readOf(NSDictionary *told) {
 - (void)viewDidMoveToWindow {
   [_timer invalidate];
   _timer = nil;
-  // a token shown is for the moment it was asked for
-  _token = nil;
-  [self showToken];
+  [_server hideToken];
   if (!self.window) return;
   MVAskClients(@"list", @{});
   __weak MVClientsPane *weak = self;
@@ -121,22 +117,16 @@ static NSString *readOf(NSDictionary *told) {
 }
 
 - (void)show:(NSDictionary *)message {
-  if (message[@"serverFailed"]) _failure = MVFormat(@"The server could not start: %@", @[message[@"serverFailed"]]);
+  [_server heard:message];
   if (message[@"rows"]) {
     _rows = message[@"rows"];
     [self endNext];
     _browserNames = message[@"browser"] ?: @[];
-    if (message[@"server"]) [self showServer:message[@"server"]];
     if (self.onNotes && message[@"notes"]) self.onNotes(message[@"notes"]);
   }
   if (message[@"preview"]) [self opened:message[@"preview"]];
   if (message[@"done"]) [self changed:message[@"done"]];
   if (message[@"tested"]) [self tested:message[@"tested"]];
-  if (message[@"token"]) {
-    _token = message[@"token"];
-    [self showToken];
-  }
-  if (message[@"copy"]) [self copied:message[@"copy"]];
   if (self.onDoctor && message[@"doctor"]) self.onDoctor(message[@"doctor"]);
   [self drawRows];
 }
@@ -356,95 +346,6 @@ static NSString *readOf(NSDictionary *told) {
     if (MVPlaceIsBehind()) return MVOpenOutside(row[@"file"]);
     return [NSWorkspace.sharedWorkspace activateFileViewerSelectingURLs:@[[NSURL fileURLWithPath:row[@"file"]]]];
   }
-}
-
-/// The server a client in a browser needs: how it stands and Start Server, and the rest once it is asked for. A page of
-/// words of what a token gives stood under a server that was off.
-- (NSView *)server {
-  _serverMark = [[MVInk alloc] initWithSymbol:@"circle" color:MVQuietColor() size:kStateMark];
-  _listening = MVText(@"Off", MVStyleBody);
-  // an address, and what failed, as they are
-  MVHoldContent(_listening);
-  _power = MVPlaceButton(@"Start Server", @"serverPower", self, @selector(powerClicked:));
-  _copyAddress = MVPlaceButton(@"Copy Address", @"copyAddress", self, @selector(copyAddress:));
-  _copyAddress.hidden = YES;
-  NSView *state = MVMarkedRow(_serverMark, _listening, MVPlaceRow(_listening, @[_copyAddress, _power]));
-  _tokenText = MVCodeText(@"");
-  _showToken = MVPlaceButton(@"Show", @"showToken", self, @selector(tokenClicked:));
-  _copyToken = MVPlaceButton(@"Copy", @"copyToken", self, @selector(copyToken:));
-  NSButton *renew = MVPlaceButton(@"New Token", @"newToken", self, @selector(renewClicked:));
-  NSView *token = MVPlaceRow(MVPlaceColumn(@[MVText(@"Token", MVStyleBody), _tokenText], 2), @[_showToken, _copyToken, renew]);
-  [self showToken];
-  NSStackView *all = MVPlaceColumn(@[MVCard(token, 8), MVText(@"What a token gives", MVStyleStrong), MVParagraph(@"Whoever has the address and the token drives your devices. Not just one app: they can read whatever a screen shows, type, install and remove apps, open links, change settings, and read and write files on this Mac where a tool takes a path.", MVStyleCallout), MVText(@"What a tunnel means", MVStyleStrong), MVParagraph(@"This server listens on this Mac alone, and a browser client runs in its maker's cloud. A tunnel, which you run and stop yourself, gives the server a public address. The client's maker sees what the tools return, so assume it sees the screen.", MVStyleCallout), MVParagraph(@"Use a test device with test accounts, and stop the tunnel when you are done. If the address or the token got out, make a new token.", MVStyleCallout), MVParagraph(@"One client at a time: once it has called a tool, it holds the server until 10 minutes after its last call.", MVStyleCallout)], 8);
-  for (NSUInteger at = 1; at < 5; at += 2) [all setCustomSpacing:4 afterView:all.arrangedSubviews[at]];
-  for (NSUInteger at = 0; at < 4; at += 2) [all setCustomSpacing:16 afterView:all.arrangedSubviews[at]];
-  all.hidden = YES;
-  _whileOn = all;
-  NSTextField *about = MVParagraph(@"For an AI client in a browser.", MVStyleBody);
-  NSStackView *section = MVPageSection(@"HTTP Server", @[about, state, all]);
-  [section setCustomSpacing:0 afterView:about];
-  return section;
-}
-
-- (void)showServer:(NSDictionary *)server {
-  _address = server[@"address"];
-  BOOL on = _address.length > 0;
-  if (on) _failure = nil;
-  [_serverMark paint:on ? @"circle.fill" : _failure ? @"xmark.octagon.fill"
-                                                    : @"circle"
-               color:on ? MVGreen() : _failure ? MVRed()
-                                               : MVQuietColor()];
-  NSString *listening = _failure ?: MVWord(@"Off");
-  if (on) listening = MVFormat(@"Listening on %@", @[_address]);
-  _listening.stringValue = listening;
-  BOOL starting = [server[@"starting"] boolValue];
-  _power.title = MVWord(on ? @"Stop Server" : starting ? @"Starting…"
-                                                       : @"Start Server");
-  _power.enabled = !starting;
-  _copyAddress.hidden = !on;
-  // read before the address can be copied, as it starts
-  _whileOn.hidden = !on && !starting;
-}
-
-- (void)showToken {
-  _tokenText.stringValue = _token ?: @"••••••••••••••••••••••••";
-  _showToken.title = MVWord(_token ? @"Hide" : @"Show");
-  _tokenText.accessibilityLabel = MVWord(_token ? @"Token" : @"Token, hidden");
-}
-
-- (void)powerClicked:(id)sender {
-  _failure = nil;
-  MVAskClients(_address.length ? @"stop" : @"start", @{});
-}
-
-- (void)tokenClicked:(id)sender {
-  if (!_token) return MVAskClients(@"token", @{});
-  _token = nil;
-  [self showToken];
-}
-
-- (void)copyToken:(id)sender {
-  MVAskClients(@"copyToken", @{});
-}
-
-- (void)renewClicked:(id)sender {
-  _token = nil;
-  [self showToken];
-  MVAskClients(@"renewToken", @{});
-}
-
-- (void)copyAddress:(NSButton *)sender {
-  if (!_address) return;
-  MVCopyText(_address, MVPlaceBoard());
-  MVSayCopied(sender);
-}
-
-/// A clipboard manager is asked not to keep this.
-- (void)copied:(NSString *)text {
-  NSPasteboard *board = MVPlaceBoard();
-  MVCopyText(text, board);
-  [board setString:@"" forType:@"org.nspasteboard.ConcealedType"];
-  MVSayCopied(_copyToken);
 }
 
 @end

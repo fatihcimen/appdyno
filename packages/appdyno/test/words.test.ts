@@ -549,6 +549,7 @@ describe('the table of words', () => {
   it('has every sentence of the client and help panes, in whatever shape they are kept', () => {
     const missed = [
       'HubClients.m',
+      'HubServer.swift',
       'HubHelp.m',
       'HubConnect.m',
       'HubTools.m',

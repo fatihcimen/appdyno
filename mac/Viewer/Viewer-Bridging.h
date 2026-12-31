@@ -16,6 +16,7 @@
 #import "HarWindow.h"
 #import "HubNetwork.h"
 #import "HubPage.h"
+#import "HubServer.h"
 #import "Lighter.h"
 #import "List.h"
 #import "LogText.h"
