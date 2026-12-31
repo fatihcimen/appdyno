@@ -11,7 +11,7 @@ describe('usage', () => {
       'mcp [--device S] [--app A] [--allow-devices RE] [--allow-apps a,b] [--allow-urls RE] [--allow-data-loss virtual|all] [--allow-power virtual|all] [--ask] [--allow-write dir]... [--allow-build] [--allow-cloud] [--locked] [--toolsets core,device,apps,evidence,network,perf] [--no-other-apps] [--no-home] [--no-passcode] [--silent] [--quiet] [--takeover] [--share] [--animations on|off] [--measurements dir] [--trace-limit-gb N] [--flight-seconds N] [--full-urls] [--proxy-address IP] [--proxy-client IP] [--pool-max N] [--no-install-consent] [--accept-install-warnings] [--no-fetch] [--http 127.0.0.1:PORT]',
     );
     expect(line('install')).toBe(
-      'install [--yes] [--dry-run] [--remove] [--always-allow] [--check [--serial S]]',
+      'install [--yes] [--dry-run] [--remove] [--ask-each-tool] [--always-allow] [--check [--serial S]]',
     );
     expect(line('ios build')).toBe('ios build [--no-fetch]');
     expect(line('test')).toBe(

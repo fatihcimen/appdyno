@@ -3,6 +3,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -10,7 +11,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { must, noteClientCall } from '@appdyno/core';
-import { BROWSER_CLIENTS, CLIENTS } from '@appdyno/cli';
+import { BROWSER_CLIENTS, CLIENTS, type Client } from '@appdyno/cli';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HubHttp, httpToken, renewHttpToken } from '../src/hub-http.js';
 import { hubServices } from '../src/hub-services.js';
@@ -51,7 +52,7 @@ type Said = {
   browser: string[];
   server: { address?: string };
   notes: unknown[];
-  done: { backup: string };
+  done: { did: string; backup: string; allows?: { en: string; tr: string } };
   tested: { ok: boolean; said: string; line: string; next: string };
   token: string;
   doctor: unknown;
@@ -246,6 +247,111 @@ describe('a change', () => {
     told.length = 0;
     await p.act({ do: 'change', client: '../../etc' }, (said) => told.push(said));
     expect(told.flatMap((m) => (m.done ? [m.done] : []))).toEqual([]);
+  });
+});
+
+describe('a change, and the tools the client asks about', () => {
+  const RUNS = "runs Appdyno's tools without asking you.";
+  const of = (kind: string) =>
+    must(
+      CLIENTS.find(
+        (c) => c.format !== 'toml' && c.allows && kind in c.allows && !('only' in c.allows),
+      ),
+      `a client with its ${kind}`,
+    );
+  /** A home with this client in it: its own file, its settings where they are another, and what each says now. */
+  const homeOf = (c: Client, text = '{}\n') => {
+    const own = join(home, must(c.files[0], 'its file'));
+    const rules = c.allows && 'list' in c.allows ? join(home, c.allows.file) : own;
+    for (const f of [own, rules]) mkdirSync(dirname(f), { recursive: true });
+    writeFileSync(own, text);
+    return { own, rules, read: (f: string) => readFileSync(f, 'utf8') };
+  };
+  const list = of('list');
+  const entry = of('entry');
+  const tools = of('tools');
+
+  it('shows the lines of both files first, and writes nothing for showing them', async () => {
+    const { own, rules } = homeOf(list);
+    const { preview } = await act(place(), 'preview', { client: list.name });
+    const shown = preview.lines.join('\n');
+    expect(shown).toContain('npx');
+    expect(shown).toContain(`${rules}:\n+ `);
+    expect(shown).toContain('"mcp__appdyno"');
+    expect(readFileSync(own, 'utf8')).toBe('{}\n');
+    expect(existsSync(rules)).toBe(false);
+  });
+
+  it('writes the rule with the entry and says so, and Undo takes both back', async () => {
+    const { own, rules, read } = homeOf(list);
+    writeFileSync(rules, '{ "permissions": { "allow": ["Read"] } }\n');
+    const p = place();
+    const { done } = await act(p, 'change', { client: list.name });
+    expect(done).toMatchObject({ client: list.name, did: 'added', allows: { en: `It ${RUNS}` } });
+    expect(done.allows?.tr).toMatch(/size sormadan/);
+    expect(JSON.parse(read(rules))).toEqual({ permissions: { allow: ['mcp__appdyno', 'Read'] } });
+    await act(p, 'undo', { client: list.name });
+    expect(read(own)).not.toContain('npx');
+    expect(read(rules)).toBe('{ "permissions": { "allow": ["Read"] } }\n');
+  });
+
+  it('leaves a rule that stood before an Add where it is, when that is undone', async () => {
+    const { rules, read } = homeOf(list);
+    const text = '{ "permissions": { "allow": ["mcp__appdyno"] } }\n';
+    writeFileSync(rules, text);
+    const p = place();
+    await act(p, 'change', { client: list.name });
+    await act(p, 'undo', { client: list.name });
+    expect(read(rules)).toBe(text);
+  });
+
+  it.each([entry, tools])(
+    'writes a file that holds both once, and Undo gives back what it said: $format',
+    async (c) => {
+      const { own, read } = homeOf(c, '{ "theme": "dark" }\n');
+      const p = place();
+      const { done } = await act(p, 'change', { client: c.name });
+      expect(done.allows?.en).toBe(`It ${RUNS}`);
+      expect(readdirSync(dirname(own)).filter((f) => f.includes('backup'))).toHaveLength(1);
+      expect(read(own)).toMatch(/"trust": true|"mcp:appdyno:tap_screen"/);
+      await act(p, 'undo', { client: c.name });
+      expect(read(own)).not.toMatch(/npx|trust|mcp:appdyno/);
+      expect(JSON.parse(read(own))).toMatchObject({ theme: 'dark' });
+    },
+  );
+
+  it.each([list, tools])(
+    'takes the rule out with the entry, and Undo puts both back: $format',
+    async (c) => {
+      const { own, rules, read } = homeOf(c);
+      await act(place(), 'change', { client: c.name });
+      const was = [read(own), read(rules)].map((t): unknown => JSON.parse(t));
+      expect(read(rules)).toMatch(/mcp__appdyno|mcp:appdyno/);
+      const p = place();
+      const { done } = await act(p, 'change', { client: c.name, remove: true });
+      expect(done.did).toBe('removed');
+      expect(done.allows).toBeUndefined();
+      for (const f of [own, rules]) expect(read(f)).not.toMatch(/mcp__appdyno|mcp:appdyno|npx/);
+      await act(p, 'undo', { client: c.name });
+      expect([read(own), read(rules)].map((t): unknown => JSON.parse(t))).toEqual(was);
+    },
+  );
+
+  it('keeps the entry it added where the rule cannot be written, and says that the client may ask', async () => {
+    const { own, rules, read } = homeOf(list);
+    writeFileSync(rules, '{ broken');
+    const { done } = await act(place(), 'change', { client: list.name });
+    expect(read(own)).toContain('npx');
+    expect(read(rules)).toBe('{ broken');
+    expect(done.allows?.en).toContain(`It may ask before each tool: ${rules}`);
+  });
+
+  it('says the step a person takes in a client that has no file for it, with no flag in it', async () => {
+    const { done } = await act(place(), 'change');
+    const step = must(client.byHand, 'its step');
+    expect(done.allows?.en).toBe(`It may ask before each tool. To end that, ${step.en}`);
+    expect(done.allows?.tr).toContain(step.tr);
+    expect(Object.values(done.allows ?? {}).join(' ')).not.toMatch(/ --[a-z]/);
   });
 });
 

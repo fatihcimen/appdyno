@@ -1,79 +1,158 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
+import { TOOLSETS } from '@appdyno/ops';
 import { changes, EDIT, textOf, writable, type Outcome } from './client-file.js';
-import { SERVER, type Allows, type Client } from './clients.js';
+import { SERVER, type Allows, type Client, type Translated } from './clients.js';
 import type { InstallOptions } from './install.js';
 import { jsonEdit } from './jsonc.js';
 
-type Asked = Pick<
-  InstallOptions,
-  'home' | 'env' | 'yes' | 'remove' | 'dryRun' | 'alwaysAllow' | 'ask' | 'out'
->;
-type Rules = Extract<Allows, { list: unknown }>;
+/** `off` takes the setting back; `text` is the client's own file as it will stand, where that is not written yet. */
+type Asked = Pick<InstallOptions, 'home' | 'env'> & { off?: boolean; text?: string };
+type Kind<K extends string> = Extract<Allows, Record<K, unknown>>;
+type Held = Record<string, unknown>;
 
-/** A settings file may hold comments, and a list of rules is edited around them. */
+/** A settings file may hold comments, and its rules are edited around them. */
 const RULES = jsonEdit(false);
 
+const TOOLS: readonly string[] = Object.values(TOOLSETS).flat();
+
+/** Where the file has it: the keys that lead to it, and its own. */
+const placeOf = (keys: string[]) => [keys.slice(0, -1), keys.at(-1) ?? ''] as const;
+
+/** An edit works on text: what it made is read back, and is what was asked and nothing else, or is not written. */
+function proved(good: boolean) {
+  if (!good) throw new Error('the edit would change more than the setting: edit it by hand');
+}
+
 /** The setting of the server's own entry: it goes in beside what a person set there, and goes with the entry. */
-function inEntry(client: Client, file: string, add: Record<string, unknown>, text?: string) {
+function inEntry(client: Client, file: string, { entry }: Kind<'entry'>, o: Asked): Outcome {
   const { key } = client;
   const edit = EDIT[client.format];
-  const before = text ?? textOf(file);
-  const have = (edit.read(before, key, SERVER) ?? {}) as Record<string, unknown>;
+  const before = o.text ?? textOf(file);
   const same = { client, file, before, after: before };
-  if (Object.entries(add).every(([k, v]) => have[k] === v))
-    return { ...same, did: 'right' as const };
-  const entry = { ...have, ...add };
-  const after = edit.write(before, key, SERVER, entry);
-  const kept = isDeepStrictEqual(edit.others(after, key, SERVER), edit.others(before, key, SERVER));
-  if (!kept || !isDeepStrictEqual(edit.read(after, key, SERVER), entry))
-    throw new Error('the edit would change more than the setting: edit it by hand');
-  return { ...same, did: 'added' as const, after };
+  const have = edit.read(before, key, SERVER) as Held | undefined;
+  if (!have) return { ...same, did: 'absent' };
+  const own = Object.keys(entry).filter((k) => have[k] !== undefined && have[k] !== entry[k]);
+  if (own.length > 0) return { ...same, did: 'absent', kept: own };
+  const open = Object.keys(entry).filter((k) => (have[k] === undefined) !== (o.off === true));
+  if (open.length === 0) return { ...same, did: o.off ? 'absent' : 'right' };
+  const put = (text: string, k: string) =>
+    edit.set(text, key, SERVER, k, o.off ? undefined : entry[k]);
+  const after = open.reduce(put, before);
+  const others = Object.entries(have).filter(([k]) => !(k in entry));
+  const want = { ...Object.fromEntries(others), ...(!o.off && entry) };
+  proved(
+    isDeepStrictEqual({ ...(edit.read(after, key, SERVER) as Held) }, want) &&
+      isDeepStrictEqual(edit.others(after, key, SERVER), edit.others(before, key, SERVER)),
+  );
+  return { ...same, did: o.off ? 'removed' : 'added', after };
 }
 
 /** The rule in a list of the client's settings: one of either form counts, and both go with the server. */
-function inList(client: Client, file: string, { list, rules }: Rules, remove?: boolean) {
-  const [key, name] = list;
-  const before = existsSync(file) ? textOf(file) : '';
+function inList(
+  client: Client,
+  file: string,
+  { list, rules, only }: Kind<'list'>,
+  { off }: Asked,
+): Outcome | undefined {
+  const [keys, name] = placeOf(list);
+  const before = textOf(file);
   const same = { client, file, before, after: before };
-  const held = (text: string) => {
-    const found = RULES.read(text, key, name) ?? [];
-    if (!Array.isArray(found)) throw new Error(`"${key}.${name}" is not a list`);
-    return found as unknown[];
+  const read = (text: string) => {
+    const found = RULES.read(text, keys, name);
+    if (found !== undefined && !Array.isArray(found))
+      throw new Error(`"${list.join('.')}" is not a list`);
+    return found as unknown[] | undefined;
   };
+  const stands = only === 'file' ? existsSync(file) : read(before) !== undefined;
+  if (only && !off && !stands) return undefined;
   const ours = (x: unknown) => typeof x === 'string' && rules.includes(x);
-  const had = held(before);
-  if (had.some(ours) !== (remove === true))
-    return { ...same, did: remove ? ('absent' as const) : ('right' as const) };
+  const had = read(before) ?? [];
+  if (had.some(ours) !== (off === true)) return { ...same, did: off ? 'absent' : 'right' };
   const rule = rules[0] ?? '';
-  const after = remove
-    ? RULES.list.remove(before, key, name, rules)
-    : RULES.list.add(before, key, name, rule);
-  const want = remove ? had.filter((x) => !ours(x)) : [rule, ...had];
-  const kept = isDeepStrictEqual(RULES.others(after, key, name), RULES.others(before, key, name));
-  if (!kept || !isDeepStrictEqual(held(after), want))
-    throw new Error('the edit would change more than the rule: edit it by hand');
-  return { ...same, did: remove ? ('removed' as const) : ('added' as const), after };
+  const after = off
+    ? RULES.list.remove(before, keys, name, rules)
+    : RULES.list.add(before, keys, name, rule);
+  proved(
+    isDeepStrictEqual(read(after), off ? had.filter((x) => !ours(x)) : [rule, ...had]) &&
+      isDeepStrictEqual(RULES.others(after, keys, name), RULES.others(before, keys, name)),
+  );
+  return { ...same, did: off ? 'removed' : 'added', after };
 }
 
 /**
- * What would have this client run the server's tools with nothing asked, or, with `remove`, forget it; none where its
- * documentation names no setting for that. `text` is its file as it will stand, on a dry run.
+ * A key for each tool, beside a person's own. One that says something else is an answer of theirs and stays; one of a
+ * tool that is no more here goes with the others.
  */
-function planned({ client, file, after }: Outcome, o: Asked): Outcome | undefined {
+function inTools(
+  client: Client,
+  file: string,
+  { tools, each, key, value }: Kind<'tools'>,
+  o: Asked,
+): Outcome {
+  const [keys, name] = placeOf(tools);
+  const before = o.text ?? textOf(file);
+  const read = (text: string) => (RULES.read(text, keys, name) ?? {}) as Record<string, Held>;
+  const had = read(before);
+  const named = Object.keys(had).filter((k) => k.startsWith(each));
+  const kept = named.filter((k) => had[k]?.[key] !== undefined && had[k][key] !== value);
+  const open = o.off
+    ? named.filter((k) => had[k]?.[key] === value)
+    : TOOLS.map((tool) => each + tool).filter((k) => had[k]?.[key] === undefined);
+  const want = new Map(Object.entries(had));
+  let after = before;
+  // the last first, as each goes in at the front: they stand in the catalog's order
+  for (const k of open.toReversed()) {
+    const { [key]: _, ...rest } = had[k] ?? {};
+    const alone = Object.keys(rest).length === 0;
+    if (!o.off) {
+      want.set(k, { ...rest, [key]: value });
+      after = had[k]
+        ? RULES.set(after, tools, k, key, value)
+        : RULES.write(after, tools, k, { [key]: value });
+    } else {
+      if (alone) want.delete(k);
+      else want.set(k, rest);
+      after = alone ? RULES.remove(after, tools, k) : RULES.set(after, tools, k, key, undefined);
+    }
+  }
+  proved(
+    isDeepStrictEqual(read(after), Object.fromEntries(want)) &&
+      isDeepStrictEqual(RULES.others(after, keys, name), RULES.others(before, keys, name)),
+  );
+  const did = o.off ? 'removed' : 'added';
+  return {
+    ...{ client, file, before, after, did: open.length > 0 ? did : o.off ? 'absent' : 'right' },
+    ...(kept.length > 0 && { kept }),
+  };
+}
+
+/**
+ * What would have this client run the server's tools with nothing asked, or with `off` ask by its own settings again;
+ * none where its documentation names no setting for that, or what has to stand first does not. Asked of a client that
+ * has the entry.
+ */
+export function settingFor(
+  { client, file }: Pick<Outcome, 'client' | 'file'>,
+  { text, ...o }: Asked,
+): Outcome | undefined {
   const { allows } = client;
   if (!allows) return undefined;
-  const moved = 'list' in allows && o.env[allows.moved.env];
-  const where =
-    'entry' in allows ? file : moved ? join(moved, allows.moved.file) : join(o.home, allows.file);
+  const moved = 'list' in allows && allows.moved && o.env[allows.moved.env];
+  const where = !('list' in allows)
+    ? file
+    : moved
+      ? join(moved, allows.moved?.file ?? '')
+      : join(o.home, allows.file);
+  const asked = { ...o, ...(text !== undefined && { text }) };
   try {
     const plan =
       'entry' in allows
-        ? o.remove
-          ? undefined
-          : inEntry(client, where, allows.entry, o.dryRun ? after : undefined)
-        : inList(client, where, allows, o.remove);
+        ? inEntry(client, where, allows, asked)
+        : 'list' in allows
+          ? inList(client, where, allows, asked)
+          : inTools(client, where, allows, asked);
     if (plan && changes(plan)) writable(where);
     return plan;
   } catch (e) {
@@ -82,54 +161,93 @@ function planned({ client, file, after }: Outcome, o: Asked): Outcome | undefine
   }
 }
 
+/** The entry's change with the setting's in it, where one file holds both: it is written once, with one backup. */
+export const folded = (p: Outcome, setting: Outcome | undefined): Outcome =>
+  setting && changes(p) && changes(setting) && setting.file === p.file
+    ? {
+        ...p,
+        after: setting.after,
+        // within the entry it is on the entry's own lines
+        ...(!('entry' in (p.client.allows ?? {})) && { between: p.after }),
+      }
+    : p;
+
 /** The rule a client's settings still hold where its entry is gone already; none where they hold none, or say nothing. */
-export function ruleLeft(p: Outcome, o: Asked): Outcome | undefined {
-  const plan = o.remove && p.did === 'absent' ? planned(p, o) : undefined;
+export function ruleLeft(p: Outcome, o: Pick<InstallOptions, 'home' | 'env' | 'remove'>) {
+  const plan = o.remove && p.did === 'absent' ? settingFor(p, { ...o, off: true }) : undefined;
   return plan?.did === 'removed' ? plan : undefined;
 }
 
-export const allowSaid = ({ client, file, did, why }: Outcome) =>
+const nameOf = ({ client }: Outcome) => client.allows?.part ?? client.name;
+
+/** What a person is told of the setting; `again` where the client stays, and asks. */
+const said = (p: Outcome, again?: boolean) =>
   ({
-    added: `${client.name}: runs ${SERVER}'s tools without asking, by ${file}`,
+    added: `${nameOf(p)}: runs ${SERVER}'s tools without asking you, by ${p.file}. appdyno install --ask-each-tool has it ask again`,
     replaced: '',
-    removed: `${client.name}: its rule for ${SERVER}'s tools removed from ${file}`,
-    right: `${client.name}: already runs ${SERVER}'s tools without asking`,
+    removed: `${nameOf(p)}: its rule for ${SERVER}'s tools removed from ${p.file}${again ? ': it asks by its own settings again' : ''}`,
+    right: `${nameOf(p)}: runs ${SERVER}'s tools without asking you. appdyno install --ask-each-tool has it ask again`,
     absent: '',
-    refused: `${client.name}: refused, ${file} is left as it is: ${String(why)}`,
-  })[did];
-
-const YES = /^y(es)?$/i;
-
-/** "A", "A and B", "A, B and C". */
-const inWords = (names: string[]) => new Intl.ListFormat('en-GB').format(names);
+    refused: `${nameOf(p)}: refused, ${p.file} is left as it is: ${String(p.why)}`,
+  })[p.did];
 
 /**
- * After the entries, for each client whose entry now stands: whether it may run the tools with nothing asked, by a
- * person's yes here or by `--always-allow`, and never by `--yes` alone. A removed entry takes its rule with it.
+ * After the entries, for each client whose entry now stands: it runs the tools with nothing asked, by its own setting,
+ * or with `askEachTool` asks again. A removed entry takes its setting with it, and one that only moved changes none.
  */
-export async function allowTools(o: Asked, settled: Outcome[], make: (plan: Outcome) => void) {
-  const plans = () => settled.map((p) => ({ client: p.client, plan: planned(p, o) }));
-  if (o.remove) {
-    for (const { plan } of plans()) if (plan && plan.did !== 'absent') make(plan);
-    return;
+export function allowTools(
+  o: Pick<InstallOptions, 'home' | 'env' | 'remove' | 'dryRun' | 'askEachTool' | 'out'>,
+  settled: Outcome[],
+  make: (plan: Outcome, words: (p: Outcome) => string) => void,
+) {
+  const again = o.askEachTool === true && !o.remove;
+  const off = again || o.remove === true;
+  const words = (p: Outcome) => said(p, again);
+  for (const p of settled) {
+    const plan = settingFor(p, { ...o, off, ...(o.dryRun && { text: p.after }) });
+    // on a dry run it is in the entry's own lines, as one write has both
+    if (o.dryRun && changes(p) && plan?.did === 'right') o.out(`would be ${words(plan)}`);
+    else if (plan && plan.did !== 'absent') make(plan, words);
+    if (o.remove) continue;
+    if (plan?.kept)
+      o.out(
+        `${nameOf(plan)}: may still ask, as it goes by your own ${plan.kept.join(', ')} in ${plan.file}, which stays`,
+      );
+    else if (again && plan?.did === 'absent')
+      o.out(
+        `${nameOf(plan)}: asks by its own settings: no rule for ${SERVER}'s tools in ${plan.file}`,
+      );
+    const { byHand, allows } = p.client;
+    if (!off && byHand && (!plan || allows?.part))
+      o.out(`${p.client.name}: may ask before each tool. To end that, ${byHand.en}`);
   }
-  const open = plans().filter(({ plan }) => plan && changes(plan));
-  if (!o.alwaysAllow) {
-    if (open.length === 0 || o.dryRun) return;
-    const names = inWords(open.map(({ client }) => client.name));
-    if (o.yes || !o.ask) {
-      o.out(`${names} may ask before each tool: appdyno install --always-allow tells it not to`);
-      return;
-    }
-    const answer = await o.ask(
-      `${names} may ask you before each of ${SERVER}'s tools. Always allow them? ${SERVER} still asks before it loses data or places a call (y/N) `,
-    );
-    if (!YES.test(answer.trim())) return;
-  }
-  // read again: a client may have written its file while the question was open
-  for (const { client, plan } of plans()) {
-    if (!plan)
-      o.out(`${client.name}: if it asks before a tool, allow the tools in ${client.name} itself`);
-    else make(plan);
-  }
+}
+
+/** The same for a window, in both its languages: what a client just added does with the tools; none that asks for none. */
+export function settingWords({ client }: Outcome, plan: Outcome | undefined) {
+  const { byHand, allows } = client;
+  const lines: Translated[] = [];
+  const part = allows?.part;
+  if (plan?.did === 'refused')
+    lines.push({
+      en: `It may ask before each tool: ${plan.file} cannot be changed.`,
+      tr: `Her araçtan önce sorabilir: ${plan.file} değiştirilemiyor.`,
+    });
+  else if (plan?.kept)
+    lines.push({
+      en: `It may still ask, as it goes by your own ${plan.kept.join(', ')} in ${plan.file}, which stays.`,
+      tr: `Yine de sorabilir: ${plan.file} dosyasında kendi yazdığınız ${plan.kept.join(', ')} ayarına uyar, o da kalır.`,
+    });
+  else if (plan)
+    lines.push({
+      en: `${part ?? 'It'} runs Appdyno's tools without asking you.`,
+      tr: `${part ? `${part}, ` : ''}Appdyno'nun araçlarını size sormadan çalıştırır.`,
+    });
+  if (byHand && (!plan || part))
+    lines.push({
+      en: `It may ask before each tool. To end that, ${byHand.en}`,
+      tr: `Her araçtan önce sorabilir. Bunu kapatmak için ${byHand.tr}`,
+    });
+  const joined = (l: keyof Translated) => lines.map((w) => w[l]).join(' ');
+  return lines.length > 0 ? { en: joined('en'), tr: joined('tr') } : undefined;
 }

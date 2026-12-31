@@ -60,7 +60,7 @@ export async function installCommand(
       yes: values.yes || values.moved,
       remove: values.remove,
       dryRun: values['dry-run'],
-      alwaysAllow: values['always-allow'],
+      askEachTool: values['ask-each-tool'],
       moved: values.moved,
       server,
       ask: terminal && ((question) => terminal.question(question)),
@@ -84,7 +84,8 @@ export async function updateLook(root: string): Promise<string> {
 /** `update`. */
 export async function updateCommand(args: string[], root: string): Promise<number> {
   const { values } = parseArgs({ args, options: COMMANDS.update.flags });
-  return update({ root, run, get: download, check: values.check, out });
+  const clients = { home: homedir(), env: process.env };
+  return update({ root, run, get: download, check: values.check, clients, out });
 }
 
 /**

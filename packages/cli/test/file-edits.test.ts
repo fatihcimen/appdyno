@@ -6,6 +6,94 @@ import { jsonEdit } from '../src/jsonc.js';
 import { tomlEdit } from '../src/toml.js';
 import { EDITOR, STATE, TOML } from './samples.js';
 
+describe('a place in a JSON file by the keys that lead to it', () => {
+  const edit = jsonEdit(false);
+  const PLACE = ['agent', 'rules', 'tools'];
+  const ALLOW = { default: 'allow' };
+
+  it('writes with every key the file has none of, a line each', () => {
+    expect(edit.write('{\n  "a": 1\n}\n', PLACE, 'x', ALLOW)).toBe(
+      '{\n  "agent": {\n    "rules": {\n      "tools": {\n        "x": { "default": "allow" }\n      }\n    }\n  },\n  "a": 1\n}\n',
+    );
+  });
+
+  it.each([
+    '{ "agent": { "rules": { "tools": {} } } }\n',
+    '{ "agent": { "rules": { "tools": { "y": 1 }, "b": 2 }, "c": 3 } }\n',
+    '{\n  // mine\n  "agent": {\n    "model": "m", // the small one\n    "rules": {\n      /* by hand */\n      "tools": {\n        "y": { "default": "deny" }, // never\n      },\n    },\n  },\n}\n',
+  ])('gives a file back byte for byte, comments and all: %j', (text) => {
+    const after = edit.write(text, PLACE, 'x', ALLOW);
+    expect(edit.read(after, PLACE, 'x')).toEqual(ALLOW);
+    expect(edit.others(after, PLACE, 'x')).toEqual(edit.others(text, PLACE, 'x'));
+    expect(edit.remove(after, PLACE, 'x')).toBe(text);
+  });
+
+  it('writes one value deep in the file, and leaves what stands beside it', () => {
+    const text =
+      '{ "agent": { "rules": { "tools": { "x": { /* why */ "default": "ask", "n": 1 } } } } }';
+    expect(edit.write(text, [...PLACE, 'x'], 'default', 'allow')).toBe(
+      text.replace('ask', 'allow'),
+    );
+  });
+
+  it('is nowhere in a file with only some of its keys, and taking out of it changes nothing', () => {
+    for (const text of ['{}', '{ "agent": {} }', '{ "agent": { "rules": { "tools": {} } } }']) {
+      expect(edit.read(text, PLACE, 'x')).toBeUndefined();
+      expect(edit.remove(text, PLACE, 'x')).toBe(text);
+    }
+  });
+
+  it('refuses a key that holds no object, by all the keys to it', () => {
+    const text = '{ "agent": { "rules": true } }';
+    expect(() => edit.write(text, PLACE, 'x', ALLOW)).toThrow('"agent.rules" is not an object');
+    expect(() => edit.read(text, PLACE, 'x')).toThrow('"agent.rules" is not an object');
+  });
+
+  it('takes a list of the file itself, with no key before it', () => {
+    const text = '{\n  // mine\n  "allowed": ["a:*", "b:c"],\n  "z": 1\n}\n';
+    const after = edit.list.add(text, [], 'allowed', 'x:*');
+    expect(edit.read(after, [], 'allowed')).toEqual(['x:*', 'a:*', 'b:c']);
+    expect(edit.others(after, [], 'allowed')).toEqual({ z: 1 });
+    expect(edit.list.remove(after, [], 'allowed', ['x:*'])).toBe(text);
+  });
+});
+
+describe("one key of the server's entry", () => {
+  const json = jsonEdit(false);
+  const put = (text: string, value?: string) => tomlEdit.set(text, 's', SERVER, 'mode', value);
+  const HEAD = `[s.${SERVER}]\n# the tablet\ncommand = "x" # mine\n`;
+
+  it('goes in and out of a JSON entry with every comment kept', () => {
+    const text = `{ "s": { "${SERVER}": { /* the tablet */ "command": "x" } } }\n`;
+    const after = json.set(text, 's', SERVER, 'trust', true);
+    expect(json.read(after, 's', SERVER)).toEqual({ command: 'x', trust: true });
+    expect(json.set(after, 's', SERVER, 'trust', undefined)).toBe(text);
+  });
+
+  it.each([
+    HEAD,
+    `a = 1\n\n${HEAD}\n[s.${SERVER}.env]\nA = "1"\n\n[t]\nb = 2\n`,
+    `[s.${SERVER}]\n\n[t]\nb = 2\n`,
+  ])('goes in and out of a TOML table with every comment kept: %j', (text) => {
+    const after = put(text, 'approve');
+    expect(tomlEdit.read(after, 's', SERVER)).toMatchObject({ mode: 'approve' });
+    expect(tomlEdit.others(after, 's', SERVER)).toEqual(tomlEdit.others(text, 's', SERVER));
+    for (const l of text.split('\n')) expect(after).toContain(l);
+    expect(put(after)).toBe(text);
+  });
+
+  it('takes the place of the value it had, and ends a last line that has no end', () => {
+    expect(put(`[s.${SERVER}]\nmode = "ask"\nx = 1\n`, 'approve')).toBe(
+      `[s.${SERVER}]\nmode = "approve"\nx = 1\n`,
+    );
+    expect(put(`[s.${SERVER}]\nx = 1`, 'approve')).toBe(`[s.${SERVER}]\nx = 1\nmode = "approve"\n`);
+  });
+
+  it('is put in no file that has no such table', () => {
+    expect(put('a = 1\n', 'approve')).toBe('a = 1\n');
+  });
+});
+
 describe('a JSON file', () => {
   const edit = jsonEdit(false);
   const add = (text: string) => edit.write(text, 'servers', SERVER, STDIO);

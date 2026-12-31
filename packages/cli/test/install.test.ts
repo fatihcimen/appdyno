@@ -42,6 +42,7 @@ function homeWith(client: Client, text?: string) {
   return { home, file };
 }
 
+/** The entry alone: `always-allow.test.ts` holds the setting that goes in beside it. */
 async function run(home: string, o: Partial<InstallOptions> = {}) {
   const out: string[] = [];
   const err: string[] = [];
@@ -49,6 +50,7 @@ async function run(home: string, o: Partial<InstallOptions> = {}) {
     home,
     env: {},
     yes: true,
+    askEachTool: true,
     out: (l) => out.push(l),
     err: (l) => err.push(l),
     ...o,
@@ -231,8 +233,7 @@ describe('install', () => {
     const ask = vi.fn(() => Promise.resolve('2'));
     const { code, out } = await run(home, { yes: false, ask });
     expect(code).toBe(0);
-    // which, then whether the one picked may run the tools unasked
-    expect(ask).toHaveBeenCalledTimes(2);
+    expect(ask).toHaveBeenCalledOnce();
     expect(out[0]).toMatch(/^1\. /);
     expect(out[1]).toMatch(/^2\. /);
     expect(readFileSync(first, 'utf8')).toBe('{}\n');

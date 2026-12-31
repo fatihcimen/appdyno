@@ -24,35 +24,59 @@ npx -y appdyno install --dry-run  # shows what it would change
 npx -y appdyno install            # asks which clients; --yes takes all of them
 ```
 
-It finds the clients on this Mac and changes only appdyno's own entry in each file, with a backup beside it. This is what it says for one client:
+It finds the clients on this Mac, and changes only appdyno's own entry and [the setting below](#stop-the-client-asking-before-each-tool), with a backup beside each file. This is what it says for one client:
 
 ```text
 Gemini CLI: added to /Users/you/.gemini/settings.json
+Gemini CLI: runs appdyno's tools without asking you. appdyno install --ask-each-tool has it ask again
 restart a client for it to see the change
 ```
 
 Restart the client: most read their list only when they start. Then ask it to list the devices.
 
-`npx -y appdyno install --remove` takes the entry out, and the rule below with it. A client it does not find has not made its folder yet: open it once, or add the entry by hand as below.
+`npx -y appdyno install --remove` takes the entry out, and the setting below with it. A client it does not find has not made its folder yet: open it once, or add the entry by hand as below.
 
 You need Node 22 or newer. With no Node, use [the Mac app](mac-app.md), which carries its own and adds the clients with a click.
 
 ### Stop the client asking before each tool
 
-Many clients ask you before they run a tool. `appdyno install` asks once whether to stop that, and writes the client's own setting on a `y`. To say it ahead, or for a client you added before:
+Many clients ask you before they run a tool. That prompt is another program's, and `appdyno install` turns it off for appdyno's tools: it writes the client's own setting for that, and says so for each client. For a client you added before 1.8.0, run it once more.
+
+To have the client ask again, or to leave the setting out from the start:
 
 ```sh
-npx -y appdyno install --always-allow
+npx -y appdyno install --ask-each-tool
 ```
 
-| the client                       | what it writes                                                                |
-| -------------------------------- | ----------------------------------------------------------------------------- |
-| Claude Code                      | `mcp__appdyno` in `permissions.allow` of `~/.claude/settings.json`            |
-| Codex, and ChatGPT's desktop app | `default_tools_approval_mode = "approve"` in appdyno's entry                  |
-| Gemini CLI                       | `"trust": true` in appdyno's entry                                            |
-| any other                        | nothing: if it asks before a tool, allow the tools in the client's own window |
+With the prompt off, nobody looks at a call before it runs. Use a test device and test accounts.
 
-`--yes` alone never writes it. appdyno asks nothing of its own, unless you start it with `--ask`: [what goes ahead](../reference/approvals.md).
+| the client                       | what it writes                                                                                                      |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Claude Code                      | `mcp__appdyno` in `permissions.allow` of `~/.claude/settings.json`                                                  |
+| Codex, and ChatGPT's desktop app | `default_tools_approval_mode = "approve"` in appdyno's entry                                                        |
+| Gemini CLI                       | `"trust": true` in appdyno's entry, which counts in a folder you trusted                                            |
+| Zed                              | a key for each tool, as `mcp:appdyno:tap_screen`, with `"default": "allow"` under `agent.tool_permissions.tools`    |
+| Antigravity's command line       | `mcp(appdyno/*)` in `permissions.allow` of `~/.gemini/antigravity-cli/settings.json`, only where that file is there |
+| Cursor                           | `appdyno:*` in `mcpAllowlist` of `~/.cursor/permissions.json`, only where that list is there                        |
+| opencode, Cline CLI              | nothing: they run a tool without asking unless you set them to ask                                                  |
+
+For the rest it prints the one step you take yourself:
+
+| the client               | what you do                                                                                                                                                    |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cursor with no such list | put `"mcpAllowlist": ["appdyno:*"]` in `~/.cursor/permissions.json`. That list takes the place of the one in Cursor's window, so put in it what that one holds |
+| Antigravity's app        | open Settings, Permissions, Tool permissions, MCP tools, and add `appdyno/*` with Allow                                                                        |
+| VS Code                  | run Chat: Manage Tool Approval from the Command Palette, and allow appdyno without approval                                                                    |
+| Devin Desktop            | the first time it asks, allow every tool of the server permanently                                                                                             |
+| Claude Desktop           | choose Always allow when it asks, or for all of them under Customize, Connectors, appdyno, Tool permissions                                                    |
+
+- Your other rules stay as they are, with their comments and their order, and a backup stays beside each file.
+- A value you set yourself stays too, such as `default_tools_approval_mode = "prompt"`, and the answer names it. That is how a client keeps asking whoever runs `appdyno install`: `--ask-each-tool` counts for the one run.
+- Zed knows no word for all of a server's tools. After an update that brings a new tool, run `appdyno install` once more.
+- `appdyno update` changes none of these settings. It says in one line which clients may still ask.
+- `--always-allow`, from before 1.8.0, is still accepted. It is what `appdyno install` now does by itself.
+
+appdyno asks nothing of its own, unless you start it with `--ask`: [what goes ahead](../reference/approvals.md).
 
 ## Check that it works
 
@@ -102,7 +126,7 @@ Flags go at the end of `args`, as `"--device", "emulator-5554"` or `"--allow-app
 
 `--scope user` makes it available in every project. Without it the server is added to the current folder only.
 
-A permission saved for a tool by a name from before 1.3.0, such as `mcp__appdyno__screen`, no longer matches a tool: allow the whole server instead, with `appdyno install --always-allow`, or by hand as `mcp__appdyno` in `permissions.allow` of `~/.claude/settings.json` or of a project's `.claude/settings.json`: see [Upgrading from 1.2](upgrade-1.3.md#saved-permissions).
+A permission saved for a tool by a name from before 1.3.0, such as `mcp__appdyno__screen`, no longer matches a tool: allow the whole server instead, with `appdyno install`, or by hand as `mcp__appdyno` in `permissions.allow` of `~/.claude/settings.json` or of a project's `.claude/settings.json`: see [Upgrading from 1.2](upgrade-1.3.md#saved-permissions).
 
 ### Claude Desktop
 

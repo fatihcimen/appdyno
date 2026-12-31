@@ -1,6 +1,9 @@
 import { tmpdir } from 'node:os';
 import { ToolError } from '@appdyno/ops';
 import { installApp, readAppcast, type Get } from './appcast.js';
+import { mayAsk } from './client-state.js';
+import { SERVER } from './clients.js';
+import type { InstallOptions } from './install.js';
 import {
   installedBy,
   manifestOf,
@@ -33,6 +36,8 @@ export type UpdateOptions = {
   out: (line: string) => void;
   /** Where a release is verified; the system's temporary folder by default. */
   tmp?: string;
+  /** Where the clients' settings are, which this only reads: given, as `install` is given a home. */
+  clients?: Pick<InstallOptions, 'home' | 'env'>;
 };
 
 const AFTER = [
@@ -180,5 +185,11 @@ export async function update(o: UpdateOptions & { check?: boolean | undefined })
     o.out(`updated: ${me.version} to ${latest.version}`);
     latest.after.forEach((line) => o.out(line));
   }
+  // a look is read by the app, line by line
+  const asking = o.clients && !o.check ? mayAsk(o.clients) : [];
+  if (asking.length > 0)
+    o.out(
+      `${new Intl.ListFormat('en-GB').format(asking)} may ask before each of ${SERVER}'s tools: appdyno install ends that`,
+    );
   return 0;
 }

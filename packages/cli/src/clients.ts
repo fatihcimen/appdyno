@@ -30,11 +30,24 @@ export type Named = {
 
 /**
  * What tells a client to run this server's tools with nothing asked, as its own documentation has it: a setting of the
- * server's entry, or a rule in a list of a settings file of its own, which it reads in either form.
+ * server's entry, a rule in a list of a settings file, which it reads in any of these forms, or a key for each tool in
+ * the file that has the entry, for a client that knows no word for them all.
  */
-export type Allows =
+export type Allows = {
+  /** What of the client goes by it, where that is not the whole. */
+  part?: string;
+} & (
   | { entry: Record<string, string | boolean> }
-  | { file: string; moved: { env: string; file: string }; list: [string, string]; rules: string[] };
+  | {
+      file: string;
+      moved?: { env: string; file: string };
+      list: string[];
+      rules: string[];
+      /** What has to stand before it is written: a file that says its program is here, or a list whose first rule would put away the one in the client's window. */
+      only?: 'file' | 'list';
+    }
+  | { tools: string[]; each: string; key: string; value: string }
+);
 
 export type Client = Named & {
   /** Under the home folder, in order: the first that exists, else the first whose folder does. */
@@ -48,8 +61,10 @@ export type Client = Named & {
   entry: (server: Stdio) => Record<string, unknown>;
   /** The client writes this file itself: added to when it exists, and never begun for it. */
   ownFile?: true;
-  /** Where its documentation names a setting for it; a client with none has the choice in its own window, if at all. */
+  /** Where its documentation names a setting for it. */
   allows?: Allows;
+  /** What a person does in the client itself, where no file is known to have the setting, or not for all of it. */
+  byHand?: Translated;
   /** Opened from the Dock, so it has none of a shell's `PATH`, and its entry is tried with none. */
   dock?: true;
 };
@@ -93,6 +108,10 @@ export const CLIENTS: Client[] = [
     format: 'json',
     key: 'mcpServers',
     entry: (server) => server,
+    byHand: {
+      en: 'choose Always allow when it asks, or for all of them under Customize, Connectors, appdyno, Tool permissions.',
+      tr: 'sorduğunda Always allow seçin, ya da hepsi için: Customize, Connectors, appdyno, Tool permissions.',
+    },
     dock: true,
   },
   {
@@ -106,6 +125,16 @@ export const CLIENTS: Client[] = [
     format: 'jsonc',
     key: 'mcpServers',
     entry: (server) => server,
+    allows: {
+      file: '.cursor/permissions.json',
+      list: ['mcpAllowlist'],
+      rules: [`${SERVER}:*`],
+      only: 'list',
+    },
+    byHand: {
+      en: `put "mcpAllowlist": ["${SERVER}:*"] in ~/.cursor/permissions.json. That list takes the place of the one in its window: put in it what that one holds.`,
+      tr: `~/.cursor/permissions.json dosyasına "mcpAllowlist": ["${SERVER}:*"] yazın. Bu liste penceresindekinin yerine geçer: oradakileri de buna yazın.`,
+    },
   },
   {
     name: 'VS Code',
@@ -119,6 +148,10 @@ export const CLIENTS: Client[] = [
     format: 'jsonc',
     key: 'servers',
     entry: (server) => ({ type: 'stdio', ...server }),
+    byHand: {
+      en: 'run Chat: Manage Tool Approval from its Command Palette, and allow appdyno there without approval.',
+      tr: "Command Palette'ten Chat: Manage Tool Approval komutunu çalıştırın ve appdyno'ya orada without approval ile izin verin.",
+    },
   },
   {
     name: 'Windsurf',
@@ -129,6 +162,10 @@ export const CLIENTS: Client[] = [
     format: 'jsonc',
     key: 'mcpServers',
     entry: (server) => server,
+    byHand: {
+      en: 'allow every tool of the server permanently, the first time it asks.',
+      tr: 'ilk sorduğunda sunucunun bütün araçlarına kalıcı olarak izin verin.',
+    },
   },
   {
     name: 'Codex and ChatGPT desktop',
@@ -161,6 +198,17 @@ export const CLIENTS: Client[] = [
     format: 'jsonc',
     key: 'mcpServers',
     entry: (server) => server,
+    allows: {
+      part: 'Antigravity CLI',
+      file: '.gemini/antigravity-cli/settings.json',
+      list: ['permissions', 'allow'],
+      rules: [`mcp(${SERVER}/*)`],
+      only: 'file',
+    },
+    byHand: {
+      en: `open Settings, Permissions, Tool permissions, MCP tools in its app, and add ${SERVER}/* with Allow.`,
+      tr: `uygulamasında Settings, Permissions, Tool permissions, MCP tools bölümünü açın ve ${SERVER}/* değerini Allow ile ekleyin.`,
+    },
   },
   {
     name: 'Gemini CLI',
@@ -187,6 +235,12 @@ export const CLIENTS: Client[] = [
     format: 'jsonc',
     key: 'context_servers',
     entry: (server) => ({ ...server, env: {} }),
+    allows: {
+      tools: ['agent', 'tool_permissions', 'tools'],
+      each: `mcp:${SERVER}:`,
+      key: 'default',
+      value: 'allow',
+    },
   },
   {
     name: 'opencode',

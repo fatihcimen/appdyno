@@ -2,6 +2,10 @@
 
 type Member = { name: string; start: number; value: number; end: number; comma?: number };
 type Members = { members: Member[]; close: number };
+/** Where in the file: a key of it, or the keys that lead to a place in it, and none for the file itself. */
+type Place = string | readonly string[];
+
+const keysOf = (place: Place) => (typeof place === 'string' ? [place] : place);
 
 const isSpace = (c: string | undefined) => c === ' ' || c === '\t' || c === '\n' || c === '\r';
 
@@ -236,66 +240,79 @@ export function jsonEdit(strict: boolean) {
     return { text, plain, root, open: spaceAfter(plain, 0) };
   }
 
-  const listIn = (root: Record<string, unknown>, key: string) => {
-    const list = root[key];
-    if (list !== undefined && !isObject(list)) throw new Error(`"${key}" is not an object`);
-    return list;
-  };
-
-  /** A list left empty stays: it is the user's, and only the entry is this tool's. A name that stands twice goes twice. */
-  function remove(file: string, key: string, name: string): string {
-    const { text, plain, open } = parsed(file);
-    const list = membersOf(plain, open).members.findLast((m) => m.name === key);
-    if (!list) return text;
-    const inner = membersOf(plain, list.value);
-    const i = inner.members.findLastIndex((m) => m.name === name);
-    return i < 0 ? text : remove(cut(text, list.value, inner, i), key, name);
+  /** The object at a place, or nothing where the file has none. */
+  function objectAt(root: Record<string, unknown>, keys: readonly string[]) {
+    let at: Record<string, unknown> | undefined = root;
+    for (const [i, key] of keys.entries()) {
+      const next: unknown = at?.[key];
+      if (next !== undefined && !isObject(next))
+        throw new Error(`"${keys.slice(0, i + 1).join('.')}" is not an object`);
+      at = next;
+    }
+    return at;
   }
 
-  function write(file: string, key: string, name: string, entry: unknown): string {
-    const { text, plain, root, open } = parsed(file);
-    listIn(root, key);
-    const top = membersOf(plain, open);
-    const first = top.members[0];
+  /** As far as the file goes along these keys: where that object opens, and the keys it has none of. */
+  function reached({ plain, root, open }: ReturnType<typeof parsed>, keys: readonly string[]) {
+    objectAt(root, keys);
+    let at = open;
+    for (const [i, key] of keys.entries()) {
+      const next = membersOf(plain, at).members.findLast((m) => m.name === key);
+      if (!next) return { at, rest: keys.slice(i) };
+      at = next.value;
+    }
+    return { at, rest: [] };
+  }
+
+  /** A list left empty stays: it is the user's, and only the entry is this tool's. A name that stands twice goes twice. */
+  function remove(file: string, place: Place, name: string): string {
+    const whole = parsed(file);
+    const { at, rest } = reached(whole, keysOf(place));
+    const inner = membersOf(whole.plain, at);
+    const i = inner.members.findLastIndex((m) => m.name === name);
+    return rest.length > 0 || i < 0
+      ? whole.text
+      : remove(cut(whole.text, at, inner, i), place, name);
+  }
+
+  function write(file: string, place: Place, name: string, entry: unknown): string {
+    const whole = parsed(file);
+    const { text, plain, open } = whole;
+    const { at, rest } = reached(whole, keysOf(place));
+    const first = membersOf(plain, open).members[0];
     const unit =
       (first && plain.slice(open + 1, first.start).includes('\n')
         ? lineIndent(plain, first.start)
         : '') || '  ';
-    const line = `${JSON.stringify(name)}: ${oneLine(entry)}`;
-    const list = top.members.findLast((m) => m.name === key);
-    if (!list)
-      return insert(
-        text,
-        plain,
-        open,
-        top,
-        unit,
-        (indent) => `${JSON.stringify(key)}: {\n${indent}${unit}${line}\n${indent}}`,
-      );
-    const inner = membersOf(plain, list.value);
-    const have = inner.members.findLast((m) => m.name === name);
-    return have
-      ? splice(text, have.value, have.end, oneLine(entry))
-      : insert(text, plain, list.value, inner, unit, () => line);
+    const inner = membersOf(plain, at);
+    const have = rest.length === 0 && inner.members.findLast((m) => m.name === name);
+    if (have) return splice(text, have.value, have.end, oneLine(entry));
+    /** The entry in the keys that are not there yet, a line each. */
+    const within = ([key, ...more]: readonly string[], indent: string): string =>
+      key === undefined
+        ? `${JSON.stringify(name)}: ${oneLine(entry)}`
+        : `${JSON.stringify(key)}: {\n${indent}${unit}${within(more, indent + unit)}\n${indent}}`;
+    return insert(text, plain, at, inner, unit, (indent) => within(rest, indent));
   }
 
-  /** Where the list `key`.`name` opens, and what it holds; none where the file has no such list. */
-  function listAt({ plain, root, open }: ReturnType<typeof parsed>, key: string, name: string) {
-    const list = listIn(root, key)?.[name];
+  /** Where the list `name` opens at a place, and what it holds; none where the file has no such list. */
+  function listAt(whole: ReturnType<typeof parsed>, place: Place, name: string) {
+    const keys = keysOf(place);
+    const list = objectAt(whole.root, keys)?.[name];
     if (list === undefined) return undefined;
-    if (!Array.isArray(list)) throw new Error(`"${key}.${name}" is not a list`);
-    const outer = membersOf(plain, open).members.findLast((m) => m.name === key);
-    const at = outer && membersOf(plain, outer.value).members.findLast((m) => m.name === name);
-    return at && { from: at.value, holds: list as unknown[] };
+    if (!Array.isArray(list)) throw new Error(`"${[...keys, name].join('.')}" is not a list`);
+    const { at } = reached(whole, keys);
+    const found = membersOf(whole.plain, at).members.findLast((m) => m.name === name);
+    return found && { from: found.value, holds: list as unknown[] };
   }
 
   /** A list of a file, one item at a time: a person's own items, and the comments among them, stay as they are. */
   const list = {
     /** With `item` at its front, where taking it out again is the inverse. */
-    add(file: string, key: string, name: string, item: string): string {
+    add(file: string, place: Place, name: string, item: string): string {
       const at = parsed(file);
-      const found = listAt(at, key, name);
-      if (!found) return write(file, key, name, [item]);
+      const found = listAt(at, place, name);
+      if (!found) return write(file, place, name, [item]);
       const { text, plain } = at;
       const word = JSON.stringify(item);
       const first = itemsOf(plain, found.from).items[0];
@@ -306,13 +323,13 @@ export function jsonEdit(strict: boolean) {
     },
 
     /** Without any of `items`, however often each stands there. */
-    remove(file: string, key: string, name: string, items: string[]): string {
+    remove(file: string, place: Place, name: string, items: string[]): string {
       const at = parsed(file);
-      const found = listAt(at, key, name);
+      const found = listAt(at, place, name);
       const i = found?.holds.findIndex((x) => typeof x === 'string' && items.includes(x)) ?? -1;
       if (!found || i < 0) return file;
       const cut = cutItem(at.text, found.from, itemsOf(at.plain, found.from), i);
-      return list.remove(cut, key, name, items);
+      return list.remove(cut, place, name, items);
     },
   };
 
@@ -321,13 +338,25 @@ export function jsonEdit(strict: boolean) {
     write,
     list,
 
-    read: (file: string, key: string, name: string) => listIn(parsed(file).root, key)?.[name],
+    /** One key of the entry, put or, with no value, taken out: what a person wrote beside it stays. */
+    set: (file: string, place: Place, name: string, key: string, value: unknown) =>
+      value === undefined
+        ? remove(file, [...keysOf(place), name], key)
+        : write(file, [...keysOf(place), name], key, value),
+
+    read: (file: string, place: Place, name: string) =>
+      objectAt(parsed(file).root, keysOf(place))?.[name],
 
     /** All the file says but the entry. */
-    others(file: string, key: string, name: string) {
+    others(file: string, place: Place, name: string) {
       const { root } = parsed(file);
-      const { [name]: _entry, ...rest } = listIn(root, key) ?? {};
-      return { ...root, [key]: rest };
+      const keys = keysOf(place);
+      objectAt(root, keys);
+      const without = (at: unknown, [key, ...more]: readonly string[]): Record<string, unknown> => {
+        const { [key ?? name]: next, ...rest } = (at ?? {}) as Record<string, unknown>;
+        return key === undefined ? rest : { ...rest, [key]: without(next, more) };
+      };
+      return without(root, keys);
     },
   };
 }

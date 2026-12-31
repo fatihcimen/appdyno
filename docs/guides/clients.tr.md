@@ -24,35 +24,59 @@ npx -y appdyno install --dry-run  # neyi değiştireceğini gösterir
 npx -y appdyno install            # hangi istemciler diye sorar; --yes hepsini seçer
 ```
 
-Bu Mac'teki istemcileri bulur, her birinin dosyasında yalnızca appdyno'nun kendi girdisini değiştirir ve yanında bir yedek bırakır. Bir istemci için söylediği:
+Bu Mac'teki istemcileri bulur, yalnızca appdyno'nun kendi girdisini ve [aşağıdaki ayarı](#i̇stemci-her-araçtan-önce-sormasın) değiştirir, her dosyanın yanında bir yedek bırakır. Bir istemci için söylediği:
 
 ```text
 Gemini CLI: added to /Users/you/.gemini/settings.json
+Gemini CLI: runs appdyno's tools without asking you. appdyno install --ask-each-tool has it ask again
 restart a client for it to see the change
 ```
 
 İstemciyi yeniden başlatın: çoğu listesini yalnızca açılırken okur. Sonra ondan cihazları listelemesini isteyin.
 
-`npx -y appdyno install --remove` girdiyi ve onunla birlikte aşağıdaki kuralı çıkarır. Bulamadığı bir istemci klasörünü henüz oluşturmamıştır: bir kez açın ya da girdiyi aşağıdaki gibi elle ekleyin.
+`npx -y appdyno install --remove` girdiyi ve onunla birlikte aşağıdaki ayarı çıkarır. Bulamadığı bir istemci klasörünü henüz oluşturmamıştır: bir kez açın ya da girdiyi aşağıdaki gibi elle ekleyin.
 
 Node 22 ya da üstü gerekir. Node yoksa kendi Node'unu taşıyan ve istemcileri tek tıklamayla ekleyen [Mac uygulamasını](mac-app.tr.md) kullanın.
 
 ### İstemci her araçtan önce sormasın
 
-Birçok istemci bir aracı çalıştırmadan önce size sorar. `appdyno install` bunu kapatmak isteyip istemediğinizi bir kez sorar, `y` derseniz istemcinin kendi ayarını yazar. Bunu baştan söylemek için ya da daha önce eklediğiniz bir istemci için:
+Birçok istemci bir aracı çalıştırmadan önce size sorar. Bu soru başka bir programındır ve `appdyno install` onu appdyno'nun araçları için kapatır: istemcinin bunun için olan kendi ayarını yazar ve bunu her istemci için söyler. 1.8.0'dan önce eklediğiniz bir istemci için bir kez daha çalıştırın.
+
+İstemcinin yeniden sorması ya da ayarın baştan hiç yazılmaması için:
 
 ```sh
-npx -y appdyno install --always-allow
+npx -y appdyno install --ask-each-tool
 ```
 
-| istemci                                  | ne yazar                                                                                 |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Claude Code                              | `~/.claude/settings.json` dosyasının `permissions.allow` alanına `mcp__appdyno`          |
-| Codex ve ChatGPT'nin masaüstü uygulaması | appdyno'nun girdisine `default_tools_approval_mode = "approve"`                          |
-| Gemini CLI                               | appdyno'nun girdisine `"trust": true`                                                    |
-| başka her istemci                        | hiçbir şey: bir araçtan önce soruyorsa araçlara istemcinin kendi penceresinde izin verin |
+Bu soru kapalıyken bir çağrıya çalışmadan önce kimse bakmaz. Test cihazı ve test hesapları kullanın.
 
-`--yes` tek başına bunu hiç yazmaz. appdyno, onu `--ask` ile başlatmadıysanız, kendisi hiçbir şey sormaz: [hemen yapılanlar](../reference/approvals.tr.md).
+| istemci                                  | ne yazar                                                                                                                      |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Claude Code                              | `~/.claude/settings.json` dosyasının `permissions.allow` alanına `mcp__appdyno`                                               |
+| Codex ve ChatGPT'nin masaüstü uygulaması | appdyno'nun girdisine `default_tools_approval_mode = "approve"`                                                               |
+| Gemini CLI                               | appdyno'nun girdisine `"trust": true`; güvendiğiniz bir klasörde geçerlidir                                                   |
+| Zed                                      | `agent.tool_permissions.tools` altına her araç için `mcp:appdyno:tap_screen` gibi bir anahtar, `"default": "allow"` değeriyle |
+| Antigravity'nin komut satırı             | `~/.gemini/antigravity-cli/settings.json` dosyasının `permissions.allow` alanına `mcp(appdyno/*)`, yalnızca o dosya varsa     |
+| Cursor                                   | `~/.cursor/permissions.json` dosyasının `mcpAllowlist` listesine `appdyno:*`, yalnızca o liste varsa                          |
+| opencode, Cline CLI                      | hiçbir şey: siz sormaya ayarlamadıkça bir aracı sormadan çalıştırırlar                                                        |
+
+Kalanlar için, sizin yapacağınız tek adımı yazar:
+
+| istemci                          | ne yaparsınız                                                                                                                                              |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| böyle bir listesi olmayan Cursor | `~/.cursor/permissions.json` dosyasına `"mcpAllowlist": ["appdyno:*"]` yazın. Bu liste Cursor'ın penceresindekinin yerine geçer, oradakileri de buna yazın |
+| Antigravity'nin uygulaması       | Settings, Permissions, Tool permissions, MCP tools bölümünü açın ve `appdyno/*` değerini Allow ile ekleyin                                                 |
+| VS Code                          | Command Palette'ten Chat: Manage Tool Approval komutunu çalıştırın ve appdyno'ya without approval ile izin verin                                           |
+| Devin Desktop                    | ilk sorduğunda sunucunun bütün araçlarına kalıcı olarak izin verin                                                                                         |
+| Claude Desktop                   | sorduğunda Always allow seçin ya da hepsi için Customize, Connectors, appdyno, Tool permissions bölümünü kullanın                                          |
+
+- Öteki kurallarınız, yorumları ve sıralarıyla olduğu gibi kalır; her dosyanın yanında bir yedek durur.
+- Kendi yazdığınız bir değer de kalır, örneğin `default_tools_approval_mode = "prompt"`, ve yanıt onu adıyla söyler. `appdyno install` komutunu kim çalıştırırsa çalıştırsın istemcinin hep sorması böyle sağlanır: `--ask-each-tool` yalnızca o çalıştırma için geçerlidir.
+- Zed'de bir sunucunun bütün araçlarını birden anlatan bir yazım yoktur. Yeni bir araç getiren bir güncellemeden sonra `appdyno install` komutunu bir kez daha çalıştırın.
+- `appdyno update` bu ayarların hiçbirini değiştirmez. Hangi istemcilerin hâlâ sorabileceğini tek satırda söyler.
+- 1.8.0'dan önceki `--always-allow` hâlâ kabul edilir. `appdyno install` artık onun yaptığını kendiliğinden yapar.
+
+appdyno, onu `--ask` ile başlatmadıysanız, kendisi hiçbir şey sormaz: [hemen yapılanlar](../reference/approvals.tr.md).
 
 ## Çalıştığını doğrulayın
 
@@ -102,7 +126,7 @@ Seçenekler `args`'ın sonuna yazılır, `"--device", "emulator-5554"` ya da `"-
 
 `--scope user` sunucuyu bütün projelerde kullanılabilir kılar. Bu seçenek olmadan sunucu yalnızca bulunduğunuz klasöre eklenir.
 
-Bir araç için 1.3.0'dan önceki bir adla kaydedilmiş bir izin, örneğin `mcp__appdyno__screen`, artık hiçbir araçla eşleşmez: bunun yerine `appdyno install --always-allow` ile bütün sunucuya izin verin ya da elle `mcp__appdyno` yazın, `~/.claude/settings.json` dosyasının ya da bir projenin `.claude/settings.json` dosyasının `permissions.allow` alanına: bkz. [1.2'den geçiş](upgrade-1.3.tr.md#kaydedilmiş-izinler).
+Bir araç için 1.3.0'dan önceki bir adla kaydedilmiş bir izin, örneğin `mcp__appdyno__screen`, artık hiçbir araçla eşleşmez: bunun yerine `appdyno install` ile bütün sunucuya izin verin ya da elle `mcp__appdyno` yazın, `~/.claude/settings.json` dosyasının ya da bir projenin `.claude/settings.json` dosyasının `permissions.allow` alanına: bkz. [1.2'den geçiş](upgrade-1.3.tr.md#kaydedilmiş-izinler).
 
 ### Claude Desktop
 

@@ -1,7 +1,9 @@
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { must } from '@appdyno/core';
 import { assert, beforeEach, describe, expect, it } from 'vitest';
+import { CLIENTS, SERVER, STDIO } from '../src/clients.js';
 import { compareVersions, type Run } from '../src/release.js';
 import { update } from '../src/update.js';
 
@@ -125,7 +127,7 @@ function fake(root: string, answers: Answers = {}) {
   return { run, calls, words: () => calls.map((c) => c.word) };
 }
 
-function updating(root: string, answers: Answers = {}, check = false) {
+function updating(root: string, answers: Answers = {}, check = false, home?: string) {
   const npm = fake(root, answers);
   const out: string[] = [];
   const tmp = temp();
@@ -135,6 +137,7 @@ function updating(root: string, answers: Answers = {}, check = false) {
     get: refusedGet,
     tmp,
     check,
+    ...(home && { clients: { home, env: {} } }),
     out: (s) => out.push(s),
   });
   return Promise.resolve({ npm, out, tmp, going });
@@ -203,6 +206,41 @@ describe('appdyno update', () => {
     expect(words).toContain(`built from ${REPOSITORY}`);
     expect(words).toContain(`updated: 1.0.0 to ${LATEST}`);
     expect(words).toMatch(/running MCP server keeps the old code until its client restarts it/);
+  });
+
+  describe('and the clients that ask before each tool', () => {
+    const client = must(
+      CLIENTS.find((c) => c.allows && 'entry' in c.allows && c.format === 'jsonc'),
+      'a client with the setting in its entry',
+    );
+    const homeWith = (entry: object) => {
+      const home = temp();
+      const file = join(home, must(client.files[0], 'its file'));
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, JSON.stringify({ [client.key]: { [SERVER]: entry } }));
+      return { home, text: () => readFileSync(file, 'utf8') };
+    };
+    const line = `${client.name} may ask before each of ${SERVER}'s tools: appdyno install ends that`;
+
+    it('are named in one line, after an upgrade and with none to make, and stay as they are', async () => {
+      const { home, text } = homeWith(STDIO);
+      const was = text();
+      for (const answers of [{}, { view: view('1.0.0') }]) {
+        const r = await updating(copyAt(GLOBAL), answers, false, home);
+        expect(await r.going).toBe(0);
+        expect(r.out.at(-1)).toBe(line);
+      }
+      expect(text()).toBe(was);
+    });
+
+    it('are not named where the setting stands, nor by a look alone, which the app reads', async () => {
+      const set = homeWith({ ...STDIO, trust: true });
+      const done = await updating(root, {}, false, set.home);
+      await done.going;
+      const looked = await updating(copyAt(GLOBAL), {}, true, homeWith(STDIO).home);
+      await looked.going;
+      for (const { out } of [done, looked]) expect(out.join('\n')).not.toContain('may ask');
+    });
   });
 
   it('upgrades with pnpm where pnpm keeps it, and verifies with npm all the same', async () => {

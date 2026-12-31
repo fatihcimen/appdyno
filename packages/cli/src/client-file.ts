@@ -17,6 +17,8 @@ export const EDIT = { json: jsonEdit(true), jsonc: jsonEdit(false), toml: tomlEd
 
 /** A changed line is shown this far: a settings file on one line holds much else. */
 const MAX_SHOWN = 200;
+/** And this many of a run of them: a client with a key for each tool gets a line a tool. */
+const MAX_LINES = 12;
 
 /** What a change to one file of a client is, before it is made. */
 export type Outcome = {
@@ -25,8 +27,12 @@ export type Outcome = {
   did: 'added' | 'replaced' | 'removed' | 'right' | 'absent' | 'refused';
   before: string;
   after: string;
+  /** Between two edits of one file, which can stand far apart in it: each is shown by itself. */
+  between?: string;
   /** This server's entry as it stands, whatever it holds, for putting back. */
   had?: unknown;
+  /** What a person set to the contrary, by its keys: it stays. */
+  kept?: string[];
   why?: string;
 };
 
@@ -66,8 +72,13 @@ export function apply({ file, before, after }: Outcome) {
   return backup;
 }
 
-/** The lines that differ: no two edits here touch far apart, so one run covers them. */
-export function changedLines(before: string, after: string) {
+/** The lines a change differs by, those of each edit in one run. */
+export const linesOf = ({ before, between = before, after }: Outcome) => [
+  ...changedLines(before, between),
+  ...changedLines(between, after),
+];
+
+function changedLines(before: string, after: string) {
   const a = before.split('\n');
   const b = after.split('\n');
   let head = 0;
@@ -79,8 +90,15 @@ export function changedLines(before: string, after: string) {
     a[a.length - 1 - tail] === b[b.length - 1 - tail]
   )
     tail++;
-  const shown = (sign: string, lines: string[]) =>
-    lines.map((l) => `${sign} ${l.length > MAX_SHOWN ? `${l.slice(0, MAX_SHOWN)}...` : l}`);
+  const shown = (sign: string, lines: string[]) => {
+    const more = lines.length > MAX_LINES + 1 ? lines.length - MAX_LINES : 0;
+    return [
+      ...lines
+        .slice(0, more ? MAX_LINES : undefined)
+        .map((l) => `${sign} ${l.length > MAX_SHOWN ? `${l.slice(0, MAX_SHOWN)}...` : l}`),
+      ...(more ? [`${sign} ... and ${more} more lines`] : []),
+    ];
+  };
   return [
     ...shown('-', a.slice(head, a.length - tail)),
     ...shown('+', b.slice(head, b.length - tail)),

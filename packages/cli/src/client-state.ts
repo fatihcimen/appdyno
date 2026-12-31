@@ -1,4 +1,6 @@
 import { clientCalls, type ClientCall, type ClientLink } from '@appdyno/core';
+import { settingFor } from './always-allow.js';
+import { changes } from './client-file.js';
 import { BROWSER_CLIENTS, CLIENTS, type Client, type Named, type Stdio } from './clients.js';
 import { fileOf, outcomeFor, type InstallOptions } from './install.js';
 import { DOCK_PATH } from './person-path.js';
@@ -109,3 +111,12 @@ export function entryEnv(
     ...entry.env,
   };
 }
+
+/** The clients that have this server and not the setting `install` would write, by name. */
+export const mayAsk = (o: Where): string[] =>
+  CLIENTS.flatMap((client) => {
+    const file = fileOf(client, o);
+    if (!file || outcomeFor(client, file, o).had === undefined) return [];
+    const plan = settingFor({ client, file }, o);
+    return plan && changes(plan) ? [client.allows?.part ?? client.name] : [];
+  });

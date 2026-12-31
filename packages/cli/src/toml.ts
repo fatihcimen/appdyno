@@ -1,7 +1,8 @@
 /** A TOML settings file edited by its text: only this server's own tables change. */
 
 type Table = { name: string; start: number; end: number };
-type Key = { table: string; name: string; value: string };
+/** `start` and `end` are its line's, or its lines'. */
+type Key = { table: string; name: string; value: string; start: number; end: number };
 
 const BARE_VALUE = /^(?:true|false|[+-]?(?:inf|nan)|[+-]?\d[\w.:+-]*(?: \d[\w.:+-]*)?)/;
 
@@ -119,8 +120,9 @@ function scan(text: string) {
     const from = i;
     value();
     const table = tables.at(-1);
-    keys.push({ table: table?.name ?? '', name, value: text.slice(from, i) });
+    const given = text.slice(from, i);
     lineEnd();
+    keys.push({ table: table?.name ?? '', name, value: given, start, end: i });
     if (table) table.end = i;
   }
 }
@@ -186,7 +188,9 @@ export const tomlEdit = {
     const apart = (table: string) => table !== full && !table.startsWith(`${full}.`);
     return {
       tables: tables.map((t) => t.name).filter(apart),
-      keys: keys.filter((k) => apart(k.table)),
+      keys: keys
+        .filter((k) => apart(k.table))
+        .map(({ table, name: of, value }) => ({ table, name: of, value })),
     };
   },
 
@@ -197,6 +201,17 @@ export const tomlEdit = {
     if (table) return text.slice(0, table.start) + section + text.slice(table.end);
     const gap = text === '' || text.endsWith('\n\n') ? '' : text.endsWith('\n') ? '\n' : '\n\n';
     return `${text}${gap}${section}`;
+  },
+
+  /** One key of the server's table, put or, with no value, taken out: what a person wrote beside it stays. */
+  set(text: string, key: string, name: string, field: string, value: unknown) {
+    const { full, keys, table } = located(text, key, name);
+    if (!table) return text;
+    const have = keys.find((k) => k.table === full && k.name === field);
+    const at = have ?? { start: table.end, end: table.end };
+    const before = text.slice(0, at.start);
+    const line = value === undefined ? '' : `${field} = ${encoded(value)}\n`;
+    return `${before}${line && !before.endsWith('\n') ? '\n' : ''}${line}${text.slice(at.end)}`;
   },
 
   remove(text: string, key: string, name: string) {

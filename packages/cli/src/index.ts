@@ -7,7 +7,8 @@ export {
   type Stdio,
 } from './clients.js';
 export { clientRows, entryCommand, entryEnv, type ClientRow } from './client-state.js';
-export { apply, changedLines, changes } from './client-file.js';
+export { folded, settingFor, settingWords } from './always-allow.js';
+export { apply, changes, linesOf, type Outcome } from './client-file.js';
 export { fileOf, install, outcomeFor } from './install.js';
 export { download } from './appcast.js';
 export { appCommand, installCheck, installedBy, manifestOf, serverOf } from './installed.js';

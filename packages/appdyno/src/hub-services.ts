@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs';
 import {
   ago,
   clientCalls,
@@ -10,22 +9,21 @@ import {
   type DeviceProvider,
   type Need,
 } from '@appdyno/core';
-import {
-  apply,
-  BROWSER_CLIENTS,
-  changedLines,
-  changes,
-  clientRows,
-  CLIENTS,
-  fileOf,
-  outcomeFor,
-  type Stdio,
-} from '@appdyno/cli';
+import { BROWSER_CLIENTS, clientRows, CLIENTS, type Stdio } from '@appdyno/cli';
 import { Adb, ownSwitches, PLATFORM_TOOLS } from '@appdyno/driver-android';
 import { keptTeam, xcodeTeams, type XcodeTeam } from '@appdyno/driver-apple';
 import type { Policy } from '@appdyno/ops';
 import { runKeys } from '@appdyno/perf';
 import { runPageOf, type HubServices } from '@appdyno/hub';
+import {
+  changeOf,
+  clientNamed,
+  planned,
+  previewOf,
+  undoOf,
+  type Undo,
+  type Where,
+} from './hub-client-change.js';
 import { TRIED, tryBrowser, tryEntry, type Tried } from './hub-client-test.js';
 import { guideFor, listedPhones, runnerChecks } from './hub-connect.js';
 import { HubHttp, httpToken, renewHttpToken } from './hub-http.js';
@@ -83,21 +81,7 @@ const POOL_MS = 2_000;
 
 type Message = Record<string, unknown>;
 type Say = (said: Message) => void;
-/** How a change is taken back: only the one entry, by the same edit, as a client may have written its file since. */
-type Undo = { back?: Record<string, unknown> };
-
-/** Where the clients' files are, and what a client runs. */
-type Where = Pick<ServicesOptions, 'home' | 'env' | 'server'>;
-
 const serialOf = (given: unknown) => (typeof given === 'string' ? given : undefined);
-const clientNamed = (m: Message) => CLIENTS.find((c) => c.name === m.client);
-
-/** A person's word on a client, read fresh: a client may have written its file since the preview. */
-function planned(where: Where, m: Message, asked: Parameters<typeof outcomeFor>[2]) {
-  const client = clientNamed(m);
-  const file = client && fileOf(client, where);
-  return client && file ? outcomeFor(client, file, { ...where, ...asked }) : undefined;
-}
 
 /** The phone in a person's hand, and how far along they are, as the Connect place shows it. */
 async function connectPlace(
@@ -221,51 +205,35 @@ export function hubServices(o: ServicesOptions): HubServices {
       say({ apps: [...new Set(kept.map((k) => k.app))], fromApp });
     },
     preview: (m, say) => {
-      const plan = planned(where, m, { remove: m.remove === true });
-      if (!plan) return;
-      say({
-        preview: {
-          client: plan.client.name,
-          remove: m.remove === true,
-          file: plan.file,
-          did: plan.did,
-          backup: existsSync(plan.file),
-          lines: changedLines(plan.before, plan.after),
-          ...(plan.why && { why: plan.why }),
-        },
-      });
+      const preview = previewOf(where, m.client, m.remove === true);
+      if (preview) say({ preview });
     },
     change: (m, say) => {
-      const plan = planned(where, m, { remove: m.remove === true });
-      if (!plan || !changes(plan)) {
+      const made = changeOf(where, m.client, m.remove === true);
+      if (!made) {
         say(status());
         return;
       }
-      const backup = apply(plan);
-      undos.set(plan.client.name, plan.had === undefined ? {} : { back: plan.had as Undo['back'] });
+      undos.set(made.client.name, made.undo);
       if (m.remove === true)
         for (const call of clientCalls())
-          if (call.link === 'stdio' && plan.client.says.test(call.name)) forgetClientCall(call);
-      say({
-        ...status(),
-        done: { client: plan.client.name, did: plan.did, file: plan.file, backup: backup ?? null },
-      });
+          if (call.link === 'stdio' && made.client.says.test(call.name)) forgetClientCall(call);
+      say({ ...status(), done: made.done });
     },
     undo: (m, say) => {
       const undo = undos.get(String(m.client));
       if (!undo) return;
-      const plan = planned(where, m, undo.back ? { back: undo.back } : { remove: true });
+      const { ok, why } = undoOf(where, m.client, undo);
       // nothing changed, and it can be asked again; `line` is what keeps a window's Undo on the row
-      if (!plan || plan.did === 'refused') {
+      if (!ok) {
         const now = status();
         const [said] = TRIED.notPutBack;
         // a file that cannot be read says why on its row, and one that cannot be written does not
         const shown = now.rows.find((r) => r.name === m.client)?.why;
-        const next = shown ? '' : (plan?.why ?? '');
+        const next = shown ? '' : why;
         say({ ...now, tested: { client: m.client, ok: false, said, next, line: said } });
         return;
       }
-      if (changes(plan)) apply(plan);
       undos.delete(String(m.client));
       say({ ...status(), done: { client: m.client, did: 'undone' } });
     },
@@ -275,11 +243,11 @@ export function hubServices(o: ServicesOptions): HubServices {
       };
       const name = String(m.client);
       const rows = clientRows(where);
-      const client = clientNamed(m);
+      const client = clientNamed(m.client);
       if (client) {
         // `read`: the device a person asked to have read; `near`: the one last chosen
         const which = { read: serialOf(m.read), near: serialOf(m.near) };
-        const had = planned(where, m, {})?.had;
+        const had = planned(where, m.client, {})?.had;
         tell(await tryEntry(client, had, { ...o, rows, ...which }, tell));
       } else if (BROWSER_CLIENTS.some((c) => c.name === name))
         tell(await tryBrowser(name, rows, { address: http.address, token: httpToken }));

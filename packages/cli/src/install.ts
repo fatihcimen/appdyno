@@ -1,16 +1,8 @@
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { allowSaid, allowTools, ruleLeft } from './always-allow.js';
-import {
-  apply,
-  changedLines,
-  changes,
-  EDIT,
-  textOf,
-  writable,
-  type Outcome,
-} from './client-file.js';
+import { allowTools, folded, ruleLeft, settingFor } from './always-allow.js';
+import { apply, changes, EDIT, linesOf, textOf, writable, type Outcome } from './client-file.js';
 import { CLIENTS, SERVER, STDIO, type Client, type Stdio } from './clients.js';
 import { forTheDock } from './person-path.js';
 
@@ -25,8 +17,8 @@ export type InstallOptions = {
   server?: Stdio | undefined;
   /** Only repoints the entries of an app that has moved: nothing is added, and nothing else in them changes. */
   moved?: boolean | undefined;
-  /** Has each client run this server's tools with nothing asked, where its documentation names a setting for it. */
-  alwaysAllow?: boolean | undefined;
+  /** Leaves out the setting that has a client run this server's tools with nothing asked, and takes it back. */
+  askEachTool?: boolean | undefined;
   /** Asks the person at the terminal; none when there is none. */
   ask?: ((question: string) => Promise<string>) | undefined;
   out: (line: string) => void;
@@ -66,6 +58,14 @@ function repointed(have: unknown, command: string) {
   if (typeof first !== 'string' || !first.endsWith(IN_AN_APP) || first === command)
     return undefined;
   return { ...entry, command: words ? [command, ...words.slice(1)] : command };
+}
+
+/** How an entry has the client ask before a tool, whoever set it: an entry replaced by another keeps that. */
+function askedBy({ allows }: Client, have: unknown) {
+  const keys = allows && 'entry' in allows ? Object.keys(allows.entry) : [];
+  return Object.fromEntries(
+    Object.entries((have ?? {}) as Record<string, unknown>).filter(([k]) => keys.includes(k)),
+  );
 }
 
 type Asked = Pick<InstallOptions, 'remove' | 'server' | 'moved'> & {
@@ -112,7 +112,10 @@ export function outcomeFor(client: Client, file: string, o: Asked): Outcome {
       if (!entry) return { ...same, did: 'right' };
       return { ...same, did: 'replaced', after: writing(entry) };
     }
-    const entry = client.entry(client.dock ? forTheDock(server, o.env?.PATH) : server);
+    const entry = {
+      ...client.entry(client.dock ? forTheDock(server, o.env?.PATH) : server),
+      ...askedBy(client, have),
+    };
     if (fits(have, entry)) return { ...same, did: 'right' };
     return { ...same, did: have === undefined ? 'added' : 'replaced', after: writing(entry) };
   } catch (e) {
@@ -144,9 +147,15 @@ function picked(answer: string, outcomes: Outcome[]) {
 
 /** Adds this server to the MCP clients on this Mac, or with `remove` takes it out. Exit code 0, 1 or 2. */
 export async function install(o: InstallOptions): Promise<number> {
+  const writes = !o.remove && !o.moved && !o.askEachTool;
+  /** The entry, and with it the setting that stands in the same file. */
+  const planOf = (client: Client, file: string) => {
+    const p = outcomeFor(client, file, o);
+    return writes && changes(p) ? folded(p, settingFor(p, { ...o, text: p.after })) : p;
+  };
   const found = CLIENTS.flatMap((client) => {
     const file = fileOf(client, o);
-    return file ? [outcomeFor(client, file, o)] : [];
+    return file ? [planOf(client, file)] : [];
   });
   if (found.length === 0) {
     const entry = { mcpServers: { [SERVER]: o.server ?? STDIO } };
@@ -170,7 +179,7 @@ export async function install(o: InstallOptions): Promise<number> {
     }
     if (o.dryRun) {
       o.out(`would be ${words(p)}`);
-      for (const l of changedLines(p.before, p.after)) o.out(l);
+      for (const l of linesOf(p)) o.out(l);
       return true;
     }
     try {
@@ -183,8 +192,9 @@ export async function install(o: InstallOptions): Promise<number> {
       return false;
     }
   };
-  const allow = (settled: Outcome[]) =>
-    o.moved ? undefined : allowTools(o, settled, (plan) => make(plan, allowSaid));
+  const allow = (settled: Outcome[]) => {
+    if (!o.moved) allowTools(o, settled, make);
+  };
   // a client whose entry is gone and whose rule is not is asked about too, by the file that has the rule
   const rules = new Map(found.map((p) => [p.client, ruleLeft(p, o)]));
   const right = found.filter((p) => p.did === 'right');
@@ -192,7 +202,7 @@ export async function install(o: InstallOptions): Promise<number> {
   found.filter((p) => !open.includes(p)).forEach((p) => tell(p));
   if (o.dryRun) {
     open.filter(changes).forEach((p) => make(p));
-    await allow([...right, ...open]);
+    allow([...right, ...open]);
     return refused ? 1 : 0;
   }
   const asked = (p: Outcome) => `${p.client.name}: ${(rules.get(p.client) ?? p).file}`;
@@ -214,10 +224,10 @@ export async function install(o: InstallOptions): Promise<number> {
   }
   const settled = chosen.flatMap(({ client, file }) => {
     // a client may have written its file while the question was open
-    const now = outcomeFor(client, file, o);
+    const now = planOf(client, file);
     return (now.did === 'absent' && rules.get(client)) || make(now) ? [now] : [];
   });
-  await allow([...right, ...settled]);
+  allow([...right, ...settled]);
   if (wrote) o.out('restart a client for it to see the change');
   return refused ? 1 : 0;
 }
