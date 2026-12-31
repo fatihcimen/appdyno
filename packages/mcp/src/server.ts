@@ -15,6 +15,7 @@ import { ASK_MS, inRound, verifyRound } from './rounds.js';
 import {
   ANY_ARGUMENTS,
   argumentsFor,
+  unforeseen,
   CALL_MS,
   inCall,
   listedSchemaOf,
@@ -170,9 +171,10 @@ export function createServer(
               }
               // never the arguments: they may hold typed text
               said('error', { error: e instanceof Error ? e.message : String(e) });
+              const why = unforeseen(e);
               return refusal(
                 new ToolError(
-                  `${name} failed with an internal error`,
+                  `${name} failed with an internal error${why ? `: ${why}` : ''}`,
                   'INTERNAL',
                   'see the server log',
                 ),

@@ -273,9 +273,9 @@ describe('steps across screens', () => {
     ).toMatch(
       /hint: a target goes in selector: \{"tool":"swipe_screen","ref":"@a1","to":\{"selector":\{"text":"B"\}\}\}$/,
     );
-    // what no selector takes is said as before
+    // of what no selector takes, the names there are
     expect((await call('tap_screen', { label: 'OK' })).data.hint).toBe(
-      'change that and call again: nothing was done',
+      'it takes ref, x, y, selector, count, holdMs, read, device: change that and call again: nothing was done',
     );
     expect(act(d)).toEqual([]);
   });

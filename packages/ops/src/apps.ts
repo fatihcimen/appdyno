@@ -1,9 +1,10 @@
-import { fold, INSTALLED_APPS, must, onLine, type AppLink, type Screen } from '@appdyno/core';
+import { fold, must, onLine, type AppLink, type Screen } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { z } from 'zod';
 import { changedBeside } from './answer-summary.js';
 import { verifyLinks } from './app-answers.js';
 import { coldStart } from './app-process.js';
+import { endInBackground, notInstalled, stopApp } from './app-stop.js';
 import { type Answers, type ReadMode } from './answers.js';
 import { systemAsks } from './noticed.js';
 import { appFor } from './app-meant.js';
@@ -116,11 +117,7 @@ export function appOps(ctx: ServerContext, { changing, afterChange }: Answers, {
   /** A launch that failed for an app the device does not have says so, by the same code on every platform. */
   const notThere = (s: Session, pkg: string) => async (e: unknown) => {
     if ((await s.device.apps.appState(pkg).catch(() => undefined)) === 'not_installed')
-      throw new ToolError(
-        `${pkg} is not installed on ${s.device.serial}`,
-        'NOT_FOUND',
-        INSTALLED_APPS,
-      );
+      throw notInstalled(s, pkg);
     // it may have come to the front all the same
     if (pkg !== s.watchedApp) s.leftTheApp();
     throw e;
@@ -284,30 +281,8 @@ export function appOps(ctx: ServerContext, { changing, afterChange }: Answers, {
       run: async ({ app, background }) => {
         const s = await ctx.session();
         const pkg = await appFor(policy, s, app);
-        if (background) return endInBackground(s, pkg);
-        await s.device.terminate(pkg);
-        s.acted();
-        s.forgetProcess(pkg);
-        return reply(`stopped ${pkg}`, { done: `stopped ${pkg}` });
+        return background ? endInBackground(s, pkg) : stopApp(s, pkg);
       },
     }),
   ];
-}
-
-/** manage_app stop with background: home, then the app's end as the system makes one, where the device can make it. */
-async function endInBackground(s: Session, pkg: string) {
-  if (!s.device.endInBackground)
-    throw new ToolError(
-      'this device cannot end an app in the background as the system does',
-      'UNSUPPORTED',
-      'manage_app stop without background stops it, as a person does',
-    );
-  const said = await s.device.endInBackground(pkg);
-  s.leftTheApp();
-  s.acted();
-  s.forgetProcess();
-  const t = [`ended ${pkg} in the background, as the system does for memory`, said]
-    .filter(Boolean)
-    .join('; ');
-  return reply(t, { done: t });
 }

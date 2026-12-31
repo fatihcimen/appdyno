@@ -60,11 +60,23 @@ export function mergeOp<
   const { parts, pick, words, ...rest } = def;
   const picked = (args: Record<string, unknown>) => {
     const [part, a, names] = pick(args as z.infer<S>);
-    return [part, argumentsFor(part, forPart(def.input, part, a), '', names)] as const;
+    const asked = { tool: { input: def.input, takes }, args };
+    return [part, argumentsFor(part, forPart(def.input, part, a), '', names, asked)] as const;
   };
+  /** What `pick` keeps under its own name goes to the part as it is: one the part has none of would be refused there. */
+  const takes = (args: Record<string, unknown>) =>
+    Object.keys(def.input.shape).filter((k) => {
+      try {
+        const [part, a] = pick({ ...args, [k]: args[k] ?? '' } as z.infer<S>);
+        return !(k in a) || k in part.input.shape;
+      } catch {
+        return true;
+      }
+    });
   return {
     ...rest,
     input: worded(def.input, words),
+    takes,
     output: z.union(parts.map((p) => p.output)) as never,
     readsOnly: (args) => {
       try {

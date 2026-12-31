@@ -1,3 +1,4 @@
+import { homedir } from 'node:os';
 import { must, type DeviceProvider } from '@appdyno/core';
 import { DEFAULT_POLICY, ServerContext, text } from '@appdyno/ops';
 import { expect, it } from 'vitest';
@@ -61,4 +62,31 @@ it('gives steps and a tap their text once, through a client', async () => {
     expect(r.structuredContent?.text).toBe(r.content.map((c) => c.text).join('\n'));
     expect(r.structuredContent).not.toHaveProperty('done');
   }
+});
+
+it('says of a failure nobody foresaw what the error said, with no path of a home and no secret', async () => {
+  const device = new FakeDevice();
+  const provider: DeviceProvider = {
+    list: () => Promise.resolve([{ serial: device.serial, state: 'device', ready: true }]),
+    handles: () => true,
+    open: () => device,
+  };
+  const client = await linkedClient(
+    new ServerContext({ ...DEFAULT_POLICY, secrets: ['hunter22'] }, [provider], { app: 'dev.app' }),
+  );
+  device.setClipboard = () =>
+    Promise.reject(
+      new TypeError(
+        `cannot read ${homedir()}/work/app/deep/data.json of hunter22, password=abc123\n    at x (/a/b.js:1:1)`,
+      ),
+    );
+  const r = (await client.callTool({
+    name: 'set_device',
+    arguments: { name: 'clipboard', value: 'a' },
+  })) as Result;
+  const said = r.content[0]?.text ?? '';
+  expect(said).toMatch(
+    /^INTERNAL: set_device failed with an internal error: cannot read \S*…\/deep\/data\.json of •••/,
+  );
+  for (const kept of ['hunter22', 'abc123', homedir(), 'b.js']) expect(said).not.toContain(kept);
 });

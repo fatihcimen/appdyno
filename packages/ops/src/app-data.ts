@@ -80,8 +80,16 @@ async function sqlOf(
 ) {
   if (query !== null && typeof query !== 'string')
     throw new ToolError('sql takes value: one SELECT', 'INVALID_ARGUMENT');
-  const all = databasesOf(await data.files(app, ''));
+  const files = await data.files(app, '');
+  const all = databasesOf(files);
   const named = dataPath(path);
+  // looked for ahead of the copy, which fails three times over for a file that is not there
+  if (named && !files.some((f) => f.path === named && !f.folder))
+    throw new ToolError(
+      `${app} has no database ${named}`,
+      'NOT_FOUND',
+      all.length > 0 ? `there are: ${all.map(onLine).join(', ')}` : 'the app has none',
+    );
   const dbs = named ? [named] : all;
   if (dbs.length === 0) return `${app} has no SQLite database`;
   if (query !== null) {

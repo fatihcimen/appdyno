@@ -83,8 +83,9 @@ describe('a file a tool writes where its caller says', () => {
         `/state/${folder}/a.png`,
       );
     expect(() => inside(DEFAULT_POLICY, join(out, 'a.png'))).toThrow(/outside/);
-    // the folder itself is no file in it, and a link that leads out is out
-    expect(() => inside(policy, out)).toThrow(/outside/);
+    // the folder itself is no file in it, but in another it writes in, and a link that leads out is out
+    expect(() => inside(policy, out)).toThrow(/is the folder itself/);
+    expect(inside({ writeDirs: [join(out, '..'), out] }, out)).toBe(out);
     symlinkSync(tmpdir(), join(out, 'link'));
     expect(() => inside(policy, join(out, 'link', 'a.png'))).toThrow(/outside/);
     // a command line's own: the root of the disk has every path inside it

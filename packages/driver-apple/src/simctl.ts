@@ -6,6 +6,7 @@ import { sleep, run, callSignal, cancelled, must, type LaunchOptions } from '@ap
 import { DeviceError } from '@appdyno/protocol';
 import { refuseWhereSynced } from './sim-clipboard.js';
 import { heldLaunch } from './sim-held.js';
+import { schemeOf } from './sim-links.js';
 import { heldList } from './sim-list.js';
 import { xcodeEnv, xcodeTool } from './xcode-env.js';
 import { xcodeNotReady } from './xcode-said.js';
@@ -407,7 +408,14 @@ export class Simctl {
     );
   }
   openUrl(udid: string, url: string) {
-    return this.exec(['openurl', assertUdid(udid), url], 60_000);
+    return this.exec(['openurl', assertUdid(udid), url], 60_000).catch((e: unknown) => {
+      if (!(
+        e instanceof DeviceError &&
+        e.message.includes('LSApplicationWorkspaceErrorDomain error 115')
+      ))
+        throw e;
+      throw new DeviceError('NOT_FOUND', `no app on this simulator opens ${schemeOf(url)}://`);
+    });
   }
   setLocation(udid: string, lat: number, lon: number) {
     return this.exec(['location', assertUdid(udid), 'set', `${lat},${lon}`]);

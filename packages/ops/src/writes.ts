@@ -111,17 +111,22 @@ export function inside(policy: Folders, path: string, itself = false, byReal = f
     const r = p !== undefined && root !== undefined ? relative(root, p) : '..';
     return (itself || r !== '') && !r.startsWith('..') && !isAbsolute(r);
   };
-  if (!roots.some((root) => under(real(to), real(root)) && (byReal || under(to, root))))
+  if (roots.some((root) => under(real(to), real(root)) && (byReal || under(to, root)))) return to;
+  if (roots.some((root) => real(root) !== undefined && real(root) === real(to)))
     throw new ToolError(
-      `${to} is outside the folders this server reads and writes in`,
+      `${to} is the folder itself this server writes in`,
       'POLICY_DENIED',
-      `give a path inside ${foldersOf(policy, [join(stateDir(), `{${OUTPUT_FOLDERS.join(',')}}`)]).join(' or ')}; ${
-        policy.locked
-          ? 'a locked server takes no other: put the file there'
-          : byPerson('by starting it with --allow-write and that folder (APPDYNO_ALLOW_WRITE)')
-      }`,
+      `give a name inside it, as ${join(to, 'shots')}`,
     );
-  return to;
+  throw new ToolError(
+    `${to} is outside the folders this server reads and writes in`,
+    'POLICY_DENIED',
+    `give a path inside ${foldersOf(policy, [join(stateDir(), `{${OUTPUT_FOLDERS.join(',')}}`)]).join(' or ')}; ${
+      policy.locked
+        ? 'a locked server takes no other: put the file there'
+        : byPerson('by starting it with --allow-write and that folder (APPDYNO_ALLOW_WRITE)')
+    }`,
+  );
 }
 
 /**

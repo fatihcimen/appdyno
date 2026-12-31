@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { delimiter, resolve } from 'node:path';
-import { must, SETTINGS_APP } from '@appdyno/core';
+import { cutAt, must, SETTINGS_APP } from '@appdyno/core';
 import type { Platform } from '@appdyno/protocol';
 import { bracketsHidden, elementsHidden, encodedHidden, partsHidden } from './hidden-form.js';
 import { CREDENTIAL, credentialKey, MIXED, NO_CREDENTIAL, stringsHidden } from './hidden-json.js';
@@ -349,6 +349,20 @@ const hidden = (rules: Hidden, s: string) =>
 
 /** As `redact`, and hides what looks like a credential: for logs, which nobody wrote for an agent's eyes. */
 export const redactLog = (policy: Policy, s: string) => hidden(LOG_SECRETS, redact(policy, s));
+
+/** A path of three names or more, as an error says it. */
+const LONG_PATH = /(?<![\w:/])(?:\/[^/\s'"`,;:]+){3,}/g;
+
+/**
+ * The first line of an error nobody foresaw, as an answer may hold it: what it is, for an agent that cannot read the
+ * server's log, with what looks like a credential hidden and each long path by its last two names, as the others are
+ * this Mac's and its person's.
+ */
+export function unforeseen(e: unknown) {
+  const said = (e instanceof Error ? e.message : String(e)).split('\n')[0]?.trim() ?? '';
+  const short = said.replace(LONG_PATH, (p) => `…/${p.split('/').slice(-2).join('/')}`);
+  return cutAt(redactLog(DEFAULT_POLICY, short), 200);
+}
 
 /**
  * As `redactLog`, and hides all that a credential's key holds in a body that is JSON or a form sent in parts

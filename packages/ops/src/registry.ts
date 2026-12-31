@@ -114,10 +114,11 @@ const hiding = (ctx: ServerContext, op: Op): Op => ({
         data: hiddenIn(policy, r.data) as Record<string, unknown>,
       };
     } catch (e) {
-      if (e instanceof ToolError && policy.secrets.length > 0)
+      // one nobody foresaw too: its words go to the server's log, and to the client in part
+      if (e instanceof Error && policy.secrets.length > 0)
         Object.assign(e, {
           message: redact(policy, e.message),
-          ...(e.hint && { hint: redact(policy, e.hint) }),
+          ...(e instanceof ToolError && e.hint && { hint: redact(policy, e.hint) }),
         });
       throw e;
     }

@@ -66,7 +66,7 @@ Each entry has one shape: when to use the tool, its inputs, a call's arguments w
 - A bold input is required. After a colon come its values, or its default.
 - `read` says how much of the screen comes back after an action: what changed (`diff`), all of it (`full`) or nothing (`none`).
 - A target is a `ref`, `x` and `y`, or a `selector`: [Targets](answers.md#targets).
-- An input an action does not take is refused with `INVALID_ARGUMENT`, and nothing is done.
+- An input an action does not take is refused with `INVALID_ARGUMENT`, and nothing is done. The hint names those it takes.
 - On a command line, `appdyno tap-screen --json '{…}'` takes the same arguments.
 
 [Refusal codes](answers.md#refusal-codes) has every code and what to do next.
@@ -505,6 +505,7 @@ Refused:
 - `PERMISSION_REQUIRED`: with `--ask`, nobody said yes to what loses data, or to `build_and_run`
 - `BUILD_FAILED`: the project did not build. The answer quotes why
 - `UNSUPPORTED`: an action of another platform, as `suspend` on Android
+- `NOT_FOUND`: the app is not installed. A `stop` of one that was not running is no refusal: the answer says so
 
 More: [Installing and building](apps.md#installing-and-building).
 
@@ -529,6 +530,7 @@ Documents/ 7 B
 Refused:
 
 - `UNSUPPORTED`: a release build on Android, or an app on an iPhone not signed for development
+- `NOT_FOUND`: the app has no such database. The hint names those it has
 - `PERMISSION_REQUIRED`: with `--ask`, nobody said yes to `push`, or to removing a preference
 - `POLICY_DENIED`: `path` is outside the folders this server reads and writes in, or `--allow-data-loss virtual` keeps the phone's data
 

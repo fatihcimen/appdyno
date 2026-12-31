@@ -2,6 +2,7 @@ import { cancelled, inOp, noting } from '@appdyno/core';
 import { DeviceError, ERROR_TRAITS, type ErrorCode } from '@appdyno/protocol';
 import { z } from 'zod';
 import type { Step } from './step-schemas.js';
+import { lacking, takenBy, type Asked } from './takes.js';
 
 /** A refusal the agent can act on (shown as the tool's error text, never a stack). */
 /** Whether a failed action's touch went out: `unknown` is a device that stopped answering, and the screen will say. */
@@ -102,6 +103,8 @@ export type Tool = {
   annotations: ToolAnnotations;
   /** Whether a call of an op that may act only reads, by its arguments: it runs beside the client's actions, as a read. */
   readsOnly?: (args: Record<string, unknown>) => boolean;
+  /** Of a tool of several parts, the arguments the part of this call takes, as the tool names them. */
+  takes?: (args: Record<string, unknown>) => string[];
   /** The one touch or check a call is, where it is one: run_steps runs it among its own, with no screen read between. */
   step?: (args: Record<string, unknown>) => Step | undefined;
   handler: (args: Record<string, unknown>) => Promise<ToolResult>;
@@ -238,20 +241,33 @@ export function refuseGiven(given: Record<string, unknown>, what: string, takes:
 /**
  * What to do about arguments refused: a number past its limit is told the limit, as a client's catalog has none, and an
  * input of `input` given in the wrong form is told in its full words, as the list may say less of it. A word that is
- * none of a list's has the list in the refusal.
+ * none of a list's has the list in the refusal, and an argument by a name there is none of has the names there are.
  */
-export function argumentsHint(issues: z.core.$ZodIssue[], input: z.ZodObject, flag = '') {
+export function argumentsHint(
+  issues: z.core.$ZodIssue[],
+  asked: Asked,
+  args: unknown = {},
+  flag = '',
+) {
+  const { input } = asked;
   const limits = issues.flatMap((x) =>
     x.code === 'too_big' && x.origin === 'number'
       ? [`${flag}${x.path.join('.')} is at most ${String(x.maximum)}`]
       : [],
   );
-  const wrong = issues.flatMap((x) => (x.code === 'invalid_type' ? [String(x.path[0])] : []));
+  const wrong = issues.flatMap((x) =>
+    x.code === 'invalid_type' && !lacking(x, input, '') ? [String(x.path[0])] : [],
+  );
+  const strange = issues.flatMap((x) =>
+    x.code === 'unrecognized_keys' && x.path.length === 0 ? x.keys : [],
+  );
+  const takes =
+    strange.length > 0 ? [takenBy(asked, isRecord(args) ? args : {}, strange, flag)] : [];
   const words = [...new Set(wrong)].flatMap((name) => {
     const said = (input.shape[name] as z.ZodType | undefined)?.description;
     return said ? [`${flag}${name}: ${said}; `] : [];
   });
-  return `${words.join('')}${[...limits, CHANGE_HINT].join(': ')}`;
+  return `${words.join('')}${[...limits, ...takes, CHANGE_HINT].join(': ')}`;
 }
 
 /** A field's object, through an optional. */
@@ -307,13 +323,15 @@ export function inSelector(schema: z.ZodObject, args: unknown, issues: z.core.$Z
 
 /**
  * A call's arguments as its op takes them, or a refusal naming each one wrong; `flag`: how the caller writes a name;
- * `names`: what the caller calls an argument, where a tool hands its part one under another name.
+ * `names`: what the caller calls an argument, where a tool hands its part one under another name; `asked`: the tool the
+ * caller called and what it gave, where `op` is a part of one.
  */
 export function argumentsFor(
-  op: Pick<Tool, 'input'>,
+  op: Pick<Tool, 'input' | 'takes'>,
   args: unknown,
   flag = '',
   names: Record<string, string> = {},
+  asked: { tool: Asked; args: unknown } = { tool: op, args },
 ) {
   const checked = op.input.safeParse(args);
   if (checked.success) return checked.data;
@@ -323,10 +341,14 @@ export function argumentsFor(
   }));
   throw new ToolError(
     issues
-      .map((x) => `${x.path.length ? `${flag}${x.path.join('.')}: ` : ''}${x.message}`)
+      .map((x) => {
+        const name = `${flag}${x.path.join('.')}`;
+        const lacks = x.path.length > 0 && lacking(x, asked.tool.input, name);
+        return lacks || `${x.path.length ? `${name}: ` : ''}${x.message}`;
+      })
       .join('; '),
     'INVALID_ARGUMENT',
-    inSelector(op.input, args, issues) ?? argumentsHint(issues, op.input, flag),
+    inSelector(op.input, args, issues) ?? argumentsHint(issues, asked.tool, asked.args, flag),
     false,
   );
 }

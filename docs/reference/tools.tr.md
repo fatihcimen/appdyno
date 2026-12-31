@@ -66,7 +66,7 @@ Her kaydın biçimi aynıdır: aracın ne zaman kullanılacağı, girdileri, bir
 - Kalın bir girdi zorunludur. İki noktadan sonra değerleri ya da varsayılanı gelir.
 - `read`, bir işlemden sonra ekranın ne kadarının döneceğini söyler: değişen (`diff`), tamamı (`full`) ya da hiçbiri (`none`).
 - Hedef bir `ref`, `x` ile `y` ya da bir `selector`'dır: [Hedefler](answers.tr.md#hedefler).
-- Bir işlemin almadığı bir girdi `INVALID_ARGUMENT` ile reddedilir ve hiçbir şey yapılmaz.
+- Bir işlemin almadığı bir girdi `INVALID_ARGUMENT` ile reddedilir ve hiçbir şey yapılmaz. Aldıklarını ipucu sayar.
 - Komut satırında `appdyno tap-screen --json '{…}'` aynı argümanları alır.
 
 [Ret kodları](answers.tr.md#ret-kodları) her kodu ve sonrasında ne yapılacağını içerir.
@@ -505,6 +505,7 @@ Reddedilir:
 - `PERMISSION_REQUIRED`: `--ask` ile, veri kaybettiren bir işlem ya da `build_and_run` için kimse evet demedi
 - `BUILD_FAILED`: proje derlenmedi. Yanıt nedenini alıntılar
 - `UNSUPPORTED`: Android'de `suspend` gibi, başka bir platformun işlemi
+- `NOT_FOUND`: uygulama kurulu değil. Çalışmayan bir uygulama için `stop` reddedilmez: yanıt çalışmadığını söyler
 
 Ayrıntısı: [Kurmak ve derlemek](apps.tr.md#kurmak-ve-derlemek).
 
@@ -529,6 +530,7 @@ Documents/ 7 B
 Reddedilir:
 
 - `UNSUPPORTED`: Android'de bir release build ya da bir iPhone'da geliştirme için imzalanmamış bir uygulama
+- `NOT_FOUND`: uygulamanın böyle bir veritabanı yok. Olanları ipucu sayar
 - `PERMISSION_REQUIRED`: `--ask` ile, `push` ya da bir tercihi silmek için kimse evet demedi
 - `POLICY_DENIED`: `path`, bu sunucunun okuyup yazdığı klasörlerin dışında ya da telefonun verisini `--allow-data-loss virtual` koruyor
 
