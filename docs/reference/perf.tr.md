@@ -114,6 +114,8 @@ Baseline'ı da bütçesi de olmayan bir senaryoda da karar verilemez. Baseline'd
 
 Meşgul bir Mac'te, çekirdek başına 0,8'in üstünde yükte ölçülen bir sayı baseline'a eklenmez ve yanıt bunu söyler. Sıcak ya da meşgul bir cihaz ve bir pencerenin yansıttığı cihaz için de böyledir. Hub'ın penceresi bir çalıştırma ölçülürken görüntüsünü kendiliğinden durdurur.
 
+`measure_performance launch`, `baseline: true` ile üç çalıştırmasının her birinden önce yüke bakar. Sınırın üstündeyse en çok 60 s bekler; bir ajanın çağrısında, çağrının süresinden uzun beklemez. Sonra durur ve yükü, sınırı ve ne yapılacağını söyler. O ana kadar ölçtüğü saklanır.
+
 CI runner'ının Mac'i sanal bir makinedir ve yükü bir şey söylemez. Orada sayı `host-load-unread` diye işaretlenir ve saklanır.
 
 ### Sürüm için bir kapı

@@ -738,6 +738,7 @@ Reddedilir:
 
 - `UNSUPPORTED`: runner'ı olmayan bir iPhone ya da öteki platformun bir ölçüsü
 - `APP_NOT_RUNNING`: çalışan bir uygulamanın ölçümünde uygulama önde değil
+- `TIMEOUT`: `baseline` ile, bu Mac'in yükü bir baseline'ın kaldırdığının üstünde kaldı. Hiçbir şey ölçülmedi
 
 Ayrıntısı: [Performansı ölçmek](../guides/performance.tr.md), [Performans](perf.tr.md).
 

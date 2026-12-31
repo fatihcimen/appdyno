@@ -738,6 +738,7 @@ Refused:
 
 - `UNSUPPORTED`: an iPhone with no runner, or a metric of the other platform
 - `APP_NOT_RUNNING`: the app is not in front, for a measure of a running app
+- `TIMEOUT`: with `baseline`, this Mac's load stayed over what a baseline may have. Nothing was measured
 
 More: [Measuring performance](../guides/performance.md), [Performance](perf.md).
 

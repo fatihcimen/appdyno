@@ -23,7 +23,7 @@ import { LaunchOut, Remeasure } from './schemas.js';
 import type { Session } from '../session.js';
 import { definePart, DESTRUCTIVE, reply, ToolError } from '../tool.js';
 import { keepBaseline } from './compare.js';
-import { deviceInfo, rewriteDashboard } from './keep-run.js';
+import { deviceInfo, loadInTheWay, rewriteDashboard } from './keep-run.js';
 import { perfTools, App, Probe, Scenario } from './shared.js';
 import { baselineLines, baselineVerdict } from './baseline.js';
 import { dayLongest, playLine } from './vitals.js';
@@ -176,6 +176,9 @@ async function launchRun(
   };
 }
 
+/** What to do about a Mac too loaded to measure on. */
+const LESS_LOAD = 'end builds and other simulators, then measure again';
+
 /** What holds the runs of a key to its baseline. */
 const compared = ({ scenario }: RunKey) =>
   nextStep(
@@ -299,19 +302,35 @@ export function perfLaunchOp(ctx: ServerContext) {
         return reply([...lines, next].join('\n'), { ...data, next });
       }
       const runs: Awaited<ReturnType<typeof launchRun>>[] = [];
-      for (let i = 1; i <= MIN_BASELINE_RUNS; i++) {
-        reportProgress(`run ${i} of the ${MIN_BASELINE_RUNS} a baseline takes`);
+      let busy: string | undefined;
+      while (runs.length < MIN_BASELINE_RUNS) {
+        busy = await loadInTheWay(ctx, s);
+        if (busy) break;
+        reportProgress(`run ${runs.length + 1} of the ${MIN_BASELINE_RUNS} a baseline takes`);
         runs.push(await launchRun(ctx, tools, s, key, o));
       }
-      const kept = await keepBaseline(ctx, key, MIN_BASELINE_RUNS);
+      if (busy && runs.length === 0)
+        throw new ToolError(
+          `inconclusive: ${busy}: nothing was measured`,
+          'TIMEOUT',
+          LESS_LOAD,
+          false,
+        );
+      const kept = await keepBaseline(ctx, key, runs.length, false, busy && '');
       await rewriteDashboard(ctx);
+      const stopped =
+        busy &&
+        `stopped after ${runs.length} of the ${MIN_BASELINE_RUNS} runs: ${busy}: ${LESS_LOAD}`;
       const next = kept.ready
-        ? `${compared(key)} compares a later run with it`
-        : `not a baseline yet: ${kept.lines.join('; ')}`;
+        ? [`${compared(key)} compares a later run with it`, ...(stopped ? [stopped] : [])].join(
+            '; ',
+          )
+        : `not a baseline yet: ${[...kept.lines, ...(stopped ? [stopped] : [])].join('; ')}`;
       return reply(
         [
           ...runs.flatMap((r, i) => [`run ${i + 1} of ${MIN_BASELINE_RUNS}:`, ...r.lines]),
-          ...kept.lines,
+          // one that is none yet says why in its last line
+          ...(kept.ready ? kept.lines : []),
           next,
         ].join('\n'),
         {

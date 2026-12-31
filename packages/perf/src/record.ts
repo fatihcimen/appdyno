@@ -238,6 +238,10 @@ export const deviceClass = (d: DeviceInfo) =>
  * 16 on 15 cores, and an iPhone's launch swung between 550 ms and 3 s (docs/reference/perf-evidence.md).
  */
 const HOST_LOAD_PER_CORE = 0.8;
+
+/** The most load a Mac of `cores` may have beside a number that load is in. */
+export const hostLoadLimit = (cores: number) => cores * HOST_LOAD_PER_CORE;
+
 /** Above this share of all its cores a device is busy with more than the app. */
 const DEVICE_BUSY = 80;
 /** The same, by load, for a device whose CPU share cannot be read. */
@@ -255,7 +259,7 @@ export function noiseOf(
   if ((r.device.virtual || throughHost) && r.load.hostVirtual) out.push('host-load-unread');
   else if (
     (r.device.virtual || throughHost) &&
-    (r.load.host[0] ?? 0) > r.load.hostCpus * HOST_LOAD_PER_CORE
+    (r.load.host[0] ?? 0) > hostLoadLimit(r.load.hostCpus)
   )
     out.push('high-host-load');
   // a phone's kernel threads count as load and do no work: a Xiaomi at rest read 23.35 with 6 % of its CPU at work, and

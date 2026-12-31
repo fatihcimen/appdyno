@@ -150,8 +150,9 @@ export function toText(reports: KeyReport[]): string {
     ),
     ...(r.stepsChanged ? [`  steps-changed ${r.stepsChanged}`] : []),
   ]);
+  const first = outcomeLine(reports);
   return [
-    outcomeLine(reports),
+    first,
     ...lines,
     ...cannot('few-samples', 'this is no pass, measure more'),
     ...cannot(
@@ -161,10 +162,10 @@ export function toText(reports: KeyReport[]): string {
     ...cannot('refused', `the two sides are not comparable, ${unlike.join('; ')}: this is no pass`),
     ...reports
       .filter(unjudged)
-      .map(
-        (r) =>
-          `the gate could not judge ${r.app} ${r.scenario}: ${whyUnjudged(r)}, this is no pass`,
-      ),
+      .map((r) => `${r.app} ${r.scenario}: ${whyUnjudged(r)}`)
+      // the first line says it of one of them already
+      .filter((why) => !first.includes(why))
+      .map((why) => `the gate could not judge ${why}, this is no pass`),
   ].join('\n');
 }
 

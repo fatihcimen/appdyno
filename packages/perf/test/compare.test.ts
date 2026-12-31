@@ -339,7 +339,14 @@ describe('what stops the gate', () => {
   it('takes a scenario with neither a baseline nor a budget for no pass, as nothing judged it', () => {
     const none = { ...(report('new') as object), baselined: false } as never;
     expect(exitCode([none])).toBe(3);
-    expect(toText([none])).toContain('the gate could not judge a s: no baseline and no budget');
+    expect(toText([none])).toMatch(/^INCONCLUSIVE: a s: no baseline and no budget/);
+    // the first line says it: not once more at the end, but for a scenario the first line does not name
+    expect(toText([none]).match(/no baseline and no budget/g)).toHaveLength(1);
+    const other = { ...(none as object), scenario: 't' } as never;
+    expect(toText([none, other])).toContain(
+      'the gate could not judge a t: no baseline and no budget',
+    );
+    expect(toText([none, other])).not.toContain('could not judge a s');
     expect(gateVerdict(toText([none]))).toBe('unjudged');
     expect(toJUnit([none])).toContain(
       'name="baseline"><skipped message="inconclusive: no baseline',

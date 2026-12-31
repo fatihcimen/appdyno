@@ -114,6 +114,8 @@ A scenario with neither a baseline nor a budget is undecided too. A single numbe
 
 A number measured on a busy Mac, over 0.8 of load a core, is not added to a baseline, and the answer names it. The same goes for a hot or busy device and one a window mirrors. The hub's window stops its picture by itself while a run is measured.
 
+`measure_performance launch` with `baseline: true` looks at the load before each of its three runs. Over the limit it waits up to 60 s, and an agent's call no longer than it lasts. Then it stops and says the load, the limit and what to do. What it had measured by then is kept.
+
 A CI runner's Mac is a virtual machine, whose load says nothing. There the number is marked `host-load-unread` and kept.
 
 ### A gate for a release

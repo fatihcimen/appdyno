@@ -47,13 +47,15 @@ const MeasurementId = z.string().max(40).optional();
 
 /**
  * A key's `last` newest runs added to its baseline (`replace`: in its place), but for a number a loud run measured: what
- * it says of that, its file, and whether it can call a regression now.
+ * it says of that, its file, and whether it can call a regression now. `then`: what to do about a run left out, for a
+ * caller that says it itself.
  */
 export async function keepBaseline(
   ctx: ServerContext,
   k: RunKey,
   last: number,
   replace?: boolean,
+  then = `: measure ${k.scenario} again`,
 ): Promise<{ lines: string[]; file?: string; ready: boolean }> {
   const project = ctx.perfDir;
   const lines: string[] = [];
@@ -70,7 +72,7 @@ export async function keepBaseline(
     const noisy = run.filter((r) => loud(r.noise).length > 0);
     const said = [...new Set(noisy.flatMap((r) => loud(r.noise)))].join(', ');
     if (clean.length === 0) {
-      lines.push(`not added, ${said}: measure ${k.scenario} again`);
+      lines.push(`not added, ${said}${then}`);
       continue;
     }
     const apart = anew ? undefined : cannotJoin(base, run);

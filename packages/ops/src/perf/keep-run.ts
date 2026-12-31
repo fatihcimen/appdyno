@@ -16,6 +16,7 @@ import {
   type MeasureId,
   saveRefusal,
   deviceClass,
+  hostLoadLimit,
   latestRuns,
   writeDashboard,
   type Metric,
@@ -223,6 +224,30 @@ export async function quietFor(
     await pause(Math.min(QUIET_LOOK_MS, end - Date.now()));
   }
   return true;
+}
+
+/** How long a baseline waits for this Mac's load to come down, before each of its runs. */
+const CALM_MS = 60_000;
+
+/**
+ * What stands in the way of a run a baseline is to hold, where this Mac's load stays past what such a run may have: a
+ * run under it would be measured whole and then left out. Waited for up to a minute, and within a client's call no
+ * longer than its time. None where the load is in no number: on a phone that times its own starts, as on Android; nor on
+ * a virtual Mac, whose load says nothing.
+ */
+export async function loadInTheWay(ctx: ServerContext, s: Pick<Session, 'device'>) {
+  if (hostIsVirtual() || !(s.device.virtual || s.device.platform === 'ios')) return undefined;
+  const limit = hostLoadLimit(cpus().length);
+  const end = Math.min(Date.now() + CALM_MS, callDeadline());
+  for (let told = false; ; told = true) {
+    const load = loadavg()[0] ?? 0;
+    if (load <= limit) return undefined;
+    // the load upwards, the limit downwards: one just over the other must not read as the same
+    const said = `this Mac's load is ${Math.ceil(load * 10) / 10}, and a baseline needs ${Math.floor(limit * 10) / 10} or less`;
+    if (Date.now() >= end) return said;
+    if (!told) ctx.say(`waiting for this Mac's load to come down: ${said}`);
+    await pause(Math.min(QUIET_LOOK_MS, end - Date.now()));
+  }
 }
 
 /** What a measure keeps of a run. */
