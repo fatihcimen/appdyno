@@ -13,7 +13,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 /** A parent over devices whose streams never come, each with a window of its own that hears what it is told. */
-function parentOf(shown = vi.fn()) {
+function parentOf(shown = vi.fn(), over: Partial<ConstructorParameters<typeof Parent>[1]> = {}) {
   const mirror: Mirror = {
     check: () => Promise.resolve({ ok: true, routes: ['test'] }),
     // no stream comes: what counts is what the session was told before it asked for one
@@ -25,14 +25,16 @@ function parentOf(shown = vi.fn()) {
     watch: () => () => undefined,
     inSight: shown,
   };
-  const hardware = { platform: 'ios', controls: [], model: 'iPhone 17', name: 'iPhone 17' };
+  const hardware = vi.fn(() =>
+    Promise.resolve({ platform: 'ios', controls: [], model: 'iPhone 17', name: 'iPhone 17' }),
+  );
   const ctx = new ServerContext(DEFAULT_POLICY, []);
   vi.spyOn(ctx, 'deviceFor').mockImplementation(
     (serial) =>
       ({
         serial,
         mirror,
-        hardware: () => Promise.resolve(hardware),
+        hardware,
         close: vi.fn(),
       }) as unknown as Device,
   );
@@ -59,13 +61,14 @@ function parentOf(shown = vi.fn()) {
     focus: false,
     inputOnClick: false,
     log,
+    ...over,
   });
   /** Each device whose window was told to raise. */
   const raised = () =>
     [...sent]
       .filter(([, send]) => send.mock.calls.some(([m]) => m.op === 'raise'))
       .map(([serial]) => serial);
-  return { parent, raised, says, log };
+  return { parent, raised, says, log, hardware };
 }
 
 it('opens a device the room keeps out of sight with its stream told so, and tells it again as it shows', async () => {
@@ -114,5 +117,17 @@ it('logs a button of the window that no part of it takes, once by its name, and 
   expect(log.mock.calls).toEqual([
     ['S: the window sent "ofAnotherRelease", which nothing here takes'],
   ]);
+  await parent.stopAll('done');
+});
+
+it('asks a device what it is only where the list does not know it: an iPhone takes over a second to say', async () => {
+  const known = { platform: 'ios' as const, controls: [], name: 'Mine' };
+  const { parent, hardware } = parentOf(undefined, {
+    knownAs: (serial) => (serial === 'S' ? known : undefined),
+  });
+  await parent.open('S');
+  expect(hardware).not.toHaveBeenCalled();
+  await parent.open('T');
+  expect(hardware).toHaveBeenCalledOnce();
   await parent.stopAll('done');
 });

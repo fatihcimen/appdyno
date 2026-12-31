@@ -1,4 +1,5 @@
 import {
+  type DeviceHardware,
   inCall,
   nativeFile,
   viewerBinary,
@@ -173,6 +174,7 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
     inputOnClick: false,
     log: o.log,
     nameOf: (serial): string | undefined => list.nameOf(serial),
+    knownAs: (serial): DeviceHardware | undefined => list.knownAs(serial),
   });
   const note = (e: Error) => link.send({ op: 'note', text: e.message });
   // the sidebar's list is made next, and asked once a device is left

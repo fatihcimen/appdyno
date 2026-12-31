@@ -319,6 +319,11 @@ export class HubList {
     return this.names.get(serial);
   }
 
+  /** What a device said it is, once it said its name. */
+  knownAs(serial: string) {
+    return this.known.get(serial);
+  }
+
   /** What the sidebar lists a device as, by its serial. */
   kindOf(serial: string) {
     return this.kinds.get(serial);

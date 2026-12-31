@@ -41,6 +41,8 @@ import {
 export type MirrorRun = {
   /** What the hub's sidebar calls a device, where it has one: the name its files and window go by. */
   nameOf?: (serial: string) => string | undefined;
+  /** What the sidebar's list knows a device as, which is then not asked again. */
+  knownAs?: (serial: string) => DeviceHardware | undefined;
   /** Named devices; none: the default device. */
   serials: string[];
   /** Every device, and with `watch` new ones as they come. */
@@ -147,7 +149,7 @@ export class Parent {
     };
     let said = '';
     let live = false;
-    const own = await this.hardware(serial, device);
+    const own = this.o.knownAs?.(serial) ?? (await this.hardware(serial, device));
     const named = this.o.nameOf?.(serial);
     const hardware = own && named ? { ...own, name: named } : own;
     const controls = windowControls(

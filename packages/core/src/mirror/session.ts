@@ -98,8 +98,10 @@ export class MirrorSession {
 
   async start() {
     this.unwatch = this.o.mirror.watch((s) => this.onDevice(s));
-    await this.o.mirror.wake?.().catch(() => undefined);
-    await this.openViewer();
+    // beside its window, which says meanwhile that it connects: a phone's screen takes up to 2 s to light
+    const awake = this.o.mirror.wake?.().catch(() => undefined);
+    if (await this.openViewer()) this.tellViewerState();
+    await awake;
     if (this.current.state !== 'stopped') void this.connect();
   }
 
