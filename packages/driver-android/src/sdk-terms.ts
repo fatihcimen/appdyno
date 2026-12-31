@@ -38,8 +38,12 @@ const isIn = (sdk: string, id: Licence) => {
 export const termsOpen = (sdk: string) =>
   needed().every((id) => isIn(sdk, id) || isIn(fetchedSdk(), id)) ? '' : TERMS;
 
-/** Keeps a person's yes to Google's terms, as the SDK Manager does, in appdyno's own SDK; returns the folder. */
-export function acceptTerms(ids: Licence[] = needed()) {
+/**
+ * Keeps a person's yes to Google's terms, as the SDK Manager does, in appdyno's own SDK; returns the folder. The yes is
+ * to what an emulator is made of, or to what comes with adb, which has no clause on Arm.
+ */
+export function acceptTerms(what: 'emulator' | 'adb' = 'emulator') {
+  const ids: Licence[] = what === 'adb' ? ['android-sdk-license'] : needed();
   const dir = join(fetchedSdk(), 'licenses');
   mkdirSync(dir, { recursive: true });
   for (const id of ids)

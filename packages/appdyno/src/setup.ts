@@ -123,7 +123,7 @@ export async function toolsCommand(args: string[], err: (line: string) => void):
     err('--accept-license says you accept them, and it is downloaded');
     return 2;
   }
-  acceptTerms(['android-sdk-license']);
+  acceptTerms('adb');
   out(await installAdb(err));
   return 0;
 }
