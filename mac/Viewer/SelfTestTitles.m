@@ -103,6 +103,8 @@ static void checkOthers(NSMutableArray<NSString *> *wrong) {
     [wrong addObject:wrongWith(settings.window, MVWord(pane[1])) ?: @""];
   }
   [settings.window close];
+  // made here as a copy run by npm has it, whose daily look cannot be turned off: the next to open it makes its own
+  [settings setValue:nil forKey:@"window"];
 }
 
 static void checkSearches(void) {

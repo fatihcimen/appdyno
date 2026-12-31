@@ -55,9 +55,10 @@ static void waiting(NSView *view, NSMutableArray<NSString *> *said, BOOL *progre
 }
 
 /// Words a person reads as English: they hold one of the small words English is made of, which a device's, an app's or
-/// the system's name holds none of. A line with `=` in it is code, a rule's or a selector's, written as its file has it.
+/// the system's name holds none of. A line with `=` in it is code, a rule's or a selector's, written as its file has it, and
+/// one with no space in it an address or a file: `a.test` is no "a".
 static BOOL readsEnglish(NSString *words) {
-  if ([words containsString:@"="]) return NO;
+  if ([words containsString:@"="] || ![words containsString:@" "]) return NO;
   static NSSet<NSString *> *small;
   static dispatch_once_t once;
   dispatch_once(&once, ^{

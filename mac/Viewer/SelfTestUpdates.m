@@ -131,7 +131,7 @@ static void checkHub(void) {
   MVCutWords(content, content, cut);
   MVCheck(@"settings: its window keeps its width, and its words stand whole", NSWidth(content.frame) >= 400 && !cut.count, [NSString stringWithFormat:@"%.0f wide; %@", NSWidth(content.frame), [cut componentsJoinedByString:@"; "]]);
   [byItself performClick:nil];
-  MVCheck(@"settings: the switch turns the daily look off, and About says so", byItself.enabled && !MVUpdatesByItselfOn() && [[MVAboutOptions()[NSAboutPanelOptionCredits] string] isEqual:MVWord(@"Updated from appdyno's signed releases on GitHub, looked for when you ask.")], nil);
+  MVCheck(@"settings: the switch turns the daily look off, and About says so", byItself.enabled && !MVUpdatesByItselfOn() && [[MVAboutOptions()[NSAboutPanelOptionCredits] string] isEqual:MVWord(@"Updated from appdyno's signed releases on GitHub, looked for when you ask.")], [NSString stringWithFormat:@"enabled %d, state %ld, on %d; %@", byItself.enabled, (long)byItself.state, MVUpdatesByItselfOn(), [MVAboutOptions()[NSAboutPanelOptionCredits] string]]);
   [byItself performClick:nil];
   [MVSettings.shared.window close];
   unsetenv("APPDYNO_HELPERS");

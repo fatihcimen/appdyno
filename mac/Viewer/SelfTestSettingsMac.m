@@ -90,8 +90,9 @@ static void checkPath(NSMutableArray<NSDictionary *> *asked) {
 
 void MVCheckSettingsMac(void) {
   NSMutableArray<NSDictionary *> *asked = [NSMutableArray array];
+  // what it runs alone: a page to connect a phone that another check left open asks on by its clock
   MVTapAsks(^(NSDictionary *message) {
-    [asked addObject:message];
+    if ([message[@"do"] isEqual:@"run"]) [asked addObject:message];
   });
   [MVAppItems.shared setValue:nil forKey:@"hub"];
   opened();
@@ -111,7 +112,7 @@ void MVCheckSettingsMac(void) {
     MVSettingsClick([@"run:" stringByAppendingString:name]);
     [ran addObject:asked.lastObject[@"name"] ?: @"none"];
   }
-  MVCheck(@"mac: a copy run by npm gets its trace tools and updates itself there, and has no command to add", [npm isEqual:@"tools update"] && [ran isEqual:@[@"tools", @"update"]], npm);
+  MVCheck(@"mac: a copy run by npm gets its trace tools and updates itself there, and has no command to add", [npm isEqual:@"tools update"] && [ran isEqual:@[@"tools", @"update"]], [NSString stringWithFormat:@"%@; ran %@", npm, [ran componentsJoinedByString:@" "]]);
   for (int turkish = 0; turkish < 2; turkish++) {
     MVTestTurkish(turkish);
     NSView *page = opened();

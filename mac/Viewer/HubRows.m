@@ -160,7 +160,8 @@ MVRow *MVListedRow(NSDictionary *device) {
   // whole under the pointer: how it stands, who is on it, and what an agent asks for there
   NSMutableArray<NSString *> *whole = [NSMutableArray arrayWithObjects:row.title, row.detail, nil];
   if (person) [whole addObject:person];
-  if ([asksOf(device)[@"reason"] isKindOfClass:NSString.class]) [whole addObject:MVSentence(asksOf(device)[@"reason"])];
+  NSString *reason = asksOf(device)[@"reason"];
+  if ([reason isKindOfClass:NSString.class]) [whole addObject:MVSentence(reason)];
   if (held) [whole addObject:heldWords(device, YES)];
   row.help = [whole componentsJoinedByString:@"\n"];
   // one line has no room for how it stands and who holds it: held, it runs, which its mark says, to VoiceOver too
