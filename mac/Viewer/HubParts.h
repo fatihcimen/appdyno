@@ -176,8 +176,6 @@ NSString *MVProblemWords(NSDictionary *problem);
   MVClientsPane *_clients;
   MVHelpPane *_help;
   MVConnectPane *_connect;
-  MVToolsPane *_tools;
-  MVGoalsPane *_goals;
   MVTestsPane *_tests;
   /// The device Tests asked for, by its id, until it stands in the room, and what is then done in its window.
   NSString *_standWaits;
@@ -251,8 +249,6 @@ NSString *MVProblemWords(NSDictionary *problem);
 - (void)sayWhatOpens;
 /// The row of that key chosen, and none in the other list.
 - (void)markKey:(nullable NSString *)key scrolls:(BOOL)scrolls;
-/// The window of the device chosen, once it stands in the room.
-- (nullable MVWindow *)standing;
 /// Whether a row of it opens a window as things stand: Network with a device in the room.
 - (BOOL)opensWindow:(MVRow *)row;
 /// The Network window of the device in the room; NO with none there.

@@ -1,4 +1,4 @@
-// The words of the pool in Tools and of the sheet a run in lanes starts from: the same table as `WordsTable.m`, in a file
+// The words of the pool in Tests and of the sheet a run in lanes starts from: the same table as `WordsTable.m`, in a file
 // of its own. A pool, a lane and a shard keep their English names, as the Turkish docs keep them.
 #import "Words.h"
 
@@ -19,8 +19,6 @@ const MVWordRow MVWordTablePool[] = {
     {"Remove the Pool?", "Pool kaldırılsın mı?"},
     {"Its %@ devices are shut down and deleted, with what their apps hold. Nothing else is touched.", "%@ cihazı, uygulamalarının tuttuklarıyla birlikte kapatılıp silinir. Başka hiçbir şeye dokunulmaz."},
     {"Its one device is shut down and deleted, with what its apps hold. Nothing else is touched.", "Tek cihazı, uygulamalarının tuttuklarıyla birlikte kapatılıp silinir. Başka hiçbir şeye dokunulmaz."},
-    {"Run Flows in Lanes", "Flow'ları Lane'lerde Çalıştır"},
-    {"Share a folder's flows among devices, a lane each, and open one page at the end.", "Bir klasörün flow'larını her biri bir lane olan cihazlar arasında paylaştırın ve sonda tek bir sayfa açın."},
     {"Run…", "Çalıştır…"},
     {"Run Anyway", "Yine de Çalıştır"},
     {"Needs a pool", "Pool gerekiyor"},

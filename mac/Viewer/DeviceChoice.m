@@ -21,7 +21,7 @@
 @end
 
 /// What a device pop-up lists, kept for its menu: closed, the pop-up holds the one item it shows, and every device as its
-/// menu opens. Thirty items made it measure thirty as its page first stood, 15 ms of the pass that brought Tools, and as
+/// menu opens. Thirty items made it measure thirty as its page first stood, 15 ms of the pass that brought its page, and as
 /// much each time a page with one came back.
 @interface MVDeviceList : NSObject <NSMenuDelegate>
 @property(nonatomic, weak) MVDevicePopUp *choice;

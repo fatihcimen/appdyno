@@ -49,12 +49,12 @@
 }
 
 - (void)standWaiting {
-  MVWindow *standing = [self standing];
-  if (!_standWaits || !standing) return;
+  MVWindow *window = [self holder];
+  if (!_standWaits || !window) return;
   // another may have been chosen meanwhile
   BOOL its = [_shown[@"id"] isEqual:_standWaits];
   _standWaits = nil;
-  if (its) _whenStands(standing);
+  if (its) _whenStands(window);
   _whenStands = nil;
 }
 

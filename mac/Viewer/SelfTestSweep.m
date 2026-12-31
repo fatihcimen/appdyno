@@ -150,10 +150,18 @@ static void sweepHub(NSAppearanceName appearance, NSSize size) {
   }
   MVSweepSend(room, window, @"hub");
   [room showPane:MVPaneNetwork];
-  for (NSString *place in @[@"Help", @"Connect a Phone", @"Goals", @"Tools", @"AI Clients"]) {
+  for (NSString *place in @[@"Help", @"Connect a Phone", @"Tests", @"AI Clients"]) {
     [hub goTo:place];
     MVPump(0.05);
     look(window, [@"hub: " stringByAppendingString:place]);
+  }
+  [hub goTo:@"Tests"];
+  for (NSString *page in @[@"run", @"slower"]) {
+    [hub.testsPane openPage:page];
+    for (NSString *more in @[@"on:several", @"testsRegression", @"testsMeasures"]) [MVFindControl(hub.testsPane, more) performClick:nil];
+    MVPumpUntil(5, ^BOOL { return !MVPassesDue(); });
+    MVPump(0.05);
+    look(window, [@"hub: Tests, its page " stringByAppendingString:page]);
   }
   [hub goTo:@"AI Clients"];
   [hub showClients:MVTestClients()];

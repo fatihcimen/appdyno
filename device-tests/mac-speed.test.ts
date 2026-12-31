@@ -65,7 +65,7 @@ const BUDGET = {
   /** frames the window had time for and never showed, of all it was handed while the device moved, % */
   droppedPercent: 1,
   /**
-   * a pass of the main thread as a device's room opens and its picture comes, as Tools, the Network and Device panes first
+   * a pass of the main thread as a device's room opens and its picture comes, as Tests, the Network and Device panes first
    * show. Each of these windows is kept behind, an app that can never come forward, which macOS runs at the default
    * priority, 31, where a person's runs at an app's, 46: beside a simulator its passes wait for a core, and the same build
    * as an app with no Dock tile read no pass over 25 ms. So a pass is judged by its main-thread CPU time, its length said
@@ -74,11 +74,11 @@ const BUDGET = {
   firstPass: 50,
   /**
    * Where a real hub misses it, held where it was measured on an API 36 emulator, a tenth over, and only to come down: the
-   * room, Tools and the Device pane, each with the parent's first answers in its passes, which the probe saw only once it
+   * room, Tests, held to what Tools was before it, and the Device pane, each with the parent's first answers in its passes, which the probe saw only once it
    * timed a pass from where a run hands the app an event.
    */
   roomHeld: 133,
-  toolsHeld: 130,
+  testsHeld: 130,
   deviceHeld: 90,
   /** and as any other pane first shows */
   paneStall: 100,
@@ -437,7 +437,7 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
     }
   }, 300_000);
 
-  it("opens a device's room in the hub, then each pane and Tools, with no pass of the main thread past its budget", async (context) => {
+  it("opens a device's room in the hub, then each pane and Tests, with no pass of the main thread past its budget", async (context) => {
     // the runner's start shares the case's time with what is counted after it
     const ends = Date.now() + context.task.timeout;
     const { annotate } = context;
@@ -473,7 +473,7 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
         await pause(1_000);
       }
       // as the hub's own place does: a click on its row in a window kept behind lands nowhere, and would time nothing
-      poke({ place: 'Tools' });
+      poke({ place: 'Tests' });
       await pause(1_500);
       const clicked = new Promise<boolean>((resolve) =>
         must(link, 'the hub').onMessage((m) => {
@@ -482,7 +482,7 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
       );
       // the field of the app its rows run on, which opens nothing
       poke({ clickOn: 'app' });
-      expect(await clicked, 'Tools stands in the room').toBe(true);
+      expect(await clicked, 'Tests stands in the room').toBe(true);
       noClickRefused();
       const passes = actionPasses(readProbe(probe));
       // here, once the passes are read: a person's room opens beside the runner's start too, and only the hub at rest
@@ -501,25 +501,25 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
         Math.max(0, ...passes.filter((p) => of(p.what)).map((p) => p[by]));
       const ofPane = (n: number) => (w: unknown) => (w as { pane?: number } | null)?.pane === n;
       const ofRoom = (w: unknown) => w === 'room' || w === 'first pane' || w === 'picture';
-      const ofTools = (w: unknown) => (w as { place?: string } | null)?.place === 'Tools';
+      const ofTests = (w: unknown) => (w as { place?: string } | null)?.place === 'Tests';
       const pane = (n: number) => longest(ofPane(n));
       const room = longest(ofRoom);
-      const tools = longest(ofTools);
+      const tests = longest(ofTests);
       const panes = Array.from({ length: 10 }, (_, n) => pane(n));
       const wall = {
         room: longest(ofRoom, 'longest'),
-        tools: longest(ofTools, 'longest'),
+        tests: longest(ofTests, 'longest'),
         panes: Array.from({ length: 10 }, (_, n) => longest(ofPane(n), 'longest')),
       };
-      const said = `load ${load().toFixed(0)}: ${JSON.stringify({ room, tools, panes, wall, onPlace, onDevice })}`;
+      const said = `load ${load().toFixed(0)}: ${JSON.stringify({ room, tests, panes, wall, onPlace, onDevice })}`;
       console.log(said);
       await annotate(said, 'notice');
       unlessBusy(context);
       expect(room, `the room, held above budget (budget 50 ms): ${said}`).toBeLessThan(
         BUDGET.roomHeld,
       );
-      expect(tools, `Tools, held above budget (budget 50 ms): ${said}`).toBeLessThan(
-        BUDGET.toolsHeld,
+      expect(tests, `Tests, held above budget (budget 50 ms): ${said}`).toBeLessThan(
+        BUDGET.testsHeld,
       );
       expect(pane(5), `the Network pane: ${said}`).toBeLessThan(BUDGET.firstPass);
       expect(pane(7), `the Device pane, held above budget (budget 50 ms): ${said}`).toBeLessThan(

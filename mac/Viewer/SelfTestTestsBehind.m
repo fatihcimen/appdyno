@@ -220,7 +220,7 @@ static void checkAnswer(MVHub *hub, MVTestsHeard *heard) {
   [heard forget];
   MVPressTests(hub, @"testsMeasureAgain");
   MVStage *stage = MVStandTests(hub);
-  MVWindow *window = [hub standing];
+  MVWindow *window = [hub holder];
   MVCheck(@"tests: Measure Again brings the device up with the pane that measures it", !hub.placeShown && window && window.inspector.chosen == MVPanePerf, [NSString stringWithFormat:@"stands %d, pane %ld", window != nil, (long)window.inspector.chosen]);
   [stage handle:@"quit" message:@{}];
   MVPump(0.1);

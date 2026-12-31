@@ -147,8 +147,11 @@ describe.runIf(base)('the pool in the hub', () => {
       for (const [file, text] of Object.entries(FLOWS)) writeFileSync(join(flows, file), text);
       // a place a person chose stays, and no device comes to stand in the room by itself; the place by its title, as
       // a suite's window is never key, and the sidebar's table chooses no row on a click posted to a window that is not
-      link.send({ op: 'poke', place: 'Tools' });
+      link.send({ op: 'poke', place: 'Tests' });
+      await click('testsRun');
       let from = sent.length;
+      // the pool is told once its part of the page shows
+      await click('on:several');
       await pool(from, () => true);
       await click('run:pool-up');
       expect(await ended('pool-up', from)).toMatchObject({ code: 0 });

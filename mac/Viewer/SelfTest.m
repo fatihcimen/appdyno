@@ -367,7 +367,7 @@ int MVSelfTest(NSString *fixtures) {
   BOOL refused = getenv("APPDYNO_VIEWER_NO_CLICKS") != NULL;
   if (getenv("APPDYNO_SWEEP_LOOK") || budgets || refused) {
     // how smoothly the hub moves, in a process of its own: each warms the other's first times, or leaves a window at work;
-    // and on a Mac that gives no leave to click, a bar's buttons and Goals, whose steps once ended the run there
+    // and on a Mac that gives no leave to click, a bar's buttons and a goal's steps, which once ended the run there
     if (refused) {
       group(^{ MVCheckFrame(); });
       group(^{ MVCheckPaths(); });

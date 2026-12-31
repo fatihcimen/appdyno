@@ -1,5 +1,5 @@
-// The words of Connect a Phone and Tools: the same table as `WordsTable.m`, in a file of its own for its size. Each step is
-// one short sentence; what a phone calls a setting stands as a phone in that language says it.
+// The words of Connect a Phone and of the commands Tests runs: the same table as `WordsTable.m`, in a file of its own for
+// its size. Each step is one short sentence; what a phone calls a setting stands as a phone in that language says it.
 #import "Words.h"
 
 const MVWordRow MVWordTableConnect[] = {
@@ -87,8 +87,7 @@ const MVWordRow MVWordTableConnect[] = {
     {"Try a prompt", "Bir istem deneyin"},
     {"Open", "Aç"},
     {"Open AI Clients", "Yapay Zekâ İstemcilerini Aç"},
-    // Tools
-    {"Tools", "Araçlar"},
+    // the commands Tests runs
     {"What you can run from here is what appdyno can do at a terminal, and each row says the command.", "Buradan çalıştırdıklarınız appdyno'nun terminalde yaptıklarıdır; her satır komutunu söyler."},
     {"App", "Uygulama"},
     {"No device chosen", "Cihaz seçilmedi"},
@@ -119,7 +118,6 @@ const MVWordRow MVWordTableConnect[] = {
     {"no file fell to shard %@: the others have all %@", "shard %1$@ için dosya kalmadı: %2$@ dosyanın tümü ötekilerde"},
     {"%@ may have files that did not run: recorded by an earlier version, which does not say", "%@ eksik olabilir: kaydı, bunu belirtmeyen eski bir sürüm yazmış"},
     {"%@ is not one build on %@: %@", "%1$@, %2$@ üzerinde tek build değil: %3$@"},
-    {"Performance Gate", "Performans Denetimi"},
     {"Save as Baseline", "Baseline Olarak Kaydet"},
     {"Keep the newest runs as what later ones are compared with.", "Son ölçümleri sonrakilerin karşılaştırılacağı temel olarak saklar."},
     {"Compare with Baseline", "Baseline ile Karşılaştır"},
@@ -128,10 +126,6 @@ const MVWordRow MVWordTableConnect[] = {
     {"Find a regression's cause on the device.", "Gerilemenin nedenini cihazda bulur."},
     {"Measure Everything", "Her Şeyi Ölç"},
     {"Run each performance measure on the device in turn, then gather the results in one report page. The app restarts.", "Cihazda performans ölçümlerini sırayla yapar, sonuçları tek bir rapor sayfasında toplar. Uygulama yeniden başlatılır."},
-    {"Choose the app and the device these tools work on. The pool has devices of its own.", "Bu araçların çalışacağı uygulamayı ve cihazı seçin. Pool'un kendi cihazları vardır."},
-    {"Device: %@. Choose an app too.", "Cihaz: %@. Uygulamayı da seçin."},
-    {"These tools work on %@, on %@. The pool has devices of its own.", "Bu araçlar %2$@ cihazında %1$@ uygulamasıyla çalışır. Pool'un kendi cihazları vardır."},
-    {"These tools work on %@, on %@, though %@ was last seen in front.", "Bu araçlar %2$@ cihazında %1$@ uygulamasıyla çalışır. Önde en son %3$@ görüldü."},
     {"Folder", "Klasör"},
     {"Choose…", "Seç…"},
     {"Run Flows", "Flow'ları Çalıştır"},
@@ -142,7 +136,6 @@ const MVWordRow MVWordTableConnect[] = {
     {"Keep the last seconds of the app, saved on a crash or a stall, until you stop it.", "Uygulamanın son saniyelerini siz durdurana dek tutar; crash ya da takılmada kaydeder."},
     {"Measure While I Test", "Ben Test Ederken Ölç"},
     {"Watch the app while you run your own tests elsewhere, until you stop it.", "Siz kendi testlerinizi başka yerde çalıştırırken uygulamayı, siz durdurana dek izler."},
-    {"Reports", "Raporlar"},
     {"Dashboard", "Gösterge Paneli"},
     {"Write one page of what was measured, and open it.", "Ölçülenleri tek sayfaya yazar ve açar."},
     {"This Mac", "Bu Mac"},
@@ -179,7 +172,6 @@ const MVWordRow MVWordTableConnect[] = {
     {"Needs a device", "Cihaz gerekli"},
     {"Needs a folder", "Klasör gerekli"},
     {"Plug it in, and this window takes you through the rest.", "Telefonunuzu takın, gerisinde bu pencere size yol gösterir."},
-    {"What a terminal would do, from here: measure, compare, record and report.", "Terminalde yapacaklarınız burada: ölçün, karşılaştırın, kaydedin ve raporlayın."},
     {"Choose an app, or type its id", "Uygulama seçin ya da yazın"},
     {"Choose an app", "Uygulama seçin"},
     {"A folder of .flow files", ".flow dosyalarının klasörü"},

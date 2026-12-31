@@ -230,7 +230,7 @@ describe('the table of words', () => {
     expect(said.filter((w) => !known(w))).toEqual([]);
   });
 
-  it("has what Tools' Measure While I Test says", () => {
+  it("has what Tests' Measure While I Test says", () => {
     const said = [
       'Measure While I Test',
       'Watch the app while you run your own tests elsewhere, until you stop it.',
@@ -557,8 +557,6 @@ describe('the table of words', () => {
       'SettingsMac.swift',
       'HubHelp.swift',
       'HubConnect.m',
-      'HubTools.m',
-      'HubGoals.m',
       'PathPane.swift',
       'PoolLanes.swift',
       'PoolPane.swift',

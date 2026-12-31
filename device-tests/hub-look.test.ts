@@ -208,9 +208,15 @@ describe.runIf(shots)('the hub, looked at', () => {
     // a page no row of the sidebar names while a phone is there
     poke({ place: 'Connect a Phone' });
     await looked('place-connect-a-phone');
-    for (const title of ['Network', 'Goals', 'Tools', 'AI Clients', 'Help']) {
+    for (const title of ['Network', 'Tests', 'AI Clients', 'Help']) {
       expect(await clicked({ clickRow: title }), title).toBe(true);
       await looked(`place-${title.replaceAll(' ', '-').toLowerCase()}`);
+      if (title !== 'Tests') continue;
+      for (const page of ['testsRun', 'testsSlower']) {
+        expect(await clicked({ clickOn: page }), page).toBe(true);
+        await looked(`place-${page}`);
+        await clicked({ clickOn: 'testsBack' });
+      }
     }
     for (const kind of ['simulator', 'emulator']) {
       const asked = answered('choices');

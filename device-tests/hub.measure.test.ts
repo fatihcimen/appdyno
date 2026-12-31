@@ -11,7 +11,7 @@ import { runHub } from '../packages/hub/src/index.js';
 import { untilWithin } from './until.js';
 
 /**
- * Tools' Measure While I Test in the hub's real window, kept off every screen, on the emulator APPDYNO_ANDROID_SERIAL names
+ * Tests' Measure While I Test in the hub's real window, kept off every screen, on the emulator APPDYNO_ANDROID_SERIAL names
  * with the fixture installed and its test APK built: the device chosen in the sidebar, Start pressed by a real click,
  * the fixture's own cases run by `am instrument` as a person runs their tests elsewhere, then Stop. The run's page is
  * Open's, the app's log marks a span, and the cases had the device's UI automation: the one that takes it passed, and the
@@ -110,22 +110,24 @@ describe.runIf(serial)("the hub's Measure While I Test", () => {
   it(
     'measures around tests run elsewhere until Stop, adds nothing to the device, and opens the page',
     async () => {
-      // the device a person last showed is the one Tools runs on
+      // the device a person last showed is the one Tests works on, and it stays live behind the page until the measure
       link.send({ op: 'poke', id: serial });
       await until(
         'the device live',
         () => told.some((m) => m.op === 'first' && m.stage === serial),
         120_000,
       );
-      const left = Date.now();
-      link.send({ op: 'poke', place: 'Tools' });
+      link.send({ op: 'poke', place: 'Tests' });
       link.send({ op: 'poke', fill: APP });
-      // a place shown ends the device's stream, and its agent lets go of the device's one UI automation
-      await until('the UI automation free', async () => !(await automated()), 60_000);
-      console.log(`the UI automation free ${Date.now() - left} ms after Tools was shown`);
+      await click('testsSlower');
+      await click('testsMeasures');
       const from = sent.length;
       const before = await agents();
+      const left = Date.now();
       await click('run:measure');
+      // it ends the device's stream first, and its agent lets go of the device's one UI automation
+      await until('the UI automation free', async () => !(await automated()), 60_000);
+      console.log(`the UI automation free ${Date.now() - left} ms after the measure was started`);
       await until(
         'the measure under way',
         () => runs(from).some((r) => r.text?.includes('measuring ')),

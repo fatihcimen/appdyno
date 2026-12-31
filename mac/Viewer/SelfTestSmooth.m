@@ -298,7 +298,7 @@ static void checkMotion(MVHub *hub, MVWindow *room) {
   clear(all);
   [said removeAllObjects];
   MVList *list = MVHubListOf(hub, MVWord(@"Help"));
-  for (NSString *title in @[@"Help", @"Goals", @"AI Clients"])
+  for (NSString *title in @[@"Help", @"Tests", @"AI Clients"])
     for (MVRow *row in list.rows)
       if ([row.title isEqual:MVWord(title)]) [said addObject:animated(title, 0.4, all, ^{
                                                      list.onSelect(row);

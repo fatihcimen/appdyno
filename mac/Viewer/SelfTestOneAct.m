@@ -1,5 +1,5 @@
 // A page has one main act at most, the filled button, and it is what a person does next; one act has one name on every
-// page; and what a page says stands in a person's words, whole: Connect a Phone, Goals, Help, the welcome and AI Clients.
+// page; and what a page says stands in a person's words, whole: Connect a Phone, Tests, Help, the welcome and AI Clients.
 #import "FirstRun.h"
 #import "HubHelpParts.h"
 #import "Place.h"
@@ -59,13 +59,17 @@ static void checkConnect(MVHub *hub) {
   [hub showClients:@{@"connect": @{@"steps": @[]}}];
 }
 
-static void checkGoals(MVHub *hub) {
-  [hub goTo:@"Goals"];
-  MVPumpUntil(5, ^BOOL {
-    return MVFindControl(hub.placeShown, @"goal:make_regression_test") != nil;
-  });
-  NSString *found = filledIn(hub.placeShown);
-  MVCheck(@"acts: Goals is a page of equal choices, and fills none of their buttons", MVFindControl(hub.placeShown, @"goal:make_regression_test") && !found.length, found);
+static void checkTests(MVHub *hub) {
+  [hub goTo:@"Tests"];
+  NSMutableArray<NSString *> *found = [NSMutableArray array];
+  for (NSString *page in @[@"front", @"run", @"slower"]) {
+    [hub.testsPane openPage:page];
+    MVPumpUntil(5, ^BOOL {
+      return !MVPassesDue();
+    });
+    [found addObject:filledIn(hub.placeShown)];
+  }
+  MVCheck(@"acts: each page of Tests fills the one button it is for", [found isEqual:@[@"goal:reproduce_bug", @"testsRecord", @"goal:check_slowdown"]], [found componentsJoinedByString:@" / "]);
 }
 
 /// Copy was blue, violet and pink by its card, a colour that said nothing, over a line of an agent's tools.
@@ -155,7 +159,7 @@ static void checkNoClients(MVHub *hub) {
 }
 
 /// One press adds this server to every client that has it not: offered where there are several, beside their heading. It
-/// stood on Tools, two pages from the clients it is about, and then behind the lines of all of them.
+/// stood on a page of tools once, two pages from the clients it is about, and then behind the lines of all of them.
 static void checkAddAll(MVHub *hub) {
   NSMutableArray<NSString *> *asked = [NSMutableArray array];
   MVTapAsks(^(NSDictionary *message) {
@@ -196,7 +200,7 @@ void MVCheckOneAct(void) {
               @"kinds": @[@{@"kind": @"simulator"}]}];
   MVResetFirstRun();
   checkConnect(hub);
-  checkGoals(hub);
+  checkTests(hub);
   checkCopies(hub);
   checkDoctor(hub);
   checkNames(hub);

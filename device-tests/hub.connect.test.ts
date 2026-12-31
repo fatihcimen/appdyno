@@ -18,7 +18,7 @@ import { runHub } from '../packages/hub/src/index.js';
 import { untilWithin } from './until.js';
 
 /**
- * Connect a Phone and Tools in the real window, with the real parent and the drivers' real guides. No phone is near it:
+ * Connect a Phone and Tests in the real window, with the real parent and the drivers' real guides. No phone is near it:
  * what one cannot stage stands in by a file a stand-in `ioreg` prints and by what a stand-in driver lists, and each
  * command runs for real in a home of its own. APPDYNO_HUB_CONNECT=1 runs it; APPDYNO_HUB_LOOK and APPDYNO_HUB_LANGUAGE
  * pick how, and APPDYNO_SHOTS keeps pictures there.
@@ -34,7 +34,7 @@ const SAMSUNG = usb('SM-S928B', 0x04e8);
 const IPHONE = usb('iPhone', 0x05ac);
 const IPHONE_ID = '00001234-0123456789ABCDEF';
 
-describe.runIf(process.env.APPDYNO_HUB_CONNECT)('Connect a Phone and Tools', () => {
+describe.runIf(process.env.APPDYNO_HUB_CONNECT)('Connect a Phone and Tests', () => {
   const heard: ViewerMessage[] = [];
   const sent: Record<string, unknown>[] = [];
   const path = process.env.PATH;
@@ -215,7 +215,7 @@ describe.runIf(process.env.APPDYNO_HUB_CONNECT)('Connect a Phone and Tools', () 
   it('shows Google terms before adb, and only for an Android', async () => {
     phones = [];
     writeFileSync(bus, SAMSUNG);
-    await clickRow('Tools');
+    await clickRow('Tests');
     // a page no row of the sidebar names while a phone is there
     link.send({ op: 'poke', place: 'Connect a Phone' });
     await seeing('adb');
@@ -241,12 +241,14 @@ describe.runIf(process.env.APPDYNO_HUB_CONNECT)('Connect a Phone and Tools', () 
     await click('addAll');
     await until('both added', () => sent.filter((m) => m.done).length === 2);
     for (const file of files) expect(readFileSync(file, 'utf8')).toContain('appdyno');
-    await clickRow('Tools');
-    await picture('tools');
+    await clickRow('Tests');
+    await picture('tests');
+    await click('testsSlower');
+    await click('testsMeasures');
     await click('run:dashboard');
     const page = await ended('dashboard');
     expect(page.code).toBe(0);
     expect(page.file).toMatch(/\.html$/);
-    await picture('tools-dashboard');
+    await picture('tests-dashboard');
   });
 });

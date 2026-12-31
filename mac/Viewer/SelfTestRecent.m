@@ -106,7 +106,7 @@ static void checkMenus(MVHub *hub) {
     NSMenuItem *recent = [file itemWithTitle:MVWord(@"Open Recent")];
     recents &= recent.submenu.delegate == MVRecentFiles.shared && [file indexOfItem:recent] == [file indexOfItemWithTitle:MVWord(@"Open…")] + 1;
     NSMutableArray *found = [NSMutableArray array];
-    for (NSString *place in @[@"Network", @"Goals", @"Tools", @"AI Clients"]) {
+    for (NSString *place in @[@"Network", @"Tests", @"AI Clients"]) {
       NSMenuItem *item = [menuIn(bar, @"View") itemWithTitle:MVWord(place)];
       [found addObject:!item ? @"none" : item.keyEquivalent.length ? @"keyed"
                                                                    : @"stands"];
@@ -114,22 +114,22 @@ static void checkMenus(MVHub *hub) {
     [places addObject:[found componentsJoinedByString:@" "]];
   }
   MVCheck(@"recent: File has it under Open…, in the hub and in a device's window", recents, nil);
-  NSArray *hoped = @[@"stands stands stands stands", @"none none none none"];
+  NSArray *hoped = @[@"stands stands stands", @"none none none"];
   MVCheck(@"menus: View has the hub's places, with no key, and a device's window has none", [places isEqual:hoped], [places componentsJoinedByString:@" | "]);
 
   NSMutableArray<NSString *> *went = [NSMutableArray array];
   NSMenu *view = menuIn(MVHubMenu(hub), @"View");
-  for (NSString *place in @[@"Network", @"Goals", @"Tools", @"AI Clients"]) {
+  for (NSString *place in @[@"Network", @"Tests", @"AI Clients"]) {
     NSMenuItem *item = [view itemWithTitle:MVWord(place)];
     if (item.action && [hub respondsToSelector:item.action]) [NSApp sendAction:item.action to:hub from:item];
     NSMutableArray<NSString *> *on = [NSMutableArray array];
-    for (NSString *each in @[@"Network", @"Goals", @"Tools", @"AI Clients"]) {
+    for (NSString *each in @[@"Network", @"Tests", @"AI Clients"]) {
       NSMenuItem *one = [view itemWithTitle:MVWord(each)];
       if (one && [hub validateMenuItem:one] && one.state == NSControlStateValueOn) [on addObject:each];
     }
     if ([on isEqual:@[place]] && [hub standsAt:place]) [went addObject:place];
   }
-  MVCheck(@"menus: each goes to its place, and the one that stands has the mark", went.count == 4, [went componentsJoinedByString:@" "]);
+  MVCheck(@"menus: each goes to its place, and the one that stands has the mark", went.count == 3, [went componentsJoinedByString:@" "]);
   MVCheck(@"recent: the hub opens a flow only with a device chosen", !hub.opensFlows, nil);
 }
 

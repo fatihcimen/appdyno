@@ -1,19 +1,13 @@
-// The words of Goals and of a goal's steps: the same table as `WordsTable.m`, in a file of its own. A step's title, why
+// The words of a goal and of its steps: the same table as `WordsTable.m`, in a file of its own. A step's title, why
 // and when it is done come from the parent in English, as `packages/hub/src/paths.ts` has them, and are said here.
 #import "Words.h"
 
 const MVWordRow MVWordTablePaths[] = {
-    {"Goals", "Hedefler"},
-    {"Work through a goal on a device, one step at a time. appdyno checks each step and ticks it once it is done.", "Bir hedefi cihazda adım adım tamamlayın. appdyno her adımı denetler ve tamamlanınca işaretler."},
-    {"Choose a running device to start a goal.", "Bir hedefe başlamak için çalışan bir cihaz seçin."},
-    {"Make the bug happen in the live window. The steps, the seconds before it, the log and any crash are saved in one folder, the steps as a flow you can replay.", "Hatayı canlı pencerede oluşturun. Adımlar, hatadan önceki saniyeler, log ve varsa crash tek klasöre kaydedilir. Adımları flow olarak yeniden oynatabilirsiniz."},
-    {"Measure the old build, install the new one and measure it the same way. The result says whether the app got slower, or why that cannot be decided.", "Eski derlemeyi ölçün, yenisini kurun ve aynı ölçümü tekrarlayın. Sonuç, uygulamanın yavaşlayıp yavaşlamadığını ya da neden karar verilemediğini söyler."},
     {"Add the flow to your project, remove sensitive values, fix unreliable steps and end with a check. Then confirm that the test passes twice in a row, and copy its command for CI.", "Flow'u projenize ekleyin, hassas değerleri kaldırın, güvenilir olmayan adımları düzeltin ve sonuna bir denetim koyun. Ardından testin arka arkaya iki kez geçtiğini doğrulayın ve CI komutunu kopyalayın."},
     {"What to measure", "Ne ölçülecek"},
     {"Launch Time", "Açılış Süresi"},
     {"Scrolling", "Kaydırma"},
     {"A Flow…", "Bir Flow…"},
-    {"Reproduce the Bug", "Hatayı Yeniden Oluştur"},
     {"Measure Launch Time", "Açılış Süresini Ölç"},
     {"Measure Scrolling", "Kaydırmayı Ölç"},
     {"Measure the Flow", "Flow'u Ölç"},

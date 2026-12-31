@@ -13,7 +13,7 @@
 
 /// What is made the first time it is shown may take longer, once.
 static const double kFirstMs = 150;
-/// What a person meets most, the first time: a device's room as its picture comes, Tools, and the panes with most controls.
+/// What a person meets most, the first time: a device's room as its picture comes, Tests, and the panes with most controls.
 static const double kOftenMs = 50;
 /// Where the room misses it here for what is AppKit's, it is held where it stands, and may only come down: on macOS 26
 /// each button, pop-up and checkbox sizes itself through a layout of SwiftUI's, and this pass is one, with what the
@@ -125,8 +125,8 @@ static Twice twice(NSArray<NSString *> *names, NSMutableArray<NSString *> *said,
 
 /// What a room leaves to the passes after its own, which are timed too.
 enum { kPasses = 3 };
-/// The passes an act's are followed for: the Device pane leaves thirty-two steps and Tools seven, each a pass of its own,
-/// and a pass between them may be another's.
+/// The passes an act's are followed for: the Device pane leaves thirty-two steps, each a pass of its own, and a
+/// pass between them may be another's.
 enum { kActPasses = 40 };
 
 /// The main thread's run loop once, as far as nothing is left to do: what was handed on to a later pass is done. It may
@@ -295,10 +295,10 @@ static void checkHub(void) {
   double p95 = percentileOf(steps, 0.95), most = percentileOf(steps, 1);
   MVJudgeTime(@"speed: thirty devices scroll a frame a step", steps.count > 10 && p95 < kFrameMs && most < kStallMs, [NSString stringWithFormat:@"%lu steps, p95 %.1f ms, longest %.1f ms", (unsigned long)steps.count, p95, most]);
   NSMutableArray<NSString *> *said = [NSMutableArray array];
-  NSArray<NSString *> *titles = @[@"Tools", @"AI Clients", @"Help", @"Goals", @"Connect a Phone", @"iPhone 17 Pro 7"];
+  NSArray<NSString *> *titles = @[@"Tests", @"AI Clients", @"Help", @"Connect a Phone", @"iPhone 17 Pro 7"];
   Twice places = twice(titles, said, ^double(NSString *title) {
     // the page for a phone is opened by + and by a group's heading, and stands in no row where phones are listed
-    if ([title isEqual:titles[4]]) return longestPass(window, NULL, ^{ [hub connectPhone:nil]; });
+    if ([title isEqual:titles[3]]) return longestPass(window, NULL, ^{ [hub connectPhone:nil]; });
     MVList *has = MVHubListOf(hub, MVWord(title));
     NSUInteger at = [has.rows indexOfObjectPassingTest:^BOOL(MVRow *one, __unused NSUInteger i, __unused BOOL *stop) {
       return [one.title isEqual:MVWord(title)] || [one.title isEqual:title];
@@ -308,8 +308,8 @@ static void checkHub(void) {
   double others = 0;
   for (NSString *title in [titles subarrayWithRange:NSMakeRange(1, titles.count - 1)]) others = MAX(others, firstOf(said, title));
   MVJudgeTime(@"speed: each place of the sidebar, and a device, comes within a hitch", others < kFirstMs && places.again < kStallMs, [said componentsJoinedByString:@", "]);
-  double tools = firstOf(said, titles[0]);
-  MVJudgeTime(@"speed: Tools, the first time, within a pass a person does not feel", tools < kOftenMs, [NSString stringWithFormat:@"%.1f ms, its longest pass", tools]);
+  double tests = firstOf(said, titles[0]);
+  MVJudgeTime(@"speed: Tests, the first time, within a pass a person does not feel", tests < kOftenMs, [NSString stringWithFormat:@"%.1f ms, its longest pass", tests]);
   checkNewSheet(hub);
   // the hub's window closed ends the process, as a person's does
   [window orderOut:nil];

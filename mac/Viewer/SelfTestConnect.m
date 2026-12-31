@@ -281,11 +281,11 @@ static void checkLimits(MVHub *hub) {
   [hub goTo:@"Connect a Phone"];
   MVPump(0.3);
   look(hub, android(@"samsung", YES, NO));
-  MVChooseHubRowForSetUp(hub, @"Tools");
+  MVChooseHubRowForSetUp(hub, @"Tests");
   MVPump(0.3);
   look(hub, android(@"samsung", YES, YES));
   MVPump(0.2);
-  MVCheck(@"limits: a phone that gets ready while a person is elsewhere moves nothing", hub.chosen == nil && [hub.placeShown isKindOfClass:MVToolsPane.class], hub.chosen);
+  MVCheck(@"limits: a phone that gets ready while a person is elsewhere moves nothing", hub.chosen == nil && [hub.placeShown isKindOfClass:MVTestsPane.class], hub.chosen);
   [hub goTo:@"Connect a Phone"];
   MVPump(0.3);
   NSMutableDictionary *second = [android(@"samsung", YES, NO) mutableCopy];
@@ -376,7 +376,7 @@ static void checkPhoneName(void) {
 static void checkNeedsYou(MVHub *hub) {
   NSDictionary *held = @{@"id": @"H", @"serial": @"H", @"kind": @"phone", @"state": @"running", @"name": @"Held Phone", @"need": @"not-trusted"};
   [hub show:@{@"devices": @[held]}];
-  MVChooseHubRowForSetUp(hub, @"Tools");
+  MVChooseHubRowForSetUp(hub, @"Tests");
   MVPump(0.2);
   MVChooseHubRowForSetUp(hub, @"Held Phone");
   MVPump(0.2);

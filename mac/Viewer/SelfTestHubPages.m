@@ -1,5 +1,5 @@
 // The hub's pages stand on their own ground: a title, headings, and rows with a line between, no box round a sentence and
-// no colour behind a symbol. And the way through one of them: Goals' choice of what to measure.
+// no colour behind a symbol. And the way through one of them: Tests' choice of what to measure.
 #import "FirstRun.h"
 #import "HubParts.h"
 #import "Inspector.h"
@@ -48,7 +48,7 @@ static NSView *pageOf(MVHub *hub, NSString *title) {
 static void checkPlain(MVHub *hub) {
   NSMutableArray<NSString *> *tiled = [NSMutableArray array], *boxed = [NSMutableArray array], *titled = [NSMutableArray array];
   Class tile = NSClassFromString(@"MVTileView"), box = NSClassFromString(@"MVCardView");
-  NSArray<NSString *> *pages = @[@"Connect a Phone", @"Network", @"Goals", @"Tools", @"AI Clients", @"Help"];
+  NSArray<NSString *> *pages = @[@"Connect a Phone", @"Network", @"Tests", @"AI Clients", @"Help"];
   for (NSString *title in pages) {
     NSView *page = pageOf(hub, title);
     for (NSView *one in shownUnder(page)) {
@@ -58,7 +58,8 @@ static void checkPlain(MVHub *hub) {
       if (field && field.font.pointSize == 20) [titled addObject:field.stringValue];
     }
   }
-  MVCheck(@"pages: no symbol of a page of the hub has a coloured tile behind it", tile && !tiled.count, [tiled componentsJoinedByString:@", "]);
+  // Tests leads with the one thing a person comes there for first, and says so by the one tile of all the pages
+  MVCheck(@"pages: no symbol of a page of the hub has a coloured tile behind it, but the act Tests leads with", tile && [tiled isEqual:@[@"Tests"]], [tiled componentsJoinedByString:@", "]);
   MVCheck(@"pages: a box holds rows that are pressed, a form's controls or lines of code, never words alone", box && !boxed.count, [boxed componentsJoinedByString:@" | "]);
   NSMutableArray<NSString *> *want = [NSMutableArray array];
   for (NSString *title in pages) [want addObject:MVWord(title)];
@@ -185,7 +186,8 @@ static void checkServer(MVHub *hub) {
 
 /// What a slowdown is measured by is one choice of three, as a radio group is, and not three acts.
 static void checkChoice(MVHub *hub) {
-  MVGoalsPane *goals = (MVGoalsPane *)pageOf(hub, @"Goals");
+  MVTestsPane *goals = (MVTestsPane *)pageOf(hub, @"Tests");
+  [goals openPage:@"slower"];
   NSArray<NSString *> *names = @[@"measure:launch", @"measure:scroll", @"measure:flow"];
   NSString * (^stands)(void) = ^{
     NSMutableArray<NSString *> *all = [NSMutableArray array];
@@ -201,12 +203,12 @@ static void checkChoice(MVHub *hub) {
   // the panel of files is put away with none picked
   [MVFindControl(goals, @"measure:flow") performClick:nil];
   NSString *third = stands();
-  MVCheck(@"goals: what to measure is one choice of three to VoiceOver, and stands where it stood when no flow was picked", [@[first, second, third] isEqual:(@[@"1 0 0", @"0 1 0", @"0 1 0"])], [@[first, second, third] componentsJoinedByString:@" | "]);
+  MVCheck(@"tests: what to measure is one choice of three to VoiceOver, and stands where it stood when no flow was picked", [@[first, second, third] isEqual:(@[@"1 0 0", @"0 1 0", @"0 1 0"])], [@[first, second, third] componentsJoinedByString:@" | "]);
   [goals chooseFlow:@"/x/pay.flow" for:@"check_slowdown"];
   NSButton *another = MVFindControl(goals, @"flow:check_slowdown");
-  MVCheck(@"goals: a flow picked is changed for another by a button beside its path", [stands() isEqual:@"0 0 1"] && another && !another.hiddenOrHasHiddenAncestor, stands());
+  MVCheck(@"tests: a flow picked is changed for another by a button beside its path", [stands() isEqual:@"0 0 1"] && another && !another.hiddenOrHasHiddenAncestor, stands());
   [MVFindControl(goals, @"measure:launch") performClick:nil];
-  MVCheck(@"goals: which goes with the choice", [stands() isEqual:@"1 0 0"] && another.hiddenOrHasHiddenAncestor, stands());
+  MVCheck(@"tests: which goes with the choice", [stands() isEqual:@"1 0 0"] && another.hiddenOrHasHiddenAncestor, stands());
 }
 
 void MVCheckHubPages(void) {

@@ -1,8 +1,9 @@
-// The device a hub place acts on, in a hub kept behind: Goals and Help keep the device chosen, its stream and its pair,
-// and Tools lets it go, so that another tool's UI test may drive it; each one's head names its device in a pop-up of
-// those the hub lists, and every page stands under the hub's own bar. The split is on purpose, and held here.
+// The device a hub place acts on, in a hub kept behind: Tests and Help keep the device chosen, its stream and its pair,
+// and Measure While I Test alone lets it go, so that another tool's UI test may drive it; Tests' head names its device in
+// a pop-up of those the hub lists, and every page stands under the hub's own bar. The split is on purpose, and held here.
 #import "HubParts.h"
 #import "SelfTest.h"
+#import "SelfTestTestsPage.h"
 
 static NSDictionary *simulator(NSString *id, NSString *name, NSString *state) {
   return @{@"id": id, @"serial": id, @"kind": @"simulator", @"platform": @"ios", @"state": state, @"name": name};
@@ -39,7 +40,7 @@ static void checkBarByPage(void) {
   [hub show:@{@"devices": @[device]}];
   NSWindow *window = [hub valueForKey:@"_window"];
   NSToolbar *bare = ((MVRoomView *)hub.room).bare;
-  [hub goTo:@"Goals"];
+  [hub goTo:@"Tests"];
   [hub goTo:@"AI Clients"];
   NSToolbar *fromPage = window.toolbar;
   [hub showDevice:device];
@@ -84,12 +85,13 @@ static CGFloat wideAsAll(NSPopUpButton *choice) {
   return choice.intrinsicContentSize.width;
 }
 
-/// Closed, Tools' pop-up in the hub's window stands as wide whichever device it shows, so that another chosen moves
+/// Closed, Tests' pop-up in the hub's window stands as wide whichever device it shows, so that another chosen moves
 /// nothing beside it, nor its own edge, and as wide as AppKit stands it holding them all, 2 points wider at most: each
 /// item alone is measured outside any window, where AppKit rounds to whole points and stands a pop-up a little wider
 /// than in a window, which rounds to its pixels. 1.5 points on this Mac, the same for each device.
 static void checkWide(MVHub *hub, NSPopUpButton *choice) {
-  [hub goTo:@"Tools"];
+  [hub goTo:@"Tests"];
+  [hub.testsPane goBack];
   MVPump(0.3);
   // names of each kind and length, the widest a phone's: the book's
   NSArray *devices = @[simulator(@"SIM-A", @"iPhone SE", @"running"), simulator(@"SIM-B", @"iPhone 17 Pro Max", @"running"), @{@"id": @"emulator-5554", @"kind": @"emulator", @"platform": @"android", @"state": @"running", @"name": @"Pixel 9 Pro XL (API 36)"}, @{@"id": @"R5CX", @"serial": @"R5CX", @"kind": @"phone", @"platform": @"android", @"state": @"running", @"name": @"Samsung Galaxy S25 Ultra"}];
@@ -139,30 +141,36 @@ void MVCheckPlaceDevice(void) {
   MVHub *hub = MVOpenHub(NO);
   NSArray *devices = @[simulator(@"SIM-A", @"iPhone 17", @"running"), simulator(@"SIM-B", @"iPad Air", @"running"), simulator(@"SIM-C", @"iPhone SE", @"shutdown")];
   [hub show:@{@"devices": devices}];
-  NSPopUpButton *goals = [[hub valueForKey:@"_goals"] valueForKey:@"_choice"], *tools = [[hub valueForKey:@"_tools"] valueForKey:@"_device"];
+  MVTestsPane *tests = hub.testsPane;
+  NSPopUpButton *choice = (NSPopUpButton *)MVFindControl(tests, @"deviceChoice");
   [hub pairWith:devices[1]];
   [said removeAllObjects];
-  [hub goTo:@"Goals"];
-  BOOL inGoals = [hub.chosenSerial isEqual:@"SIM-A"] && [goals.selectedItem.title isEqual:@"iPhone 17"];
-  NSString *goalsOffer = offered(goals);
+  [hub goTo:@"Tests"];
+  BOOL inTests = [hub.chosenSerial isEqual:@"SIM-A"] && [choice.selectedItem.title isEqual:@"iPhone 17"];
+  NSString *offers = offered(choice);
   [hub goTo:@"Help"];
   BOOL inHelp = [hub.chosenSerial isEqual:@"SIM-A"] && !toldSelect(said);
-  MVCheck(@"places: Goals and Help keep the device chosen, its stream and its pair, and Goals' head names it", inGoals && inHelp && [goalsOffer isEqual:@"iPhone 17|iPad Air|*iPhone SE"], [NSString stringWithFormat:@"%@ chosen %@, %@", goalsOffer, hub.chosenSerial, said]);
-  [hub goTo:@"Tools"];
-  BOOL letGo = !hub.chosenSerial && toldSelect(said);
+  MVCheck(@"places: Tests and Help keep the device chosen, its stream and its pair, and Tests' head names it", inTests && inHelp && [offers isEqual:@"iPhone 17|iPad Air|iPhone SE"], [NSString stringWithFormat:@"%@ chosen %@, %@", offers, hub.chosenSerial, said]);
+  MVOpenTests(hub);
+  pick(choice, @"SIM-B");
+  BOOL chosen = [hub.chosenSerial isEqual:@"SIM-B"] && toldSelect(said) && hub.placeShown == tests;
+  MVCheck(@"places: a device chosen at Tests' head is the one chosen, its picture kept behind the page", chosen, hub.chosenSerial);
   [said removeAllObjects];
-  pick(tools, @"SIM-B");
-  BOOL named = !hub.chosenSerial && !toldSelect(said) && [[[hub valueForKey:@"_tools"] valueForKey:@"_shownDevice"][@"id"] isEqual:@"SIM-B"];
-  MVCheck(@"places: Tools lets the device go, for another tool's test, and its head names the device it acts on without bringing it back", letGo && named && [offered(tools) isEqual:@"iPhone 17|iPad Air|iPhone SE"] && [tools.selectedItem.title isEqual:@"iPad Air"], offered(tools));
-  [hub goTo:@"Goals"];
-  pick(goals, @"SIM-A");
-  BOOL chosen = [hub.chosenSerial isEqual:@"SIM-A"] && toldSelect(said) && [hub placeShown] == [hub valueForKey:@"_goals"];
-  MVCheck(@"places: a device chosen at Goals' head is the one chosen, its picture kept behind the page", chosen, hub.chosenSerial);
+  [tests chooseApp:@"com.example.app" folder:@""];
+  [tests openPage:@"slower"];
+  MVPressTests(hub, @"testsMeasures");
+  MVPumpUntil(5, ^BOOL { return !MVPassesDue(); });
+  BOOL kept = [hub.chosenSerial isEqual:@"SIM-B"];
+  MVPressTests(hub, @"run:measure");
+  [tests goBack];
+  MVCheck(@"places: Measure While I Test lets the device go, for another tool's test, and the page stays and names it", kept && !hub.chosenSerial && toldSelect(said) && hub.placeShown == tests && [choice.selectedItem.title isEqual:@"iPad Air"], [NSString stringWithFormat:@"kept %d, now %@, named %@", kept, hub.chosenSerial, choice.selectedItem.title]);
+  pick(choice, @"SIM-A");
+  MVCheck(@"places: chosen there again, it is the one chosen again", [hub.chosenSerial isEqual:@"SIM-A"] && hub.placeShown == tests, hub.chosenSerial);
   [said removeAllObjects];
   [hub showDevice:devices[0]];
   MVCheck(@"places: the device a page kept comes back as the page goes, with nothing asked of the parent", !hub.placeShown && [hub.chosenSerial isEqual:@"SIM-A"] && !toldSelect(said), said.description);
   checkBarByPage();
   checkToldAgain();
-  checkWide(hub, tools);
+  checkWide(hub, choice);
   MVTapEmits(nil);
 }

@@ -104,7 +104,7 @@ void MVCheckFold(void);
 /// Devices kept ready in the hub's room: one chosen again stands in the pass of the choice.
 void MVCheckKept(void);
 void MVCheckPlaces(void);
-/// Goals, a goal's steps beside its device, and Help's way to them.
+/// A goal's steps beside its device, and Help's way to them.
 void MVCheckPaths(void);
 /// Tests: its first page, the pages behind it, and what the hub does for it.
 void MVCheckTestsPage(void);
@@ -170,7 +170,7 @@ void MVSweepFirstRun(NSAppearanceName appearance, NSSize size, NSURL *_Nullable 
 NSURL *_Nullable MVTestWelcomeMovie(NSString *_Nullable fixtures);
 /// The run page: a run's page behind, Share and Run Again by real clicks, what each asks of the hub.
 void MVCheckRunPage(void);
-/// The pool in Tools: what `pool status` says, Boot, Shut Down and Remove by real clicks, the run sheet, lanes as they go.
+/// The pool in Tests: what `pool status` says, Boot, Shut Down and Remove by real clicks, the run sheet, lanes as they go.
 void MVCheckPool(void);
 /// What a person does to the hub, timed from the act to the window drawn.
 void MVCheckSpeed(void);
@@ -223,7 +223,7 @@ void MVCheckArrowCost(void);
 double MVMenuHold(NSString *_Nonnull __autoreleasing *_Nonnull said);
 /// The bar a person customizes, kept for its window's kind, and each menu item's state as its device's is.
 void MVCheckBar(void);
-/// Goals and Help keep the device chosen and Tools lets it go; each one's head names its device in a pop-up.
+/// Tests and Help keep the device chosen, and Measure While I Test lets it go; each one's head names its device in a pop-up.
 void MVCheckPlaceDevice(void);
 /// What a rule found against what was known to break it before 1.6: none new, and none known that is fixed. `found`
 /// holds each by its key, with the words said of it.
@@ -442,7 +442,7 @@ BOOL MVNetworkOffers(MVNetworkPane *pane, NSString *name);
 void MVSweepNetworkActs(MVNetworkPane *pane);
 /// A long reason's card opened first, made ahead as a capture's rows showed, against one made as it opened.
 void MVCheckCardAheadStands(void);
-/// Tools, on the hub Connect a Phone's checks leave.
+/// The commands the rows of Tests run, on the hub Connect a Phone's checks leave.
 void MVCheckTools(MVHub *hub);
 /// A check of what a real click on a table's row did: said by name, with why, where macOS posts no click of this process.
 void MVCheckRowClick(NSString *name, BOOL ok, NSString *_Nullable detail);

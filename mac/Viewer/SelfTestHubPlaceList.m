@@ -9,7 +9,7 @@
 
 static NSArray<NSString *> *placeNames(void) {
   NSMutableArray<NSString *> *names = [NSMutableArray array];
-  for (NSString *one in @[@"Network", @"Goals", @"Tools", @"AI Clients", @"Help"]) [names addObject:MVWord(one)];
+  for (NSString *one in @[@"Network", @"Tests", @"AI Clients", @"Help"]) [names addObject:MVWord(one)];
   return names;
 }
 
@@ -114,7 +114,7 @@ static void checkOneStop(void) {
   NSString *none = stops();
   [hub choose:@"phone 1"];
   NSString *device = stops();
-  [hub goTo:@"Tools"];
+  [hub goTo:@"Tests"];
   NSString *place = stops();
   MVCheck(@"places: Tab stops once at the sidebar's lists, at the one with the row chosen", [@[none, device, place] isEqual:@[@"1 0", @"1 0", @"0 1"]], [@[none, device, place] componentsJoinedByString:@", "]);
   [hub.room.window orderOut:nil];
@@ -191,8 +191,8 @@ static void checkNetwork(void) {
   MVPump(0.3);
   MVCheck(@"places: Network opens the window of the device in the room, which stays there with its row chosen", networkStands(hub) && !hub.placeShown && [chosenIn(hub) isEqual:@"phone 1 / none"], chosenIn(hub));
   [stage handle:@"quit" message:@{}];
-  // none chosen, as Tools leaves it
-  [hub goTo:@"Tools"];
+  // none chosen, as AI Clients leaves it
+  [hub goTo:@"AI Clients"];
   MVPump(0.3);
   [hub goTo:@"Network"];
   MVPump(0.3);
@@ -207,7 +207,7 @@ static void checkNetwork(void) {
   MVCheck(@"places: a device chosen there comes into the room, and its Network window with it", chosen && networkStands(hub), chosenIn(hub));
   // the one left stands in the room until the parent closes it: its window is not the one asked for
   MVWindow *left = [hub holder];
-  [hub goTo:@"Tools"];
+  [hub goTo:@"AI Clients"];
   [hub goTo:@"Network"];
   MVPump(0.3);
   [(NSButton *)MVFindControl(hub.placeShown, @"network:phone 1") performClick:nil];
@@ -225,7 +225,7 @@ static void checkNetwork(void) {
   MVCheck(@"places: the window of a device just left is never opened for another", !early && networkStands(hub) && [hub.chosenSerial isEqual:@"phone 1"], [NSString stringWithFormat:@"the one left opened %d", early]);
   [stage handle:@"quit" message:@{}];
   [hub show:@{@"devices": @[MVHubDevice(@"iPhone 16e", @"simulator", @"stopped")]}];
-  [hub goTo:@"Tools"];
+  [hub goTo:@"AI Clients"];
   [hub goTo:@"Network"];
   MVPump(0.3);
   NSButton *start = MVFindControl(hub.placeShown, @"network:iPhone 16e");

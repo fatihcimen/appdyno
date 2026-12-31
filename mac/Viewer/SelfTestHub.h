@@ -43,7 +43,7 @@ void MVCheckWelcomeSteps(void);
 void MVCheckConnectSteps(MVHub *hub);
 /// SelfTestHelpOpen.m's: Help asked for from a pane of the device in the room, which it then leads with.
 void MVCheckHelpOfOpen(MVHub *hub);
-/// The hub's pages: no tile and no box round words, Goals' choice, and Help's way to one goal.
+/// The hub's pages: no box round words and one tile alone, Tests' choice, and Help's way to one goal.
 void MVCheckHubPages(void);
 /// The sidebar's search: its words, what it says where nothing fits, and the device shown beside it.
 void MVCheckHubSearch(void);

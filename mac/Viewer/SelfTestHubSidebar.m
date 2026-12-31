@@ -60,7 +60,7 @@ static void checkOrder(void) {
     [hub show:@{@"devices": someOfEach(),
                 @"kinds": bothKinds()}];
     NSMutableArray<NSString *> *want = [NSMutableArray array];
-    for (NSString *one in @[@"Needs You", @"iPhone 15", @"Phones", @"Galaxy S25", @"Simulators", @"iPhone 17 Pro", @"iPhone 16e", @"Emulators", @"Pixel 9 Pro XL", @"Workspace", @"Network", @"Goals", @"Tools", @"AI Clients", @"Help"]) [want addObject:MVWord(one)];
+    for (NSString *one in @[@"Needs You", @"iPhone 15", @"Phones", @"Galaxy S25", @"Simulators", @"iPhone 17 Pro", @"iPhone 16e", @"Emulators", @"Pixel 9 Pro XL", @"Workspace", @"Network", @"Tests", @"AI Clients", @"Help"]) [want addObject:MVWord(one)];
     if (![hub.rowTitles isEqual:want]) [wrong addObject:[hub.rowTitles componentsJoinedByString:@"|"]];
     [hub.room.window orderOut:nil];
   }
@@ -80,7 +80,7 @@ static void checkMarks(void) {
   MVCheck(@"sidebar: no row has a coloured tile", !tiled.count, [tiled componentsJoinedByString:@"|"]);
   NSColor *accent = MVAccent();
   NSMutableArray<NSString *> *off = [NSMutableArray array];
-  for (NSString *title in @[@"Network", @"Goals", @"Tools", @"AI Clients", @"Help", @"Galaxy S25", @"iPhone 17 Pro"])
+  for (NSString *title in @[@"Network", @"Tests", @"AI Clients", @"Help", @"Galaxy S25", @"iPhone 17 Pro"])
     if (!same(MVHubRowTitled(hub, title).tint, accent)) [off addObject:title];
   for (NSString *title in @[@"iPhone 16e", @"Pixel 9 Pro XL", @"iPhone 15"])
     if (!same(MVHubRowTitled(hub, title).tint, MVQuietColor())) [off addObject:title];
@@ -224,7 +224,7 @@ static void checkKeys(void) {
     [through addObject:[MVHubAsked(@"choices").lastObject objectForKey:@"kind"] ?: @"asked nothing"];
   }
   NSString *way = [through componentsJoinedByString:@"|"];
-  MVCheck(@"sidebar: the down arrow goes from the first device to Help, past a heading it does not fold and a line that is no device", [through.lastObject isEqual:MVWord(@"Help")] && hub.rowTitles.count == before && [through containsObject:MVWord(@"Goals")], way);
+  MVCheck(@"sidebar: the down arrow goes from the first device to Help, past a heading it does not fold and a line that is no device", [through.lastObject isEqual:MVWord(@"Help")] && hub.rowTitles.count == before && [through containsObject:MVWord(@"Tests")], way);
   MVCheck(@"sidebar: Return on the line that says a kind has none makes one, as its button does", [through containsObject:@"emulator"], [NSString stringWithFormat:@"%@; %@", way, kept]);
   // back up to the heading, by the keys as well: a click on it would fold it
   for (int i = 0; i < 24 && !listOf(hub).selected.header; i++) press((NSTableView *)window.firstResponder, NSUpArrowFunctionKey, 126);
@@ -246,7 +246,7 @@ static void checkPlacesStand(void) {
   };
   double was = first();
   NSMutableArray<NSString *> *moved = [NSMutableArray array];
-  for (NSString *place in @[@"Goals", @"AI Clients", @"Help", @"Goals"]) {
+  for (NSString *place in @[@"Tests", @"AI Clients", @"Help", @"Tests"]) {
     [hub goTo:place];
     MVPump(0.1);
     if (fabs(first() - was) > 0.1) [moved addObject:[NSString stringWithFormat:@"%@: by %.1f", place, first() - was]];

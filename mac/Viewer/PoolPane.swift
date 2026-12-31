@@ -1,4 +1,4 @@
-// The pool in Tools: appdyno's own simulators and emulators for lanes, in three groups: its devices, as `pool status`
+// The pool in Tests: appdyno's own simulators and emulators for lanes, in three groups: its devices, as `pool status`
 // says them; its size, how many of each kind Boot brings up and what a kind's first is copied from; and a run's lanes
 // as they go, each under its device. What it runs is the rows' below it, each the command a person would type.
 import AppKit

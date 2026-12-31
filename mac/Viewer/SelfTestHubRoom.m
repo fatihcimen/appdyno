@@ -23,7 +23,7 @@ static void checkTitles(void) {
   MVCheck(@"title: with nothing chosen the window and its bar are called by what it lists, not by the app", [window.title isEqual:MVWord(@"Devices")] && [barName(hub) isEqual:MVWord(@"Devices")], [NSString stringWithFormat:@"“%@”, bar “%@”", window.title, barName(hub)]);
   NSMutableArray<NSString *> *said = [NSMutableArray array];
   BOOL own = YES;
-  for (NSString *place in @[@"Help", @"Network", @"Goals", @"Tools", @"AI Clients", @"Connect a Phone"]) {
+  for (NSString *place in @[@"Help", @"Network", @"Tests", @"AI Clients", @"Connect a Phone"]) {
     [hub goTo:place];
     NSString *heard = [[MVPeers.shared valueForKey:@"_said"] objectForKey:@"title"];
     own = own && [window.title isEqual:MVWord(place)] && [heard isEqual:MVWord(place)];

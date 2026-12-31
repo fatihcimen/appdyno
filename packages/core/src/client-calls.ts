@@ -77,7 +77,7 @@ export function forgetClientCall({ name, link }: Pick<ClientCall, 'name' | 'link
 
 /**
  * That a prompt was tried on this Mac: a client called a tool on a device, or a goal opened, from a client, from `appdyno
- * goal` or from the hub's Goals. It exists for the Mac app's welcome alone, whose third step it ticks: a file in appdyno's
+ * goal` or from the hub's Tests. It exists for the Mac app's welcome alone, whose third step it ticks: a file in appdyno's
  * own state folder, written once, read by the hub, and never sent anywhere.
  */
 const TRIED = 'prompt-tried';

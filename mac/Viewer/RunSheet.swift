@@ -124,7 +124,7 @@ private struct PoolLot {
   }
 
   private final func layOut(_ form: NSGridView) {
-    let title = MVText("Run Flows in Lanes", .title)
+    let title = MVText("Run on Several Devices", .title)
     title.font = .systemFont(ofSize: 15, weight: .semibold)
     let cancel = button("Cancel", "runSheetCancel", #selector(cancelled)), buttons = NSStackView()
     cancel.keyEquivalent = "\u{1b}"

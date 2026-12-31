@@ -34,10 +34,7 @@ static const double kBelowLights = 46;
                  [weak connectPane];
                },
                ^{
-                 [weak goalsPane];
-               },
-               ^{
-                 [weak toolsPane];
+                 [weak testsPane];
                },
                ^{
                  [weak clientsPane];

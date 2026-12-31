@@ -6,7 +6,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-@class MVClientsPane, MVConnectPane, MVHelpPane, MVRow, MVToolRows, MVToolsPane;
+@class MVClientsPane, MVConnectPane, MVHelpPane, MVRow, MVToolRows;
 
 /// A button in a colour of its own in any window. The one a person came for is filled; `begins` gives it the gradient, for
 /// the one act of an empty state, which starts what the rest of the window is for; `quiet` makes it like the rest, and
@@ -62,7 +62,6 @@ void MVSlideIn(NSView *view, double from);
 /// What failed, said over the live picture, where the room's own words stand hidden.
 - (void)sayOverPicture:(NSString *)said;
 /// Each page of the hub's own, made as it is first asked for.
-@property(nonatomic, readonly) MVToolsPane *toolsPane;
 @property(nonatomic, readonly) MVConnectPane *connectPane;
 @property(nonatomic, readonly) MVHelpPane *helpPane;
 @property(nonatomic, readonly) MVClientsPane *clientsPane;
@@ -283,11 +282,7 @@ NS_SWIFT_UI_ACTOR
 - (void)armAs:(NSString *)title;
 @end
 
-/// What the tools work on, as a sentence: the app by its id and the device by its name, what is still to choose, and `front`,
-/// the app last seen in front, where it is another than the one chosen.
-NSString *MVToolTarget(NSString *app, NSString *_Nullable device, NSString *_Nullable front);
-
-/// The pool in Tools: its devices and who holds them, how many of each kind Boot brings up, and a run's lanes as they go.
+/// The pool in Tests: its devices and who holds them, how many of each kind Boot brings up, and a run's lanes as they go.
 NS_SWIFT_UI_ACTOR
 @interface MVPoolPane : NSObject
 @property(nonatomic, readonly) NSView *view;
@@ -322,19 +317,5 @@ MVRow *MVDeviceRow(NSDictionary *device);
 /// and dims those `may` refuses.
 NSPopUpButton *MVDeviceChoice(id target, SEL action);
 void MVFillDeviceChoice(NSPopUpButton *choice, NSArray<NSDictionary *> *devices, NSDictionary *_Nullable chosen, BOOL (^_Nullable may)(NSDictionary *device));
-
-/// Tools: what appdyno does at a terminal, from the window.
-@interface MVToolsPane : NSView
-- (void)heard:(NSDictionary *)run;
-- (void)showApps:(NSDictionary *)message;
-- (void)showPool:(NSDictionary *)pool;
-- (void)fillDevice:(nullable NSDictionary *)device;
-/// The devices the hub lists, which its head offers; a person's choice there names the device the tools act on.
-@property(nonatomic, copy) NSArray<NSDictionary *> *devices;
-@property(nonatomic, copy, nullable) void (^onDevice)(NSDictionary *device);
-/// For a test: what a person would pick.
-- (void)chooseApp:(NSString *)app folder:(NSString *)folder;
-@property(nonatomic, readonly) MVPoolPane *poolPane;
-@end
 
 NS_ASSUME_NONNULL_END

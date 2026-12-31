@@ -205,7 +205,7 @@ describe.runIf(hostCan('window'))('the viewer, compiled by its first-use path', 
       expect(named).toContain(`install: ${check}`);
     // each surface swept in both languages, small and large
     expect(named).toContain(
-      'hub: Tools: no word of its own cut, in English and Turkish, small and large',
+      'hub: Tests, its page slower: no word of its own cut, in English and Turkish, small and large',
     );
     expect(named).toContain(
       'window: pane Device: each control has words for a person who hears the window',
@@ -239,10 +239,10 @@ describe.runIf(hostCan('window'))('the viewer, compiled by its first-use path', 
     expect(lines.filter((l) => l.ok === false)).toEqual([]);
     expect(lines.at(-1)).toMatchObject({ selftest: 'done', failed: 0 });
     const skipped = (check: string) => lines.find((l) => l.check === check)?.skipped;
-    // what only a click does: a goal's steps stand behind Goals, which keeps its device, and read without one
+    // what only a click does: a goal's steps stand behind Tests, which keeps its device, and read without one
     for (const check of [
       'clicks: every button of a bar does what its name says',
-      'goals: a test opens with its flow',
+      'goals: a slowdown opens on the device chosen, measured as chosen',
       'steps: the goal just opened stands its device up, with its steps beside it',
     ])
       expect(skipped(check), check).toMatch(/post no events .*Accessibility/);

@@ -194,7 +194,6 @@ const MVWordRow MVWordTable[] = {
     // the Inspector
     {"selected", "seçili"},
     {"Performance", "Performans"},
-    {"Flows", "Flow'lar"},
     {"Apps", "Uygulamalar"},
     {"Activity", "Etkinlik"},
     {"Screen", "Ekran"},

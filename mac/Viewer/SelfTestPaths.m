@@ -1,9 +1,10 @@
-// Goals and a goal's steps with no parent: what each real click asks of it, what a state it is told shows, and that no
+// A goal opened from Tests and its steps with no parent: what each real click asks of it, what a state it is told shows, and that no
 // word of the window's own is cut, in English or Turkish, at a narrow width.
 #import "HubParts.h"
 #import "Paths.h"
 #import "SelfTest.h"
 #import "SelfTestPanesFed.h"
+#import "SelfTestTestsPage.h"
 #import "Words.h"
 
 static NSMutableArray<NSDictionary *> *gSent;
@@ -72,51 +73,34 @@ static void checkFits(CGFloat wide, NSString *name, NSView * (^make)(void)) {
   MVTestTurkish(NO);
 }
 
+/// Each goal is opened by a button of its own page of Tests, by what it is chosen to do.
 static void checkPlace(MVHub *hub) {
-  // where macOS posts no click, Goals is chosen for what is read of it after
-  if (!MVPokeRow(hub, @"Goals")) MVChooseHubRowForSetUp(hub, @"Goals");
-  // the room is taken at once, but past its first goals a card is placed a pass after another: a hosted runner came to
-  // the last after a fixed 0.2 s had ended, and the cards and the flow panel after them read as none
-  MVPumpUntil(5, ^BOOL {
-    MVGoalsPane *shown = (MVGoalsPane *)hub.placeShown;
-    return [shown isKindOfClass:MVGoalsPane.class] && MVFindControl(shown, @"goal:reproduce_bug") && MVFindControl(shown, @"goal:check_slowdown") && MVFindControl(shown, @"goal:make_regression_test");
-  });
-  MVCheckRowClick(@"goals: a real click on its row takes the room", [hub.placeShown isKindOfClass:MVGoalsPane.class], nil);
-  MVGoalsPane *goals = [hub valueForKey:@"_goals"];
-  NSButton *test = MVFindControl(goals, @"goal:make_regression_test");
-  MVCheck(@"goals: three cards, each with its Open", MVFindControl(goals, @"goal:reproduce_bug") && MVFindControl(goals, @"goal:check_slowdown") && test, nil);
-  MVCheck(@"goals: a test is made of a flow, and opens only once one is chosen", !test.enabled, nil);
-  NSButton *slower = MVFindControl(goals, @"goal:check_slowdown");
-  NSMutableArray<NSString *> *named = [NSMutableArray arrayWithObjects:MVFindControl(goals, @"goal:reproduce_bug").title ?: @"", test.title ?: @"", slower.title ?: @"", nil];
-  [goals chooseFlow:@"/x/pay.flow" for:@"check_slowdown"];
-  [named addObject:slower.title ?: @""];
-  MVCheck(@"goals: each card's button says what comes of it, a slowdown's by what it measures, and no two say the same", [named isEqual:@[MVWord(@"Reproduce the Bug"), MVWord(@"Make the Test"), MVWord(@"Measure Launch Time"), MVWord(@"Measure the Flow")]], [named componentsJoinedByString:@"|"]);
-  [hub pokeClick:@"measure:scroll"];
-  [hub pokeClick:@"measure:flow"];
+  MVOpenTests(hub);
+  MVTestsPane *tests = hub.testsPane;
+  NSMutableArray<NSString *> *named = [NSMutableArray arrayWithObject:MVFindControl(tests, @"goal:reproduce_bug").title ?: @""];
+  [tests openPage:@"run"];
+  MVPressTests(hub, @"testsRegression");
+  [named addObject:MVFindControl(tests, @"goal:make_regression_test").title ?: @""];
+  [tests openPage:@"slower"];
   MVPump(0.1);
-  MVCheck(@"goals: a flow is picked in a panel, which a window kept behind does not open", [MVLastOpened() isEqual:@"flow panel"], MVLastOpened());
+  NSButton *slower = MVFindControl(tests, @"goal:check_slowdown");
+  [named addObject:slower.title ?: @""];
+  [tests chooseFlow:@"/x/pay.flow" for:@"check_slowdown"];
+  [named addObject:slower.title ?: @""];
+  MVCheck(@"goals: each goal's button says what comes of it, a slowdown's by what it measures, and no two say the same", [named isEqual:@[MVWord(@"Start Recording"), MVWord(@"Make the Test"), MVWord(@"Measure Launch Time"), MVWord(@"Measure the Flow")]], [named componentsJoinedByString:@"|"]);
+  MVPressTests(hub, @"measure:scroll");
   // left for another page and come back to, it stands as it was filled in
   [hub goTo:@"Help"];
-  [hub goTo:@"Goals"];
-  MVPump(0.1);
-  MVCheck(@"goals: left and come back to, the goal's choice stands as it was made", [slower.title isEqual:MVWord(@"Measure Scrolling")] && slower.enabled, slower.title);
-  [hub pokeClick:@"goal:check_slowdown"];
-  MVPump(0.1);
+  MVOpenTests(hub);
+  MVCheck(@"goals: left and come back to, the goal's choice stands as it was made", [tests.page isEqual:@"slower"] && [slower.title isEqual:MVWord(@"Measure Scrolling")] && slower.enabled, slower.title);
+  MVPressTests(hub, @"goal:check_slowdown");
   NSDictionary *slow = asked();
   MVCheck(@"goals: a slowdown opens on the device chosen, measured as chosen", [slow[@"do"] isEqual:@"open"] && [slow[@"path"] isEqual:@"check_slowdown"] && [slow[@"serial"] isEqual:@"u"] && [slow[@"measure"] isEqual:@"scroll"], slow.description);
-  [goals chooseFlow:@"/x/pay.flow" for:@"make_regression_test"];
-  [hub pokeClick:@"goal:make_regression_test"];
-  MVPump(0.1);
-  MVCheck(@"goals: a test opens with its flow", [asked()[@"flow"] isEqual:@"/x/pay.flow"], asked().description);
   [hub showPath:@{@"serial": @"u", @"other": @"reproduce_bug", @"view": goal(1)}];
   MVPump(0.1);
-  NSString *words = [[MVHubParts(hub) valueForKey:@"text"] componentsJoinedByString:@"|"];
-  MVCheck(@"goals: another goal open on the device is said on the card, and the place stays", [words containsString:MVFormat(@"%@ is open on this device.", @[MVWord(@"Reproduce a bug")])] && hub.placeShown == goals, words);
-  [gSent removeAllObjects];
-  [hub pokeClick:@"reopen:make_regression_test"];
+  MVCheck(@"goals: another goal open on the device brings no one there, and the place stays", hub.placeShown == tests && [MVTestsWords(hub) containsString:MVFormat(@"%@ is open on this device.", @[MVWord(@"Reproduce a bug")])], MVTestsWords(hub));
+  [tests goBack];
   MVPump(0.1);
-  NSArray *both = [[gSent filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"action == 'path'"]] valueForKey:@"do"];
-  MVCheck(@"goals: Close It and Open This One closes the one open, then opens this", [both isEqual:@[@"close", @"open"]], [both description]);
 }
 
 /// A step's row, or none where the pane shows fewer: a check then fails by its name, where an index past the end ended the run.
@@ -125,7 +109,7 @@ static NSDictionary *itemOf(MVPathPane *pane, NSUInteger at) {
 }
 
 static void checkSteps(MVHub *hub) {
-  MVPathPane *pane = [hub valueForKey:@"_path"];
+  MVPathPane *pane = [hub valueForKey:@"pathPane"];
   [hub pokeClick:@"goal:reproduce_bug"];
   MVPump(0.1);
   [hub showPath:@{@"serial": @"u", @"view": goal(0)}];
@@ -179,10 +163,10 @@ static void checkSteps(MVHub *hub) {
   MVCheck(@"steps: Close Goal asks for it, on the device it stands beside", [asked()[@"do"] isEqual:@"close"] && [asked()[@"serial"] isEqual:@"v"], asked().description);
   [hub showPath:@{@"serial": @"v"}];
   MVCheck(@"steps: a device with no goal has no steps beside it", ((MVRoomView *)hub.room).path == nil, nil);
-  MVChooseHubRowForSetUp(hub, @"Goals");
+  MVChooseHubRowForSetUp(hub, @"Tests");
   MVPump(0.2);
   [hub showPath:@{@"serial": @"u", @"view": goal(2)}];
-  MVCheck(@"steps: a goal told of while a place stands takes no one from it", [hub.placeShown isKindOfClass:MVGoalsPane.class], nil);
+  MVCheck(@"steps: a goal told of while a place stands takes no one from it", [hub.placeShown isKindOfClass:MVTestsPane.class], nil);
   checkFits(340, @"a goal's steps", ^NSView * {
     MVPathPane *fresh = [MVPathPane new];
     [fresh show:goal(1) serial:@"u"];
@@ -203,10 +187,5 @@ void MVCheckPaths(void) {
   MVCheck(@"goals: a device chosen has no steps beside it until the parent tells of its goal", [hub.chosen isEqual:@"u"] && ((MVRoomView *)hub.room).path == nil, hub.chosen);
   checkPlace(hub);
   checkSteps(hub);
-  checkFits(520, @"the place", ^NSView * {
-    MVGoalsPane *fresh = [MVGoalsPane new];
-    [fresh fillDevice:@{@"id": @"u", @"serial": @"u", @"kind": @"simulator", @"state": @"running", @"name": @"iPhone 17 Pro Max (26.5)"}];
-    return fresh;
-  });
   MVTapEmits(nil);
 }

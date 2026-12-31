@@ -176,9 +176,9 @@ describe.runIf(sim)('Connect and Tools on a simulator', () => {
     await quiet(6_000);
     await picture('done');
     await click('noteClients');
-    await clickRow('Tools');
-    // a click is posted: Tools stands when it asks for its apps
-    await until('Tools on show', () =>
+    await clickRow('Tests');
+    // a click is posted: Tests stands when it asks for its apps
+    await until('Tests on show', () =>
       heard.some((m) => m.op === 'hub' && m.action === 'clients' && m.do === 'apps'),
     );
   }, 120_000);
@@ -193,14 +193,18 @@ describe.runIf(sim)('Connect and Tools on a simulator', () => {
         `app ${APP}\nstop\nlaunch\nwait_for text="General" timeoutMs=15000\n`,
       );
       link.send({ op: 'poke', fill: APP, folder });
+      await click('testsRun');
       const flows = await ran('flows');
       expect(flows.said, flows.said).toContain('settings');
       expect(flows.code, flows.said).toBe(0);
+      await click('testsBack');
+      await click('testsSlower');
+      await click('testsMeasures');
       const first = await ran('survey', 400_000);
       expect(first.code, first.said).toBe(0);
       const short = await ran('baseline');
       expect(short.said, short.said).toContain('runs a comparison needs');
-      await picture('tools-short');
+      await picture('tests-short');
       // three of each, as the gate asks, then a baseline and a compare that can be judged
       for (const n of [2, 3]) {
         const more = await ran('survey', 400_000);
@@ -213,7 +217,7 @@ describe.runIf(sim)('Connect and Tools on a simulator', () => {
       const compare = await ran('compare');
       // on a simulator the gate may fairly call this noisy: what must hold is that the row says what the gate said
       expect(['clear', 'unjudged', 'regression'], compare.said).toContain(compare.verdict);
-      await picture('tools-gate');
+      await picture('tests-gate');
       const page = await ran('dashboard');
       expect(page.code, page.said).toBe(0);
       expect(page.file).toMatch(/\.html$/);
@@ -223,6 +227,8 @@ describe.runIf(sim)('Connect and Tools on a simulator', () => {
 
   it('records a timeline and a flight, and Stop saves what it holds', async () => {
     link.send({ op: 'poke', fill: APP });
+    // the case before leaves its page open, where it ran
+    if (short) for (const name of ['testsSlower', 'testsMeasures']) await click(name);
     const timeline = await ran('timeline', 400_000);
     expect(timeline.code, timeline.said).toBe(0);
     const before = runs('flight').length;
@@ -246,6 +252,6 @@ describe.runIf(sim)('Connect and Tools on a simulator', () => {
       60_000,
     );
     expect(runs('flight').at(-1)).toMatchObject({ stopped: true });
-    await picture('tools-records');
+    await picture('tests-records');
   }, 600_000);
 });

@@ -27,10 +27,10 @@ static const double kPlaceSeconds = 0.18;
   if (!_placeShown) _inspectorWasOpen = !inspector.collapsed;
   // a page no row names, as the welcome
   NSUInteger listed = [_places indexOfObject:place];
-  // Goals, Help and Network act on the device chosen: it stays, its picture and its pair behind the page, and behind the welcome.
-  // Tools and the rest let it go, and another tool's UI test may drive it then. Each page stands under the hub's own bar,
+  // Tests, Help and Network act on the device chosen: it stays, its picture and its pair behind the page, and behind the welcome.
+  // The rest let it go, as Tests does for a person's own UI tests to drive it (`letDeviceGo`). Each page stands under the hub's own bar,
   // however it was reached: the bar follows what the sidebar has chosen, and a device's comes back with the device
-  if (place.view == _goals || place.view == _tests || place.view == _help || place == _networkPlace || (listed == NSNotFound && place != _connectPlace)) [self leavePlaceFor:nil];
+  if (place.view == _tests || place.view == _help || place == _networkPlace || (listed == NSNotFound && place != _connectPlace)) [self leavePlaceFor:nil];
   else [self showDevice:nil];
   _window.toolbar = ((MVRoomView *)_room).bare;
   [self sayTitle:place.title];
@@ -64,15 +64,13 @@ static const double kPlaceSeconds = 0.18;
   [_help fillDevice:_lastDevice app:MVFrontApp()];
   if (place.view == _help) [_help fillOpen:open];
   [_clients fillDevice:_lastDevice app:MVFrontApp()];
-  [_tools fillDevice:_lastDevice];
-  [_goals fillDevice:_lastDevice];
   [_tests fillDevice:_lastDevice];
 }
 
 - (void)leavePlaceFor:(nullable NSDictionary *)device {
   if (!_placeShown) return;
   // hidden in this pass and taken out in one of its own, after the pass a device chosen puts back its Inspector's pane in:
-  // taken out at once, Tools' page held the pass that brings a device back 30 ms more
+  // taken out at once, a page of many rows held the pass that brings a device back 30 ms more
   NSView *page = _placeShown;
   MVRoomView *room = (MVRoomView *)_room;
   room.gone = page;

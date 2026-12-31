@@ -3,7 +3,7 @@
 // stands: a device started, a client added, a request copied, with no other page between them. The movie holds no button
 // up. It stands in the first room a person sees with nothing in it, and never again by itself: Skip, a device or a place
 // chosen take it away, and Help → Welcome plays it again over the room, whose device stays chosen behind it, as behind
-// Goals and Help.
+// Tests and Help.
 #import "FirstRun.h"
 #import "HubPage.h"
 #import "HubParts.h"
@@ -321,7 +321,7 @@ static const double kLookSeconds = 2;
   [self standWelcome];
 }
 
-/// A page of the room no row of the sidebar names: what is chosen stays behind it, as behind Goals and Help.
+/// A page of the room no row of the sidebar names: what is chosen stays behind it, as behind Tests and Help.
 - (void)standWelcome {
   MVFirstRunMeet(@"welcomed");
   if (!_welcome) _welcome = [[MVWelcomePage alloc] initWithHub:self];

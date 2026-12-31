@@ -470,7 +470,7 @@ async function hubUsed({ probe, poke, onSim }: Hub, use: Steps) {
   });
   await use.step(probe, 'hub: another device and back', async () => {
     for (let i = 0; i < 2; i++) {
-      poke(OTHER ? { id: OTHER } : { place: 'Tools' });
+      poke(OTHER ? { id: OTHER } : { place: 'AI Clients' });
       await pause(6_000);
       poke({ id: UDID });
       await pause(6_000);
@@ -496,7 +496,7 @@ async function hubSwitched({ probe, poke, onSim }: Hub, use: Steps, skip: Set<nu
     return Math.round(must(shown(), 'a picture').h - at);
   };
   await use.step(probe, 'hub: this device again, from a place', async () => {
-    switched.fromPlace = await backIn({ place: 'Tools' }, 3_000);
+    switched.fromPlace = await backIn({ place: 'AI Clients' }, 3_000);
     await pause(2_000);
   });
   // the other device and this one a key's repeat apart, as a person goes down the sidebar by its arrow: each time the
@@ -527,7 +527,7 @@ async function hubSwitched({ probe, poke, onSim }: Hub, use: Steps, skip: Set<nu
         onSim({ pane });
         await pause(1_000);
       }
-      poke(OTHER ? { id: OTHER } : { place: 'Tools' });
+      poke(OTHER ? { id: OTHER } : { place: 'AI Clients' });
       await pause(4_000);
       poke({ id: UDID });
       await pause(6_000);

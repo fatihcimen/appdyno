@@ -179,7 +179,7 @@ describe.runIf(serial)('a goal on a device, followed in the hub and by an agent'
   }, 90_000);
 
   it('reproduces the crash by the buttons of its steps, and the folder holds what happened', async () => {
-    link.send({ op: 'poke', place: 'Goals' });
+    link.send({ op: 'poke', place: 'Tests' });
     await click('goal:reproduce_bug');
     await until('the goal open', () => view()?.path === 'reproduce_bug');
     const dir = String(view()?.dir);

@@ -206,7 +206,7 @@ void MVCheckHelpOfOpen(MVHub *hub) {
   [window leave];
   MVNoteFrontApp(kept, keptId);
   // another page is no pane: Help says nothing of one left before it
-  MVChooseHubRowForSetUp(hub, @"Goals");
+  MVChooseHubRowForSetUp(hub, @"Tests");
   MVPump(0.3);
   [hub openHelp:nil];
   MVPump(0.3);

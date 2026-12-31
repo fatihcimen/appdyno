@@ -2,7 +2,7 @@ import { listAll } from '@appdyno/core';
 import { POOL_PREFIX, poolStatus, type ServerContext } from '@appdyno/ops';
 
 /**
- * What the Pool of the hub's Tools shows: the pool as `pool status --json` says it; what this Mac can copy for the first
+ * What the Pool of the hub's Tests shows: the pool as `pool status --json` says it; what this Mac can copy for the first
  * device of a kind, shut down and no copy of the pool's; and the devices that run, for lanes a person names. Only what
  * this hub may drive.
  */

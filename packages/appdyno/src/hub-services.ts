@@ -72,7 +72,7 @@ export type ServicesOptions = {
   measurements?: string;
   /** Where the baselines a new build is held to are. */
   perf?: string;
-  /** The pool as Tools shows it: `pool status`, with what this Mac can copy and what runs. */
+  /** The pool as Tests shows it: `pool status`, with what this Mac can copy and what runs. */
   pool?(): Promise<unknown>;
   /** Settled once `env` holds the PATH a person's commands are found by: each ask waits for it, the window does not. */
   ready?: Promise<unknown>;

@@ -38,22 +38,14 @@ NSDictionary *MVTestsDevice(NSString *id, NSString *name, NSString *state) {
 }
 
 void MVOpenTests(MVHub *hub) {
-  if (![[hub valueForKey:@"_places"] filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"title == %@", MVWord(@"Tests")]].count) {
-    MVPlace *place = [MVPlace new];
-    place.title = MVWord(@"Tests");
-    place.symbol = @"checklist";
-    __weak MVHub *weak = hub;
-    place.make = ^NSView * {
-      return weak.testsPane;
-    };
-    [hub addPlace:place];
-  }
   [hub goTo:@"Tests"];
   MVPumpUntil(5, ^BOOL { return !MVPassesDue(); });
   MVPump(0.05);
 }
 
 void MVPressTests(MVHub *hub, NSString *name) {
+  // a page's parts come a pass each: a person presses what stands
+  MVPumpUntil(5, ^BOOL { return !MVPassesDue(); });
   [hub pokeClick:name];
   MVPump(0.1);
 }
@@ -104,6 +96,15 @@ static void checkAsks(MVHub *hub) {
   say();
   [tests chooseApp:@"com.acme.shop" folder:@""];
   say();
+  // an app seen in front that is not the one chosen is said, and changes nothing by itself
+  NSString *kept = MVFrontApp(), *keptId = MVFrontAppId();
+  MVNoteFrontApp(@"News", @"com.acme.news");
+  [tests chooseApp:@"com.acme.shop" folder:@""];
+  MVPump(0.05);
+  NSString *front = MVTestsWords(hub);
+  MVNoteFrontApp(kept, keptId);
+  [tests chooseApp:@"com.acme.shop" folder:@""];
+  MVCheck(@"tests: another app last seen in front is said, and the app chosen stays", [front containsString:@"com.acme.shop is chosen, though com.acme.news was last seen in front."] && [((NSTextField *)MVViewNamed(tests, @"app")).stringValue isEqual:@"com.acme.shop"], front);
   NSArray *want = @[@"iPhone SE is not running. Start it from the sidebar.", @"iPad Air is open in a window of its own. Close that window to record here.", @"Choose the app too, or type its id.", @""];
   MVCheck(@"tests: it says what is still to do of the device and the app, and nothing once all is chosen", [said isEqual:want] && dim, [said componentsJoinedByString:@" / "]);
 }
@@ -146,7 +147,7 @@ static void checkRecord(MVHub *hub, MVTestsHeard *heard) {
   MVPressTests(hub, @"testsRecord");
   BOOL waits = !hub.placeShown && controls() == 0;
   MVStage *stage = MVStandTests(hub);
-  MVWindow *window = [hub standing];
+  MVWindow *window = [hub holder];
   MVCheck(@"tests: Record a Test brings the device up, and records in its Flow pane once it stands", waits && window && window.inspector.chosen == MVPaneFlow && controls() == 1, [NSString stringWithFormat:@"waits %d, stands %d, pane %ld, asked %lu", waits, window != nil, (long)window.inspector.chosen, (unsigned long)controls()]);
   [window showFlow:@{@"on": @YES}];
   MVOpenTests(hub);
