@@ -105,7 +105,7 @@ describe('the hub', () => {
 
   it('lists a phone as a person calls it, and each virtual device with its own state', async () => {
     const ctx = context(new Simulated());
-    const devices = await hubDevices(ctx, async (s) => ctx.deviceFor(s).hardware());
+    const devices = await hubDevices(ctx, async (d) => ctx.deviceFor(d.serial).hardware());
     expect(devices.map((d) => [d.name, d.kind, d.state])).toEqual([
       ['Galaxy S23 Ultra', 'phone', 'running'],
       ['iPhone 17', 'simulator', 'stopped'],
@@ -224,7 +224,7 @@ describe('the hub', () => {
       virtual: new Simulated(),
     };
     const ctx = new ServerContext({ ...DEFAULT_POLICY, devices: /^B$/ }, [provider]);
-    const devices = await hubDevices(ctx, async (s) => ctx.deviceFor(s).hardware());
+    const devices = await hubDevices(ctx, async (d) => ctx.deviceFor(d.serial).hardware());
     expect(devices.map((d) => d.id)).toEqual(['B']);
   });
 

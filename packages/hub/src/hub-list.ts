@@ -1,5 +1,6 @@
 import type {
   DeviceHardware,
+  DeviceProvider,
   ListedDevice,
   Need,
   Startable,
@@ -7,9 +8,10 @@ import type {
   VirtualCatalog,
   VirtualDevices,
 } from '@appdyno/core';
-import { clientCalls, listAll, NEEDS, promptTried, sleep } from '@appdyno/core';
+import { clientCalls, listAll, NEEDS, promptTried } from '@appdyno/core';
 import type { Platform } from '@appdyno/protocol';
 import { checkCreate, holder, liveMirrors, type ServerContext } from '@appdyno/ops';
+import { Asked } from './hub-asked.js';
 
 /** One row of the sidebar. */
 export type HubDevice = {
@@ -72,10 +74,11 @@ export type HubKind = { kind: VirtualDevices['kind']; problem?: Problem; waiting
 /** A kind's list as last asked: a tool slow to answer leaves what it said before, and is said to be asked still. */
 type Listed = { driver: VirtualDevices; found: Startable[]; problem?: Problem; waiting?: boolean };
 
-type Hardware = (serial: string) => Promise<DeviceHardware | undefined>;
+type Hardware = (d: ListedDevice) => Promise<DeviceHardware | undefined>;
+type NeedOf = (d: ListedDevice) => Promise<Need | undefined>;
 
-/** How long a refresh waits for a kind's tool before it says it waits: simctl's first answer after a boot takes seconds. */
-const WAIT_MS = 3_000;
+/** A phone that could not say what it is, as one not allowed yet, is asked again after this, or once it is ready. */
+const UNNAMED_MS = 30_000;
 /** What made the last empty list empty, asked again only after this: an emulator's catalog starts a JVM. */
 const WHY_EMPTY_MS = 300_000;
 
@@ -110,6 +113,15 @@ export async function catalogOf(driver: VirtualDevices): Promise<VirtualCatalog 
   }
 }
 
+/** What a phone waits for, as its driver says it. */
+const needIn =
+  (ctx: ServerContext): NeedOf =>
+  async (d) =>
+    ctx.providers
+      .findLast((p) => p.handles(d.serial))
+      ?.need?.(d)
+      .catch(() => undefined);
+
 /** Every device this Mac can reach and each virtual one that could start, as a person sees them. */
 export async function hubDevices(
   ctx: ServerContext,
@@ -127,6 +139,7 @@ export async function hubDevices(
     ),
   ),
   connected: Promise<ListedDevice[]> = listAll(ctx.providers).then((all) => all.listed),
+  needOf: NeedOf = needIn(ctx),
 ): Promise<HubDevice[]> {
   // what stands in the hub's own room is the hub's
   const mirrored = new Set(
@@ -152,37 +165,39 @@ export async function hubDevices(
     })),
   );
   const seen = new Set(virtual.map((d) => d.serial ?? d.id));
-  const phones: HubDevice[] = [];
   // a phone whose Wi-Fi went and came back may be found twice by the network, under its name and the same with "(2)"
   const mine = listed.filter((o) => ctx.allowed(o.serial));
   const byNetwork = (phone: string) =>
     mine.find((o) => o.sameAs === phone && o.ready) ?? mine.find((o) => o.sameAs === phone);
-  for (const d of listed) {
+  const shown = listed.filter((d) => {
     // one phone is one row, as it has one encoder: on its cable while it has one, and by the network once it has not
-    if (d.sameAs && listed.some((other) => other.serial === d.sameAs)) continue;
-    if (d.sameAs && byNetwork(d.sameAs) !== d) continue;
+    if (d.sameAs && listed.some((other) => other.serial === d.sameAs)) return false;
+    if (d.sameAs && byNetwork(d.sameAs) !== d) return false;
     // what this server may not drive is not even asked of, as asking refuses
-    if (seen.has(d.serial) || !ctx.allowed(d.serial)) continue;
-    const known = await hardware(d.serial);
-    const provider = ctx.providers.findLast((p) => p.handles(d.serial));
-    const need = d.ready ? undefined : await provider?.need?.(d).catch(() => undefined);
-    phones.push({
-      id: d.serial,
-      serial: d.serial,
-      name: known?.name ?? known?.model ?? d.model ?? d.serial,
-      kind: 'phone',
-      state: 'running',
-      mirrored: mirrored.has(d.serial),
-      ...(known?.platform && { platform: known.platform }),
-      ...(known?.model && { model: known.model }),
-      // said on the row as well as over the device: a person chooses from the list
-      detail: d.link === 'Wi-Fi' ? 'Wi-Fi' : '',
-      link: d.link ?? 'USB',
-      ...(d.drive && { drive: d.drive }),
-      ...(d.sameAs && { sameAs: d.sameAs }),
-      ...(need && { need, needSaid: NEEDS[need].title }),
-    });
-  }
+    return !seen.has(d.serial) && ctx.allowed(d.serial);
+  });
+  // each asked beside the others: one slow to answer would keep the rows after it from the sidebar
+  const phones = await Promise.all(
+    shown.map(async (d): Promise<HubDevice> => {
+      const [known, need] = await Promise.all([hardware(d), d.ready ? undefined : needOf(d)]);
+      return {
+        id: d.serial,
+        serial: d.serial,
+        name: known?.name ?? known?.model ?? d.model ?? d.serial,
+        kind: 'phone',
+        state: 'running',
+        mirrored: mirrored.has(d.serial),
+        ...(known?.platform && { platform: known.platform }),
+        ...(known?.model && { model: known.model }),
+        // said on the row as well as over the device: a person chooses from the list
+        detail: d.link === 'Wi-Fi' ? 'Wi-Fi' : '',
+        link: d.link ?? 'USB',
+        ...(d.drive && { drive: d.drive }),
+        ...(d.sameAs && { sameAs: d.sameAs }),
+        ...(need && { need, needSaid: NEEDS[need].title }),
+      };
+    }),
+  );
   const rows = [...phones, ...virtual].filter((d) => ctx.allowed(d.serial ?? d.id));
   const held = heldMarks(rows.flatMap((d) => d.serial ?? []));
   return rows.map((d) => {
@@ -217,13 +232,20 @@ export async function hubChoices(ctx: ServerContext, kind: string) {
 
 /** The sidebar as a window was told it: said again only when it changed. */
 export class HubList {
-  private readonly known = new Map<string, DeviceHardware | undefined>();
+  /** What each phone said it is, once it named itself: it stays so as the hub runs. */
+  private readonly known = new Map<string, DeviceHardware>();
+  /** Those that could not name themselves: what they said, and how they stood when they were asked. */
+  private readonly unnamed = new Map<
+    string,
+    { said: DeviceHardware | undefined; ready: boolean; at: number }
+  >();
   private told = '';
-  private listed: ListedDevice[] = [];
   private readonly names = new Map<string, string>();
   private readonly kinds = new Map<string, HubDevice['kind']>();
-  private readonly asking = new Map<VirtualDevices, Promise<Listed>>();
-  private readonly answered = new Map<VirtualDevices, Listed>();
+  private readonly virtual = new Asked<VirtualDevices, Listed>();
+  private readonly plugged = new Asked<DeviceProvider, ListedDevice[]>();
+  private readonly said = new Asked<string, DeviceHardware | undefined>();
+  private readonly needs = new Asked<string, Need | undefined>();
   /**
    * The welcome's steps a client ticks, kept once ticked: a client taken out of its list takes back no call it made. Each
    * is a look at a small folder while it is not ticked, on the hub's own clock, and none once it is.
@@ -245,17 +267,28 @@ export class HubList {
     },
   ) {}
 
-  private readonly hardware: Hardware = async (serial) => {
-    if (!this.known.has(serial))
-      this.known.set(
-        serial,
-        await this.ctx
-          .deviceFor(serial)
-          .hardware()
-          .catch(() => undefined),
-      );
-    return this.known.get(serial);
+  private readonly hardware: Hardware = async (d) => {
+    const { serial, ready } = d;
+    const known = this.known.get(serial);
+    if (known) return known;
+    const last = this.unnamed.get(serial);
+    if (last?.ready === ready && Date.now() - last.at < UNNAMED_MS) return last.said;
+    const { said, waiting } = await this.said.of(serial, () =>
+      this.ctx
+        .deviceFor(serial)
+        .hardware()
+        .catch(() => undefined),
+    );
+    if (waiting) return last?.said;
+    if (said && (said.name ?? said.model)) {
+      this.unnamed.delete(serial);
+      this.known.set(serial, said);
+    } else this.unnamed.set(serial, { said, ready, at: Date.now() });
+    return said;
   };
+
+  private readonly needOf: NeedOf = async (d) =>
+    (await this.needs.of(d.serial, () => needIn(this.ctx)(d))).said;
 
   /** An empty list that is no failure may still have a reason: no runtime, or no tools, as the catalog says. */
   private emptyBecause(driver: VirtualDevices) {
@@ -268,27 +301,17 @@ export class HubList {
 
   /** A kind's list, or the last one and that it is asked still: a slow tool holds no other list up. */
   private async listOf(driver: VirtualDevices): Promise<Listed> {
-    let asking = this.asking.get(driver);
-    if (!asking) {
-      asking = driver.startable().then(
+    const { said, waiting } = await this.virtual.of(driver, (last) =>
+      driver.startable().then(
         async (found) => {
           const problem = found.length ? undefined : await this.emptyBecause(driver);
           return { driver, found, ...(problem && { problem }) };
         },
         // what it found last stands beside why it cannot say now: a device in use would leave its room for a moment's failure
-        (e: unknown) => ({
-          driver,
-          found: this.answered.get(driver)?.found ?? [],
-          problem: problemOf(e),
-        }),
-      );
-      this.asking.set(driver, asking);
-    }
-    const done = await Promise.race([asking, sleep(WAIT_MS).then(() => undefined)]);
-    if (!done) return { ...(this.answered.get(driver) ?? { driver, found: [] }), waiting: true };
-    this.asking.delete(driver);
-    this.answered.set(driver, done);
-    return done;
+        (e: unknown) => ({ driver, found: last?.found ?? [], problem: problemOf(e) }),
+      ),
+    );
+    return { ...(said ?? { driver, found: [] }), ...(waiting && { waiting }) };
   }
 
   /** What the sidebar calls a device: an emulator by its AVD's name, which its own hardware does not know. */
@@ -306,10 +329,20 @@ export class HubList {
     this.told = '';
   }
 
-  /** What each driver lists, or listed last where it cannot say: a phone it did not see has not been unplugged. */
+  /**
+   * What each driver lists, or listed last where it cannot say or is slow to: a phone it did not see has not been
+   * unplugged, and an Android phone waits for no iPhone's tool.
+   */
   private async connected() {
-    const { listed, unread } = await listAll(this.ctx.providers);
-    return (this.listed = [...listed, ...this.listed.filter((d) => unread(d.serial))]);
+    const each = await Promise.all(
+      this.ctx.providers.map((p) =>
+        this.plugged.of(p, async (last) => {
+          const { listed, failed } = await listAll([p]);
+          return failed.length ? (last ?? []) : listed;
+        }),
+      ),
+    );
+    return each.flatMap(({ said }) => said ?? []);
   }
 
   /**
@@ -341,7 +374,7 @@ export class HubList {
     const lists = Promise.all(
       this.ctx.providers.flatMap(({ virtual }) => (virtual ? [this.listOf(virtual)] : [])),
     );
-    const devices = await hubDevices(this.ctx, this.hardware, lists, this.connected());
+    const devices = await hubDevices(this.ctx, this.hardware, lists, this.connected(), this.needOf);
     const kinds: HubKind[] = (await lists).map(({ driver, problem, waiting }) => ({
       kind: driver.kind,
       ...(problem && { problem }),

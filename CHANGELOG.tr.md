@@ -2,6 +2,12 @@
 
 [English](CHANGELOG.md)
 
+## Yayımlanmamış
+
+### Düzeltilenler
+
+- Kenar çubuğu her telefonu bulunur bulunmaz listeliyor. Ne olduğunu geç söyleyen bir telefon ya da yanıt vermeyen bir iPhone aracı, Android telefonlar dahil öteki bütün cihazları bekletiyordu. Adını söyleyemeyen, örneğin kilidi henüz açılmamış bir telefona yeniden soruluyor; uygulama yeniden başlatılana kadar adının yerinde seri numarası kalmıyor.
+
 ## 1.7.1 - 2026-12-31
 
 appdyno 1.7.1, kayıtlı bir yakalamanın denetimlerini sıkılaştırıyor ve Ağ penceresini daha anlaşılır kılıyor. Bir HAR'ın denetimi, yeniden oynatılması ya da karşılaştırılması artık dosyadan anlaşılamayanı açıkça söylüyor ve bir isteği başkasıyla karıştırmıyor. Yakalamadaki gizli bilgilerin daha fazlası gizleniyor. Bir simulator'a yapılan ilk dokunuş yavaş bir Mac'te de uygulamaya ulaşıyor. Ağ penceresi yola daha çok yer bırakıyor, yarıda kesilen bir yanıtı işaretliyor ve bir kuralın ne yapacağını tek satırda söylüyor.
