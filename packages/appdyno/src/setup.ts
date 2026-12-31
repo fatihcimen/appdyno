@@ -18,6 +18,7 @@ import { listAll, run, type DeviceProvider } from '@appdyno/core';
 import {
   Adb,
   emulatorBin,
+  acceptTerms,
   installAdb,
   installBundletool,
   installTools,
@@ -86,7 +87,10 @@ export async function updateCommand(args: string[], root: string): Promise<numbe
   return update({ root, run, get: download, check: values.check, out });
 }
 
-/** `tools install [adb|bundletool]`: adb only with a person's word on Google's terms. */
+/**
+ * `tools install [adb|bundletool]`: adb only with a person's word on Google's terms; `tools accept-license` gives that
+ * word for what an emulator is made of.
+ */
 export async function toolsCommand(args: string[], err: (line: string) => void): Promise<number> {
   const { values, positionals } = parseArgs({
     args,
@@ -94,6 +98,14 @@ export async function toolsCommand(args: string[], err: (line: string) => void):
     options: COMMANDS['tools install'].flags,
   });
   const [verb, tool] = positionals;
+  if (verb === 'accept-license' && !tool) {
+    const at = acceptTerms();
+    out(
+      `accepted Google's Android SDK terms, with their clause on Arm's instruction set: ${PLATFORM_TOOLS.terms}`,
+    );
+    out(`kept in ${at}: delete that folder to take it back`);
+    return 0;
+  }
   if (verb !== 'install' || (tool && tool !== 'adb' && tool !== 'bundletool')) {
     err(usage('tools install'));
     return 2;
@@ -111,6 +123,7 @@ export async function toolsCommand(args: string[], err: (line: string) => void):
     err('--accept-license says you accept them, and it is downloaded');
     return 2;
   }
+  acceptTerms(['android-sdk-license']);
   out(await installAdb(err));
   return 0;
 }

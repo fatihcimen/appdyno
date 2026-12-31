@@ -60,6 +60,7 @@ Kurulum:
 | `tools install`            | sabitlenmiş Perfetto trace processor'ı indirir                                                                                                                                                                                     |
 | `tools install adb`        | Google'ın platform-tools paketini indirir. `--accept-license` Google'ın koşullarını kabul eder                                                                                                                                     |
 | `tools install bundletool` | `.aab` ya da `.apks` kuran, Google'ın bundletool'unu indirir                                                                                                                                                                       |
+| `tools accept-license`     | Google'ın Android SDK koşullarını bu Mac'te bir kez kabul eder. Bundan sonra bir ajan, bir emulator için gerekenleri indirebilir                                                                                                   |
 | `passcode`                 | bir cihazın parolasını kaydeder, unutur ya da parolası kayıtlı cihazları listeler: bkz. [Cihaz ayarları](device-settings.tr.md#kaydedilmiş-cihaz-parolası)                                                                         |
 | `figma`                    | bir ekran, bağlantısı verilen bir frame'le karşılaştırılabilsin diye Figma token'ı kaydeder: bkz. [Bir tasarımla](../guides/compare-a-screen.tr.md#bir-tasarımla)                                                                  |
 | `push setup`               | `apns` ya da `fcm` kimlik bilgilerini saklar: bkz. [Push](push-and-links.tr.md#apple-ve-google-üzerinden-bir-telefona-ve-bir-simulatora-push)                                                                                      |
@@ -129,6 +130,7 @@ appdyno figma token [--forget]
 appdyno figma status
 appdyno figma forget --cache
 appdyno tools install [adb|bundletool] [--accept-license]
+appdyno tools accept-license
 appdyno bench --serial S [--n 50] [--out file] [--max-load N]
 appdyno mirror [open] [--device S]... [--all [--watch]] [--max N] [--detach] [--quality auto|high|standard] [--codec h264|hevc] [--wifi] [--no-input] [--headless] [--pair] [--seconds N] [--takeover] [--record file.mp4] [--focus] [--allow-devices RE]
 appdyno mirror close|status|stats

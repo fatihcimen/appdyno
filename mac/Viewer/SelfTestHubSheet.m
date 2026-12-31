@@ -174,13 +174,16 @@ void MVCheckHubDownload(void) {
                           @"disk": @7789740007,
                           @"terms": @"Google's terms"};
   // one here, which the sheet makes in itself, and the newest to download, chosen as the sheet opens
-  NSDictionary *choices = @{@"choices": @{@"emulator": @{@"models": @[@{@"id": @"pixel_7", @"name": @"Pixel 7"}], @"systems": @[@{@"id": @"h",
+  NSDictionary * (^offering)(NSDictionary *) = ^(NSDictionary *part) {
+    return @{@"choices": @{@"emulator": @{@"models": @[@{@"id": @"pixel_7", @"name": @"Pixel 7"}], @"systems": @[@{@"id": @"h",
                                                                                                                                   @"name": @"API 35, google apis",
                                                                                                                                   @"models": @[@"pixel_7"]},
                                                                                                                                 @{@"id": @"i",
                                                                                                                                   @"name": @"API 36, google apis",
                                                                                                                                   @"models": @[@"pixel_7"],
-                                                                                                                                  @"fetch": fetch}]}}};
+                                                                                                                                  @"fetch": part}]}}};
+  };
+  NSDictionary *choices = offering(fetch);
   NSView *_Nullable (^openSheet)(void) = ^NSView * {
     [hub poke:@{@"ask": @"emulator"}];
     // it comes a few passes after it is asked for
@@ -198,6 +201,11 @@ void MVCheckHubDownload(void) {
   NSTextField *said = (NSTextField *)MVViewNamed(sheet, @"newFetch");
   NSButton *create = MVFindControl(sheet, @"create");
   MVCheck(@"download: the sheet says how large and whose terms, whole, before its button, which says it downloads", !said.hidden && [said.stringValue containsString:MVDecimal(2.3)] && [said.stringValue containsString:@"https://developer.android.com/studio/terms"] && NSHeight(said.frame) > 30 && [create.title isEqual:MVWord(@"Download and Create")] && create.enabled, said.stringValue);
+  NSMutableDictionary *accepted = fetch.mutableCopy;
+  accepted[@"terms"] = @"";
+  [hub show:offering(accepted)];
+  MVPump(0.1);
+  MVCheck(@"download: terms accepted on this Mac once are not said again, and its size is", !said.hidden && [said.stringValue containsString:MVDecimal(2.3)] && ![said.stringValue containsString:@"https:"], said.stringValue);
   NSString *ask = pressCreate(hub, @"");
   MVCheck(@"download: the press says the person read what it downloads, and names what it makes", [[MVHubAsked(@"new").lastObject objectForKey:@"fetch"] isEqual:@YES] && ask.length, kept.description);
   MVPump(0.2);

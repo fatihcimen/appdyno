@@ -23,7 +23,6 @@ import { avdDir, avdNames, emulatorBin, runningAvds, sdkDir } from './avds.js';
 import {
   apiOfAvd,
   fetchedEmulator,
-  fetchedSdk,
   fetchImage,
   offeredImages,
   PIXEL,
@@ -31,6 +30,7 @@ import {
   writtenAvd,
   writtenCatalog,
 } from './emulator-fetch.js';
+import { fetchedSdk } from './sdk-terms.js';
 import {
   AVD_FEATURES,
   leanRam,

@@ -60,6 +60,7 @@ Setting up:
 | `tools install`            | fetches the pinned Perfetto trace processor                                                                                                                                                                             |
 | `tools install adb`        | fetches Google's platform-tools. `--accept-license` accepts Google's terms                                                                                                                                              |
 | `tools install bundletool` | fetches Google's bundletool, which installs an `.aab` or an `.apks`                                                                                                                                                     |
+| `tools accept-license`     | accepts Google's Android SDK terms on this Mac, once. An agent may then download what an emulator is made of                                                                                                            |
 | `passcode`                 | saves a device's passcode, forgets it, or lists the devices that have one: see [Device settings](device-settings.md#a-saved-device-passcode)                                                                            |
 | `figma`                    | saves a Figma token, so that a screen can be compared with a frame by its link: see [With a design](../guides/compare-a-screen.md#with-a-design)                                                                        |
 | `push setup`               | keeps the credentials of `apns` or `fcm`: see [Push](push-and-links.md#push-to-a-phone-and-a-simulator-by-apple-and-google)                                                                                             |
@@ -129,6 +130,7 @@ appdyno figma token [--forget]
 appdyno figma status
 appdyno figma forget --cache
 appdyno tools install [adb|bundletool] [--accept-license]
+appdyno tools accept-license
 appdyno bench --serial S [--n 50] [--out file] [--max-load N]
 appdyno mirror [open] [--device S]... [--all [--watch]] [--max N] [--detach] [--quality auto|high|standard] [--codec h264|hevc] [--wifi] [--no-input] [--headless] [--pair] [--seconds N] [--takeover] [--record file.mp4] [--focus] [--allow-devices RE]
 appdyno mirror close|status|stats

@@ -15,7 +15,8 @@ import {
 import { DeviceError } from '@appdyno/protocol';
 import { Adb } from './adb.js';
 import { type ListedImage, listedImages } from './image-list.js';
-import { build, installAdb, PLATFORM_TOOLS, toolsDir } from './tools.js';
+import { acceptTerms, fetchedSdk, termsOpen } from './sdk-terms.js';
+import { build, installAdb, PLATFORM_TOOLS } from './tools.js';
 
 const REPOSITORY = 'https://dl.google.com/android/repository';
 
@@ -60,14 +61,9 @@ export const EMULATOR_FETCH: Record<string, { emulator: Part; image: Part & { id
   },
 };
 
-/** The emulator under Google's SDK licence, its arm64 image under the same with a clause on Arm's instruction set. */
-const TERMS = `Google's Android Software Development Kit License Agreement (${PLATFORM_TOOLS.terms}), whose system image for Arm adds a clause on Arm's instruction set`;
-
 /** The Mac's platform-tools zip, which adb comes in. */
 const ADB_BYTES = 16_110_554;
 
-/** The SDK of appdyno's own: what it fetched, apart from any SDK a person has. */
-export const fetchedSdk = () => join(toolsDir(), 'android-sdk');
 export const fetchedEmulator = () => join(fetchedSdk(), 'emulator/emulator');
 /** What this host can fetch, if anything. */
 export const fetchable = (): (typeof EMULATOR_FETCH)[string] | undefined => EMULATOR_FETCH[build()];
@@ -131,8 +127,8 @@ const gb = (bytes: number) => (bytes / 1e9).toFixed(1);
 const diskFor = (parts: Part[]) =>
   parts.reduce((all, p) => all + p.unpacked, 0) + Math.max(0, ...parts.map((p) => p.bytes));
 
-/** As a person reads what a yes would fetch: none where there is nothing to. */
-function downloadOf({ parts, adb }: Awaited<ReturnType<typeof missingFor>>) {
+/** As a person reads what a yes would fetch: none where there is nothing to. `terms` are empty once they are accepted. */
+function downloadOf({ parts, adb }: Awaited<ReturnType<typeof missingFor>>, sdk: string) {
   const known = parts.filter((p): p is Part => p !== undefined);
   if (known.length === 0 && !adb) return undefined;
   return {
@@ -142,7 +138,7 @@ function downloadOf({ parts, adb }: Awaited<ReturnType<typeof missingFor>>) {
     ],
     bytes: known.reduce((all, p) => all + p.bytes, 0) + (adb ? ADB_BYTES : 0),
     disk: diskFor(known),
-    terms: TERMS,
+    terms: termsOpen(sdk),
   } satisfies Download;
 }
 
@@ -224,7 +220,10 @@ let queue: Promise<unknown> = Promise.resolve();
 function fetchMissing(image: string, emulator: string, zip: Part | undefined) {
   const turn = queue.then(async () => {
     const missing = await missingFor(image, emulator, zip);
-    if (downloadOf(missing)) await fetchParts(missing);
+    if (!missing.adb && missing.parts.every((p) => !p)) return;
+    // a person's yes to the download was one to its terms, which are asked of nobody again
+    acceptTerms();
+    await fetchParts(missing);
   });
   queue = turn.catch(() => undefined);
   return turn;
@@ -294,7 +293,7 @@ export async function writtenCatalog(
   if (ids.length === 0) return undefined;
   const systems = await Promise.all(
     ids.map(async (s) => {
-      const fetch = downloadOf(await missingFor(imageDir(sdk, s.id), emulator));
+      const fetch = downloadOf(await missingFor(imageDir(sdk, s.id), emulator), sdk);
       return { ...s, models: [PIXEL.id], ...(fetch && { fetch }) };
     }),
   );
@@ -310,7 +309,7 @@ export async function offeredImages(sdk: string, emulator: string, listed: Liste
   const offered = listed.filter((l) => l.id !== pinned && !existsSync(imageDir(sdk, l.id)));
   return Promise.all(
     offered.map(async (l) => {
-      const fetch = downloadOf(await missingFor(imageDir(sdk, l.id), emulator, l));
+      const fetch = downloadOf(await missingFor(imageDir(sdk, l.id), emulator, l), sdk);
       return { id: l.id, name: systemName(l.id), models: [PIXEL.id], ...(fetch && { fetch }) };
     }),
   );
@@ -349,12 +348,12 @@ export async function writtenAvd(
   if (!existsSync(image) && !zip)
     throw new DeviceError('NOT_FOUND', `no system image ${system} on this Mac`);
   const missing = await missingFor(image, emulator, zip);
-  const download = downloadOf(missing);
+  const download = downloadOf(missing, sdk);
   if (download && !fetch)
     throw new DeviceError(
       'PERMISSION_REQUIRED',
       `making it downloads ${download.parts.join(', ')} from Google first, which a person agrees to: nothing was downloaded`,
-      `ask the person: their yes accepts ${TERMS}`,
+      `ask the person${download.terms && `: their yes accepts ${download.terms}`}`,
     );
   if (download) await fetchMissing(image, emulator, zip);
   // a call cancelled as it unpacked keeps what came, and makes nothing of it

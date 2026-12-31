@@ -12,7 +12,7 @@
 - `--allow-data-loss virtual` still keeps a phone's data: what would lose it is refused, with no question. Over `--http` and with `--locked` everything no flag allows is refused, as before, and `--locked` now refuses the power controls too, where it asked.
 - A simulator's own "Open in …?" is answered for any app that holds the link's scheme: with no app selected, with another one selected, and for a link sent from the Mac app. It was answered for the selected app only, and stood there for a person otherwise.
 - With nothing asked before a build, `manage_app` `build_and_run` takes no project from a folder that `transfer_files` `pull` filled, nor from appdyno's own folders for what its tools make, and `set_device` `certificate` trusts no file from there. A pull goes in no folder that a build runs from, as `scripts` or `Pods`.
-- An Android system image is not downloaded for an agent, since its terms are yours to accept: the Mac app's **New Emulator** does that. An iOS runtime, which has none, is.
+- An agent can download what an Android emulator is made of once Google's terms are accepted on this Mac, and is never asked again: in Android Studio or the SDK Manager, by the Mac app's **New Emulator**, or by the new `appdyno tools accept-license`. Until then the download is refused, naming that command, since the terms are yours to accept. An iOS runtime, which has none, is downloaded at once.
 
 ### Fixed
 

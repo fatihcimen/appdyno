@@ -12,7 +12,7 @@
 - `--allow-data-loss virtual` telefonun verisini yine korur: onu kaybettirecek işlem sorulmadan reddedilir. `--http` üzerinden ve `--locked` ile, hiçbir seçeneğin izin vermediği her şey eskisi gibi reddedilir; `--locked` artık sorduğu güç denetimlerini de reddeder.
 - Simulator'ın kendi "Open in …?" sorusu, bağlantının şemasını açan her uygulama için yanıtlanır: hiçbir uygulama seçili değilken, başka biri seçiliyken ve Mac uygulamasından gönderilen bir bağlantıda. Yalnızca seçili uygulama için yanıtlanıyor, diğerlerinde bir kişiyi bekliyordu.
 - Derlemeden önce soru kalmadığı için `manage_app` `build_and_run`, `transfer_files` `pull` ile doldurulmuş bir klasörden ve appdyno'nun araçlarının ürettiklerini koyduğu kendi klasörlerinden proje almaz; `set_device` `certificate` da oradaki bir dosyaya güvenmez. Bir pull, `scripts` ya da `Pods` gibi derlemenin çalıştırdığı bir klasöre yazılmaz.
-- Bir Android sistem görüntüsü ajan için indirilmez, çünkü koşullarını kabul etmek size düşer: bunu Mac uygulamasındaki **Yeni Emulator** yapar. Koşulu olmayan bir iOS çalışma ortamı indirilir.
+- Google'ın koşulları bu Mac'te bir kez kabul edildiyse ajan, bir Android emulator için gerekenleri indirebilir ve bir daha sorulmaz: Android Studio'da ya da SDK Manager'da, Mac uygulamasının **Yeni Emulator** penceresinde ya da yeni `appdyno tools accept-license` komutuyla. O zamana kadar indirme bu komut söylenerek reddedilir, çünkü koşulları kabul etmek size düşer. Koşulu olmayan bir iOS çalışma ortamı hemen indirilir.
 
 ### Düzeltilenler
 

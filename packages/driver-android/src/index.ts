@@ -25,6 +25,7 @@ export type { LaunchStats } from './perf/launch.js';
 export type { HeapDump } from './perf/memory.js';
 export * from './perf/parse.js';
 export { installAdb, installTools, traceProcessor, PERFETTO, PLATFORM_TOOLS } from './tools.js';
+export { acceptTerms } from './sdk-terms.js';
 export { BUNDLETOOL, installBundletool } from './bundle.js';
 export { AndroidMirror } from './mirror.js';
 export { EmulatorMirror, findGrpc } from './mirror-emulator.js';

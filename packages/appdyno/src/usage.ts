@@ -204,6 +204,10 @@ export const COMMANDS = {
     flags: { 'accept-license': on },
     what: "download the trace tools; adb: Google's platform-tools, under Google's terms; bundletool: what installs an .aab",
   },
+  'tools accept-license': {
+    flags: {},
+    what: "accept Google's Android SDK terms on this Mac, once: an agent may then download what an emulator is made of",
+  },
   bench: {
     flags: {
       serial: needed('S'),

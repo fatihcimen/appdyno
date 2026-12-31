@@ -16,6 +16,7 @@ import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Adb } from '../src/adb.js';
 import { EMULATOR_FETCH } from '../src/emulator-fetch.js';
 import { AndroidEmulators, avdNames } from '../src/emulators.js';
+import { acceptTerms } from '../src/sdk-terms.js';
 
 asHost('darwin-arm64');
 
@@ -116,6 +117,44 @@ describe('an emulator on a Mac with no SDK', () => {
     ]);
   });
 
+  it("names no terms once Google's are accepted on this Mac, in its own SDK or here, and does where they changed", async () => {
+    const terms = async () => (await new AndroidEmulators(adb).catalog())?.systems[0]?.fetch?.terms;
+    const accept = (id: string, digest: string) => {
+      const dir = join(String(process.env.ANDROID_HOME), 'licenses');
+      mkdirSync(dir, { recursive: true });
+      // as the SDK Manager writes one
+      writeFileSync(join(dir, id), `\n${digest}`);
+    };
+    expect(await terms()).toContain('Google');
+    accept('android-sdk-license', '24333f8a63b6825ea9c5514f83c2829b004d1fee');
+    // Arm's clause is a licence of its own
+    expect(await terms()).toContain('Google');
+    accept('android-sdk-arm-dbt-license', '0'.repeat(40));
+    expect(await terms()).toContain('Google');
+    accept('android-sdk-arm-dbt-license', '859f317696f67ef3d7f30a50a5560e7834b43903');
+    expect(await terms()).toBe('');
+    vi.stubEnv('ANDROID_HOME', join(tools, 'none'));
+    expect(await terms()).toContain('Google');
+    expect(acceptTerms()).toBe(join(tools, 'android-sdk/licenses'));
+    acceptTerms();
+    expect(await terms()).toBe('');
+    expect(readFileSync(join(tools, 'android-sdk/licenses/android-sdk-license'), 'utf8')).toBe(
+      '\n24333f8a63b6825ea9c5514f83c2829b004d1fee',
+    );
+  });
+
+  it('keeps the yes to a download, whose terms the next one then does not name', async () => {
+    serve(pinParts());
+    await make(true);
+    vi.stubEnv('APPDYNO_TOOLS_DIR', tools);
+    const listed = await new AndroidEmulators(adb).catalog();
+    expect(listed?.systems.every((s) => !s.fetch?.terms)).toBe(true);
+    expect(readdirSync(join(tools, 'android-sdk/licenses')).sort()).toEqual([
+      'android-sdk-arm-dbt-license',
+      'android-sdk-license',
+    ]);
+  });
+
   it('downloads nothing without the person saying yes to it', async () => {
     serve(pinParts());
     await expect(make()).rejects.toMatchObject({
@@ -138,7 +177,12 @@ describe('an emulator on a Mac with no SDK', () => {
     const image = join(sdk, 'system-images/android-36/google_apis/arm64-v8a');
     expect(readFileSync(join(image, 'system.img'), 'utf8')).toBe('an image');
     // nothing is left of the downloads beside what they unpacked
-    expect(readdirSync(sdk).sort()).toEqual(['emulator', 'platform-tools', 'system-images']);
+    expect(readdirSync(sdk).sort()).toEqual([
+      'emulator',
+      'licenses',
+      'platform-tools',
+      'system-images',
+    ]);
     const config = readFileSync(join(avds, 'appdyno_pixel_7.avd/config.ini'), 'utf8');
     expect(config).toContain(`image.sysdir.1=${image}/\n`);
     expect(config).toContain('abi.type=arm64-v8a\nhw.cpu.arch=arm64\n');
@@ -161,7 +205,7 @@ describe('an emulator on a Mac with no SDK', () => {
       message: expect.stringContaining(`sha256 mismatch for ${pins.emulator.url}`) as unknown,
       hint: expect.stringContaining('Android Studio') as unknown,
     });
-    expect(readdirSync(join(tools, 'android-sdk'))).toEqual([]);
+    expect(readdirSync(join(tools, 'android-sdk'))).toEqual(['licenses']);
     expect(readdirSync(avds)).toEqual([]);
   });
 
@@ -186,6 +230,7 @@ describe('an emulator on a Mac with no SDK', () => {
     expect(readdirSync(sdk).sort()).toEqual([
       `.fetch-${String(process.ppid)}-abc`,
       'emulator',
+      'licenses',
       'platform-tools',
       'system-images',
     ]);

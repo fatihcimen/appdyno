@@ -222,7 +222,8 @@ export async function approveFetch(policy: Policy, s: Session, what: string) {
 /**
  * What a new simulator or emulator is made of, downloaded to this Mac: an Android emulator and its system image from
  * Google, to make an emulator of (`create`), or a system alone (`download`), Google's or an iOS runtime from Apple.
- * What comes with no terms goes ahead; terms are a person's to accept, so without `--ask` one that has any is refused.
+ * What comes with no terms goes ahead, as does Google's once a person has accepted its terms on this Mac (`termsOpen` of
+ * the Android driver): without `--ask` one whose terms are open is refused, as they are a person's to accept.
  * Under it the person is asked each time, with its size and the terms the yes accepts. It is about no device, so the
  * app's window, which asks of one, does not ask it, nor has its words; `--locked` refuses it before anyone is asked.
  */
@@ -249,9 +250,9 @@ export async function approveDownload(
       return;
     }
     throw new ToolError(
-      `${name} would download ${what} from ${from}, whose terms are a person's to accept: ${terms}. Nothing was downloaded`,
+      `${name} would download ${what} from ${from}, whose terms no person has accepted on this Mac: ${terms}. Nothing was downloaded`,
       'PERMISSION_REQUIRED',
-      ahead,
+      `a person accepts them once, by appdyno tools accept-license at a terminal; or ${ahead}`,
     );
   }
   await askAbout(
