@@ -1,3 +1,4 @@
+import { inCall } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
 import {
   EXIT,
@@ -119,13 +120,28 @@ describe('three outcomes over the verdicts', () => {
       'INCONCLUSIVE: noisy k0 in a s: measured with high-host-load: measure again',
     );
     expect(outcomeLine([report(['new'], { baselined: false })])).toBe(
-      'INCONCLUSIVE: a s: no baseline and no budget, so nothing judged it: keep one with compare_performance baseline, or appdyno perf baseline',
+      'INCONCLUSIVE: a s: no baseline and no budget, so nothing judged it: keep one with appdyno perf baseline',
     );
     expect(JSON.parse(toJson([report(['noisy'])]))).toMatchObject({
       failed: true,
       outcome: 'inconclusive',
       reasons: ['noisy k0 in a s: measured with high-host-load: measure again'],
     });
+  });
+
+  it('says to an agent by which call a baseline or a budget is kept, and to nobody else', async () => {
+    const first = (r: KeyReport) =>
+      inCall({ callsTools: true }, () => Promise.resolve(outcomeLine([r])));
+    expect(await first(report(['new'], { baselined: false }))).toBe(
+      'INCONCLUSIVE: a s: no baseline and no budget, so nothing judged it: keep one with compare_performance baseline',
+    );
+    const unheld = report(['new'], { baselined: false, unheld: true });
+    expect(await first(unheld)).toBe(
+      'INCONCLUSIVE: a s: no rule in budgets.json holds for its numbers, so nothing was checked: set one with compare_performance budget with kind: <kind>, max: <limit>',
+    );
+    expect(outcomeLine([unheld])).toMatch(
+      /set one with appdyno perf budget --kind <kind> --max <limit>$/,
+    );
   });
 
   it('counts only a regression and a broken budget as a JUnit failure, and skips what it could not decide', () => {

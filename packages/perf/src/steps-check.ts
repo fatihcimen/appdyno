@@ -1,7 +1,7 @@
 import type { Baseline, Comparison } from './compare.js';
 import { byPlace, stepName, type PerfRecord, type StepKey } from './record.js';
 import { median } from './stats.js';
-import { NEW_BASELINE } from './outcome.js';
+import { keepAnew } from './outcome.js';
 
 /** A run's steps, as each of its records keeps them; none for a run that has no steps, or was kept before 1.4.0. */
 export const stepsOf = (run: PerfRecord[]) => run.find((r) => r.steps)?.steps;
@@ -21,7 +21,7 @@ const what = (s: StepKey) => `${s.action}${s.whole ? ' timed whole' : ''}`;
 /** A step as a person finds it in the file: a step kept by its place by its line, not its number. */
 const ident = (s: StepKey) => (placed(s) ? s.key.replace(/^\d+_/, '') : s.key);
 
-const REPLACE = `its history no longer applies; ${NEW_BASELINE}`;
+const replaced = () => `its history no longer applies; ${keepAnew()}`;
 
 /** Where two lists of steps part, in words: the first step put in, taken out or changed. */
 function partWords(before: StepKey[], after: StepKey[]) {
@@ -65,12 +65,12 @@ export function checkSteps(
     if (!is)
       refused.set(
         was.key,
-        `${was.action === 'span' ? 'span' : 'step'} ${was.key} is gone since the baseline: ${REPLACE}`,
+        `${was.action === 'span' ? 'span' : 'step'} ${was.key} is gone since the baseline: ${replaced()}`,
       );
     else if (is.action !== was.action || is.whole !== was.whole)
       refused.set(
         was.key,
-        `${was.key} was a ${what(was)} and is now a ${what(is)}: ${REPLACE}, or name the new step otherwise`,
+        `${was.key} was a ${what(was)} and is now a ${what(is)}: ${replaced()}, or name the new step otherwise`,
       );
     else if (was.line !== undefined && is.line !== undefined && was.line !== is.line)
       noted.set(was.key, `target changed since the baseline, from ${was.line}`);
@@ -78,7 +78,7 @@ export function checkSteps(
   const keys = (l: StepKey[]) => l.map((s) => [s.key, s.action, s.whole].join(' ')).join('\n');
   const changed =
     keys(before.filter(placed)) !== keys(after.filter(placed))
-      ? `the flow's steps changed since its baseline (${partWords(before, after)}); unnamed steps are compared by position. Name the steps you gate on with as=, then ${NEW_BASELINE}`
+      ? `the flow's steps changed since its baseline (${partWords(before, after)}); unnamed steps are compared by position. Name the steps you gate on with as=, then ${keepAnew()}`
       : undefined;
   return { refused, noted, ...(changed && { changed }), same: keys(before) === keys(after) };
 }
@@ -123,7 +123,7 @@ export function bySteps(
     if (wholeOf(c.kind))
       return check.same
         ? [c]
-        : [anew(c, `the flow's steps changed since its baseline: ${REPLACE}`)];
+        : [anew(c, `the flow's steps changed since its baseline: ${replaced()}`)];
     const key = keyOf(c.kind);
     if (key === undefined) return [c];
     if (check.changed && c.kind.startsWith('journey.') && byPlace(key)) return [];
@@ -144,8 +144,8 @@ export function cannotJoin(baseline: Baseline | undefined, run: PerfRecord[]) {
   const wrapped = run.some((r) => r.wrapped);
   if (held.some((r) => !!r.wrapped !== wrapped))
     return wrapped
-      ? `this run is of a wrapped command and the baseline is not: keep it apart, or ${NEW_BASELINE}`
-      : `the baseline is of a wrapped command and this run is not: keep it apart, or ${NEW_BASELINE}`;
+      ? `this run is of a wrapped command and the baseline is not: keep it apart, or ${keepAnew()}`
+      : `the baseline is of a wrapped command and this run is not: keep it apart, or ${keepAnew()}`;
   const check = checkSteps(baseline?.steps, stepsOf(run));
   return check?.changed ?? [...(check?.refused.values() ?? [])][0];
 }

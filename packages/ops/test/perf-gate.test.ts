@@ -270,7 +270,7 @@ describe('the gate', () => {
     const ops = context({ ms: 500 }, fresh(), fresh());
     const one = await ops.launch.handler({ mode: 'cold', repeats: 5 });
     expect(one.data.next).toBe(
-      'kept as one run of launch-cold, not as a baseline: it has none; measure_performance launch with baseline: true measures 3 runs and keeps them as one',
+      'kept as one run of launch-cold, not as a baseline: it has none; appdyno measure-performance launch --baseline measures 3 runs and keeps them as one',
     );
     const kept = await ops.launch.handler({ mode: 'cold', repeats: 5, baseline: true });
     expect(text(kept)).toMatch(/^run 3 of 3:$/m);
@@ -279,11 +279,11 @@ describe('the gate', () => {
     );
     expect(existsSync(String(kept.data.baselineFile))).toBe(true);
     expect(kept.data.next).toBe(
-      'compare_performance with scenario launch-cold compares a later run with it',
+      'appdyno perf compare --scenario launch-cold compares a later run with it',
     );
     const later = await ops.launch.handler({ mode: 'cold', repeats: 5 });
     expect(later.data.next).toBe(
-      'compare_performance with scenario launch-cold compares this run with its baseline of 3 runs',
+      'appdyno perf compare --scenario launch-cold compares this run with its baseline of 3 runs',
     );
     const same = await ops.gate.handler({ action: 'compare', format: 'text', last: 1 });
     expect(text(same)).toMatch(/^\s+ok\s+launch\.ttid_ms/m);

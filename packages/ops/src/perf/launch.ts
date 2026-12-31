@@ -4,6 +4,7 @@ import {
   reportProgress,
   type CompileMode,
   type LaunchMode,
+  nextStep,
 } from '@appdyno/core';
 import {
   deviceClass,
@@ -122,7 +123,7 @@ async function launchRun(
       `${mode} launch${until ? ` (until ${until})` : ''}: ${samples.map((x) => `${x.totalMs ?? '?'} ms${until ? '' : ` (${x.state ?? '?'})`}`).join(', ')}`,
       `median: ${med === undefined ? `not measured${samples.some((x) => x.state) ? `: the system timed no start as ${mode.toUpperCase()}; a start reads UNKNOWN where another window came to the front, or the system stopped waiting for it` : ''}` : `${med} ms`}${worst === undefined ? '' : `, longest ${worst} ms`}${med === undefined ? '' : of}`,
       ...(longest === undefined ? [] : [playLine(worstKind, longest)]),
-      ...(med !== undefined && !rated ? [UNRATED] : []),
+      ...(med !== undefined && !rated ? [unrated()] : []),
       ...(fullyDrawnMedianMs !== undefined ? [`fully drawn: ${fullyDrawnMedianMs} ms`] : []),
       ...(m.value.compile
         ? [
@@ -175,20 +176,28 @@ async function launchRun(
   };
 }
 
+/** What holds the runs of a key to its baseline. */
+const compared = ({ scenario }: RunKey) =>
+  nextStep(
+    'compare_performance',
+    { action: 'compare', scenario },
+    `appdyno perf compare --scenario ${scenario}`,
+  );
+
 /** What a run is kept as, said where it is: a run alone is no baseline, and a regression is called against one. */
 async function nextOf(ctx: ServerContext, key: RunKey) {
   const held = runsIn(await loadBaseline(ctx.perfDir, key));
   if (held >= MIN_BASELINE_RUNS)
-    return `compare_performance with scenario ${key.scenario} compares this run with its baseline of ${held} runs`;
-  return `kept as one run of ${key.scenario}, not as a baseline: ${held ? `its baseline holds ${held} of the ${MIN_BASELINE_RUNS} runs it needs` : 'it has none'}; measure_performance launch with baseline: true measures ${MIN_BASELINE_RUNS} runs and keeps them as one`;
+    return `${compared(key)} compares this run with its baseline of ${held} runs`;
+  return `kept as one run of ${key.scenario}, not as a baseline: ${held ? `its baseline holds ${held} of the ${MIN_BASELINE_RUNS} runs it needs` : 'it has none'}; ${nextStep('measure_performance', { metric: 'launch', baseline: true })} measures ${MIN_BASELINE_RUNS} runs and keeps them as one`;
 }
 
 /** What a cold or warm start leaves the app on. */
 const RESTARTED = 'the app was started anew: it shows its first screen';
 
 /** Where no store rates a start, what tells a slow one is the app's own runs before. */
-const UNRATED =
-  'no limit of a slow start is rated on this platform: judge it against a baseline (measure_performance launch baseline: true, then compare_performance)';
+const unrated = () =>
+  `no limit of a slow start is rated on this platform: judge it against a baseline (${nextStep('measure_performance', { metric: 'launch', baseline: true })}, then ${nextStep('compare_performance', {}, 'appdyno perf compare')})`;
 
 export function perfLaunchOp(ctx: ServerContext) {
   const tools = perfTools(ctx);
@@ -297,7 +306,7 @@ export function perfLaunchOp(ctx: ServerContext) {
       const kept = await keepBaseline(ctx, key, MIN_BASELINE_RUNS);
       await rewriteDashboard(ctx);
       const next = kept.ready
-        ? `compare_performance with scenario ${key.scenario} compares a later run with it`
+        ? `${compared(key)} compares a later run with it`
         : `not a baseline yet: ${kept.lines.join('; ')}`;
       return reply(
         [

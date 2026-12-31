@@ -1,4 +1,4 @@
-import { frameCauseText, hangText, must, round1 } from '@appdyno/core';
+import { frameCauseText, hangText, must, nextStep, round1 } from '@appdyno/core';
 import type { HangCause, SlowFrameCauses } from '@appdyno/core';
 import { ALPHA, FLOOR, type Baseline, type Comparison } from './compare.js';
 import { when } from './dashboard/format.js';
@@ -157,7 +157,7 @@ const shareWords = (share: number | undefined) =>
       : `, ${Math.round(share * 100)} % of the change`;
 
 const needsReference = (what: string) =>
-  `nothing to compare ${what} with: \`appdyno perf reference\`, with the baseline's build installed, keeps its side`;
+  `nothing to compare ${what} with: ${nextStep('compare_performance', { action: 'reference' }, 'appdyno perf reference')}, with the baseline's build installed, keeps its side`;
 
 const sureOf = (lead: Comparison, runs: number) => {
   const floor = must(lead.floor, 'a floor');
@@ -291,7 +291,9 @@ function findingOf(
       ...said,
       causes: [],
       evidence: [],
-      cannot: ['no cause was looked for: `appdyno perf why` does'],
+      cannot: [
+        `no cause was looked for: ${nextStep('compare_performance', { action: 'why' }, 'appdyno perf why')} does`,
+      ],
     };
   const before = reference?.places[place];
   const parts = [

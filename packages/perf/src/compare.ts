@@ -1,5 +1,5 @@
 import type { Build, Noise, PerfRecord, StepKey, Unit } from './record.js';
-import { NEW_BASELINE } from './outcome.js';
+import { keepAnew } from './outcome.js';
 import { median, rankTest, shift } from './stats.js';
 import { checkSteps, wholeOf } from './steps-check.js';
 
@@ -240,7 +240,7 @@ export function compareMetric(
     return {
       ...tested,
       verdict: 'noisy',
-      note: `the baseline's runs disagree (medians ${medians.map(r3).join(', ')} ${unit}) by more than this change: take a baseline of runs that agree, ${NEW_BASELINE}`,
+      note: `the baseline's runs disagree (medians ${medians.map(r3).join(', ')} ${unit}) by more than this change: take a baseline of runs that agree, ${keepAnew()}`,
     };
   // past the floor, which the runs' medians set, while the samples overlap: a few slow launches in the baseline hide a
   // real shift from the rank test, so this is a change the gate cannot call either way, not a pass

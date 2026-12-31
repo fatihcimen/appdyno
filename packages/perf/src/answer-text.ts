@@ -1,7 +1,7 @@
 import { WHOLE_RUN, type Finding, type GateAnswer } from './answer.js';
 import { MIN_BASELINE_RUNS, MIN_SAMPLES } from './compare.js';
 import { deviceLabel, deviceName, when } from './dashboard/format.js';
-import { KEEP_BASELINE, NEW_BASELINE, type GateStatus } from './outcome.js';
+import { keepAnew, keepIt, type GateStatus } from './outcome.js';
 import { stepName } from './record.js';
 import { comparisonLine } from './report.js';
 
@@ -21,13 +21,13 @@ const STATUS: Record<GateStatus, string> = {
 };
 
 /** What would decide what the gate could not, said beside it wherever its answer goes. */
-const TO_DECIDE: Partial<Record<GateStatus, string>> = {
-  noisy: `measure again once this Mac and the device are quiet, with more repeats; where the baseline's runs disagree, take one of runs that agree: ${NEW_BASELINE}`,
+const toDecide = (): Partial<Record<GateStatus, string>> => ({
+  noisy: `measure again once this Mac and the device are quiet, with more repeats; where the baseline's runs disagree, take one of runs that agree: ${keepAnew()}`,
   'few-samples': `measure more: ${MIN_SAMPLES} samples a side, against a baseline of ${MIN_BASELINE_RUNS} runs`,
-  refused: `measure the build the baseline was measured on, or take a new baseline: ${NEW_BASELINE}`,
-  'steps-changed': `name the steps you gate on with as=, then take a new baseline: ${NEW_BASELINE}`,
-  'no-baseline': `keep a baseline: ${KEEP_BASELINE}`,
-};
+  refused: `measure the build the baseline was measured on, or take a new baseline: ${keepAnew()}`,
+  'steps-changed': `name the steps you gate on with as=, then take a new baseline: ${keepAnew()}`,
+  'no-baseline': `keep a baseline: ${keepIt()}`,
+});
 
 /** One fact of an answer: text, Markdown and the page each set these their own way, and hold nothing else. */
 export type Row = { label: string; text: string };
@@ -48,7 +48,7 @@ export const answerTitle = (a: GateAnswer) =>
 export const answerRows = (a: GateAnswer): Row[] => [
   ...a.findings.flatMap(findingRows),
   ...a.notes.map((text) => ({ label: 'Note', text })),
-  ...[TO_DECIDE[a.status]].flatMap((text) => (text ? [{ label: 'To decide', text }] : [])),
+  ...[toDecide()[a.status]].flatMap((text) => (text ? [{ label: 'To decide', text }] : [])),
   ...(a.baseline
     ? [
         {

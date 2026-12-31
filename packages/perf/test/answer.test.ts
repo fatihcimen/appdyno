@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { must } from '@appdyno/core';
+import { inCall, must } from '@appdyno/core';
 import { assert, describe, expect, it } from 'vitest';
 import {
   answerMarkdown,
@@ -240,6 +240,18 @@ describe('a cause', () => {
     expect(f.cannot.join()).toContain('appdyno perf reference');
   });
 
+  it("says what to do next in an agent's calls, where an agent asked", async () => {
+    const [f, said] = await inCall({ callsTools: true }, () => {
+      const a = answer(seen({ profile: profile({ stall: 690 }) }));
+      return Promise.resolve([only(a), answerText({ ...a, status: 'steps-changed' })] as const);
+    });
+    expect(f.cannot.join()).toContain('with: compare_performance reference, with the baseline');
+    expect(said).toContain(
+      'then take a new baseline: compare_performance baseline with replace: true',
+    );
+    expect(said).not.toContain('appdyno ');
+  });
+
   it('says "no cause was found" only of what it read', () => {
     expect(only(answer(seen({ cannot: ['no device'] }))).cannot).toEqual(['no device']);
   });
@@ -348,7 +360,7 @@ describe('a cause', () => {
   it('says a regression was not looked into when it was not', () => {
     const f = only(answerOf(report(stepAlarm), run, baseline));
     expect(f.causes).toEqual([]);
-    expect(f.cannot).toEqual(['no cause was looked for: `appdyno perf why` does']);
+    expect(f.cannot).toEqual(['no cause was looked for: appdyno perf why does']);
   });
 });
 

@@ -1,5 +1,6 @@
 import { mkdir, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { asForPerson } from '@appdyno/core';
 import { newId } from '../store.js';
 import { loadDashboard } from './load.js';
 import { renderDashboard } from './render.js';
@@ -15,7 +16,9 @@ export async function writeDashboard(
   to: { app?: string; out?: string } = {},
 ): Promise<string> {
   const folder = to.out ?? join(dir, 'dashboard');
-  const html = renderDashboard(await loadDashboard(dir, projectDir, to));
+  const html = await asForPerson(async () =>
+    renderDashboard(await loadDashboard(dir, projectDir, to)),
+  );
   await mkdir(folder, { recursive: true });
   const file = join(folder, 'index.html');
   const partial = join(folder, `${newId('partial')}.tmp`);

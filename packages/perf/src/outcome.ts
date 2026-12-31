@@ -1,3 +1,4 @@
+import { nextStep } from '@appdyno/core';
 import type { Comparison, Verdict } from './compare.js';
 import type { KeyReport } from './report.js';
 
@@ -91,19 +92,26 @@ export const judged = (r: KeyReport) => {
 export const unjudged = (r: KeyReport) =>
   !!r.unheld || (!r.baselined && r.budgets.length === 0 && r.comparisons.length > 0);
 
-/** How a baseline is kept, by the tool and at a terminal: a hint goes to an agent and to a person alike. */
-export const KEEP_BASELINE = 'compare_performance baseline, or appdyno perf baseline';
+/** How a baseline is kept, as whoever asked does it. */
+export const keepIt = () =>
+  nextStep('compare_performance', { action: 'baseline' }, 'appdyno perf baseline');
 /** How a new one is kept over the one there. */
-export const NEW_BASELINE =
-  'compare_performance baseline with replace, or appdyno perf baseline --replace';
+export const keepAnew = () =>
+  nextStep(
+    'compare_performance',
+    { action: 'baseline', replace: true },
+    'appdyno perf baseline --replace',
+  );
 
-export const NO_BASELINE = `no baseline and no budget, so nothing judged it: keep one with ${KEEP_BASELINE}`;
+export const NO_BASELINE = 'no baseline and no budget, so nothing judged it';
 
-const NO_BUDGET =
-  'no rule in budgets.json holds for its numbers, so nothing was checked: set one with compare_performance budget, or appdyno perf budget --kind K --max N';
+const NO_BUDGET = 'no rule in budgets.json holds for its numbers, so nothing was checked';
 
-/** What a key that nothing judged lacks. */
-export const whyUnjudged = (r: KeyReport) => (r.unheld ? NO_BUDGET : NO_BASELINE);
+/** What a key that nothing judged lacks, and how it gets it. */
+export const whyUnjudged = (r: KeyReport) =>
+  r.unheld
+    ? `${NO_BUDGET}: set one with ${nextStep('compare_performance', { action: 'budget', kind: '<kind>', max: '<limit>' }, 'appdyno perf budget --kind <kind> --max <limit>')}`
+    : `${NO_BASELINE}: keep one with ${keepIt()}`;
 
 /** What the gate says of a key: the most severe thing any of its numbers, its budgets or its lack of both says. */
 export function statusOf(r: KeyReport): GateStatus {
