@@ -423,6 +423,12 @@ NSString *MVSystemName(NSDictionary *row);
 - (void)listDevices;
 - (nullable NSDictionary *)rowFor:(NSString *)serial;
 - (void)sayWhatMoved;
+/// What the sidebar lists, for a look at it.
+- (NSArray<NSString *> *)rowTitles;
+- (BOOL)sidebarClosed;
+@end
+
+@interface MVHub (PlaceShown)
 /// One more place under the devices, last added last.
 - (void)addPlace:(MVPlace *)place;
 - (void)choosePlace:(MVPlace *)place;
@@ -430,9 +436,6 @@ NSString *MVSystemName(NSDictionary *row);
 - (nullable NSView *)placeShown;
 /// A device comes back into the room: the Inspector it had comes with it.
 - (void)leavePlaceFor:(nullable NSDictionary *)device;
-/// What the sidebar lists, for a look at it.
-- (NSArray<NSString *> *)rowTitles;
-- (BOOL)sidebarClosed;
 @end
 
 NS_ASSUME_NONNULL_END
