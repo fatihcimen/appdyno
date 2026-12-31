@@ -180,7 +180,7 @@ static void checkTaken(MVStage *stage, MVWindow *window, NSMutableArray<NSDictio
   MVPump(0.05);
   CAShapeLayer *ring = [[window valueForKey:@"_frame"] valueForKey:@"_ring"];
   MVCheck([@"agent: a device taken over says so at its foot, with Hand Back alone" stringByAppendingString:in], strip.taken && [strip.title isEqual:MVWord(@"You have the device")] && [strip.line isEqual:MVFormat(@"%@ waits meanwhile", @[@"Acme Agent"])] && seen(strip, @"agentBack") && !seen(strip, @"agentTake") && seen(strip, @"agentTell"), [NSString stringWithFormat:@"%@ | %@", strip.title, strip.line]);
-  MVCheck([@"agent: the ring and a screen reader say it too, and the capsule only how the device is" stringByAppendingString:in], [window.line.stringValue isEqual:@"Live"] && window.line.tone == MVToneLive && isColor(ring.strokeColor, MVAccent(), window.screenView) && [MVLastAnnounced() isEqual:MVWord(@"You have the device")], [NSString stringWithFormat:@"%@ | %@", window.line.stringValue, MVLastAnnounced()]);
+  MVCheck([@"agent: the ring and a screen reader say it too, and the capsule only how the device is" stringByAppendingString:in], [window.line.stringValue isEqual:@"Live"] && window.line.tone == MVToneLive && isColor(ring.strokeColor, MVOnBlack(MVAccent()), window.screenView) && [MVLastAnnounced() isEqual:MVWord(@"You have the device")], [NSString stringWithFormat:@"%@ | %@", window.line.stringValue, MVLastAnnounced()]);
   MVToolbar *bar = window.bar;
   NSToolbarItem *button = [bar toolbar:bar.toolbar itemForItemIdentifier:@"takeOver" willBeInsertedIntoToolbar:YES];
   [button validate];

@@ -4,6 +4,7 @@
 #import "SelfTest.h"
 #import "SelfTestAgent.h"
 #import "SelfTestFinish.h"
+#import "Window.h"
 #import <QuartzCore/QuartzCore.h>
 
 /// Whether a layer's colour is `color` as it is in the look named.
@@ -13,6 +14,45 @@ static BOOL isIn(CGColorRef layer, NSColor *color, NSAppearanceName look) {
     same = layer && CGColorEqualToColor(layer, color.CGColor);
   }];
   return same;
+}
+
+/// How far a colour stands out on black, as WCAG counts it.
+static double onBlack(CGColorRef color) {
+  const CGFloat *parts = CGColorGetComponents(color);
+  double light = 0, share[] = {0.2126, 0.7152, 0.0722};
+  for (int at = 0; at < 3; at++) light += share[at] * (parts[at] <= 0.04045 ? parts[at] / 12.92 : pow((parts[at] + 0.055) / 1.055, 2.4));
+  return (light + 0.05) / 0.05;
+}
+
+/// The ring stands on the body's black, in whichever look the window is, and none of it on the app's own picture: a brown
+/// thread there called for a person in light.
+static void checkRingOnBody(MVWindow *window, CAShapeLayer *ring) {
+  NSView *frame = [window valueForKey:@"_frame"];
+  NSMutableArray<NSString *> *faint = [NSMutableArray array];
+  NSDictionary<NSString *, NSColor * (^)(void)> *edges = @{@"driven": ^{return MVAgent();
+}
+,
+    @"yours" : ^{ return MVAccent(); },
+               @"asked" : ^{ return MVOrange(); },
+                          @"recorded" : ^{ return MVRed(); }
+}
+;
+double least = INFINITY;
+for (NSAppearanceName look in @[NSAppearanceNameAqua, NSAppearanceNameDarkAqua])
+  for (NSNumber *strong in @[@NO, @YES]) {
+    MVTestStrongContrast(strong.boolValue);
+    window.nsWindow.appearance = [NSAppearance appearanceNamed:look];
+    for (NSString *edge in edges) {
+      [(MVFrameView *)frame setEdge:edges[edge]()];
+      double out = onBlack(ring.strokeColor);
+      least = MIN(least, out);
+      if (out < 4.5) [faint addObject:[NSString stringWithFormat:@"%@ in %@%@ %.1f", edge, look, strong.boolValue ? @", more contrast" : @"", out]];
+    }
+  }
+MVTestStrongContrast(-1);
+MVCheck(@"look: the ring reads on a device's black body in each look, with more contrast too", !faint.count, faint.count ? [faint componentsJoinedByString:@"; "] : [NSString stringWithFormat:@"%.1f at least", least]);
+CGRect screen = NSRectToCGRect(window.screenView.frame), line = CGRectInset(CGPathGetBoundingBox(ring.path), ring.lineWidth / 2, ring.lineWidth / 2);
+MVCheck(@"look: none of the ring stands on the picture", CGRectContainsRect(CGRectInset(line, -0.01, -0.01), screen), [NSString stringWithFormat:@"%@ around %@", NSStringFromRect(line), NSStringFromRect(screen)]);
 }
 
 void MVCheckLook(void) {
@@ -31,6 +71,13 @@ void MVCheckLook(void) {
   [window showPane:MVPaneLogs];
   MVPump(0.3);
   CAShapeLayer *ring = [[window valueForKey:@"_frame"] valueForKey:@"_ring"];
+  checkRingOnBody(window, ring);
+  // with no body around it the ring stands on the stage, in the window's look
+  MVFrameView *frame = [window valueForKey:@"_frame"];
+  frame.showsFrame = NO;
+  [frame setEdge:MVAgent()];
+  window.nsWindow.appearance = [NSAppearance appearanceNamed:NSAppearanceNameAqua];
+  MVPump(0.1);
   NSView *tab = [window.inspector valueForKey:@"_plate"];
   NSColor *ground = [MVAccent() colorWithAlphaComponent:MVTabAlpha];
   // light first, whatever look this Mac is in: the app's own look gave the colour, and a dark Mac's showed here

@@ -58,7 +58,7 @@ static void checkSaid(MVStage *stage, MVWindow *window, NSString *in) {
   NSString *at = [NSDateFormatter localizedStringFromDate:[NSDate dateWithTimeIntervalSince1970:kUntil / 1000] dateStyle:NSDateFormatterNoStyle timeStyle:NSDateFormatterShortStyle];
   NSString *tip = MVFindControl(strip, @"agentWords").toolTip, *whole = [NSString stringWithFormat:@"Sign in with the test account\n%@", MVFormat(@"Waits until %@", @[at])];
   CAShapeLayer *ring = [[window valueForKey:@"_frame"] valueForKey:@"_ring"];
-  MVCheck([@"asked: the ring, the capsule and a screen reader say it too, and until when stands under the pointer" stringByAppendingString:in], [tip isEqual:whole] && CGColorEqualToColor(ring.strokeColor, MVColorIn(window.screenView, MVOrange()).CGColor) && [window.line.stringValue isEqual:@"Needs you"] && [MVLastAnnounced() isEqual:[who stringByAppendingString:@": Sign in with the test account"]], [NSString stringWithFormat:@"%@ | %@ | %@", tip, window.line.stringValue, MVLastAnnounced()]);
+  MVCheck([@"asked: the ring, the capsule and a screen reader say it too, and until when stands under the pointer" stringByAppendingString:in], [tip isEqual:whole] && CGColorEqualToColor(ring.strokeColor, MVOnBlack(MVOrange()).CGColor) && [window.line.stringValue isEqual:@"Needs you"] && [MVLastAnnounced() isEqual:[who stringByAppendingString:@": Sign in with the test account"]], [NSString stringWithFormat:@"%@ | %@ | %@", tip, window.line.stringValue, MVLastAnnounced()]);
   NSSize one = strip.frame.size;
   [stage handle:@"banner" message:asking(@"r2", kLong)];
   MVPump(0.05);

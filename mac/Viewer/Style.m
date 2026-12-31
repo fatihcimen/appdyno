@@ -183,12 +183,20 @@ NSColor *MVSolid(NSColor *color) {
                 }];
 }
 
-NSColor *MVColorIn(NSView *view, NSColor *color) {
+static NSColor *fixedIn(NSAppearance *look, NSColor *color) {
   __block NSColor *fixed = color;
-  [view.effectiveAppearance performAsCurrentDrawingAppearance:^{
+  [look performAsCurrentDrawingAppearance:^{
     fixed = [NSColor colorWithCGColor:color.CGColor] ?: color;
   }];
   return fixed;
+}
+
+NSColor *MVColorIn(NSView *view, NSColor *color) {
+  return fixedIn(view.effectiveAppearance, color);
+}
+
+NSColor *MVOnBlack(NSColor *color) {
+  return fixedIn([NSAppearance appearanceNamed:NSAppearanceNameDarkAqua], color);
 }
 
 static void dress(NSTextField *field, MVStyle style) {

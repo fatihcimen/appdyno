@@ -320,7 +320,7 @@ static void checkDropRing(void) {
                       @"look": @{@"controls": @[@"home"]}}];
   CAShapeLayer *ring = [[window valueForKey:@"_frame"] valueForKey:@"_ring"];
   [window dropOver:MVDropInstalls];
-  BOOL ringed = !ring.hidden && CGColorEqualToColor(ring.strokeColor, MVAccent().CGColor);
+  BOOL ringed = !ring.hidden && CGColorEqualToColor(ring.strokeColor, MVOnBlack(MVAccent()).CGColor);
   [window dropOver:nil];
   MVCheck(@"drop: a package held over the device rings it, and the ring goes with the drag", ringed && !ring.opacity, @"");
   [window leave];

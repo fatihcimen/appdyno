@@ -248,6 +248,11 @@ static void fillMetal(CGRect rect, uint32_t color, BOOL across) {
   return _spec;
 }
 
+- (void)setShowsFrame:(BOOL)shows {
+  _showsFrame = shows;
+  [self paintEdge];
+}
+
 - (void)setSpec:(MVFrameSpec)spec {
   _spec = spec;
   // another body has other keys, made at its next layout
@@ -272,9 +277,9 @@ static void fillMetal(CGRect rect, uint32_t color, BOOL across) {
   CGPathRef body = CGPathCreateWithRoundedRect(self.showsFrame ? CGRectOffset(CGRectMake(0, 0, _layout.body.width, _layout.body.height), _pad, _pad) : on, MIN(_layout.outer, _layout.body.width / 2 - 1), MIN(_layout.outer, _layout.body.height / 2 - 1), NULL);
   self.layer.shadowPath = _body.layer.shadowPath = body;
   CGPathRelease(body);
-  // on the screen's corners
-  double r = MIN(_layout.radius, MIN(on.size.width, on.size.height) / 2 - 1);
-  CGPathRef ring = CGPathCreateWithRoundedRect(on, r, r, NULL);
+  // on the screen's corners, and where there is a body all of its line on that: a white app swallowed the half of it
+  double out = self.showsFrame ? _ring.lineWidth / 2 : 0, r = MIN(_layout.radius, MIN(on.size.width, on.size.height) / 2 - 1) + out;
+  CGPathRef ring = CGPathCreateWithRoundedRect(CGRectInset(on, -out, -out), r, r, NULL);
   _ring.path = ring;
   CGPathRelease(ring);
 }
@@ -341,9 +346,11 @@ static void fillMetal(CGRect rect, uint32_t color, BOOL across) {
 }
 
 /// The ring in the window's look: taken at the app's, it kept a light window's colour in a dark one, and the old look's
-/// as the Mac turned to dark at dusk.
+/// as the Mac turned to dark at dusk. On a device's body it stands on black whatever that look is, as a light look's
+/// colours do not: there a brown one called for a person at 3:1, and at 2.2:1 for who asks for more contrast.
 - (void)paintEdge {
-  NSColor *ink = _edge ? MVColorIn(self, _edge) : nil;
+  NSColor *ink = !_edge ? nil : self.showsFrame ? MVOnBlack(_edge)
+                                                : MVColorIn(self, _edge);
   _ring.strokeColor = ink.CGColor;
   _ring.shadowColor = ink.CGColor;
 }

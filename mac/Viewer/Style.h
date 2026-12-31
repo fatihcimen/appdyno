@@ -48,6 +48,8 @@ NSColor *MVSolid(NSColor *color);
 /// A colour as it is in `view`'s look, fixed: for a layer of it. A layer keeps the colour it is given, and one taken
 /// outside drawing is in the app's look, not the window's; so it is given again where the view's look changes.
 NSColor *MVColorIn(NSView *view, NSColor *color);
+/// The same as the dark look has it, for what stands on black in either look, as a device's body is.
+NSColor *MVOnBlack(NSColor *color);
 /// Main words.
 NSColor *MVInkColor(void);
 /// What stands under a main word: it reads at 4.5:1 on any pane, in a window behind others too.
