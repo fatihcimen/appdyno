@@ -109,11 +109,11 @@ describe('one request of a HAR file', () => {
     expect(diff.text.split('\n').slice(1)).toEqual([
       '8 → 9: 7 differ',
       'status: 500 → 201',
-      'request.attempt: 2 → 3',
       `response.code: "${CODE}" → none`,
       'response.message: "Ödeme başarısız. Tekrar dene." → none',
       'response.orderId: none → "test-42"',
       'response.amount: none → 380',
+      'request.attempt: 2 → 3',
       'request header X-Fixture: fx-09 → fx-10',
       '1 header that always differs: X-Request-Id',
     ]);

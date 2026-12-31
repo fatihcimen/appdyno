@@ -110,12 +110,15 @@ id<MVJsonNode> _Nullable MVJsonParse(NSString *text);
 @property(nonatomic, nullable) MVCardChanges *changes;
 /// A person chose another to compare with, by its key.
 @property(nonatomic, copy, nullable) void (^onChoose)(NSString *key);
+/// A person asked for a rule that gives the request shown the answer of that one, which worked; and why none can be made.
+@property(nonatomic, copy, nullable) void (^onAnswer)(NSString *key);
+@property(nonatomic, copy, nullable) NSString *_Nullable (^whyNoRule)(void);
 /// Each of its rows as Copy writes it.
 @property(nonatomic, readonly) NSArray<NSString *> *lines;
 @end
 
-/// Which of a list a request can be compared with, the one it is first: the one it was sent again from, then the earlier
-/// ones of its endpoint, the latest first. And the first request of each endpoint there, by its key.
+/// Which of a list a request can be compared with, the one it is first: the one it was sent again from; of a problem,
+/// the last of its endpoint that worked; then the earlier ones there, the latest first. And the first request of each endpoint there, by its key.
 NSArray<NSDictionary *> *MVNetworkEarlier(NSDictionary *entry, NSArray<NSDictionary *> *entries);
 NSDictionary<NSString *, NSString *> *MVNetworkFirsts(NSArray<NSDictionary *> *entries);
 

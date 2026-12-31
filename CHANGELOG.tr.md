@@ -22,6 +22,8 @@
 - Etkinlik bölümü bir çağrının yaptığını olmuş bir iş olarak yazar: **Ekran görüntüsü alındı**. Önceden daha yapılacakmış gibi **Ekran görüntüsü al** yazıyordu. Başarısız olan bir çağrıda, istenen işin adı kalır.
 - **Ağ penceresi ters giden her şeyi Sorunlar altında sayar.** **Başarısız**'ın yerini alır ve bir GraphQL yanıtındaki hataları da içerir; bunlar listede kırmızı işaretle duruyor ama hiçbir sayıda görünmüyordu. İkisinden de varsa altında **HTTP ve bağlantı** ile **GraphQL** durur. Bir kuralın yalnızca geciktirdiği, duraklattığı ya da başka yere gönderdiği istek, sunucusu reddettiyse sayılır; başarısızlığını bir kuralın ya da kişinin verdiği istek sayılmaz.
 - Ağ penceresinde **Sorunlar** ya da bir host içinde sonuç vermeyen arama bunu söyler, sözlerin başka kaç istekte olduğunu yazar ve onları gösteren bir düğme sunar. Başka isteklerde olsa da böyle bir istek yok diyordu.
+- **Farklar, ters giden bir isteği benzerlerinden çalışan sonuncunun yanına koyar.** Önceden hemen öncekini alıyordu, o da çoğu zaman aynı biçimde başarısız olmuştu. Bir satır her birinin nasıl bittiğini ve sonrakinin ne kadar uzun sürdüğünü söyler, yanıt gövdesi önce, başlıklar en sonda gelir, **#31 Gibi Yanıtla…** da isteğe o yanıtı veren bir kural yapar.
+- `capture_network` `read`, `diff` ile yanıt gövdesindeki farkları istek gövdesindekilerden önce listeler; böylece uzun bir istek yanıttan hiçbir farkı dışarıda bırakmaz.
 - `capture_network` `rule` birden çok `rules` alır: o kuralın yerine, kendi sıralarıyla geçerler. Önceden tek satır alırdı ya da kuralı çıkarmak için hiç almazdı.
 
 ### Düzeltilenler

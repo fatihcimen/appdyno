@@ -297,6 +297,26 @@ describe('a rule made of a request', () => {
     DETAILS.pop();
   });
 
+  it('takes what one request asks and answers it as another was answered', async () => {
+    const p = pane();
+    p.control({ name: 'networkMockFrom', id: 1, like: 0 });
+    await expect.poll(() => p.last('form')).toBeDefined();
+    expect(p.last('form')).toMatchObject({
+      method: 'POST',
+      path: '/graphql',
+      conditions: [{ is: 'operation', value: 'GetCart' }],
+      does: 'answer',
+      status: '200',
+      body: '{"id":7,"state":"open"}',
+    });
+    // what is lacking is said of the answer it takes
+    p.control({ name: 'networkMockFrom', id: 0, like: 3 });
+    await expect.poll(() => p.last('lacks')).toBe('part');
+    expect(p.last('form')).toMatchObject({ path: '/v2/orders/7' });
+    p.control({ name: 'networkMockFrom', id: 0, like: 99 });
+    await expect.poll(p.answered).toMatchObject({ ok: false, text: NO_REQUEST });
+  });
+
   it('says so of one that came compressed, though less came than was kept of its text', async () => {
     DETAILS.push(got(`{"rows":[${'1'.repeat(BODY_CAP - 9)}`, { responseBodySize: 9_000 }));
     const p = pane([...ENTRIES, { method: 'GET', url: 'https://api.test/zip', status: 200 }]);

@@ -28,9 +28,12 @@ struct ChangePlaces {
 }
 
 /// A row: what stands over the three columns, a group's title, a place, how many more there are, that nothing differs,
-/// or the headers that always do, folded under how many.
+/// or headers folded under how many: those that say something, and those that always differ.
 struct ChangeRow {
-  enum Kind { case heads(String, String), title(String, Int), place(Difference), more(Int), same(String), always(Int) }
+  enum Fold { case telling, always }
+  enum Kind {
+    case heads(String, String), title(String, Int), place(Difference), more(Int), same(String), fold(Fold, Int)
+  }
   let kind: Kind
   /// The title it stands under.
   var under = ""
@@ -50,8 +53,10 @@ struct ChangeRow {
       ].compactMap { $0 }.joined(separator: ", ")
     case .more(let more): MVFormat("%@ more differ", [MVCount(UInt(more))])
     case .same(let words): words
-    case .always(1): MVWord("1 header that always differs")
-    case .always(let count): MVFormat("%@ headers that always differ", [MVCount(UInt(count))])
+    case .fold(.telling, 1): MVWord("1 header differs")
+    case .fold(.telling, let count): MVFormat("%@ headers differ", [MVCount(UInt(count))])
+    case .fold(.always, 1): MVWord("1 header that always differs")
+    case .fold(.always, let count): MVFormat("%@ headers that always differ", [MVCount(UInt(count))])
     }
   }
 }
@@ -107,7 +112,7 @@ struct ChangeRow {
   func high(in places: ChangePlaces) -> CGFloat {
     let scale = MVPaneTextScale()
     switch kind {
-    case .title, .always, .more: return ceil(titleHigh * scale)
+    case .title, .fold, .more: return ceil(titleHigh * scale)
     case .same: return ceil(56 * scale)
     case .heads, .place:
       let lines = zip(words(in: places), [places.name, places.was, places.now]).map { FieldRow.lines($0, in: $1.wide) }
@@ -146,7 +151,7 @@ final class ChangeCell: DrawnCell {
         "  \(MVCount(UInt(count)))", MVPaneDigits(wordsHigh, .regular), quiet, by: .byTruncatingTail)
       set.append(figure)
       set.draw(at: NSPoint(x: ChangePlaces.side, y: bounds.height - set.size().height - 3 * scale))
-    case .always:
+    case .fold:
       let mark = MVSymbol(row.isOpen ? "chevron.down" : "chevron.right", quiet, 9 * scale, .semibold)
       let set = ChangeRow.set(row.said, MVPaneFont(wordsHigh, .regular), quiet, by: .byTruncatingTail)
       let top = floor((bounds.height - set.size().height) / 2)
@@ -200,8 +205,9 @@ final class ChangeTable: NSTableView, NSTableViewDataSource, NSTableViewDelegate
   private var heights: [CGFloat] = []
   /// Its rows are measured as its page is next laid out, which knows how wide they stand: once for what is shown anew.
   private var isDue = false
-  /// The headers that always differ stand open: kept from one request to the next.
-  private var isOpen = false
+  /// Which headers a person opened: kept from one request to the next. And that they folded those that stood open by
+  /// themselves, of the two shown alone.
+  private var opened: Set<ChangeRow.Fold> = [], isShut = false
   var onTall: (() -> Void)?
 
   init() {
@@ -221,6 +227,7 @@ final class ChangeTable: NSTableView, NSTableViewDataSource, NSTableViewDelegate
 
   func show(_ found: Compared?) {
     self.found = found
+    isShut = false
     lines = rows
     heights = []
     isDue = true
@@ -232,18 +239,31 @@ final class ChangeTable: NSTableView, NSTableViewDataSource, NSTableViewDelegate
     let heads = ChangeRow(kind: .heads(
       Self.head("Earlier Request", found.earlier), Self.head("Later Request", found.later)))
     var rows = [heads]
-    if found.groups.isEmpty {
-      rows.append(ChangeRow(kind: .same(MVWord(
-        found.isUnsure ? "No difference in what was saved" : "Same as the earlier one"))))
-    }
+    if found.groups.isEmpty, found.headers.isEmpty { rows.append(ChangeRow(kind: .same(Self.same(found)))) }
     for group in found.groups {
       rows.append(ChangeRow(kind: .title(group.title, group.rows.count + group.more)))
       rows += group.rows.map { ChangeRow(kind: .place($0), under: group.title) }
       if group.more > 0 { rows.append(ChangeRow(kind: .more(group.more))) }
     }
+    let telling = found.headers.reduce(0) { $0 + $1.rows.count }
+    // with nothing before them they are what differs, and stand open
+    let isTold = opened.contains(.telling) || (found.groups.isEmpty && !isShut), isOpen = opened.contains(.always)
+    if telling > 0 { rows.append(ChangeRow(kind: .fold(.telling, telling), isOpen: isTold)) }
+    for group in isTold ? found.headers : [] {
+      rows.append(ChangeRow(kind: .title(group.title, group.rows.count)))
+      rows += group.rows.map { ChangeRow(kind: .place($0), under: group.title) }
+    }
     if found.always.isEmpty { return rows }
-    rows.append(ChangeRow(kind: .always(found.always.count), isOpen: isOpen))
+    rows.append(ChangeRow(kind: .fold(.always, found.always.count), isOpen: isOpen))
     return rows + (isOpen ? found.always.map { ChangeRow(kind: .place($0), under: MVWord("Headers")) } : [])
+  }
+
+  /// That nothing differs: of what was saved, where that is not all of it; and past what the line over it says.
+  private static func same(_ found: Compared) -> String {
+    let isAll = found.summed == 0
+    let words = found.isUnsure ? ("No difference in what was saved", "Nothing else differs in what was saved")
+      : ("Same as the earlier one", "Nothing else differs")
+    return MVWord(isAll ? words.0 : words.1)
   }
 
   /// One of the two over its column: which it is, when it was made and how long it took.
@@ -277,11 +297,12 @@ final class ChangeTable: NSTableView, NSTableViewDataSource, NSTableViewDelegate
     return heights.reduce(0, +)
   }
 
-  /// The headers that always differ, opened under how many there are, or folded again.
+  /// Headers opened under how many there are, or folded again.
   func fold(_ row: Int) {
-    guard lines.indices.contains(row), case .always = lines[row].kind else { return }
+    guard lines.indices.contains(row), case .fold(let which, _) = lines[row].kind else { return }
     let chosen = selectedRowIndexes
-    isOpen.toggle()
+    if lines[row].isOpen { opened.remove(which) } else { opened.insert(which) }
+    if which == .telling { isShut = lines[row].isOpen }
     lines = rows
     reloadData()
     selectRowIndexes(chosen, byExtendingSelection: false)
@@ -292,6 +313,7 @@ final class ChangeTable: NSTableView, NSTableViewDataSource, NSTableViewDelegate
 
   override func keyDown(with event: NSEvent) {
     let row = selectedRow, folds = lines.indices.contains(row) && lines[row].place == nil
+    let isOpen = folds && lines[row].isOpen
     switch event.specialKey {
     case .rightArrow where folds && !isOpen, .leftArrow where folds && isOpen, .carriageReturn where folds: fold(row)
     default: super.keyDown(with: event)
@@ -320,7 +342,7 @@ extension ChangeTable {
   /// A place, and what folds: neither a title nor what stands over the columns.
   func tableView(_: NSTableView, shouldSelectRow row: Int) -> Bool {
     switch lines[row].kind {
-    case .place, .always: true
+    case .place, .fold: true
     default: false
     }
   }

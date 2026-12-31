@@ -162,7 +162,8 @@ type Bodies = {
 
 /**
  * What differs between two requests, the earlier first: their address and status, their queries, and their bodies by
- * path where both are JSON, as whole ones where they are not.
+ * path where both are JSON, as whole ones where they are not. What came back stands before what was sent: a list that
+ * holds no more leaves out the last.
  */
 function compared(was: Whole, now: Whole, clean: Clean) {
   const differences = differencesBy(clean);
@@ -172,7 +173,7 @@ function compared(was: Whole, now: Whole, clean: Clean) {
     ...queryDiffers(was.e, now.e, clean),
   ];
   const bodies: Bodies[] = [];
-  for (const side of SIDES) {
+  for (const side of ['response', 'request'] as const) {
     const [a, b] = [bodyOf(was.d, side), bodyOf(now.d, side)];
     const [ja, jb] = [exactJsonOf(a), exactJsonOf(b)];
     const unsaid = [was, now]

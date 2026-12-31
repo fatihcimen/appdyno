@@ -40,6 +40,10 @@ BOOL MVNetworkProblem(NSDictionary *e) {
   return endedThere(e) && (refusedOrLost(e) || [e[@"graphqlErrors"] boolValue]);
 }
 
+BOOL MVNetworkWorked(NSDictionary *e) {
+  return [e[@"status"] integerValue] > 0 && ![e[@"inFlight"] boolValue] && endedThere(e) && !MVNetworkProblem(e);
+}
+
 BOOL MVNetworkInside(NSDictionary *e) {
   return MVNetworkProblem(e) && !refusedOrLost(e);
 }

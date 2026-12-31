@@ -144,6 +144,7 @@ private final class AgainstRow: NSView, NSMenuDelegate {
     super.init(frame: .zero)
     label.stringValue = MVWord("Compared with")
     label.textColor = MVQuietColor()
+    label.identifier = NSUserInterfaceItemIdentifier("networkAgainstWords")
     choice.identifier = NSUserInterfaceItemIdentifier("networkAgainst")
     choice.setAccessibilityLabel(MVWord("The request it is compared with"))
     (choice.cell as? NSPopUpButtonCell)?.lineBreakMode = .byTruncatingTail
@@ -157,8 +158,11 @@ private final class AgainstRow: NSView, NSMenuDelegate {
 
   override var isFlipped: Bool { true }
 
-  /// Those `shown` can be compared with, and the key of the one it is.
-  func offer(_ others: [Listed], beside shown: Listed, against key: String?) {
+  /// Those `shown` can be compared with, and the key of the one it is; `isGood`: the last that worked, which a person
+  /// is told is why that one was taken.
+  func offer(_ others: [Listed], beside shown: Listed, against key: String?, isGood: Bool) {
+    label.stringValue = MVWord(isGood ? "Last that worked" : "Compared with")
+    needsLayout = true
     self.others = others
     self.shown = shown
     chosen = others.firstIndex { $0.key == key } ?? 0
@@ -208,19 +212,82 @@ private final class AgainstRow: NSView, NSMenuDelegate {
   }
 }
 
+/// The two in a line; and, where one that worked stands beside a problem, what makes a rule of its answer: after the
+/// line, or under it where the card is narrow.
+private final class SummaryRow: NSView {
+  private static let least = 24.0, gap = 12.0
+  let label = MVContentText("", .callout)
+  lazy var button = MVPlaceButton("", "networkAnswerLike", self, #selector(pressed))
+  var onPress: (() -> Void)?
+
+  init() {
+    super.init(frame: .zero)
+    label.lineBreakMode = .byTruncatingTail
+    label.identifier = NSUserInterfaceItemIdentifier("networkSummary")
+    button.controlSize = .small
+    button.isHidden = true
+    for part in [label, button] { addSubview(part) }
+    take()
+  }
+
+  @available(*, unavailable)
+  required init?(coder _: NSCoder) { nil }
+
+  override var isFlipped: Bool { true }
+
+  @objc private func pressed() { onPress?() }
+
+  func say(_ found: Compared, like key: String?) {
+    label.stringValue = found.summary
+    label.toolTip = found.spoken
+    label.setAccessibilityLabel(found.spoken)
+    button.isHidden = key == nil
+    if let key { button.title = MVFormat("Answer Like #%@…", [key]) }
+    needsLayout = true
+  }
+
+  func take() {
+    label.font = MVPaneDigits(13, .semibold)
+    needsLayout = true
+  }
+
+  private var line: CGFloat { ceil(Self.least * MVPaneTextScale()) }
+  private func fits(_ wide: CGFloat) -> Bool {
+    ceil(label.intrinsicContentSize.width) + Self.gap + ceil(button.intrinsicContentSize.width) <= wide
+  }
+
+  func high(in wide: CGFloat) -> CGFloat {
+    button.isHidden || fits(wide) ? line : line + 6 + ceil(button.intrinsicContentSize.height)
+  }
+
+  override func layout() {
+    super.layout()
+    let end = label.stand(at: 0, inRowOf: line), size = button.intrinsicContentSize
+    if end > bounds.width { label.frame.size.width = bounds.width }
+    let isBeside = fits(bounds.width), high = ceil(size.height)
+    button.frame = button.frame(forAlignmentRect: NSRect(
+      x: isBeside ? end + Self.gap : 0, y: isBeside ? floor((line - high) / 2) : line + 6, width: ceil(size.width),
+      height: high))
+  }
+}
+
 @objc @implementation extension MVChangesPage {
   var listWords = ""
   var changes: MVCardChanges?
   var onChoose: ((String) -> Void)?
+  var onAnswer: ((String) -> Void)?
+  var whyNoRule: (() -> String?)?
 
   private final let against = AgainstRow()
+  private final let summary = SummaryRow()
   private final let notes = MVWrappedText("", .callout)
   private final let table = ChangeTable()
   /// Why the two are not compared, or not yet, under the one they are compared with.
   @nonobjc private final let none = PageNone("arrow.left.arrow.right")
   private lazy final var page = CardPage([
     PagePart(view: against, side: ChangePlaces.side, above: 8) { _ in ceil(24 * MVPaneTextScale()) },
-    PagePart(view: notes, side: ChangePlaces.side, above: 6) { [notes] in
+    PagePart(view: summary, side: ChangePlaces.side, above: 6) { [summary] in summary.high(in: $0) },
+    PagePart(view: notes, side: ChangePlaces.side, above: 4) { [notes] in
       notes.sizeThatFits(NSSize(width: $0, height: .greatestFiniteMagnitude)).height
     },
     PagePart(view: table, above: 4) { [table] in table.high(in: $0) }
@@ -235,6 +302,9 @@ private final class AgainstRow: NSView, NSMenuDelegate {
     notes.textColor = MVQuietColor()
     against.choice.target = self
     against.choice.action = #selector(chosen)
+    summary.onPress = { [weak self] in
+      if let self, let key = changes?.against { onAnswer?(key) }
+    }
     table.onTall = { [weak self] in self?.page.needsLayout = true }
     take()
     MVTakeTextSizes(self)
@@ -247,6 +317,7 @@ private final class AgainstRow: NSView, NSMenuDelegate {
     notes.font = MVPaneFont(11, .regular)
     none.take()
     against.take()
+    summary.take()
     page.needsLayout = true
   }
 
@@ -261,7 +332,11 @@ private final class AgainstRow: NSView, NSMenuDelegate {
   func showParts(_: [AnyHashable: Any], of entry: [AnyHashable: Any]) {
     guard let changes else { return }
     let others = changes.others.prefix(most).map { Listed(entry: $0 as NSDictionary) }
-    against.offer(others, beside: Listed(entry: entry as NSDictionary), against: changes.against)
+    let here = Listed(entry: entry as NSDictionary), beside = others.first { $0.key == changes.against }
+    let isHelp = here.isProblem && beside?.worked == true
+    // the last that worked is the first of them that did before it, but for the one it was sent again from
+    let last = isHelp ? others.first { $0.worked && $0.key != here.origin && $0.isBefore(here) } : nil
+    against.offer(others, beside: here, against: changes.against, isGood: last != nil && last?.key == beside?.key)
     let about = "\(entry["id"] ?? "") \(changes.against ?? "")", told = changes.told as NSDictionary?
     let isOther = about != shownFor
     if !isOther, told == seen { return }
@@ -272,6 +347,8 @@ private final class AgainstRow: NSView, NSMenuDelegate {
     none.say(found == nil ? MVWord(why ?? "Comparing") : "", waits: why == nil, on: self)
     notes.stringValue = said.joined(separator: "\n")
     notes.isHidden = said.isEmpty
+    summary.isHidden = found == nil
+    if let found { summary.say(found, like: isHelp && whyNoRule?() == nil ? changes.against : nil) }
     table.show(found)
     if isOther { page.contentView.scroll(to: .zero) }
     page.needsLayout = true
@@ -286,7 +363,8 @@ private final class AgainstRow: NSView, NSMenuDelegate {
   func find(_: NSTextFinder.Action) {}
   var lines: [String] { table.lines.map(\.said) }
   var shown: String {
-    let said = [against.choice.titleOfSelectedItem ?? "", none.said, notes.isHidden ? "" : notes.stringValue]
+    let line = summary.isHidden ? "" : summary.label.stringValue
+    let said = [against.choice.titleOfSelectedItem ?? "", line, none.said, notes.isHidden ? "" : notes.stringValue]
     return (said + lines).filter { !$0.isEmpty }.joined(separator: "\n")
   }
 }

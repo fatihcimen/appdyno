@@ -273,6 +273,43 @@ static void checkTwo(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) 
   MVCheck(@"changes: the one a person chose to compare with stays as real values go off", ![mine isEqual:@"6<4"] && [then isEqual:want], [NSString stringWithFormat:@"%@, then %@", mine, then]);
 }
 
+/// A problem stands beside the last of its endpoint that worked, and not beside another that failed as it did; and the
+/// answer of that one is given to it by a rule.
+static void checkWorked(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
+  MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
+  NSArray<NSDictionary *> *tries = @[order(31, 7, 200, @"11:00:00.000"), order(32, 8, 200, @"11:00:10.000"), order(33, 9, 401, @"11:00:20.000"), order(34, 9, 500, @"11:00:30.000"), order(35, 9, 200, @"11:00:40.000")];
+  [pane show:listed(tries)];
+  [sent removeAllObjects];
+  choose(pane, @"34");
+  [pane show:detailOf(tries[3])];
+  MVNetworkChooseTab(card, @"networkChanges");
+  [pane show:told(tries, 1, 3, 2)];
+  [pane.home layoutIfNeeded];
+  NSString *asked = asks(sent), *names = [opened(card).itemTitles componentsJoinedByString:@" | "];
+  shut(against(card));
+  NSTextField *words = (NSTextField *)MVViewNamed(card, @"networkAgainstWords"), *line = (NSTextField *)MVViewNamed(card, @"networkSummary");
+  NSButton *like = MVFindControl(card, @"networkAnswerLike");
+  NSString *why = words.stringValue, *title = like.title;
+  MVCheck(@"changes: a problem is compared with the last one like it that worked, which its words say, and the rest follow, the latest first", [asked isEqual:@"34<32"] && [names isEqual:@"#32, 200, 20 s before | #33, 401, 10 s before | #31, 200, 30 s before"] && [why isEqual:@"Last that worked"] && [line.stringValue isEqual:@"#32 → #34 · 200 → 500"], [NSString stringWithFormat:@"%@ | %@ | %@ | %@", asked, names, why, line.stringValue]);
+  BOOL stands = MVStands(like, card);
+  [like performClick:nil];
+  NSDictionary *rule = @{@"op": @"control",
+                         @"name": @"networkMockFrom",
+                         @"id": @34,
+                         @"like": @32};
+  MVCheck(@"changes: a button makes a rule that answers it as that one was", stands && [title isEqual:@"Answer Like #32…"] && [sent.lastObject isEqual:rule], [NSString stringWithFormat:@"%@ %@", title, sent.lastObject]);
+  [opened(card) selectItemAtIndex:1];
+  [against(card) sendAction:against(card).action to:against(card).target];
+  shut(against(card));
+  [pane show:told(tries, 2, 3, 2)];
+  NSString *other = words.stringValue;
+  BOOL gone = !MVStands(like, card);
+  choose(pane, @"35");
+  [pane show:told(tries, 3, 4, 2)];
+  NSString *after = asks(sent);
+  MVCheck(@"changes: beside one that failed too there is none to give, and one that worked is compared with the one before it", gone && [other isEqual:@"Compared with"] && [after hasSuffix:@"34<33 35<34"] && [words.stringValue isEqual:@"Compared with"] && !MVStands(like, card), [NSString stringWithFormat:@"%@ | %@ | %@", other, after, words.stringValue]);
+}
+
 void MVCheckNetworkChanges(void) {
   MVNetworkPane *pane = [[MVNetworkPane alloc] initWithFrame:NSMakeRect(0, 0, MVInspectorWidth - 32, 640)];
   NSMutableArray<NSDictionary *> *sent = [NSMutableArray array];
@@ -286,6 +323,7 @@ void MVCheckNetworkChanges(void) {
   checkSent(pane, sent);
   checkTwo(pane, sent);
   checkAtOnce(pane, sent);
+  checkWorked(pane, sent);
   MVNetworkChooseTab([pane valueForKey:@"_detailView"], @"networkResponse");
   [pane leaveHome];
 }

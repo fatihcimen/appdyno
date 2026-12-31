@@ -93,8 +93,11 @@ export type Control =
   | { name: 'networkSave'; file?: string; ids?: number[] }
   /** Requests a person keeps in the list, past the latest it holds and past Clear List, or lets go. */
   | { name: 'networkPin'; ids: number[]; on: boolean }
-  /** A request as the form of a rule that answers it as its server did; with `path`, of a value in its JSON, that changes that value alone. */
-  | { name: 'networkMockFrom'; id: number; path?: string }
+  /**
+   * A request as the form of a rule that answers it as its server did, or, by `like`, as that other one was answered;
+   * with `path`, of a value in its JSON, that changes that value alone.
+   */
+  | { name: 'networkMockFrom'; id: number; path?: string; like?: number }
   /**
    * One rule, by the name the window was told it by: with none, a new one after the rest. As a form's fields, as its
    * line, or as an older window's fields. `turn` names this Save in its answer, as no other answer is one to the form.

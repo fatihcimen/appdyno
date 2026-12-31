@@ -183,6 +183,18 @@ describe('headers that differ from one answer to the next', () => {
   });
 });
 
+describe('more places than are listed', () => {
+  it('are left out of what was sent before what came back', () => {
+    const many = (n: number) => JSON.stringify(Array.from({ length: 250 }, () => n));
+    const of = (id: number) =>
+      got(id, { requestBody: many(id), responseBody: `{"code":${id}}`, responseHeaders: {} });
+    const { differ, more } = whatDiffers(of(0), of(1), (text) => text);
+    expect(diffLines(of(0), of(1), (text) => text)[1]).toBe('response.code: 0 → 1');
+    expect(differ[0]).toEqual({ in: 'response', at: 'code', was: '0', now: '1' });
+    expect([differ.length, more]).toEqual([200, 51]);
+  });
+});
+
 describe('two values that read alike and are not of one type', () => {
   const [was, now] = [
     got(0, { responseBody: '{"n":"2","gone":null,"on":"true","same":"a"}' }),

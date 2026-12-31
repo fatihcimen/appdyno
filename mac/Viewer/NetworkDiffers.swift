@@ -44,52 +44,71 @@ struct DifferGroup: Equatable {
   var more = 0
 }
 
-/// How a person reads one of the two requests over what differs.
+/// How a person reads what differs between two requests, the first of it first: what came back, then what was sent.
 struct Compared {
   let earlier, later: [AnyHashable: Any]
   let groups: [DifferGroup]
+  /// The headers that differ and say something, by side: read after all the rest.
+  let headers: [DifferGroup]
   /// Headers no two answers share, as when each was made: that they differ says nothing.
   let always: [Difference]
-  /// What no row says: how much longer the later took, and which body was compared only as far as it was saved.
+  /// What no row says: which body was compared only as far as it was saved.
   let notes: [String]
+  /// The two in a line, which each ended how, and by how much the later took longer or less; and as it is spoken.
+  let summary, spoken: String
+  /// How many differences stand in that line and in no row.
+  let summed: Int
   /// Both read alike in all that was saved of them, and more of a body was not.
   let isUnsure: Bool
 
-  var count: Int { groups.reduce(0) { $0 + $1.rows.count + $1.more } }
+  var count: Int { (groups + headers).reduce(summed) { $0 + $1.rows.count + $1.more } }
 
   init(_ told: [AnyHashable: Any]) {
     earlier = told["was"] as? [AnyHashable: Any] ?? [:]
     later = told["now"] as? [AnyHashable: Any] ?? [:]
-    let places = Self.list(told["differ"]), headers = Self.list(told["headers"])
+    let places = Self.list(told["differ"]), sent = Self.list(told["headers"])
     let lone = { (one: [AnyHashable: Any]) in (one["always"] as? NSNumber)?.boolValue == true }
-    always = headers.filter(lone).map(Self.place)
+    always = sent.filter(lone).map(Self.place)
     let ends = (Self.end(earlier), Self.end(later))
-    var groups = [
-      DifferGroup(title: MVWord("Address"), rows: Self.of("address", places)),
-      DifferGroup(title: MVWord("Status"), rows: Self.of("status", places).map { one in
-        // one that never had an answer failed, and lacks no status
-        Difference(name: MVWord("Status"), was: one.was ?? ends.0, now: one.now ?? ends.1)
-      }),
-      DifferGroup(title: MVWord("Query"), rows: Self.of("query", places))
-    ]
-    let telling = headers.filter { !lone($0) }
-    groups.append(DifferGroup(title: MVWord("Response Headers"), rows: Self.of("response", telling)))
-    groups.append(DifferGroup(title: MVWord("Request Headers"), rows: Self.of("request", telling)))
-    let whole = Self.list(told["unlike"])
-    for (side, title) in [("response", "Response Body"), ("request", "Request Body")] {
-      let unlike = whole.filter { $0["in"] as? String == side }.map(Self.whole)
-      groups.append(DifferGroup(title: MVWord(title), rows: Self.of(side, places) + unlike))
+    let status = Self.of("status", places).map { one in
+      // one that never had an answer failed, and lacks no status
+      Difference(name: MVWord("Status"), was: one.was ?? ends.0, now: one.now ?? ends.1)
     }
-    groups = groups.filter { !$0.rows.isEmpty }
-    if !groups.isEmpty { groups[groups.count - 1].more = (told["more"] as? NSNumber)?.intValue ?? 0 }
-    self.groups = groups
+    // why one failed has a row, as the line over them says no more than that it did
+    let isSummed = status.allSatisfy { $0.was == ends.0 && $0.now == ends.1 }
+    summed = isSummed ? status.count : 0
+    let whole = Self.list(told["unlike"]), last = places.last?["in"] as? String
+    let more = (told["more"] as? NSNumber)?.intValue ?? 0
+    let parts = [
+      ("status", "Status"), ("response", "Response Body"), ("request", "Request Body"), ("address", "Address"),
+      ("query", "Query")
+    ]
+    groups = parts.map { part, title in
+      let unlike = whole.filter { $0["in"] as? String == part }.map(Self.whole)
+      let rows = part == "status" ? (isSummed ? [] : status) : Self.of(part, places) + unlike
+      return DifferGroup(title: MVWord(title), rows: rows, more: part == last ? more : 0)
+    }.filter { !$0.rows.isEmpty }
+    let telling = sent.filter { !lone($0) }
+    headers = [("response", "Response Headers"), ("request", "Request Headers")].map { side, title in
+      DifferGroup(title: MVWord(title), rows: Self.of(side, telling))
+    }.filter { !$0.rows.isEmpty }
     let unsure = (told["unsure"] as? [Any] ?? []).map { "\($0)" }
     let isBodiless = (told["bodiless"] as? NSNumber)?.boolValue == true
     isUnsure = isBodiless || !unsure.isEmpty
-    notes = [Self.took(earlier, later)].compactMap { $0 } + unsure.map { side in
+    notes = unsure.map { side in
       MVWord(side == "request" ? "Only the saved part of the request body was compared."
         : "Only the saved part of the response body was compared.")
     } + (isBodiless ? [MVWord("The bodies were not compared. This capture does not keep them.")] : [])
+    let keys = [earlier, later].map { "#\(Listed(entry: $0 as NSDictionary).key)" }
+    let took = Self.took(earlier, later), long = took.map { MVNetworkTook(abs($0)) } ?? ""
+    summary = [
+      keys.joined(separator: " → "), ends.0 == ends.1 ? ends.0 : "\(ends.0) → \(ends.1)",
+      took.map { ($0 < 0 ? "−" : "+") + long }
+    ].compactMap { $0 }.joined(separator: " · ")
+    let ended = "\(keys[0]), \(ends.0). \(keys[1]), \(ends.1)."
+    spoken = [ended, took.map { less in
+      MVFormat(less < 0 ? "The later request took %@ less." : "The later request took %@ longer.", [long])
+    }].compactMap { $0 }.joined(separator: " ")
   }
 
   private static func list(_ told: Any?) -> [[AnyHashable: Any]] {
@@ -138,13 +157,12 @@ struct Compared {
     return row.code ?? MVWord(row.bad ? "Failed" : "No answer")
   }
 
-  private static func took(_ earlier: [AnyHashable: Any], _ later: [AnyHashable: Any]) -> String? {
+  /// How many milliseconds more the later took: none till both ended, and where it is no more than one.
+  private static func took(_ earlier: [AnyHashable: Any], _ later: [AnyHashable: Any]) -> Double? {
     let ended = [earlier, later].allSatisfy { ($0["inFlight"] as? NSNumber)?.boolValue != true }
     guard ended, let was = earlier["ms"] as? NSNumber, let now = later["ms"] as? NSNumber else { return nil }
     let more = now.doubleValue - was.doubleValue
-    if abs(more) < 1 { return nil }
-    let words = more < 0 ? "The later request took %@ less." : "The later request took %@ longer."
-    return MVFormat(words, [String(format: "%.0f ms", abs(more))])
+    return abs(more) < 1 ? nil : more
   }
 }
 
@@ -172,6 +190,10 @@ struct Listed {
     return self.key == key
   }
 
+  private var told: [AnyHashable: Any] { entry as? [AnyHashable: Any] ?? [:] }
+  var isProblem: Bool { MVNetworkProblem(told) }
+  var worked: Bool { MVNetworkWorked(told) }
+
   func isOf(_ endpoint: NSString) -> Bool {
     (entry.object(forKey: "endpoint" as NSString) as? NSString)?.isEqual(to: endpoint as String) == true
   }
@@ -197,7 +219,8 @@ struct Listed {
 }
 
 /// The requests one can be compared with, the one it is where a person chose none first: the one it was sent again
-/// from, then the earlier ones of its endpoint, the latest first.
+/// from; of a problem, the last of its endpoint that worked, which says more than another that failed the same way;
+/// then the earlier ones there, the latest first.
 @_cdecl("MVNetworkEarlier")
 func networkEarlier(_ entry: NSDictionary, _ entries: NSArray) -> NSArray {
   let shown = Listed(entry: entry), number = shown.numbered, key = shown.key
@@ -214,7 +237,8 @@ func networkEarlier(_ entry: NSDictionary, _ entries: NSArray) -> NSArray {
   }
   // a capture lists them as they were made, which one look at each tells: a file's may stand in any order
   let areInOrder = zip(others, others.dropFirst()).allSatisfy { $0.isBefore($1) }
-  let sorted = areInOrder ? others.reversed() : others.sorted { $1.isBefore($0) }
+  var sorted = areInOrder ? others.reversed() : others.sorted { $1.isBefore($0) }
+  if shown.isProblem, let good = sorted.firstIndex(where: \.worked) { sorted.insert(sorted.remove(at: good), at: 0) }
   return ([origin].compactMap { $0 } + sorted).map(\.entry) as NSArray
 }
 

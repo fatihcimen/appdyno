@@ -121,6 +121,12 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
     differs.onChoose = ^(NSString *key) {
       [weak compareWith:key];
     };
+    differs.onAnswer = ^(NSString *key) {
+      if (weak.onValue) weak.onValue(@"networkAnswerLike", key);
+    };
+    differs.whyNoRule = ^NSString *_Nullable {
+      return weak.whyOff ? weak.whyOff(@"networkMockFrom") : nil;
+    };
     page = differs;
   } else if ([name isEqual:kHeaders]) {
     MVHeadersPage *headers = [MVHeadersPage new];

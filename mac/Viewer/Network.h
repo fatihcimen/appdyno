@@ -39,6 +39,9 @@ NSUInteger MVNetworkInsides(NSArray<MVRow *> *rows);
 BOOL MVNetworkProblem(NSDictionary *entry);
 /// Whether it is one by its GraphQL errors alone: its status is good, and part of its answer may be.
 BOOL MVNetworkInside(NSDictionary *entry);
+/// Whether its server answered it and nothing went wrong, by no rule's, person's or throttle's doing: what one that is a
+/// problem is set beside.
+BOOL MVNetworkWorked(NSDictionary *entry);
 /// Whether its answer began, so that it has a status, and then broke off: on its way or by a rule that cuts it, and not as
 /// the app let go of it. A stream that ended is none.
 BOOL MVNetworkBroke(NSDictionary *entry);
@@ -221,7 +224,7 @@ NSString *_Nullable MVNetworkMessagesNone(NSDictionary *_Nullable said, NSDictio
 /// A deed of its head was chosen, by its name, or its messages are asked for: `networkCurl`, `networkMessages`.
 @property(nonatomic, copy, nullable) void (^onAct)(NSString *name);
 /// What a person does with a value of a body it shows: `networkOnlyValue` with the value itself, `networkMockFrom` with
-/// its path.
+/// its path; and `networkAnswerLike` with the key of a request whose answer a rule is to give this one.
 @property(nonatomic, copy, nullable) void (^onValue)(NSString *name, NSString *said);
 /// The words the list was searched by, which the find of a body begins with.
 @property(nonatomic, copy, nullable) NSString *listWords;

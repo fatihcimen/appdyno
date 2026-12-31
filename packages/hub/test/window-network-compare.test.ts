@@ -53,11 +53,11 @@ describe("two of a file's requests compared in the Network window", () => {
     // a place one of them lacks has no value there, so the window says it came or went in its own words
     expect(told.differ).toEqual([
       { in: 'status', was: '500', now: '201' },
-      { in: 'request', at: 'attempt', was: '2', now: '3' },
       { in: 'response', at: 'code', was: '"CARD_DECLINED_DEMO"' },
       { in: 'response', at: 'message', was: '"Ödeme başarısız. Tekrar dene."' },
       { in: 'response', at: 'orderId', now: '"test-42"' },
       { in: 'response', at: 'amount', now: '380' },
+      { in: 'request', at: 'attempt', was: '2', now: '3' },
     ]);
     expect(told.headers).toEqual([
       { in: 'request', at: 'X-Fixture', was: 'fx-09', now: 'fx-10' },

@@ -70,9 +70,9 @@ Token ve parola gibi gizli değerlerin yerinde **Gizli** yazar. **Gerçek Değer
 
 ## İki isteği karşılaştırmak
 
-**Farklar** sekmesi bir isteği, yöntemi, host'u ve yolu aynı olan son istekle karşılaştırır; açılır menüsü 30 başkasını daha sunar. İkisini de siz seçecekseniz iki satır seçip ⇧⌘D'ye basın.
+**Farklar** sekmesi bir isteği, yöntemi, host'u ve yolu aynı olan son istekle karşılaştırır; açılır menüsü 30 başkasını daha sunar. Ters giden bir istek, çalışan son istekle karşılaştırılır; **#31 Gibi Yanıtla…** o isteğin yanıtından bir kural yapar. İkisini de siz seçecekseniz iki satır seçip ⇧⌘D'ye basın.
 
-Her satır adres, durum, sorgu, başlık ve gövde için **Eklendi**, **Kaldırıldı** ya da **Değişti** der. `Date` gibi her seferinde değişen başlıklar tek satırda katlıdır.
+Bir satır ikisinin nasıl bittiğini söyler; altındaki her satır **Eklendi**, **Kaldırıldı** ya da **Değişti** der: önce yanıt gövdesi, sonra istek gövdesi, adres ve sorgu. Başlıklar en sonda katlı durur, `Date` gibi her seferinde değişenler de kendi satırındadır.
 
 ## Yeniden göndermek ya da yenisini yazmak
 

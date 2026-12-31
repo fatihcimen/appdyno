@@ -70,9 +70,9 @@ Hidden values, such as tokens and passwords, say **Hidden**. **Show Real Values*
 
 ## Compare two requests
 
-The **Changes** tab compares a request with the latest earlier one of the same method, host and path, and its pop-up offers up to 30 others. To choose both yourself, select two rows and press ⇧⌘D.
+The **Changes** tab compares a request with the latest earlier one of the same method, host and path, and its pop-up offers up to 30 others. One that went wrong is compared with the last one that worked, and **Answer Like #31…** makes a rule of that one's answer. To choose both yourself, select two rows and press ⇧⌘D.
 
-Each row says **Added**, **Removed** or **Changed**, by address, status, query, headers and body. Headers that differ every time, such as `Date`, are folded in one line.
+A line says how the two ended, and each row under it **Added**, **Removed** or **Changed**: the response body first, then the request body, the address and the query. Headers come last, folded, and those that differ every time, such as `Date`, in a line of their own.
 
 ## Send again, or send a new one
 
