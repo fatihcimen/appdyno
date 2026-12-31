@@ -74,7 +74,7 @@ private struct Asked: Equatable {
   private final var isMarked = false
   /// Runs while the agent is away and not yet forgotten.
   private final var going: Timer?
-  @nonobjc private final let card = AgentCard(), tile = AgentTile(), words = AgentWords()
+  @nonobjc private final let card = FloatCard("agentCard"), tile = AgentTile(), words = AgentWords()
   private lazy final var drop = MVSymbolButton(
     named: "agentNoteDrop", symbol: "xmark.circle.fill", size: 14, label: "Delete Note", target: self,
     action: #selector(dropNote))

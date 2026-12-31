@@ -87,8 +87,6 @@ NSColor *MVHue(NSInteger at);
 NSColor *MVHueTile(NSInteger at);
 /// The light on the rim of what lies over a device.
 NSColor *MVCardEdge(void);
-/// The same fill, solid whatever a person asked for: for a card over a picture that moves.
-NSColor *MVSurfaceFill(void);
 /// A line, at a strength.
 NSColor *MVRule(double alpha);
 BOOL MVIsDark(NSAppearance *look);

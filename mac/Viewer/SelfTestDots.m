@@ -26,7 +26,7 @@ static CGFloat redOf(NSColor *color) {
 /// Made anew at each call, no two colours were equal: a cell told the same row again was drawn again, and a list's rows
 /// were compared by how each colour is drawn.
 static void checkKeptColors(void) {
-  NSColor *(*const all[])(void) = {MVInkColor, MVQuietColor, MVAccent, MVGreen, MVOrange, MVRed, MVMarkAmber, MVAgent, MVPageColor, MVGroupColor, MVGroundColor, MVSurface, MVSurfaceFill, MVCardEdge, MVFill, MVFillFrom, MVFillTo};
+  NSColor *(*const all[])(void) = {MVInkColor, MVQuietColor, MVAccent, MVGreen, MVOrange, MVRed, MVMarkAmber, MVAgent, MVPageColor, MVGroupColor, MVGroundColor, MVSurface, MVCardEdge, MVFill, MVFillFrom, MVFillTo};
   NSMutableArray<NSString *> *anew = [NSMutableArray array];
   for (size_t i = 0; i < sizeof all / sizeof *all; i++)
     if (all[i]() != all[i]()) [anew addObject:@(i).stringValue];

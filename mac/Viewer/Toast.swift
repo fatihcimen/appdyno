@@ -7,7 +7,7 @@ import AppKit
 private let stands = 7.0
 /// What it stands at least once the pointer leaves it: a person who read it and looked away has time to look back.
 private let afterPointer = 3.0
-private let gap = 12.0, side = 16.0, widest = 440.0, between = 8.0
+private let gap = 12.0, side = 16.0, widest = 440.0, between = 8.0, inset = 12.0
 private let fadeSeconds = 0.2, riseSeconds = 0.18, riseFrom = -8.0
 
 /// Laid in a column, or in what stands at a foot, to find it by, and to hear of it as it comes and goes: what a toast
@@ -135,7 +135,10 @@ private func named(_ words: String) -> (words: String, path: String?) {
     let line = NSStackView(views: [waiting ?? field(), self.act].compactMap { $0 })
     line.spacing = between
     line.alignment = .centerY
-    MVPinEdges(MVNote(line), self)
+    // the strip's own card: on the plate of a page's note it was 1.04:1 on the stage in light, right over that strip
+    let card = FloatCard("toastCard")
+    _ = MVInsetIn(card, line, NSEdgeInsets(top: inset, left: inset, bottom: inset, right: inset))
+    MVPinEdges(card, self)
     setAccessibilityLabel(words)
   }
 

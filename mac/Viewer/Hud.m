@@ -84,7 +84,7 @@ NSFont *MVRoundedFont(CGFloat size, NSFontWeight weight) {
 }
 
 - (void)updateLayer {
-  self.layer.backgroundColor = MVSurfaceFill().CGColor;
+  self.layer.backgroundColor = MVFloatColor().CGColor;
   self.layer.borderColor = MVCardEdge().CGColor;
 }
 

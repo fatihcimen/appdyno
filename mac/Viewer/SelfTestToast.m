@@ -152,6 +152,13 @@ static void checkStrip(MVWindow *window) {
   });
   MVToastView *next = MVToast([window valueForKey:@"_view"], MVWord(@"Copied"), nil, nil);
   NSRect at = inWindow(next), strip = inWindow(window.agentStrip);
+  // a layer has its colours once it was drawn
+  MVPumpUntil(1, ^BOOL {
+    return MVViewNamed(next, @"toastCard").layer.backgroundColor != NULL;
+  });
+  CALayer *card = MVViewNamed(next, @"toastCard").layer, *body = MVViewNamed(window.agentStrip, @"agentCard").layer;
+  BOOL alike = card && CGColorEqualToColor(card.backgroundColor, body.backgroundColor) && CGColorEqualToColor(card.backgroundColor, MVColorIn(next, MVFloatColor()).CGColor) && card.cornerRadius == body.cornerRadius && card.shadowOpacity > 0 && card.shadowOpacity == body.shadowOpacity && card.shadowPath && !card.masksToBounds;
+  MVCheck(@"toast: it has the body the strip has: its ground, its corners and its shadow", alike, [NSString stringWithFormat:@"%@ %@", card.backgroundColor, @(card.shadowOpacity)]);
   MVCheck(@"toast: with an agent on the device it stands above the agent's strip, whichever of the two came first", over && NSMinY(at) >= NSMaxY(strip) + 8 && NSMinY(at) <= NSMaxY(strip) + 12, [NSString stringWithFormat:@"moved %d, then %@ over %@", over, NSStringFromRect(at), NSStringFromRect(strip)]);
   [stage handle:@"agent" message:@{@"driving": @NO}];
   [window.agentStrip forget];
@@ -166,12 +173,22 @@ static void checkStrip(MVWindow *window) {
 /// stands leaves it at the window's. One a window, wherever the last was done.
 static void checkColumn(MVWindow *window) {
   NSWindow *nsWindow = window.nsWindow;
-  [window showPane:MVPaneLogs];
+  // one with no buttons of its own at its foot
+  [window showPane:MVPaneViews];
   MVPump(0.3);
   MVToastView *first = MVToast(nsWindow, MVWord(@"Copied"), nil, nil), *toast = MVToast(window.inspector, MVWord(@"Copied"), nil, nil);
   NSView *slot = window.inspector.superview;
   NSRect at = inWindow(toast), column = inWindow(slot);
   MVCheck(@"toast: what is done in the Inspector is said at its foot, in place of the one over the device", first.gone && MVToastOf(nsWindow) == toast && NSContainsRect(column, at) && fabs(NSMinY(at) - NSMinY(column) - 12) < 1 && fabs(NSMidX(at) - NSMidX(column)) < 1, [NSString stringWithFormat:@"%@ in %@", NSStringFromRect(at), NSStringFromRect(column)]);
+  [toast leave];
+  // a pane with buttons at its foot keeps them: the way on from what was said may be one of them
+  [window showPane:MVPaneFlow];
+  MVPump(0.3);
+  toast = MVToast(window.inspector, MVWord(@"Copied"), nil, nil);
+  NSButton *record = MVFindControl(slot, @"recordFlow");
+  NSRect button = record ? inWindow(record) : NSZeroRect;
+  at = inWindow(toast);
+  MVCheck(@"toast: over a pane's buttons, and not on them", record && !record.hiddenOrHasHiddenAncestor && NSMinY(at) > NSMaxY(button), [NSString stringWithFormat:@"%@ over %@", NSStringFromRect(at), NSStringFromRect(button)]);
   [toast leave];
 }
 

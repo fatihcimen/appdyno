@@ -116,6 +116,8 @@ private final class PaneFoot: NSView {
       buttons.trailingAnchor.constraint(equalTo: trailingAnchor),
       buttons.centerYAnchor.constraint(equalTo: centerYAnchor)
     ])
+    // what a press here came to is said over the buttons, not on them
+    toastAbove(self)
   }
 
   @available(*, unavailable)
