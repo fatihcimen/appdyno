@@ -220,8 +220,9 @@ static MVApp *gApp;
     if ([name isEqual:_hub.chosenSerial]) [_hub showStatus:m];
     return;
   }
-  // a stream that stopped of itself goes with its stage: the room says why where the device stood, with its Try Again
-  if (_hub && [op isEqual:@"status"] && [m[@"state"] isEqual:@"stopped"] && [name isEqual:_hub.chosenSerial]) [_hub showStatus:m];
+  // a stream that stopped of itself goes with its stage, as one of a simulator shut down does: the room says why where
+  // the device stood, with its Try Again or its Start
+  if (_hub && [op isEqual:@"status"] && ([m[@"state"] isEqual:@"stopped"] || [m[@"need"] isEqual:@"simulator-off"]) && [name isEqual:_hub.chosenSerial]) [_hub showStatus:m];
   if (stage.isKept && [self wantsPerson:op message:m]) {
     // with a goal standing in the room, which a choice would end, the parent lets the device go with its question
     if (((MVRoomView *)_hub.room).path) return;

@@ -3,13 +3,13 @@ import type { MirrorSessionOptions } from './session-options.js';
 import { wordsOf, type MirrorState } from './state.js';
 import type { ViewerOrder } from './viewer-wire.js';
 
-/** What a session's viewer is told of its state: the words for it, and the need that holds it. */
-export function statusOrder(s: MirrorState): ViewerOrder {
+/** What a session's viewer is told of its state: the words for it (`seen` as `wordsOf` has it), and the need that holds it. */
+export function statusOrder(s: MirrorState, seen = false): ViewerOrder {
   const need = 'need' in s ? s.need : undefined;
   return {
     op: 'status',
     state: s.state,
-    ...wordsOf(s),
+    ...wordsOf(s, seen),
     ...(need && { need }),
   };
 }

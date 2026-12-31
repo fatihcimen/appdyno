@@ -1,4 +1,4 @@
-import { stoppable, type VirtualDevices, type WindowControl } from '@appdyno/core';
+import { statusOrder, stoppable, type VirtualDevices, type WindowControl } from '@appdyno/core';
 import { type ServerContext, ToolError } from '@appdyno/ops';
 import type { WindowSession } from './controls.js';
 
@@ -55,19 +55,38 @@ export function deviceStarts() {
 }
 
 /**
- * A device's own window's Shut Down, as the hub's: the same message and the same stop, by the id the window holds, which
- * is its serial. What fails is said in the window; a phone, which no driver shuts down, is no device to stop.
+ * A device's own window's Shut Down, and its card's Start once it is, as the hub's: the same messages and the same start
+ * and stop, by the id the window holds, which is its serial. What fails is said in the window, and after a start the
+ * card again, its Start back; a phone, which no driver starts or shuts down, is no device to do it to.
  */
-export function windowPower(ctx: ServerContext, session: () => Pick<WindowSession, 'tell'>) {
+export function windowPower(
+  ctx: ServerContext,
+  session: () => Pick<WindowSession, 'tell' | 'status'>,
+) {
   const starts = deviceStarts();
+  let starting = false;
+  const failed = (e: unknown) => {
+    session().tell({ op: 'note', text: e instanceof Error ? e.message : String(e) });
+  };
   return {
     onWindow(m: WindowControl): boolean {
-      if (m.op !== 'hub' || m.action !== 'stop') return false;
+      if (m.op !== 'hub' || (m.action !== 'stop' && m.action !== 'start')) return false;
+      const owner = () => ownerOf(ctx, m.id);
+      if (m.action === 'stop') {
+        starts.stop(m.id, owner).catch(failed);
+        return true;
+      }
+      // a second click while it starts asks for nothing more
+      if (starting) return true;
+      starting = true;
       starts
-        .stop(m.id, () => ownerOf(ctx, m.id))
+        .start(m.id, owner)
         .catch((e: unknown) => {
-          session().tell({ op: 'note', text: e instanceof Error ? e.message : String(e) });
-        });
+          failed(e);
+          const { status, tell } = session();
+          if (status.state === 'waiting') tell(statusOrder(status));
+        })
+        .finally(() => (starting = false));
       return true;
     },
   };

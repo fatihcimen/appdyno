@@ -123,31 +123,48 @@ export const NEEDS = {
 
 export type Need = keyof typeof NEEDS;
 
+type Shown = { title: string; fix: string };
+
 const HELPER_DRIVES =
-  "appdyno's helper app still drives the phone, by screenshots and its own input.";
+  "Appdyno's helper app still drives the phone, by screenshots and its own input.";
 
 /**
- * A fix as a window says it, where the table's names a tool, a command, a flag or the runner: a person reads the Mac
- * app, and what to do there is theirs. An agent, a command line and doctor are told the table's.
+ * A need as a window says it, where the table's words name a tool, a command, a flag or the runner, or tell a person how
+ * it works and not what to do: what is wrong, then the act, which is theirs. An agent, a command line and doctor are told
+ * the table's.
  */
-const SHOWN: Partial<Record<Need, string>> = {
-  'disk-image-missing': 'Open Xcode with the device plugged in: Xcode mounts it.',
-  'not-paired': 'Plug it in, then choose Pair for Wi-Fi in the hub.',
-  'not-supported': HELPER_DRIVES,
-  'no-compiler': "Install Xcode or Apple's Command Line Tools, then try again.",
-  'no-hardware-decoder': 'Open it again at standard quality.',
-  'no-phone-stream': HELPER_DRIVES,
-  'simulator-off': 'Start it from the hub, or run appdyno manage-simulator boot in Terminal.',
-  'no-grpc': 'Shut it down and start it again from the hub, for a picture with no lag.',
-  'no-display': 'Run appdyno from a logged-in desktop.',
-  'no-adb': 'Choose Connect a Phone, then Get adb.',
+const SHOWN: Partial<Record<Need, Partial<Shown>>> = {
+  locked: { fix: 'Unlock it. The passcode is typed on the device itself.' },
+  'disk-image-missing': { fix: 'Open Xcode with the device plugged in: Xcode mounts it.' },
+  'not-paired': { fix: 'Plug it in, then choose Pair for Wi-Fi in the hub.' },
+  'not-supported': { fix: HELPER_DRIVES },
+  'taken-over': {
+    fix: 'Stop it, then press Try Again. Appdyno never takes a stream from another app.',
+  },
+  'no-compiler': { fix: "Install Xcode or Apple's Command Line Tools, then try again." },
+  'no-hardware-decoder': { fix: 'Open it again at standard quality.' },
+  'no-phone-stream': { fix: HELPER_DRIVES },
+  'simulator-off': {
+    title: 'It is shut down',
+    fix: 'Start it to see its screen, network and speed.',
+  },
+  'no-grpc': { fix: 'Shut it down and start it again from the hub, for a picture with no lag.' },
+  'no-display': { fix: "Log in at this Mac's own desktop, then open Appdyno there." },
+  'no-adb': { fix: 'Choose Connect a Phone, then Get adb.' },
 };
 
 /** What a window says of a need: its title, and its fix in a person's words. */
-export const needShown = (need: Need) => ({
+export const needShown = (need: Need): Shown => ({
   title: NEEDS[need].title,
-  fix: SHOWN[need] ?? NEEDS[need].fix,
+  fix: NEEDS[need].fix,
+  ...SHOWN[need],
 });
+
+/** What it says of a device whose picture stood here, and which is not connected now: its cable has shown one before. */
+export const WENT_AWAY: Shown = {
+  title: 'The device went away',
+  fix: 'Check its cable, or its Wi-Fi. The picture comes back by itself.',
+};
 
 /** A refusal that a person's step can clear: the session waits for it, and a command line names it. */
 export class NeedError extends Error {

@@ -35,7 +35,7 @@ açılan bir pencere bunu söyleyen `TIMEOUT` ile reddedilir ve yeniden yapılan
 
 ## Bir pencerenin durumları
 
-`connecting`, `live`, `waiting {need}`, `reconnecting {attempt}`, `stopped {why}`. Bir pencerenin neyi beklediği uyarı bandında, `show_mirror status`'ta ve bir retta aynı biçimde, her seferinde kendi sözleri ve çözümüyle söylenir. Bir bekleme her saniye yeniden sorar ve engel kalkınca kendiliğinden sürer.
+`connecting`, `live`, `waiting {need}`, `reconnecting {attempt}`, `stopped {why}`. Bir pencerenin beklediği şey, sözleri ve çözümü olan tek bir gerekliliktir: `show_mirror status` ve bir ret onu ajana, penceredeki kart ise içinde komut olmadan kişiye söyler. Bir bekleme her saniye yeniden sorar ve engel kalkınca kendiliğinden sürer.
 
 | ne olur                             | ne yapar                                                                                                                                                                                                                                        |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

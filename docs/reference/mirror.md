@@ -41,8 +41,8 @@ The window says what it waits for, and goes on by itself once that clears.
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | a moon: the screen is off              | click the device, or **Try Again**, to light it                                                                                      |
 | a lock                                 | unlock the device. An iPhone's lock screen does not open by a swipe from here: press Home                                            |
-| "Disconnected"                         | plug the cable in again. A cable that only charges shows no phone at all, so try another                                             |
-| the simulator or emulator is shut down | start it. The window goes on once it runs                                                                                            |
+| "The device went away"                 | plug the cable in again. A cable that only charges shows no phone at all, so try another                                             |
+| the simulator or emulator is shut down | press **Start**. An emulator in a window of its own starts from the app's list. The window goes on once it runs                      |
 | "Reconnecting"                         | wait: appdyno starts its helper on the device again                                                                                  |
 | **Connecting** for more than 8 s       | **Try Again** asks for a new stream                                                                                                  |
 | it stopped, with a reason              | do what it says, then **Try Again**. Another tool holding the device is one such reason. The app's window also tries again by itself |

@@ -243,7 +243,35 @@ static void checkOff(void) {
   [hub.room.window orderOut:nil];
 }
 
+/// The simulator chosen, shut down from under its picture: the room says so at once, with its Start, as it says of one
+/// chosen shut down. It was a card with a command for Terminal until the list came round.
+static void checkWentOff(void) {
+  MVHub *hub = MVOpenHub(NO);
+  [hub show:@{@"devices": @[MVHubDevice(@"iPhone 17 Pro", @"simulator", @"running")],
+              @"kinds": bothKinds()}];
+  [hub choose:@"iPhone 17 Pro"];
+  MVPump(0.1);
+  __block NSString *asked;
+  MVTapEmits(^(NSDictionary *message) {
+    if ([message[@"action"] isEqual:@"start"]) asked = message[@"id"];
+  });
+  [hub showStatus:@{@"state": @"waiting", @"title": @"It is shut down", @"fix": @"Start it to see its screen, network and speed.", @"need": @"simulator-off", @"stage": @"iPhone 17 Pro"}];
+  NSString *name = [[hub valueForKey:@"_name"] stringValue], *about = [[hub valueForKey:@"_about"] stringValue];
+  NSButton *start = MVFindControl(hub.room, @"start"), *again = [hub valueForKey:@"_again"];
+  BOOL offers = start && !start.hiddenOrHasHiddenAncestor && again.hidden;
+  [start performClick:nil];
+  MVTapEmits(nil);
+  MVCheck(@"room: a simulator shut down from under its picture is said at once as one chosen shut down is, with its Start", [name isEqual:@"iPhone 17 Pro"] && [about isEqual:MVWord(@"It is shut down. Start it to see its screen, network and speed.")] && offers && [asked isEqual:@"iPhone 17 Pro"], [NSString stringWithFormat:@"%@: %@, offers %d, started %@", name, about, offers, asked]);
+  MVTestTurkish(YES);
+  [hub showStatus:@{@"state": @"stopped", @"title": @"The device is locked", @"fix": @"Unlock it. The passcode is typed on the device itself. Tried 10 times.", @"need": @"locked", @"stage": @"iPhone 17 Pro"}];
+  about = [[hub valueForKey:@"_about"] stringValue];
+  MVTestTurkish(NO);
+  MVCheck(@"room: why a stream was given up on is said in the window's language, its tries with it", [about isEqual:@"Kilidini açın. Parola cihazda yazılır. 10 kez denendi."], about);
+  [hub.room.window orderOut:nil];
+}
+
 void MVCheckHubRoom(void) {
+  checkWentOff();
   checkTitles();
   checkTitleLeft();
   checkNoDevices();

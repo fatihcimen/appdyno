@@ -93,7 +93,7 @@ export class MirrorSession {
   }
 
   private tellViewerState() {
-    this.window.send(statusOrder(this.current));
+    this.window.send(statusOrder(this.current, this.picture !== undefined));
   }
 
   async start() {

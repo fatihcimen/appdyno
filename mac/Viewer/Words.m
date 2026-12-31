@@ -232,6 +232,12 @@ NSString *MVSentence(NSString *english) {
   return MVTurkish() ? say(english, YES) : english;
 }
 
+NSString *MVFixSaid(NSString *fix) {
+  NSRange tried = [fix rangeOfString:@" Tried " options:NSBackwardsSearch];
+  if (tried.location == NSNotFound) return MVWord(fix);
+  return [NSString stringWithFormat:@"%@ %@", MVWord([fix substringToIndex:tried.location]), MVSentence([fix substringFromIndex:tried.location + 1])];
+}
+
 NSString *MVNoteWords(id text, id fix) {
   NSString *said = [text isKindOfClass:NSString.class] ? MVSentence(text) : @"";
   if (![fix isKindOfClass:NSString.class]) return said;

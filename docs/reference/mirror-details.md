@@ -35,7 +35,7 @@ and `record_session`. Over MCP `open` answers within 45 s of its call: a window 
 
 ## States of a window
 
-`connecting`, `live`, `waiting {need}`, `reconnecting {attempt}`, `stopped {why}`. What a window waits for is said alike in its banner, by `show_mirror status` and in a refusal, each time with its words and its fix. A wait asks again each second and goes on by itself when it clears.
+`connecting`, `live`, `waiting {need}`, `reconnecting {attempt}`, `stopped {why}`. What a window waits for is one need, with its words and its fix: `show_mirror status` and a refusal say it to an agent, and the window's card to a person, with no command in it. A wait asks again each second and goes on by itself when it clears.
 
 | what happens                   | what it does                                                                                                                                                                                                                                |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

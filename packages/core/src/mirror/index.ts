@@ -5,6 +5,7 @@ export * from './port.js';
 export * from './session.js';
 export * from './session-options.js';
 export type { WindowControl } from './viewer-handlers.js';
+export { statusOrder } from './viewer-orders.js';
 export {
   wordsOf,
   type MirrorClock,

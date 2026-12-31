@@ -87,6 +87,9 @@ static const double kOpensWide = 780;
     };
     _layers = [[MVPictureLayers alloc] initInView:_view];
     _overlay = [[MVOverlay alloc] initInView:_view stage:_stage];
+    _overlay.onStart = ^{
+      [held perform:@"start"];
+    };
     _line = [MVStatusLine new];
     _line.onChange = ^{
       [held showState];

@@ -1,7 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { must, NEEDS, needShown, notRunningLog, wordsOf, type Need } from '@appdyno/core';
+import {
+  must,
+  NEEDS,
+  needShown,
+  notRunningLog,
+  WENT_AWAY,
+  wordsOf,
+  type Need,
+} from '@appdyno/core';
 import {
   AVD_FEATURES,
   HOLDS_COMPOSE,
@@ -132,12 +140,17 @@ describe('the table of words', () => {
   });
 
   it('has every line that says what stands between a device and its picture, as a window says it', () => {
-    // and a window paused while it measures
+    // and a window paused while it measures, and one of a device that went
     const shown = (Object.keys(NEEDS) as Need[]).map(needShown);
-    const said = [...shown, wordsOf({ state: 'paused' })].flatMap((n) =>
+    const said = [...shown, WENT_AWAY, wordsOf({ state: 'paused' })].flatMap((n) =>
       n ? [n.title, n.fix] : [],
     );
     expect(said.filter((w) => w && !known(w))).toEqual([]);
+    // a stream given up on says its cause as above, and after it how often it was tried
+    const why = 'no picture after 10 tries: the device is locked';
+    expect(wordsOf({ state: 'stopped', why, need: 'locked' })?.fix).toMatch(/ Tried 10 times\.$/);
+    expect(known('Tried 10 times.')).toBeTruthy();
+    expect(known(wordsOf({ state: 'stopped', why })?.title ?? '')).toBeTruthy();
     // a phone to pair is paired in the app itself, by the button's own name, not by a command
     expect(needShown('not-paired').fix).toContain('Pair for Wi-Fi');
     expect(known('Pair for Wi-Fi')).toBeTruthy();

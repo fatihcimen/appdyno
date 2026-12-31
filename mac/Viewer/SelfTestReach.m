@@ -131,7 +131,7 @@ static void checkSpoken(void) {
   NSView *screen = window.screenView;
   NSString *english = spoken(screen);
   MVTestTurkish(YES);
-  [window setStatus:@{@"state": @"waiting", @"title": @"The device is locked", @"fix": @"Unlock it. The picture goes on; input stops where it asks for a passcode.", @"need": @"locked"}];
+  [window setStatus:@{@"state": @"waiting", @"title": @"The device is locked", @"fix": @"Unlock it. The passcode is typed on the device itself.", @"need": @"locked"}];
   NSString *turkish = spoken(screen);
   MVTestTurkish(NO);
   [window.nsWindow orderOut:nil];

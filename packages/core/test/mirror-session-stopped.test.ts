@@ -1,6 +1,7 @@
 import { DeviceError } from '@appdyno/protocol';
 import { describe, expect, it, vi } from 'vitest';
 import { NEEDS } from '../src/mirror/need.js';
+import { wordsOf } from '../src/mirror/state.js';
 import { flush } from '@appdyno/testing/mirror-fakes.js';
 import { setup } from './mirror-setup.js';
 
@@ -48,12 +49,56 @@ describe('a stream that stops by itself', () => {
       {
         op: 'status',
         state: 'stopped',
-        title: 'No picture after 10 tries',
-        fix: `${need.title}. ${need.fix}`,
+        title: need.title,
+        fix: `${need.fix} Tried 10 times.`,
         need: 'picture-stopped',
       },
       { op: 'quit' },
     ]);
+  });
+});
+
+describe('what a window says of a stream that is not live', () => {
+  it('names the cause where it gave up on one, and its tries where it knows none', () => {
+    const why = 'no picture after 10 tries: connect ECONNREFUSED';
+    expect(wordsOf({ state: 'stopped', why, need: 'locked' })).toEqual({
+      title: 'The device is locked',
+      fix: 'Unlock it. The passcode is typed on the device itself. Tried 10 times.',
+    });
+    expect(wordsOf({ state: 'stopped', why })).toEqual({
+      title: 'No picture after 10 tries',
+      fix: 'connect ECONNREFUSED',
+    });
+  });
+
+  it('says that a device went away where its picture stood, and which cable shows one where none did', async () => {
+    const lines = async (picture: boolean) => {
+      const { session, mirror, viewer, live } = setup();
+      if (picture) await live();
+      else await session.start();
+      mirror.push?.('not-connected');
+      await flush();
+      return viewer().of('status').at(-1);
+    };
+    expect(await lines(true)).toMatchObject({
+      need: 'not-connected',
+      title: 'The device went away',
+      fix: 'Check its cable, or its Wi-Fi. The picture comes back by itself.',
+    });
+    expect(await lines(false)).toMatchObject({
+      need: 'not-connected',
+      title: 'The device is not connected',
+    });
+  });
+
+  it('names no command and no tool, whatever it waits for', () => {
+    const said = (Object.keys(NEEDS) as (keyof typeof NEEDS)[]).map((need) =>
+      Object.values(wordsOf({ state: 'waiting', need }) ?? {}).join('. '),
+    );
+    expect(said.length).toBeGreaterThan(20);
+    expect(
+      said.filter((words) => /\bappdyno\b|manage_|--|xcrun|xcode-select|Terminal/.test(words)),
+    ).toEqual([]);
   });
 });
 

@@ -88,7 +88,7 @@ static void checkNeeds(MVHub *hub) {
   NSMutableDictionary *locked = [android(@"samsung", YES, YES) mutableCopy];
   locked[@"ready"] = @NO;
   locked[@"need"] = @"locked";
-  locked[@"needWords"] = @{@"title": @"The device is locked", @"fix": @"Unlock it. The picture goes on; input stops where it asks for a passcode."};
+  locked[@"needWords"] = @{@"title": @"The device is locked", @"fix": @"Unlock it. The passcode is typed on the device itself."};
   look(hub, locked);
   MVCheck(@"connect: a lock read off the phone is said", says(hub, @"The device is locked"), wordsOf(hub));
   NSMutableDictionary *dark = [locked mutableCopy];

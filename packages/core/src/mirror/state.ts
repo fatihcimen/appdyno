@@ -1,4 +1,4 @@
-import { needShown, type Need } from './need.js';
+import { needShown, WENT_AWAY, type Need } from './need.js';
 
 export type MirrorState =
   | { state: 'connecting' }
@@ -42,11 +42,14 @@ export const realClock: MirrorClock = {
   },
 };
 
-/** What a window says for a state: none when it is live. */
-export function wordsOf(s: MirrorState): { title: string; fix: string } | undefined {
+/** What the retries say of a stream they gave up on, before what stopped the last of them. */
+const GAVE_UP = /^no picture after (\d+) tries: /;
+
+/** What a window says for a state: none when it is live. `seen`: a picture of the device stood in it before. */
+export function wordsOf(s: MirrorState, seen = false): { title: string; fix: string } | undefined {
   switch (s.state) {
     case 'waiting':
-      return needShown(s.need);
+      return seen && s.need === 'not-connected' ? WENT_AWAY : needShown(s.need);
     case 'reconnecting':
       return { title: 'Reconnecting', fix: `Try ${s.attempt}` };
     case 'connecting':
@@ -59,14 +62,19 @@ export function wordsOf(s: MirrorState): { title: string; fix: string } | undefi
         fix: 'The picture comes back when the measure ends.',
       };
     case 'stopped':
-      // tries that each stopped as the device said: in words the window has, in either language
-      if (s.need && s.why.startsWith('no picture after'))
-        return {
-          title: 'No picture after 10 tries',
-          fix: `${needShown(s.need).title}. ${needShown(s.need).fix}`,
-        };
-      return s.need ? needShown(s.need) : { title: 'Stopped', fix: s.why };
+      return stopped(s);
     default:
       return undefined;
   }
+}
+
+/** Why a stream stopped, before how often it was tried: the cause is what a person can put right, where it is known. */
+function stopped({ why, need }: { why: string; need?: Need }) {
+  const [head = '', tries] = GAVE_UP.exec(why) ?? [];
+  if (!need)
+    return tries
+      ? { title: `No picture after ${tries} tries`, fix: why.slice(head.length) }
+      : { title: 'Stopped', fix: why };
+  const { title, fix } = needShown(need);
+  return { title, fix: tries ? `${fix} Tried ${tries} times.` : fix };
 }

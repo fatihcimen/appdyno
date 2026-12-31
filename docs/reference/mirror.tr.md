@@ -41,8 +41,8 @@ Pencere neyi beklediğini söyler ve engel kalkınca kendiliğinden sürer.
 | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | bir ay: ekran kapalı                | açmak için cihaza ya da **Yeniden Dene**'ye tıklayın                                                                                                 |
 | bir kilit                           | cihazın kilidini açın. iPhone'un kilit ekranı buradan kaydırarak açılmaz: Ana Ekran'a basın                                                          |
-| "Bağlantısı kesildi"                | kabloyu yeniden takın. Yalnızca şarj eden bir kabloda telefon hiç görünmez, başkasını deneyin                                                        |
-| simulator ya da emulator kapatılmış | başlatın. Çalışınca pencere sürer                                                                                                                    |
+| "Cihazın bağlantısı koptu"          | kabloyu yeniden takın. Yalnızca şarj eden bir kabloda telefon hiç görünmez, başkasını deneyin                                                        |
+| simulator ya da emulator kapatılmış | **Başlat**'a basın. Kendi penceresindeki bir emulator, uygulamanın listesinden başlar. Çalışınca pencere sürer                                       |
 | "Yeniden bağlanıyor"                | bekleyin: appdyno cihazdaki yardımcısını yeniden başlatıyor                                                                                          |
 | 8 s'den uzun süren **Bağlanıyor**   | **Yeniden Dene** yeni bir yayın ister                                                                                                                |
 | nedenini söyleyip durdu             | dediğini yapın, sonra **Yeniden Dene**. Cihazı başka bir aracın tutması bu nedenlerden biridir. Uygulamanın penceresi kendiliğinden de yeniden dener |

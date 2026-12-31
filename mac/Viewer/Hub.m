@@ -342,13 +342,22 @@ static NSString *const kFoldsKept = @"foldedKinds";
   [self sayOverPicture:note];
 }
 
+/// The simulator chosen was shut down from under its picture: the room says it as of one chosen shut down, before the
+/// list comes round to it. Under a place that is shown the list tells it.
+- (void)wentOff {
+  NSMutableDictionary *off = [_shown mutableCopy];
+  off[@"state"] = @"stopped";
+  if (!_placeShown) [self showDevice:off];
+}
+
 - (void)showStatus:(NSDictionary *)message {
+  if (_shown && [message[@"need"] isEqual:@"simulator-off"]) return [self wentOff];
   BOOL stuck = [message[@"state"] isEqual:@"waiting"] || [message[@"state"] isEqual:@"stopped"];
   if ([message[@"title"] length]) _name.stringValue = MVWord(message[@"title"]);
   // how its stream stands is newer than its start
   _starts.hidden = YES;
   _about.hidden = NO;
-  _about.stringValue = MVWord(message[@"fix"] ?: @"");
+  _about.stringValue = MVFixSaid(message[@"fix"] ?: @"");
   [_mark paint:MVNeedSymbol(message[@"need"]) color:stuck ? MVMarkAmber() : MVQuietColor()];
   _held = message[@"stage"];
   _again.hidden = !stuck;

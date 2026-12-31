@@ -31,11 +31,13 @@ static void sweepCards(MVWindow *window) {
   NSDictionary *cards = @{
     @"state: connecting": status(@"connecting", @"Connecting", @""),
     @"state: reconnecting": status(@"reconnecting", @"Reconnecting", @"Try 2"),
-    @"state: locked": status(@"waiting", @"The device is locked", @"Unlock it. The picture goes on; input stops where it asks for a passcode."),
+    @"state: locked": @{@"state": @"waiting", @"title": @"The device is locked", @"fix": @"Unlock it. The passcode is typed on the device itself.", @"need": @"locked"},
     @"state: asleep": status(@"waiting", @"The screen is off", @"Wake the device. The picture comes back by itself."),
     @"state: not trusted": status(@"waiting", @"The device does not trust this Mac", @"Unlock it and tap Trust, or accept the USB debugging prompt."),
     @"state: paused": status(@"paused", @"Paused while measuring", @"The picture comes back when the measure ends."),
-    @"state: stopped after its tries": status(@"stopped", @"No picture after 10 tries", @"The device is locked. Unlock it. The picture goes on; input stops where it asks for a passcode."),
+    @"state: stopped after its tries": status(@"stopped", @"The device is locked", @"Unlock it. The passcode is typed on the device itself. Tried 10 times."),
+    @"state: gone": status(@"waiting", @"The device went away", @"Check its cable, or its Wi-Fi. The picture comes back by itself."),
+    @"state: shut down": @{@"state": @"waiting", @"title": @"It is shut down", @"fix": @"Start it to see its screen, network and speed.", @"need": @"simulator-off"},
   };
   for (NSString *surface in [cards.allKeys sortedArrayUsingSelector:@selector(compare:)]) {
     [window setStatus:cards[surface]];

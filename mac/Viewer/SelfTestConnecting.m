@@ -168,7 +168,37 @@ static void checkHead(void) {
   [window.nsWindow orderOut:nil];
 }
 
+/// What a card says of what is wrong and what to do, and the one step it offers: Start for a simulator that is shut down,
+/// none where a person's act on the device brings the picture back by itself, else another try.
+static void checkSteps(void) {
+  NSString * (^card)(NSString *, NSString *, NSString *, NSString *) = ^NSString *(NSString *state, NSString *title, NSString *fix, NSString *need) {
+    MVWindow *window = windowOf(@{@"state": state, @"title": title, @"fix": fix, @"need": need});
+    NSString *said = cardOf(window);
+    [window.nsWindow orderOut:nil];
+    return said;
+  };
+  MVTestTurkish(YES);
+  NSString *locked = card(@"waiting", @"The device is locked", @"Unlock it. The passcode is typed on the device itself.", @"locked");
+  NSString *gone = card(@"waiting", @"The device went away", @"Check its cable, or its Wi-Fi. The picture comes back by itself.", @"not-connected");
+  NSString *dark = card(@"waiting", @"The screen is off", @"Wake the device. The picture comes back by itself.", @"asleep");
+  NSString *tried = card(@"stopped", @"The device is locked", @"Unlock it. The passcode is typed on the device itself. Tried 10 times.", @"locked");
+  MVTestTurkish(NO);
+  MVCheck(@"card: a device locked or gone says what to do and offers no button, as its picture comes back by itself", [locked isEqual:@"Cihaz kilitli\nKilidini açın. Parola cihazda yazılır."] && [gone isEqual:@"Cihazın bağlantısı koptu\nKablosunu ya da Wi-Fi bağlantısını denetleyin. Görüntü kendiliğinden geri gelir."], [@[locked, gone] componentsJoinedByString:@" | "]);
+  MVCheck(@"card: one whose screen is off can be asked again", [dark hasSuffix:@"\n[Yeniden Dene]"], dark);
+  MVCheck(@"card: a stream given up on names the cause, then how often it was tried, and offers another", [tried isEqual:@"Cihaz kilitli\nKilidini açın. Parola cihazda yazılır. 10 kez denendi.\n[Yeniden Dene]"], tried);
+  MVWindow *window = windowOf(@{@"state": @"waiting", @"title": @"It is shut down", @"fix": @"Start it to see its screen, network and speed.", @"need": @"simulator-off"});
+  NSString *off = cardOf(window);
+  __block NSDictionary *sent;
+  MVTapEmits(^(NSDictionary *message) { sent = message; });
+  [(NSButton *)MVViewNamed(window.nsWindow.contentView.superview, @"cardStart") performClick:nil];
+  MVTapEmits(nil);
+  NSString *starts = cardOf(window);
+  [window.nsWindow orderOut:nil];
+  MVCheck(@"card: a simulator shut down in a window of its own has its Start, which asks the parent for it and says it starts", [off isEqual:@"It is shut down\nStart it to see its screen, network and speed.\n[Start]"] && [sent[@"op"] isEqual:@"hub"] && [sent[@"action"] isEqual:@"start"] && [sent[@"id"] isEqual:@"iPhone 17 Pro Max"] && [starts isEqual:@"(spins)\nStarting"], [NSString stringWithFormat:@"%@ | %@ | %@", off, sent, starts]);
+}
+
 void MVCheckConnecting(void) {
+  checkSteps();
   checkCard();
   for (NSNumber *turkish in @[@NO, @YES]) {
     MVTestTurkish(turkish.boolValue);

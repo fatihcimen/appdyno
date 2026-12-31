@@ -16,6 +16,8 @@ static const double kWheelInset = 12, kWheelGround = 0.55, kWheelAfter = 0.3, kW
 // wait for a device to answer first
 static const double kSlowSeconds = 8;
 static double gSlowSeconds = kSlowSeconds;
+/// The state of a device its card's Start was pressed for, till its stream says how it is.
+static NSString *const kStarting = @"starting";
 
 /// A click on it is the picture's, even with a card showing; only a button is its own.
 @interface MVOverlayCard : MVNoteView
@@ -167,21 +169,18 @@ static id _Nullable orNil(id value) {
   return value == NSNull.null ? nil : value;
 }
 
-/// A state's fix in the window's language: a stop after its tries says what stopped each, a need's title and its fix,
-/// and each is in the table on its own.
-static NSString *fixSaid(NSString *fix) {
-  NSRange stop = [fix rangeOfString:@". "];
-  NSString *said = MVWord(fix);
-  if ([said isEqual:fix] && stop.location != NSNotFound) said = [NSString stringWithFormat:@"%@. %@", MVWord([fix substringToIndex:stop.location]), MVWord([fix substringFromIndex:NSMaxRange(stop)])];
-  return said;
-}
-
 /// What a state of the stream looks like: what holds it up, where it says.
 static NSString *symbolOf(NSString *state, NSString *_Nullable need) {
   if (need.length) return MVNeedSymbol(need);
   if ([state isEqual:@"waiting"] || [state isEqual:@"paused"]) return @"pause.circle";
   if ([state isEqual:@"stopped"]) return @"exclamationmark.triangle.fill";
   return @"arrow.triangle.2.circlepath";
+}
+
+/// Whether what a wait is for is done on the device, or with its cable, and the picture comes back by itself once it is:
+/// asked each second, it needs no button.
+static BOOL comesBack(NSString *_Nullable need) {
+  return [@[@"locked", @"not-connected"] containsObject:need ?: @""];
 }
 
 #ifdef MV_SELFTEST
@@ -288,19 +287,19 @@ void MVTestSlowConnect(double seconds) {
   if (!waits) _waitsSince = 0;
   else if (_waitsSince <= 0) _waitsSince = MVNowMs();
   double left = gSlowSeconds - (MVNowMs() - _waitsSince) / 1000;
-  BOOL slow = waits && left <= 0;
+  BOOL slow = waits && left <= 0, starts = [state isEqual:kStarting];
   NSView *view = self.host;
   NSArray *said = state ? @[state, title ?: NSNull.null, fix ?: NSNull.null, need ?: NSNull.null] : nil;
   [self sayState:said];
   if (!state || !view) return;
   _stateSaid = said;
   NSMutableArray<NSView *> *parts = [NSMutableArray array];
-  if (waits) {
+  if (waits || starts) {
     NSProgressIndicator *spin = [NSProgressIndicator new];
     spin.style = NSProgressIndicatorStyleSpinning;
     spin.controlSize = NSControlSizeSmall;
     [spin startAnimation:nil];
-    if (!slow && !fix.length) {
+    if (waits && !slow && !fix.length) {
       [self showWheel:spin for:MVWord(title ?: state) in:view];
       return [self showSlowAfter:left];
     }
@@ -309,13 +308,13 @@ void MVTestSlowConnect(double seconds) {
     [parts addObject:symbol(symbolOf(state, need), NSColor.whiteColor)];
   }
   [parts addObject:words(MVWord(title ?: state), 14, NSFontWeightSemibold, MVInkColor())];
-  if (fix.length) [parts addObject:words(fixSaid(fix), 12, NSFontWeightRegular, MVInkColor())];
+  if (fix.length) [parts addObject:words(MVFixSaid(fix), 12, NSFontWeightRegular, MVInkColor())];
   if (slow) [parts addObject:words(MVWord(@"This is taking longer than usual."), 12, NSFontWeightRegular, MVInkColor())];
   // what no one can wait out alone gets a step of its own
-  if (slow || [state isEqual:@"waiting"] || [state isEqual:@"stopped"]) {
-    [parts addObject:MVPlacePrimary(@"Try Again", @"tryAgain", self, @selector(tryAgain:))];
-  }
-  MVSymbolButton *brief = [MVSymbolButton buttonNamed:@"tryAgainBrief" symbol:@"arrow.clockwise" size:kBrief label:@"Try Again" target:self action:@selector(tryAgain:)];
+  BOOL off = [need isEqual:@"simulator-off"] && [state isEqual:@"waiting"];
+  if (off) [parts addObject:MVPlacePrimary(@"Start", @"cardStart", self, @selector(start:))];
+  else if (slow || [state isEqual:@"stopped"] || ([state isEqual:@"waiting"] && !comesBack(need))) [parts addObject:MVPlacePrimary(@"Try Again", @"tryAgain", self, @selector(tryAgain:))];
+  MVSymbolButton *brief = off ? [MVSymbolButton buttonNamed:@"cardStartBrief" symbol:@"play.fill" size:kBrief label:@"Start" target:self action:@selector(start:)] : [MVSymbolButton buttonNamed:@"tryAgainBrief" symbol:@"arrow.clockwise" size:kBrief label:@"Try Again" target:self action:@selector(tryAgain:)];
   brief.hidden = YES;
   [parts addObject:brief];
   _stateCard = card(parts, kInset);
@@ -359,7 +358,12 @@ void MVTestSlowConnect(double seconds) {
   _heard = said;
   if (!said) return MVAnnounce(@"Live");
   NSString *title = MVWord(orNil(said[1]) ?: said[0]), *fix = orNil(said[2]);
-  MVAnnounce(fix.length ? [NSString stringWithFormat:@"%@. %@", title, fixSaid(fix)] : title);
+  MVAnnounce(fix.length ? [NSString stringWithFormat:@"%@. %@", title, MVFixSaid(fix)] : title);
+}
+
+- (void)start:(id)sender {
+  if (_onStart) _onStart();
+  [self showState:kStarting title:@"Starting" fix:nil need:nil];
 }
 
 - (void)tryAgain:(id)sender {

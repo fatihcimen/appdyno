@@ -5,10 +5,12 @@ import {
   type Device,
   type DeviceProvider,
   type Mirror,
+  type MirrorStatus,
   type ViewerLink,
   type ViewerMessage,
   type VirtualDevices,
 } from '@appdyno/core';
+import { flush } from '@appdyno/testing/mirror-fakes.js';
 import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { windowPower } from '../src/device-starts.js';
@@ -43,13 +45,56 @@ function contextOf(driver: VirtualDevices) {
   return new ServerContext(DEFAULT_POLICY, [provider]);
 }
 
-describe("a device's own window's Shut Down", () => {
+/** A window's session that waits for its simulator, which is shut down. */
+function waits() {
+  const tell = vi.fn();
+  const status = { state: 'waiting', need: 'simulator-off' } as MirrorStatus;
+  return { tell, status };
+}
+
+describe("a device's own window's Start and Shut Down", () => {
+  it('starts the device its card says is shut down, by its driver, and once for two clicks', async () => {
+    const driver = simulators();
+    const session = waits();
+    const power = windowPower(contextOf(driver), () => session);
+    expect(power.onWindow({ op: 'hub', action: 'start', id: 'A' })).toBe(true);
+    expect(power.onWindow({ op: 'hub', action: 'start', id: 'A' })).toBe(true);
+    await vi.waitFor(() => expect(driver.boot).toHaveBeenCalledWith('A'));
+    await flush();
+    expect(driver.boot).toHaveBeenCalledTimes(1);
+    expect(session.tell).not.toHaveBeenCalled();
+  });
+
+  it('says why a start failed, and that it is shut down still, with its Start', async () => {
+    const driver = simulators();
+    driver.boot.mockRejectedValue(new Error('this Mac has no room left'));
+    const session = waits();
+    windowPower(contextOf(driver), () => session).onWindow({
+      op: 'hub',
+      action: 'start',
+      id: 'A',
+    });
+    await vi.waitFor(() => expect(session.tell).toHaveBeenCalledTimes(2));
+    expect(session.tell.mock.calls).toEqual([
+      [{ op: 'note', text: 'this Mac has no room left' }],
+      [
+        {
+          op: 'status',
+          state: 'waiting',
+          title: 'It is shut down',
+          fix: 'Start it to see its screen, network and speed.',
+          need: 'simulator-off',
+        },
+      ],
+    ]);
+  });
+
   it('stops the device as the hub stops it, by its driver, and leaves every other message to the rest', async () => {
     const driver = simulators();
-    const tell = vi.fn();
-    const power = windowPower(contextOf(driver), () => ({ tell }));
+    const { tell, status } = waits();
+    const power = windowPower(contextOf(driver), () => ({ tell, status }));
     expect(power.onWindow({ op: 'control', name: 'screenshot' })).toBe(false);
-    expect(power.onWindow({ op: 'hub', action: 'start', id: 'A' })).toBe(false);
+    expect(power.onWindow({ op: 'hub', action: 'select' })).toBe(false);
     expect(power.onWindow({ op: 'hub', action: 'stop', id: 'A' })).toBe(true);
     await vi.waitFor(() => expect(driver.shutdown).toHaveBeenCalledWith('A'));
     expect(tell).not.toHaveBeenCalled();
@@ -57,8 +102,8 @@ describe("a device's own window's Shut Down", () => {
 
   it('says in the window why a device no driver lists was not stopped', async () => {
     const driver = simulators();
-    const tell = vi.fn();
-    windowPower(contextOf(driver), () => ({ tell })).onWindow({
+    const { tell, status } = waits();
+    windowPower(contextOf(driver), () => ({ tell, status })).onWindow({
       op: 'hub',
       action: 'stop',
       id: 'R5C',

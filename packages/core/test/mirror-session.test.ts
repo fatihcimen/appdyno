@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { must } from '../src/must.js';
-import { NeedError, NEEDS } from '../src/index.js';
+import { NeedError, NEEDS, WENT_AWAY } from '../src/index.js';
 import { wordsOf } from '../src/mirror/state.js';
 import { flush } from '@appdyno/testing/mirror-fakes.js';
 import { setup } from './mirror-setup.js';
@@ -191,7 +191,7 @@ describe('a mirror, whatever the device', () => {
     await flush();
     expect(session.status).toMatchObject({ state: 'waiting', need: 'not-connected' });
     expect(mirror.closes).toBe(1);
-    expect(viewer().of('status').at(-1)).toMatchObject(NEEDS['not-connected']);
+    expect(viewer().of('status').at(-1)).toMatchObject(WENT_AWAY);
     mirror.checkAnswer = { ok: true, routes: ['x'] };
     await clock.advance(1_000);
     expect(viewer().of('attach')).toHaveLength(2);
@@ -241,7 +241,10 @@ describe('a mirror, whatever the device', () => {
     expect(session.status).toMatchObject({ state: 'stopped' });
     expect((session.status as { why: string }).why).toBe(`no picture after 10 tries: ${said}`);
     // the window words it in its own language: a title and the need's words, each in its table
-    expect(wordsOf(session.status)).toEqual({ title: 'No picture after 10 tries', fix: said });
+    expect(wordsOf(session.status)).toEqual({
+      title: NEEDS['picture-stopped'].title,
+      fix: `${NEEDS['picture-stopped'].fix} Tried 10 times.`,
+    });
     expect(mirror.opens).toBe(11);
     // 0.2 s, then twice as long each time, up to 5 s: not a try a second
     expect(opened.slice(0, 6)).toEqual([200, 400, 800, 1_600, 3_200, 5_000]);

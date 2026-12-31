@@ -255,8 +255,9 @@ static NSArray<NSString *> *singlesOf(BOOL hosted) {
   }
   if ([name isEqual:@"both"]) return MVEmitFrom(_view, @{@"op": @"control", @"name": name});
   if ([name isEqual:@"journey"]) return [self askJourney];
-  // the hub's own stop, by the id it lists a running device by: its serial, which a window of its own is named by
+  // the hub's own stop and start, by the id it lists a running device by: its serial, which a window of its own is named by
   if ([name isEqual:@"power"]) return MVEmit(@{@"op": @"hub", @"action": @"stop", @"id": [self serial]});
+  if ([name isEqual:@"start"]) return MVEmit(@{@"op": @"hub", @"action": @"start", @"id": [self serial]});
   if ([name isEqual:@"install"]) return [self chooseInstall];
   if ([name isEqual:@"compareDesign"]) return [self compareWithDesign];
   if ([name isEqual:@"selectElement"]) return [self selectElement];
