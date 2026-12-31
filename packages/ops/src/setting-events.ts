@@ -62,8 +62,10 @@ const EVENTS: Record<OneShot, (a: Asked) => Promise<string>> = {
   },
   keychain: async ({ policy, s, value }) => {
     if (value !== 'reset') throw new ToolError('keychain needs value: reset', 'INVALID_ARGUMENT');
-    await approve(policy, s, 'set_device keychain');
-    return `the keychain is empty: it held ${await s.device.events.resetKeychain()} items`;
+    const cost = await approve(policy, s, 'set_device keychain');
+    const held = await s.device.events.resetKeychain();
+    cost();
+    return `the keychain is empty: it held ${held} items`;
   },
   call: async ({ s, value }) => {
     const m = /^(?:(end|accept) )?(\+?\d{3,20})$/.exec(value ?? '');

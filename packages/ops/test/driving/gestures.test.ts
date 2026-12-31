@@ -569,7 +569,8 @@ describe('gestures, keys, clipboard', () => {
     };
     d.launch = (pkg) => ((front = pkg), Promise.resolve());
     const ends = () => Promise.resolve();
-    Object.assign(d, { apps: { clearData: ends, uninstall: ends } });
+    const appState = () => Promise.resolve('running');
+    Object.assign(d, { apps: { appState, clearData: ends, uninstall: ends } });
     const { call } = await connect(d, { policy: { allowDataLoss: 'all' } });
     const warned = async (n: OpName, args: Record<string, unknown> = {}) =>
       (await call(n, args)).text.includes('WARNING');

@@ -39,6 +39,7 @@ function onDevice(
     virtual: true,
     apps: {
       opener: () => Promise.resolve(undefined),
+      appState: () => Promise.resolve('stopped'),
       clearData: () => (done.push('clear'), Promise.resolve()),
     },
   });
@@ -78,7 +79,9 @@ async function withWindow<T>(serial: string, run: () => Promise<T>) {
 
 /** The question once it stands, as a window reads it. */
 async function standing(serial: string) {
-  await vi.waitFor(() => expect(approvalQuestion(serial)).toBeDefined(), { timeout: 5_000 });
+  // on the test's own clock: vitest's waitFor looks on the real one, and a fake one ran past the question between two looks
+  const by = Date.now() + 5_000;
+  while (!approvalQuestion(serial) && Date.now() < by) await new Promise((r) => setTimeout(r, 20));
   return must(approvalQuestion(serial), 'the question');
 }
 

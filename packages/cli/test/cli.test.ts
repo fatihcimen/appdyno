@@ -576,6 +576,7 @@ describe('a command that loses data', () => {
     const asked: string[] = [];
     const device = Object.assign(new FakeDevice(), {
       apps: {
+        appState: () => Promise.resolve('running'),
         clearData: (app: string) => {
           cleared.push(app);
           return Promise.resolve();

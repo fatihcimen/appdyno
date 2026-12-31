@@ -23,8 +23,9 @@ export async function freshen(
   if (!id) throw needsApp(`fresh ${fresh}`);
   const app = checkApp(ctx.policy, id);
   if (fresh === 'clear') {
-    if (!byPerson) await approve(ctx.policy, s, 'manage_app clear', app);
+    const cost = byPerson ? undefined : await approve(ctx.policy, s, 'manage_app clear', app);
     await s.device.apps.clearData(app);
+    cost?.();
   } else await s.device.terminate(app);
   s.leftTheApp();
   s.acted();

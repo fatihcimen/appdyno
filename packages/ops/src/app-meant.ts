@@ -1,6 +1,7 @@
 import { WINDOW } from './context-options.js';
 import type { ServerContext } from './context.js';
 import { appInFront } from './apps-guard.js';
+import { notInstalled } from './app-stop.js';
 import { checkApp, NO_APP_HINT, type Policy } from './policy.js';
 import type { Session } from './session.js';
 import { ToolError } from './tool.js';
@@ -28,6 +29,40 @@ export async function appFor(policy: Policy, s: Session, named: string | undefin
   const app = named ?? s.meantApp;
   if (!app) throw await noApp(policy, s);
   return checkApp(policy, app);
+}
+
+/** An act that cannot be undone, as its refusal names it. */
+const FOR_GOOD = {
+  clear: 'clearing its data',
+  uninstall: 'uninstalling it',
+  replace_data: 'replacing its data',
+};
+
+/**
+ * The app an act that cannot be undone is for, allowed and on the device: the one the call names, or a chosen one. The
+ * one launched or installed last is not meant, as an agent that opened another to look something up would clear that.
+ */
+export async function appForGood(
+  policy: Policy,
+  s: Session,
+  named: string | undefined,
+  act: keyof typeof FOR_GOOD,
+) {
+  const last = s.meantApp;
+  if (!named && !s.appId && last)
+    throw new ToolError(
+      `give app: ${last} was only ${s.openedApp ? 'launched' : 'installed'} last, and ${FOR_GOOD[act]} cannot be undone`,
+      'INVALID_ARGUMENT',
+      `the same call with app: "${last}", or use_device with app selects it`,
+    );
+  const app = await appFor(policy, s, named);
+  // a simulator says it uninstalled an app it does not have; an App Group is no app, and holds data all the same
+  if (
+    !app.startsWith('group.') &&
+    (await s.device.apps.appState(app).catch(() => undefined)) === 'not_installed'
+  )
+    throw notInstalled(s, app);
+  return app;
 }
 
 /**

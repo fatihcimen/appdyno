@@ -237,7 +237,10 @@ describe("a tool's device", () => {
     const cleared: string[] = [];
     for (const serial of ['A', 'B'])
       Object.assign(device(serial), {
-        apps: { clearData: () => (cleared.push(serial), Promise.resolve()) },
+        apps: {
+          appState: () => Promise.resolve('running'),
+          clearData: () => (cleared.push(serial), Promise.resolve()),
+        },
       });
     const asked: string[] = [];
     const r = await inCall(

@@ -2,7 +2,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { AppManager } from '@appdyno/core';
-import type { Tree, WireNode } from '@appdyno/protocol';
+import { DeviceError, type Tree, type WireNode } from '@appdyno/protocol';
 import { describe, expect, it, vi } from 'vitest';
 import { DATA_LOSS, type DataLoss, type Policy } from '../src/index.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
@@ -36,6 +36,7 @@ function drivers(device: FakeDevice, grantResets = false) {
       opener: () => Promise.resolve(undefined),
       links: () => Promise.resolve([{ url: 'dev://', kind: 'scheme' }]),
       grantResets,
+      appState: () => Promise.resolve('stopped'),
       uninstall: record('uninstall'),
       clearData: record('clear'),
       replaceData: record('replace'),
@@ -122,6 +123,50 @@ describe('what loses data, with nothing said of asking', () => {
       }
     },
   );
+
+  it.each(LOSES)(
+    '%s that failed says nothing of what cannot be undone, as nothing was',
+    async (_, tool, args, what, cost) => {
+      const { call, device } = await onDevice(HOME, asked());
+      drivers(device, true);
+      const fails = () => Promise.reject(new DeviceError('INTERNAL', `${what} failed`));
+      Object.assign(device.apps, { uninstall: fails, clearData: fails, replaceData: fails });
+      Object.assign(device.apps, {
+        permission: fails,
+        data: { ...device.apps.data, setPref: fails },
+      });
+      Object.assign(device.events, { resetKeychain: fails });
+      const r = await call(tool, args);
+      expect(r.error, r.text).toBe(true);
+      expect(r.text).toContain(`${what} failed`);
+      if (cost) expect(r.text).not.toContain(cost);
+    },
+  );
+
+  it.each([
+    ['manage_app', { action: 'uninstall' }],
+    ['manage_app', { action: 'clear' }],
+    ['transfer_files', { action: 'push', path: pushed }],
+  ])('%s %j of an app that is not there says so, and does nothing', async (tool, args) => {
+    const { call, device } = await onDevice(HOME, asked());
+    const done = drivers(device);
+    Object.assign(device.apps, { appState: () => Promise.resolve('not_installed') });
+    const r = await call(tool, { ...args, app: 'com.nope' });
+    expect(r).toMatchObject({ error: true, code: 'NOT_FOUND' });
+    expect(r.text).toBe(
+      'NOT_FOUND: com.nope is not installed on emulator-5580\nhint: manage_app list names the installed apps',
+    );
+    expect(done).toEqual([]);
+  });
+
+  it('replaces what an App Group holds, which is no app and so not looked for as one', async () => {
+    const { call, device } = await onDevice(HOME, asked());
+    const done = drivers(device);
+    Object.assign(device.apps, { appState: () => Promise.resolve('not_installed') });
+    const r = await call('transfer_files', { action: 'push', path: pushed, app: 'group.dev.app' });
+    expect(r.error, r.text).toBe(false);
+    expect(done).toEqual(['replace']);
+  });
 
   it.each(LOSES)(
     '%s is refused on a phone with no question where the flag names simulators and emulators alone',

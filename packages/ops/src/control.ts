@@ -28,7 +28,7 @@ import { refuseOwnInside } from './data-inside.js';
 import { checkVirtual, namedVirtual, RanAs, ranAsFile, virtuals } from './device-names.js';
 import { emptyFolder, refusePulled } from './pulled.js';
 import { pastPerson } from './mirror/takeover.js';
-import { appFor, laterCalls } from './app-meant.js';
+import { appFor, appForGood, laterCalls } from './app-meant.js';
 import { byPerson, checkCreate, checkEnv, checkLocked, type Policy } from './policy.js';
 import { AppOut, VirtualOut } from './schemas.js';
 import type { Session } from './session.js';
@@ -170,9 +170,11 @@ function appOp(ctx: ServerContext, { changing, afterChange }: Answers) {
         case 'revoke': {
           const pkg = await appOf(s, app);
           if (!service) throw new ToolError(`${action} needs service`, 'INVALID_ARGUMENT');
+          let cost: (() => void) | undefined;
           if (action === 'revoke' || apps.grantResets)
-            await approve(policy, s, `manage_app ${action}`, pkg, service);
+            cost = await approve(policy, s, `manage_app ${action}`, pkg, service);
           const said = await apps.permission(pkg, action === 'grant', service);
+          cost?.();
           return done(
             said ?? `${action === 'grant' ? 'granted' : 'revoked'} ${service} for ${pkg}`,
           );
@@ -198,20 +200,22 @@ function appOp(ctx: ServerContext, { changing, afterChange }: Answers) {
           return done(`the data of ${pkg} is in ${to}`);
         }
         case 'replace_data': {
-          const pkg = await appOf(s, app);
+          const pkg = await appForGood(policy, s, app, action);
           const from = dataFolder(policy, path);
-          await approve(policy, s, 'transfer_files push', pkg);
+          const cost = await approve(policy, s, 'transfer_files push', pkg);
           reportProgress(`replacing the data of ${pkg}`);
           await apps.replaceData(pkg, from);
+          cost();
           s.acted();
           s.forgetProcess(pkg);
           return done(`the data of ${pkg} is now what ${from} holds`);
         }
         case 'uninstall':
         case 'clear': {
-          const pkg = await appOf(s, app);
-          await approve(policy, s, `manage_app ${action}`, pkg);
+          const pkg = await appForGood(policy, s, app, action);
+          const cost = await approve(policy, s, `manage_app ${action}`, pkg);
           await (action === 'clear' ? apps.clearData(pkg) : apps.uninstall(pkg));
+          cost();
           if (action === 'uninstall') s.gone(pkg);
           s.acted();
           s.forgetProcess(pkg);

@@ -46,9 +46,10 @@ async function uninstallFirst(policy: Policy, s: Session, app: string) {
   if (s.device.cloud) return '';
   const state = await s.device.apps.appState(app).catch(() => undefined);
   if (state === 'not_installed') return '';
-  await approve(policy, s, 'manage_app uninstall', app);
+  const cost = await approve(policy, s, 'manage_app uninstall', app);
   reportProgress(`uninstalling ${app} first, with its data`);
   await s.device.apps.uninstall(app);
+  cost();
   s.forgetProcess(app);
   return `uninstalled ${app} first, with all it kept on the device`;
 }

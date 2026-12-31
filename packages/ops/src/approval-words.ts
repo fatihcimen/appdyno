@@ -1,8 +1,8 @@
 import { onLine } from '@appdyno/core';
 
 /**
- * A question in its parts, and what the answer says of it where nobody is asked: true whether the act then failed or
- * not, as it is noted before it, and left out where the answer has it already.
+ * A question in its parts, and what the answer says of it where nobody is asked, left out where the answer has it
+ * already: of what loses data once it is done, of anything else before it, so true whether the act then failed or not.
  */
 export type Question = [doing: string, lost: string, said?: string];
 

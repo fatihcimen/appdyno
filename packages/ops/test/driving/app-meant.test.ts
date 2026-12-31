@@ -5,7 +5,7 @@ import { type AppManager, type DeviceProvider } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { checkedOps, opCaller } from '@appdyno/testing/calls.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
-import { madeFiles } from '@appdyno/testing/served-folder.js';
+import { madeFiles, servedFolder } from '@appdyno/testing/served-folder.js';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_POLICY, ServerContext, WINDOW } from '../../src/index.js';
 import { conditionApp } from '../../src/presets.js';
@@ -35,6 +35,7 @@ function deviceWith(serial?: string) {
     buildAndInstall: () => Promise.resolve('dev.built'),
     uninstall: note('uninstall'),
     clearData: note('clear'),
+    replaceData: note('replace'),
     listApps: () => Promise.resolve([{ id: 'dev.shop', name: 'Shop', version: '1' }]),
     appState: () => Promise.resolve('running'),
     launchWith: note('start'),
@@ -65,8 +66,6 @@ describe('the app the calls after a launch, a build or an install mean', () => {
       'restarted dev.shop, which was running',
     );
     expect((await call('manage_app', { action: 'state' })).error).toBe(false);
-    await call('manage_app', { action: 'clear' });
-    expect(did.at(-1)).toBe('clear dev.shop');
     expect(await said('launch_app', { app: 'dev.other', restart: true })).toBe(
       'restarted dev.other, which was running; later calls mean it',
     );
@@ -93,7 +92,7 @@ describe('the app the calls after a launch, a build or an install mean', () => {
     expect(await said('manage_app', install('shop-tests.apk'))).toBe(
       `installed dev.shop.tests from ${P}/shop-tests.apk; later calls still mean dev.shop`,
     );
-    await call('manage_app', { action: 'uninstall' });
+    await call('manage_app', { action: 'uninstall', app: 'dev.shop' });
     expect((await call('manage_app', { action: 'state' })).text).toContain(
       'INVALID_ARGUMENT: give app',
     );
@@ -184,8 +183,8 @@ describe('the app the calls after a launch, a build or an install mean', () => {
     await command('launch_app', { app: 'dev.shop' });
     const kept = JSON.parse(readFileSync(remember, 'utf8')) as { app?: string; last?: unknown };
     expect([kept.app, kept.last]).toEqual([undefined, { app: 'dev.shop', launched: true }]);
-    await command('manage_app', { action: 'clear' });
-    expect(did.at(-1)).toBe('clear dev.shop');
+    await command('launch_app', { restart: true });
+    expect(did.at(-1)).toBe('start dev.shop');
     expect(await command('launch_app', { app: 'dev.other' })).toMatch(/; later calls mean it$/);
   });
 
@@ -197,6 +196,41 @@ describe('the app the calls after a launch, a build or an install mean', () => {
     );
     expect((await ctx.session()).meantApp).toBeUndefined();
   });
+});
+
+describe('what cannot be undone', () => {
+  const pushed = servedFolder();
+  const ACTS: ['manage_app' | 'transfer_files', Record<string, unknown>, string][] = [
+    ['manage_app', { action: 'clear' }, 'clearing its data'],
+    ['manage_app', { action: 'uninstall' }, 'uninstalling it'],
+    ['transfer_files', { action: 'push', path: pushed }, 'replacing its data'],
+  ];
+
+  it.each(ACTS)(
+    '%s %j is of the app a call names or a person chose, never of the one launched or installed last',
+    async (tool, args, act) => {
+      for (const [how, first] of [
+        ['launched', { tool: 'launch_app', args: { app: 'dev.shop' } }],
+        ['installed', { tool: 'manage_app', args: install('shop.apk') }],
+      ] as const) {
+        const { call, did } = await served();
+        await call(first.tool, first.args);
+        const n = did.length;
+        const r = await call(tool, args);
+        expect(r.data.code).toBe('INVALID_ARGUMENT');
+        expect(r.text).toBe(
+          `INVALID_ARGUMENT: give app: dev.shop was only ${how} last, and ${act} cannot be undone\nhint: the same call with app: "dev.shop", or use_device with app selects it`,
+        );
+        expect(did).toHaveLength(n);
+        expect((await call(tool, { ...args, app: 'dev.shop' })).error).toBe(false);
+        expect(did).toHaveLength(n + 1);
+      }
+      const chosen = await served('dev.app');
+      await chosen.call('launch_app', { app: 'dev.shop' });
+      expect((await chosen.call(tool, args)).error).toBe(false);
+      expect(chosen.did.at(-1)).toMatch(/ dev\.app$/);
+    },
+  );
 });
 
 describe('a call that needs an app, with none selected or launched', () => {

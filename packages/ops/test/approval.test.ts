@@ -65,6 +65,7 @@ async function onDevice(
       opener: () => Promise.resolve(undefined),
       links: () => Promise.resolve([{ url: 'dev://', kind: 'scheme' }]),
       grantResets: o.grantResets,
+      appState: () => Promise.resolve('stopped'),
       uninstall: record('uninstall'),
       clearData: record('clear'),
       replaceData: record('replace'),

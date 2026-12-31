@@ -10,15 +10,27 @@ const AHEAD =
 
 /**
  * Goes ahead, or once a person said yes under `--ask`; else refuses, with nothing done. A phone is left as it is where
- * the flag names simulators and emulators alone and nobody is asked: who gave it meant that.
+ * the flag names simulators and emulators alone and nobody is asked: who gave it meant that. What it returns puts what
+ * the act cost in the answer, where nobody was asked: for the caller to say once it is done, as one that failed cost
+ * nothing.
  *
  * What is said below to be asked of a person is so under `--ask`, or the Mac app's switch for it; without either each goes ahead, by `settle`.
  */
-export async function approve(policy: Policy, s: Session, action: DataLoss, app = '', also = '') {
+export async function approve(
+  policy: Policy,
+  s: Session,
+  action: DataLoss,
+  app = '',
+  also = '',
+): Promise<() => void> {
   checkLocked(policy, action);
-  if (allows(policy.allowDataLoss, s)) return;
+  if (allows(policy.allowDataLoss, s)) return () => undefined;
   fenced(policy, s, action);
-  await settle(policy, s, action, DATA_LOSS[action](app, also), AHEAD);
+  const [doing, lost, said]: Question = DATA_LOSS[action](app, also);
+  await settle(policy, s, action, [doing, lost], AHEAD);
+  return () => {
+    if (said && !asksOf(policy)) noteInAnswer(said);
+  };
 }
 
 /** `what` refused on a phone where the person's own flag lets data be lost on simulators and emulators alone. */
