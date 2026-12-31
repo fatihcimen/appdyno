@@ -138,13 +138,13 @@ static void checkWaitShown(NSWindow *window, NSString *words, BOOL stops) {
 /// hub tells it, then what stands beside the verdict and why, in English and in Turkish.
 static NSArray<NSArray *> *noPlainPasses(void) {
   return @[
-    @[@"FAIL", @"Run incomplete", @"shard 2/2 did not run", @"Run incomplete · 1 of 1 flows passed.", @"Çalıştırma eksik · 1 flow'dan 1 tanesi geçti.", @"shard 2/2 çalışmadı"],
-    @[@"FAIL", @"Run incomplete", @"shard 1/2 stopped before c.flow on emulator-5554 and 2 more", @"Run incomplete · 1 of 1 flows passed.", @"Çalıştırma eksik · 1 flow'dan 1 tanesi geçti.", @"shard 1/2, c.flow on emulator-5554 ve 2 dosya daha çalışmadan durdu"],
-    @[@"FAIL", @"Run incomplete", @"no shard ran d.flow", @"Run incomplete · 1 of 1 flows passed.", @"Çalıştırma eksik · 1 flow'dan 1 tanesi geçti.", @"d.flow hiçbir shard'da çalışmadı"],
+    @[@"FAIL", @"Run incomplete", @"shard 2/2 did not run", @"Run incomplete · 1 of 1 flows passed.", @"Çalıştırma eksik · 1 flow'dan 1 tanesi geçti.", @"parça 2/2 çalışmadı"],
+    @[@"FAIL", @"Run incomplete", @"shard 1/2 stopped before c.flow on emulator-5554 and 2 more", @"Run incomplete · 1 of 1 flows passed.", @"Çalıştırma eksik · 1 flow'dan 1 tanesi geçti.", @"parça 1/2, c.flow on emulator-5554 ve 2 dosya daha çalışmadan durdu"],
+    @[@"FAIL", @"Run incomplete", @"no shard ran d.flow", @"Run incomplete · 1 of 1 flows passed.", @"Çalıştırma eksik · 1 flow'dan 1 tanesi geçti.", @"d.flow hiçbir parçada çalışmadı"],
     @[@"FAIL", @"Some passed only on a retry", @"The run was set to fail on a flaky file.", @"Some passed only on a retry · 1 of 1 flows passed.", @"Bazıları ancak yeniden denemede geçti · 1 flow'dan 1 tanesi geçti.", @"Çalıştırma, kararsız bir dosyada başarısız olacak şekilde ayarlanmış."],
     @[@"FAIL", @"Some failed", @"1 teardown failed", @"1 of 1 flows passed.", @"1 flow'dan 1 tanesi geçti.", @"1 teardown başarısız"],
     @[@"INCONCLUSIVE", @"Measurement inconclusive", @"cart.flow: launch: too few samples", @"Measurement inconclusive · 1 of 1 flows passed.", @"Ölçüm sonuçsuz · 1 flow'dan 1 tanesi geçti.", @"cart.flow: launch: too few samples"],
-    @[@"PASS", @"Passed, but may be incomplete", @"shard 1/2 may have files that did not run: recorded by an earlier version, which does not say", @"Passed, but may be incomplete · 1 of 1 flows passed.", @"Geçti, ama eksik olabilir · 1 flow'dan 1 tanesi geçti.", @"shard 1/2 eksik olabilir: kaydı, bunu belirtmeyen eski bir sürüm yazmış"],
+    @[@"PASS", @"Passed, but may be incomplete", @"shard 1/2 may have files that did not run: recorded by an earlier version, which does not say", @"Passed, but may be incomplete · 1 of 1 flows passed.", @"Geçti, ama eksik olabilir · 1 flow'dan 1 tanesi geçti.", @"parça 1/2 eksik olabilir: kaydı, bunu belirtmeyen eski bir sürüm yazmış"],
   ];
 }
 
@@ -176,7 +176,7 @@ static void checkHeads(MVRunPage *shown, NSString *page, NSString *folder) {
             @"because": row[2]});
       NSString *head = turkish.boolValue ? row[4] : row[3], *why = turkish.boolValue ? row[5] : row[2], *cut = cutOf(shown.window);
       if (![counted.stringValue isEqual:head] || ![shown.status isEqual:why] || cut.length) [wrong addObject:[@[counted.stringValue, shown.status, cut] componentsJoinedByString:@" | "]];
-      NSString *chip = @{@"FAIL": turkish.boolValue ? @"Başarısız" : @"Failed", @"PASS": turkish.boolValue ? @"Geçti" : @"Passed", @"INCONCLUSIVE": turkish.boolValue ? @"Kararsız" : @"Undecided"}[row[0]];
+      NSString *chip = @{@"FAIL": turkish.boolValue ? @"Başarısız" : @"Failed", @"PASS": turkish.boolValue ? @"Geçti" : @"Passed", @"INCONCLUSIVE": turkish.boolValue ? @"Karar verilemedi" : @"Undecided"}[row[0]];
       BOOL filled = !((MVAccentButton *)MVFindControl(shown.window.contentView, @"pageAgain")).quiet;
       if (![chipOf(shown) isEqual:chip] || filled == [row[0] isEqual:@"PASS"]) [wrong addObject:[NSString stringWithFormat:@"%@: %@, Run Again %@", row[1], chipOf(shown), filled ? @"filled" : @"quiet"]];
       // green is for a plain pass alone

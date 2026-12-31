@@ -196,7 +196,7 @@ const MVWordRow MVWordTableMenus[] = {
     // the run page, and what `test share` says a run's folder holds
     {"%@: Run", "%@: Çalıştırma"},
     {"Passed", "Geçti"},
-    {"Undecided", "Kararsız"},
+    {"Undecided", "Karar verilemedi"},
     {"Run Again", "Yeniden Çalıştır"},
     {"Share…", "Paylaş…"},
     {"Share This Run", "Bu Çalıştırmayı Paylaş"},

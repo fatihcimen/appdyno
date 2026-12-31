@@ -1,5 +1,5 @@
 // The words of the pool in Tests and of the sheet a run in lanes starts from: the same table as `WordsTable.m`, in a file
-// of its own. A pool, a lane and a shard keep their English names, as the Turkish docs keep them.
+// of its own. A pool and a lane keep their English names, as the Turkish docs keep them.
 #import "Words.h"
 
 const MVWordRow MVWordTablePool[] = {
@@ -43,7 +43,7 @@ const MVWordRow MVWordTablePool[] = {
     {"%@ lanes", "%@ lane"},
     {"1 lane", "1 lane"},
     {"Every file on each device", "Her dosya her cihazda"},
-    {"Shard", "Shard"},
+    {"Shard", "Parça"},
     {"None, or i/n as 1/4", "Yok, ya da 1/4 gibi i/n"},
     {"Measure the files tagged perf after the lanes", "Lane'lerden sonra perf etiketli dosyaları ölç"},
     // the run page's word for a file its device kept from running

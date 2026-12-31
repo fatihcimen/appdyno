@@ -54,10 +54,11 @@ function side(at: 1 | 2): string[] {
  * A second Turkish word for a thing that has one: a device is a "cihaz", but in the name of Apple's own page, VPN ve
  * Aygıt Yönetimi, a log a "log", a pane a "panel", a port a "port", a token a "token", and an answer that a rule gives
  * is "kuralla yanıtlanan", as nothing here is "sahte". An ending goes by how "simulator" is said, with an ı. An agent is a
- * client's: what appdyno runs on the device is its "yardımcı".
+ * client's: what appdyno runs on the device is its "yardımcı". An app is "kurulu", as "yüklü" is loaded too, one part of a
+ * run is a "parça", what checks the setup is Bağlantıyı Denetle, and no word doubts itself with its English after it.
  */
 const SECOND =
-  /aygıt(?! Yönetimi)|günlük|günlüğ|bölme|sahte|simulator'[üu]|bağlantı noktası|\bkapı|belirte[çc]|cihaz ajan/iu;
+  /aygıt(?! Yönetimi)|günlük|günlüğ|bölme|sahte|simulator'[üu]|bağlantı noktası|\bkapı|belirte[çc]|cihaz ajan|yüklü|\bshard|doktor|\((?:noisy|mirrored|modelled)\)/iu;
 
 /** A row's English as the app holds it, its C escapes read. */
 const unescaped = (s: string) => s.replace(/\\(.)/g, (_, c: string) => (c === 'n' ? '\n' : c));
@@ -159,6 +160,17 @@ describe("the Mac app's words", () => {
   it('have one Turkish word for a thing', () => {
     expect(side(2).filter((r) => SECOND.test(r))).toEqual([]);
     expect(SECOND.test('Ayarlar, Genel, VPN ve Aygıt Yönetimi: %@, Yükle.')).toBe(false);
+    for (const said of [
+      'Adres ve bağlantı noktası',
+      'Kapıyı Kopyala',
+      'Bildirim belirteci',
+      'gürültülü (noisy)',
+      'Cihaz ajanı başlatılıyor',
+      'TalkBack yüklü değil',
+      'Shard',
+      "Doktor'u çalıştırın",
+    ])
+      expect(SECOND.test(said), said).toBe(true);
   });
 
   it('find what they forbid: a retired word in any case, a process id, a flag and a tool id', () => {

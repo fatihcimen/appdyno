@@ -27,7 +27,7 @@ const MVWordRow MVWordTableDevice[] = {
     {"Protanopia", "Protanopi"},
     {"Deuteranopia", "Döteranopi"},
     {"Tritanopia", "Tritanopi"},
-    {"TalkBack is not installed on this device.", "Bu cihazda TalkBack yüklü değil."},
+    {"TalkBack is not installed on this device.", "Bu cihazda TalkBack kurulu değil."},
     {"Network Speed", "Ağ Hızı"},
     {"Wi-Fi", "Wi-Fi"},
     {"Mobile Data", "Mobil Veri"},
