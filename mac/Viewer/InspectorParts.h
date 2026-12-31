@@ -24,7 +24,9 @@ NS_ASSUME_NONNULL_BEGIN
 /// The chosen tab's ground: the accent this strong.
 extern const double MVTabAlpha;
 /// How far under the Inspector's top its tabs stand.
-static const double MVTabsUnder = 8;
+static const double MVTabsUnder = 8, MVInspectorInset = 16;
+/// The tabs as they stand, dim and for no click: what an Inspector with no device's panes shows, and nothing in words.
+NSStackView *MVDimTabs(void);
 
 @interface MVInspector (Tabs)
 /// The row of tabs: a tab's segments are made as it is first shown.

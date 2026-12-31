@@ -264,9 +264,6 @@ static void checkSheetAndCard(void) {
                        @"value": @"412 ms"}];
   [holder layoutIfNeeded];
   MVCheck(@"performance: a card of one result is as tall as its row", card.frame.size.height < 80, [NSString stringWithFormat:@"%.0f", card.frame.size.height]);
-  MVInspectorSlot *slot = [MVInspectorSlot new];
-  [slot sayEmpty:@"Its numbers are in its own window."];
-  MVCheck(@"inspector: it says where a device's numbers are", [[[slot valueForKey:@"_empty"] stringValue] isEqual:@"Its numbers are in its own window."], nil);
 }
 
 /// A window that keeps what its controls ask for, and does none of it.

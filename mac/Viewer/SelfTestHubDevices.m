@@ -295,7 +295,7 @@ static void checkStartStopped(void) {
   MVCheck(@"devices: the room's Stop is a button by its name, in the Mac's words, and asks the hub to stop that device", stop && stop == room.stop && [stop.title isEqual:MVWord(@"Stop")] && [[hubAsked(@"stop").lastObject objectForKey:@"id"] isEqual:@"iPhone 17 Pro"], kept.description);
   NSTextField *about = [hub valueForKey:@"_about"];
   NSButton *start = [hub valueForKey:@"_start"];
-  MVCheck(@"devices: and the room says at once it is shut down, its wait gone and its Start back", room.hiddenOrHasHiddenAncestor && !room.ticking && [about.stringValue isEqual:MVWord(@"Shut down")] && !about.hidden && start && !start.hidden && !rowTitled(hub, @"iPhone 17 Pro").waitsSince, about.stringValue);
+  MVCheck(@"devices: and the room says at once it is shut down, its wait gone and its Start back", room.hiddenOrHasHiddenAncestor && !room.ticking && [about.stringValue isEqual:MVWord(@"It is shut down. Start it to see its screen, network and speed.")] && !about.hidden && start && !start.hidden && !rowTitled(hub, @"iPhone 17 Pro").waitsSince, about.stringValue);
   MVTapEmits(nil);
   [hub.room.window orderOut:nil];
 }

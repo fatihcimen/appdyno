@@ -202,10 +202,52 @@ static void checkOffers(void) {
   [hub.room.window orderOut:nil];
 }
 
+/// Each sentence shown under a view, the names on its buttons aside.
+static NSArray<NSString *> *sentencesIn(NSView *view) {
+  if (view.hidden) return @[];
+  NSTextField *field = [view isKindOfClass:NSTextField.class] ? (NSTextField *)view : nil;
+  NSMutableArray<NSString *> *all = [NSMutableArray array];
+  if (field.stringValue.length) [all addObject:field.stringValue];
+  for (NSView *sub in view.subviews) [all addObjectsFromArray:sentencesIn(sub)];
+  return all;
+}
+
+/// A device shut down is told of once, where its screen will be, with why to start it and the way to one that runs. The
+/// Inspector beside it, open as it was, has its tabs, dim, and says nothing.
+static void checkOff(void) {
+  MVHub *hub = MVOpenHub(NO);
+  NSDictionary *off = MVHubDevice(@"iPhone 17 Pro", @"simulator", @"stopped"), *up = MVHubDevice(@"Pixel 7", @"emulator", @"running");
+  [hub show:@{@"devices": @[off],
+              @"kinds": bothKinds()}];
+  [hub choose:@"iPhone 17 Pro"];
+  MVPump(0.2);
+  NSButton *go = MVFindControl(hub.room, @"roomGo");
+  BOOL alone = !go || go.hiddenOrHasHiddenAncestor;
+  [hub show:@{@"devices": @[off, up],
+              @"kinds": bothKinds()}];
+  [hub choose:@"iPhone 17 Pro"];
+  MVPump(0.2);
+  NSString *about = [[hub valueForKey:@"_about"] stringValue];
+  NSSplitViewItem *inspector = ((MVRoomView *)hub.room).slot.item;
+  NSView *beside = inspector.viewController.view, *tabs = nil;
+  for (NSView *view in beside.subviews)
+    if ([view.identifier isEqual:@"inspectorDim"]) tabs = view;
+  NSArray<NSString *> *said = sentencesIn(beside);
+  MVCheck(@"room: a device shut down says why to start it", [about isEqual:MVWord(@"It is shut down. Start it to see its screen, network and speed.")], about);
+  MVCheck(@"inspector: beside a device shut down it stands open with its tabs, and says nothing the room says", !inspector.collapsed && !said.count && tabs && !tabs.hiddenOrHasHiddenAncestor && NSMinX(tabs.frame) >= 8, [NSString stringWithFormat:@"%@, tabs %@", [said componentsJoinedByString:@" | "], NSStringFromRect(tabs.frame)]);
+  go = MVFindControl(hub.room, @"roomGo");
+  NSString *title = go.title;
+  BOOL offers = go && !go.hiddenOrHasHiddenAncestor;
+  [go performClick:nil];
+  MVCheck(@"room: from a device shut down the one that runs is a click away, where one does", alone && offers && [title isEqual:MVFormat(@"Go to %@", @[@"Pixel 7"])] && [hub.chosenSerial isEqual:@"Pixel 7"], [NSString stringWithFormat:@"alone %d, “%@”, then %@", alone, title, hub.chosenSerial]);
+  [hub.room.window orderOut:nil];
+}
+
 void MVCheckHubRoom(void) {
   checkTitles();
   checkTitleLeft();
   checkNoDevices();
   checkMoved();
   checkOffers();
+  checkOff();
 }

@@ -150,6 +150,8 @@ NSString *MVProblemWords(NSDictionary *problem);
   NSButton *_new, *_again;
   /// Connect a Phone, a click away in the empty room wherever the room's own button does something else.
   NSButton *_phone;
+  /// The way from a device shut down to the first that runs.
+  NSButton *_go;
   MVInk *_mark;
   NSString *_held;
   NSStackView *_column;

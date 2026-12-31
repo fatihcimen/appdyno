@@ -141,8 +141,10 @@ static NSString *const kFoldsKept = @"foldedKinds";
   _again.hidden = YES;
   // a person with a phone on the cable finds its way a click away, whatever the room's own button does
   _phone = MVPlaceButton(@"Connect a Phone", @"roomPhone", self, NSSelectorFromString(@"connectPhone:"));
+  _go = MVPlaceButton(@"Go to %@", @"roomGo", self, NSSelectorFromString(@"goToRunning:"));
+  _go.hidden = YES;
   _mark = [[MVInk alloc] initWithSymbol:@"iphone" color:MVQuietColor() size:32];
-  _column = [NSStackView stackViewWithViews:@[_mark, _name, _about, _starts, _start, _phone, _again, [self offersList]]];
+  _column = [NSStackView stackViewWithViews:@[_mark, _name, _about, _starts, _start, _phone, _go, _again, [self offersList]]];
   _column.orientation = NSUserInterfaceLayoutOrientationVertical;
   _column.spacing = 6;
   [_column setCustomSpacing:12 afterView:_mark];

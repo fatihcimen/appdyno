@@ -11,8 +11,8 @@ static const NSUInteger kMost = 4;
 static const double kWide = 440;
 
 static NSString *stateWords(NSDictionary *device) {
-  if ([device[@"mirrored"] boolValue]) return @"Window open";
-  return [device[@"state"] isEqual:@"running"] ? @"Running" : @"Shut down";
+  if ([device[@"state"] isEqual:@"running"]) return @"Running";
+  return [device[@"kind"] isEqual:@"phone"] ? @"Shut down" : @"It is shut down. Start it to see its screen, network and speed.";
 }
 
 /// A row a click anywhere chooses, its button aside.
@@ -96,7 +96,6 @@ static NSString *stateWords(NSDictionary *device) {
   _about.hidden = waits;
   _start.title = !device ? [self primaryTitle] : MVWord(elsewhere ? @"Close That Window" : @"Start");
   _start.begins = !elsewhere;
-  [((MVRoomView *)_room).slot sayEmpty:elsewhere ? @"Its numbers are in its own window." : @"Choose a running device to see its numbers."];
   MVRow *row = device ? MVDeviceRow(device) : nil;
   NSString *title = row ? row.title : MVWord(@"Devices");
   [_bare setName:title about:row.detail];
@@ -105,7 +104,22 @@ static NSString *stateWords(NSDictionary *device) {
   [_bare hideInspectorSwitch:none && ((MVRoomView *)_room).slot.item.collapsed];
   _start.hidden = (running && !elsewhere) || starting || [device[@"kind"] isEqual:@"phone"];
   _phone.hidden = device || self.primaryConnects;
+  NSDictionary *other = !device || running || starting ? nil : [self runningBeside:device];
+  _go.hidden = !other;
+  if (other) _go.title = MVFormat(@"Go to %@", @[MVNamedParts(other[@"name"] ?: @"")[0]]);
   [self standOffers];
+}
+
+/// The first of the list that runs and can stand here now.
+- (nullable NSDictionary *)runningBeside:(NSDictionary *)device {
+  for (NSDictionary *one in _devices)
+    if ([one[@"state"] isEqual:@"running"] && !one[@"need"] && ![one[@"mirrored"] boolValue] && ![one[@"id"] isEqual:device[@"id"]]) return one;
+  return nil;
+}
+
+- (void)goToRunning:(id)sender {
+  NSDictionary *other = _shown ? [self runningBeside:_shown] : nil;
+  if (other) [self choose:other[@"id"]];
 }
 
 - (void)standOffers {

@@ -15,8 +15,6 @@
 #import "Window.h"
 #import "Words.h"
 
-static const double kInset = 16;
-
 @implementation MVInspector {
   NSView *_panes[MVPanes];
   /// Each placed pane's right edge, no further out than the Inspector's: held by the pane shown, only wished by each one
@@ -56,9 +54,9 @@ static const double kInset = 16;
     [NSLayoutConstraint activateConstraints:@[
       _rowTop,
       [row.leadingAnchor constraintEqualToAnchor:self.leadingAnchor
-                                        constant:kInset],
+                                        constant:MVInspectorInset],
       [row.trailingAnchor constraintEqualToAnchor:self.trailingAnchor
-                                         constant:-kInset],
+                                         constant:-MVInspectorInset],
       [_rule.topAnchor constraintEqualToAnchor:row.bottomAnchor
                                       constant:8],
       [_rule.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
@@ -375,21 +373,21 @@ static void holdEnd(NSLayoutConstraint *_Nullable end, BOOL shown) {
   while (at < MVPanes && _panes[at] != pane) at++;
   pane.translatesAutoresizingMaskIntoConstraints = NO;
   [self addSubview:pane];
-  NSLayoutConstraint *end = [pane.trailingAnchor constraintLessThanOrEqualToAnchor:self.trailingAnchor constant:-kInset];
+  NSLayoutConstraint *end = [pane.trailingAnchor constraintLessThanOrEqualToAnchor:self.trailingAnchor constant:-MVInspectorInset];
   if (pane.hidden) end.priority = NSLayoutPriorityDefaultLow - 10;
   if (at < MVPanes) _paneEnds[at] = end;
   [NSLayoutConstraint activateConstraints:@[
     // hidden too, as wide as the Inspector at least: one let go narrower wrapped its words there, and kept them so as it
     // showed again
     [pane.trailingAnchor constraintGreaterThanOrEqualToAnchor:self.trailingAnchor
-                                                     constant:-kInset],
+                                                     constant:-MVInspectorInset],
     [pane.topAnchor constraintEqualToAnchor:[self headOver:at].bottomAnchor
                                    constant:12],
     [pane.leadingAnchor constraintEqualToAnchor:self.leadingAnchor
-                                       constant:kInset],
+                                       constant:MVInspectorInset],
     end,
     [pane.bottomAnchor constraintEqualToAnchor:self.bottomAnchor
-                                      constant:-kInset],
+                                      constant:-MVInspectorInset],
   ]];
 }
 

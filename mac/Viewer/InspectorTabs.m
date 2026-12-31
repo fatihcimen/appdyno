@@ -5,7 +5,7 @@
 #import "Words.h"
 #import <Carbon/Carbon.h>
 
-static const double kTabHigh = 24, kTabRound = 6, kSegmentsInset = 16;
+static const double kTabHigh = 24, kTabRound = 6, kSegmentsInset = 16, kDim = 0.45;
 
 const double MVTabAlpha = 0.14;
 
@@ -47,6 +47,27 @@ NSString *MVTabTitle(NSInteger tab) {
 
 NSString *MVPaneTitle(NSInteger pane) {
   return kPaneTitles[pane];
+}
+
+NSStackView *MVDimTabs(void) {
+  NSMutableArray<NSView *> *tabs = [NSMutableArray array];
+  for (NSInteger tab = 0; tab < MVTabs; tab++) {
+    MVInk *mark = [[MVInk alloc] initWithSymbol:@(kTabs[tab].symbol) color:MVQuietColor() size:13];
+    [mark.heightAnchor constraintEqualToConstant:kTabHigh].active = YES;
+    [mark setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
+    [tabs addObject:mark];
+  }
+  NSStackView *row = [NSStackView stackViewWithViews:tabs];
+  row.spacing = 2;
+  row.distribution = NSStackViewDistributionFillEqually;
+  row.identifier = @"inspectorDim";
+  row.alphaValue = kDim;
+  row.translatesAutoresizingMaskIntoConstraints = NO;
+  row.accessibilityElement = YES;
+  row.accessibilityRole = NSAccessibilityTabGroupRole;
+  row.accessibilityLabel = MVWord(@"Inspector");
+  row.accessibilityEnabled = NO;
+  return row;
 }
 
 NSArray<NSNumber *> *MVTabPanes(NSInteger tab) {

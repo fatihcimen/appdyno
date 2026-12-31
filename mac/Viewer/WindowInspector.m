@@ -3,6 +3,7 @@
 // its edge, and the width stays for that window's device.
 #import "Defaults.h"
 #import "InspectorName.h"
+#import "InspectorParts.h"
 #import "Place.h"
 #import "WindowParts.h"
 
@@ -18,7 +19,7 @@ void MVGiveWay(NSSplitViewItem *item, BOOL narrow, BOOL *gaveWay) {
 
 @implementation MVInspectorSlot {
   NSViewController *_holder;
-  NSTextField *_empty;
+  NSStackView *_dim;
   void (^_onMove)(void);
   BOOL _gaveWay;
   /// The window's width as it was last fitted.
@@ -46,14 +47,15 @@ static NSSplitView *_Nullable splitOf(NSView *view) {
     _item.canCollapse = YES;
     [_item addObserver:self forKeyPath:@"collapsed" options:0 context:NULL];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(resized:) name:NSSplitViewDidResizeSubviewsNotification object:nil];
-    _empty = MVPaneNote(@"Choose a running device to see its numbers.");
-    _empty.alignment = NSTextAlignmentCenter;
-    _empty.translatesAutoresizingMaskIntoConstraints = NO;
-    [_holder.view addSubview:_empty];
+    _dim = MVDimTabs();
+    [_holder.view addSubview:_dim];
     [NSLayoutConstraint activateConstraints:@[
-      [_empty.centerXAnchor constraintEqualToAnchor:_holder.view.centerXAnchor],
-      [_empty.centerYAnchor constraintEqualToAnchor:_holder.view.centerYAnchor],
-      [_empty.widthAnchor constraintLessThanOrEqualToConstant:MVInspectorWidth - 48],
+      [_dim.topAnchor constraintEqualToAnchor:_holder.view.safeAreaLayoutGuide.topAnchor
+                                     constant:MVTabsUnder],
+      [_dim.leadingAnchor constraintEqualToAnchor:_holder.view.leadingAnchor
+                                         constant:MVInspectorInset],
+      [_dim.trailingAnchor constraintEqualToAnchor:_holder.view.trailingAnchor
+                                          constant:-MVInspectorInset],
     ]];
   }
   return self;
@@ -106,10 +108,6 @@ static NSSplitView *_Nullable splitOf(NSView *view) {
   if (_onMove) _onMove();
 }
 
-- (void)sayEmpty:(NSString *)words {
-  _empty.stringValue = words;
-}
-
 - (void)fitWindow:(double)wide least:(double)least {
   // a window that only grew taller, as a pane's least makes it as it shows, keeps it: closed for that, a narrow window
   // held the height Data's files had raised it to, 166 points, with the pane they were for gone
@@ -128,7 +126,7 @@ static NSSplitView *_Nullable splitOf(NSView *view) {
   _pane = pane;
   void (^before)(void) = _onMove;
   _onMove = onMove;
-  _empty.hidden = pane != nil;
+  _dim.hidden = pane != nil;
   // the one held before hides now and is taken out from half a second on, its panes a pass each and then itself: an
   // Inspector that had shown six panes held the pass of a choice 19 ms more, and on its own, all at once, 57 ms. Each is
   // held weakly: a wait holds what it holds until libdispatch lets go of the wait, later and in another pass. One held
