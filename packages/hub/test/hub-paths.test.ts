@@ -1,66 +1,18 @@
 import { mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { DeviceProvider, PathTold } from '@appdyno/core';
-import { FakeDevice } from '@appdyno/testing/fake-device.js';
-import { DEFAULT_POLICY, flightFolder, ServerContext } from '@appdyno/ops';
+import type { FakeDevice } from '@appdyno/testing/fake-device.js';
+import { flightFolder } from '@appdyno/ops';
 import { addToBaseline, recordsOf, saveBaseline, saveRun } from '@appdyno/perf';
 import { describe, expect, it } from 'vitest';
-import { hubPaths } from '../src/hub-paths.js';
-import { STOPPED, type PathWindow } from '../src/path-run.js';
+import { STOPPED } from '../src/path-run.js';
 import { closePath, notePath, openPath, pathOn } from '../src/path-state.js';
 import { paths } from '../src/paths.js';
 import { NOT_ALLOWED } from '../src/window-sends.js';
-import { nextSerial, serialsFrom } from './window-setup.js';
+import { goalSetup as setup } from './goal-setup.js';
+import { serialsFrom } from './window-setup.js';
 
 serialsFrom(7600);
-
-function setup() {
-  const device = new FakeDevice(nextSerial());
-  device.pid = '100';
-  device.appPid = device.fakePid;
-  const provider: DeviceProvider = {
-    list: () => Promise.resolve([{ serial: device.serial, state: 'device', ready: true }]),
-    handles: () => true,
-    open: () => device,
-  };
-  const ctx = new ServerContext(DEFAULT_POLICY, [provider]);
-  const told: PathTold[] = [];
-  /** The device's window, as a step's button reaches it: each call it was asked for, and what it answers. */
-  const window = {
-    calls: [] as { op: string; args: Record<string, unknown>; app?: string }[],
-    answer: (_op: string): Promise<{ ok: boolean; text: string; hint?: string; no?: true }> =>
-      Promise.resolve({ ok: true, text: 'done' }),
-    records: 0,
-    recording: false,
-    front: undefined as string | undefined,
-  };
-  const reach: PathWindow = {
-    call: (op, args, app) => {
-      window.calls.push({ op, args, ...(app && { app }) });
-      return window.answer(op);
-    },
-    record: () => {
-      window.records++;
-    },
-    recording: () => window.recording,
-    front: () => Promise.resolve(window.front),
-    end: () => {
-      window.calls.push({ op: 'end', args: {} });
-      return Promise.resolve();
-    },
-  };
-  const paths = hubPaths(
-    ctx,
-    (m) => told.push(m),
-    (serial) => (serial === device.serial ? reach : undefined),
-  );
-  const ask = (m: Omit<Parameters<typeof paths.ask>[0], 'action' | 'serial'>) =>
-    paths.ask({ action: 'path', serial: device.serial, ...m });
-  const ticks = () =>
-    Object.fromEntries((told.at(-1)?.view?.steps ?? []).map((st) => [st.id, st.done]));
-  return { device, paths, told, ask, ticks, window, measurements: ctx.measurementsDir };
-}
 
 describe("the hub window's goals", () => {
   it('tells the goal of the device the window shows, and none where it has none', async () => {

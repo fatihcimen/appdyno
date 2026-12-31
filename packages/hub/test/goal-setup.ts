@@ -1,0 +1,54 @@
+import type { DeviceProvider, PathTold } from '@appdyno/core';
+import { FakeDevice } from '@appdyno/testing/fake-device.js';
+import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
+import { hubPaths } from '../src/hub-paths.js';
+import type { PathWindow } from '../src/path-run.js';
+import { nextSerial } from './window-setup.js';
+
+/** A device with the goals of the hub's window over it, and the device's own window as a step's button reaches it. */
+export function goalSetup() {
+  const device = new FakeDevice(nextSerial());
+  device.pid = '100';
+  device.appPid = device.fakePid;
+  const provider: DeviceProvider = {
+    list: () => Promise.resolve([{ serial: device.serial, state: 'device', ready: true }]),
+    handles: () => true,
+    open: () => device,
+  };
+  const ctx = new ServerContext(DEFAULT_POLICY, [provider]);
+  const told: PathTold[] = [];
+  /** The device's window, as a step's button reaches it: each call it was asked for, and what it answers. */
+  const window = {
+    calls: [] as { op: string; args: Record<string, unknown>; app?: string }[],
+    answer: (_op: string): Promise<{ ok: boolean; text: string; hint?: string; no?: true }> =>
+      Promise.resolve({ ok: true, text: 'done' }),
+    records: 0,
+    recording: false,
+    front: undefined as string | undefined,
+  };
+  const reach: PathWindow = {
+    call: (op, args, app) => {
+      window.calls.push({ op, args, ...(app && { app }) });
+      return window.answer(op);
+    },
+    record: () => {
+      window.records++;
+    },
+    recording: () => window.recording,
+    front: () => Promise.resolve(window.front),
+    end: () => {
+      window.calls.push({ op: 'end', args: {} });
+      return Promise.resolve();
+    },
+  };
+  const paths = hubPaths(
+    ctx,
+    (m) => told.push(m),
+    (serial) => (serial === device.serial ? reach : undefined),
+  );
+  const ask = (m: Omit<Parameters<typeof paths.ask>[0], 'action' | 'serial'>) =>
+    paths.ask({ action: 'path', serial: device.serial, ...m });
+  const ticks = () =>
+    Object.fromEntries((told.at(-1)?.view?.steps ?? []).map((st) => [st.id, st.done]));
+  return { device, paths, told, ask, ticks, window, measurements: ctx.measurementsDir };
+}
