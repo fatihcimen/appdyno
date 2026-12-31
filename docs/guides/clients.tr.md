@@ -33,11 +33,13 @@ Gemini CLI: runs appdyno's tools without asking you. appdyno install --ask-each-
 Added to Gemini CLI.
 1. Quit and reopen it.
 2. iPhone 17 Pro is running. Ask:
-   Open Settings on the simulator and tell me its iOS version.
+   On iPhone 17 Pro, open my app, go through its main screens and tell me what breaks.
+   On iPhone 17 Pro, sign in and watch the requests of my app. If one fails, tell me what the server said.
+   Record what you just did as a test, and run it once.
 See it happen: npx -y appdyno hub
 ```
 
-İstemciyi kapatıp yeniden açın: çoğu listesini yalnızca açılırken okur. Sonra istemi yapıştırın; Türkçesi: "Simulator'da Ayarlar'ı aç ve iOS sürümünü söyle". İstem o anda çalışan cihaza göredir; çalışan yoksa aynı satır birinin nasıl başlatılacağını söyler.
+İstemciyi kapatıp yeniden açın: çoğu listesini yalnızca açılırken okur. Sonra üçünden birini, `my app` yerine uygulamanızın adıyla yapıştırın. Türkçeleri: "Cihazımda uygulamamı aç, ana ekranlarını gez ve neyin bozulduğunu söyle", "Cihazımda giriş yap ve bu sırada uygulamamın isteklerini izle. Biri başarısız olursa sunucunun ne dediğini söyle" ve "Az önce yaptığını test olarak kaydet ve bir kez çalıştır". İstemler o anda çalışan cihaza göredir; çalışan yoksa aynı satır birinin nasıl başlatılacağını söyler.
 
 `npx -y appdyno install --remove` girdiyi ve onunla birlikte aşağıdaki ayarı çıkarır. Bulamadığı bir istemci klasörünü henüz oluşturmamıştır: bir kez açın ya da girdiyi aşağıdaki gibi elle ekleyin.
 

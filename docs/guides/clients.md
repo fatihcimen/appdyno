@@ -33,11 +33,13 @@ Gemini CLI: runs appdyno's tools without asking you. appdyno install --ask-each-
 Added to Gemini CLI.
 1. Quit and reopen it.
 2. iPhone 17 Pro is running. Ask:
-   Open Settings on the simulator and tell me its iOS version.
+   On iPhone 17 Pro, open my app, go through its main screens and tell me what breaks.
+   On iPhone 17 Pro, sign in and watch the requests of my app. If one fails, tell me what the server said.
+   Record what you just did as a test, and run it once.
 See it happen: npx -y appdyno hub
 ```
 
-Quit the client and open it again: most read their list only when they start. Then paste the prompt. It is for the device that runs now; with none running, the same line says how to start one.
+Quit the client and open it again: most read their list only when they start. Then paste one of the three, with your app's name for `my app`. They are for the device that runs now; with none running, the same line says how to start one.
 
 `npx -y appdyno install --remove` takes the entry out, and the setting below with it. A client it does not find has not made its folder yet: open it once, or add the entry by hand as below.
 

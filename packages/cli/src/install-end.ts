@@ -7,44 +7,44 @@ export type Found = ListedDevice & { platform: 'ios' | 'android' };
 const listed = (names: string[]) =>
   names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`;
 
-/** The device a first prompt is for: one that runs on this computer before a phone, as it holds nothing of a person's. */
+/** The device the first prompts are for: one that runs on this computer before a phone, as it holds nothing of a person's. */
 function firstOf(found: Found[]) {
   const ready = found.filter((d) => d.ready);
   const device = ready.find((d) => kindOf(d) !== 'phone') ?? ready[0];
   if (!device) return undefined;
-  const { platform } = device;
+  const { platform, name, serial } = device;
   const kind = kindOf(device);
   const { now, plain } = {
-    simulator: { now: `${device.name ?? 'A simulator'} is running`, plain: 'the simulator' },
+    simulator: { now: `${name ?? 'A simulator'} is running`, plain: name ?? 'the simulator' },
     emulator: { now: 'An Android emulator is running', plain: 'the emulator' },
     phone:
       platform === 'ios'
         ? { now: 'An iPhone is connected', plain: 'the iPhone' }
         : { now: 'An Android phone is connected', plain: 'the phone' },
   }[kind];
-  // two of a kind are told apart by name, as an agent would ask which is meant
+  // two of a kind are told apart, as an agent would ask which is meant
   const alone = ready.filter((d) => kindOf(d) === kind && d.platform === platform).length === 1;
-  return {
-    now,
-    on: alone ? plain : (device.name ?? device.serial),
-    system: platform === 'ios' ? 'iOS' : 'Android',
-  };
+  return { now, on: alone ? plain : (name ?? serial) };
 }
 
 const START = "an emulator in Android Studio's Device Manager";
 
-/** Step two: a prompt to paste that fits the device running now, or how to start one. */
-function firstPrompt(found: Found[]) {
+/**
+ * Step two: what to ask first, to paste one by one, of the device running now, or how to start one. The three are those
+ * the Mac app opens its AI Clients page with, in its words: a person who has both reads the same.
+ */
+function firstPrompts(found: Found[]) {
   const device = firstOf(found);
   const ios = hostCan('iOS');
-  const { now, on, system } = device ?? {
+  const { now, on } = device ?? {
     now: `No device is running. Start one: ${ios ? `\`open -a Simulator\`, or ${START}` : START}`,
-    on: 'the device',
-    system: ios ? 'iOS or Android' : 'Android',
+    on: 'my device',
   };
   return [
     `2. ${now}. ${device ? 'Ask' : 'Then ask'}:`,
-    `   Open Settings on ${on} and tell me its ${system} version.`,
+    `   On ${on}, open my app, go through its main screens and tell me what breaks.`,
+    `   On ${on}, sign in and watch the requests of my app. If one fails, tell me what the server said.`,
+    '   Record what you just did as a test, and run it once.',
   ];
 }
 
@@ -77,7 +77,7 @@ export async function lastLines(
   return [
     what,
     `1. ${reopen}`,
-    ...firstPrompt(found),
+    ...firstPrompts(found),
     ...(o.app
       ? ['See it happen in the Appdyno app.']
       : hostCan('hub')

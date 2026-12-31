@@ -53,6 +53,13 @@ async function ended(home: string, o: Partial<InstallOptions> = {}) {
   return at < 0 ? [] : out.slice(at).join('\n').split('\n');
 }
 
+/** What a person can ask first, in the words the Mac app has them, each a line to copy. */
+const asks = (on: string) => [
+  `   On ${on}, open my app, go through its main screens and tell me what breaks.`,
+  `   On ${on}, sign in and watch the requests of my app. If one fails, tell me what the server said.`,
+  '   Record what you just did as a test, and run it once.',
+];
+
 const running =
   (...devices: Found[]) =>
   () =>
@@ -65,18 +72,13 @@ describe('the end of an install', () => {
       `Added to ${PLAIN.name} and ${SET.name}.`,
       '1. Quit and reopen them.',
       '2. iPhone 17 Pro is running. Ask:',
-      '   Open Settings on the simulator and tell me its iOS version.',
+      ...asks('iPhone 17 Pro'),
       'See it happen: npx -y appdyno hub',
     ]);
   });
 
   it.each<[string, Found[], string, string]>([
-    [
-      'an emulator',
-      [EMULATOR],
-      'An Android emulator is running',
-      'the emulator and tell me its Android version',
-    ],
+    ['an emulator', [EMULATOR], 'An Android emulator is running', 'the emulator'],
     [
       'an iPhone',
       [
@@ -89,43 +91,39 @@ describe('the end of an install', () => {
         },
       ],
       'An iPhone is connected',
-      'the iPhone and tell me its iOS version',
+      'the iPhone',
     ],
     [
       'an Android phone',
       [{ platform: 'android', serial: 'R5CT1', state: 'device', ready: true }],
       'An Android phone is connected',
-      'the phone and tell me its Android version',
+      'the phone',
     ],
     [
       'a simulator before a phone',
       [{ platform: 'android', serial: 'R5CT1', state: 'device', ready: true }, SIMULATOR],
       'iPhone 17 Pro is running',
-      'the simulator and tell me its iOS version',
+      'iPhone 17 Pro',
     ],
     [
-      'one of two simulators, by its name',
-      [SIMULATOR, { ...SIMULATOR, serial: '9BE770B3-66F2-43E9-B090-800C3E20E1CE', name: 'iPad' }],
-      'iPhone 17 Pro is running',
-      'iPhone 17 Pro and tell me its iOS version',
+      'one of two emulators, by its serial',
+      [EMULATOR, { ...EMULATOR, serial: 'emulator-5556' }],
+      'An Android emulator is running',
+      'emulator-5554',
     ],
-  ])('asks of %s', async (_, devices, runs, asks) => {
+  ])('asks of %s', async (_, devices, runs, on) => {
     const lines = await ended(homeOf(PLAIN), { devices: running(...devices) });
-    expect(lines.slice(1, 4)).toEqual([
-      '1. Quit and reopen it.',
-      `2. ${runs}. Ask:`,
-      `   Open Settings on ${asks}.`,
-    ]);
+    expect(lines.slice(1, 6)).toEqual(['1. Quit and reopen it.', `2. ${runs}. Ask:`, ...asks(on)]);
   });
 
   it('says how to start a device where none runs, or none can be listed', async () => {
     const none = [
       "2. No device is running. Start one: `open -a Simulator`, or an emulator in Android Studio's Device Manager. Then ask:",
-      '   Open Settings on the device and tell me its iOS or Android version.',
+      ...asks('my device'),
     ];
     const asleep = { ...SIMULATOR, ready: false };
     for (const devices of [running(), running(asleep), () => Promise.reject(new Error('no adb'))])
-      expect((await ended(homeOf(PLAIN), { devices })).slice(2, 4)).toEqual(none);
+      expect((await ended(homeOf(PLAIN), { devices })).slice(2, 6)).toEqual(none);
   });
 
   it('ends the same where the client is to ask before each tool, once it has the entry', async () => {
