@@ -23,6 +23,7 @@ import { unlocked } from './past-lock.js';
 import { whileItRuns, type May } from './debug/still.js';
 import { InputsSent } from './inputs-sent.js';
 import { guardInputs, type InputGuard } from './power.js';
+import { DrivenApp } from './session-app.js';
 import { shownSize, type Size } from './shown-size.js';
 import type { RunningFlight } from './timeline/flight.js';
 import type { RunningTimeline } from './timeline/run.js';
@@ -46,7 +47,7 @@ type Latest = { screen: Screen; at: number; taken: number; others: number };
 /** How many refs' words a session keeps, the newest. */
 const REF_WORDS = 2_000;
 
-export class Session {
+export class Session extends DrivenApp {
   /**
    * Reads until `met` holds or the time is up, the last read with it. On the device where the agent has
    * `wait`, so the tree crosses only when the screen changed; else a read every WAIT_GAP_MS.
@@ -225,7 +226,7 @@ export class Session {
     readonly unlock?: () => Promise<boolean>,
     readonly mayTouch: May = () => true,
   ) {
-    this.app = appId;
+    super(appId);
     this.inputs = new InputsSent(device.serial);
     // what its launches hold from now is this session's to let go, as a condition it set is
     if (device.holds) device.holds.owner = owner;
@@ -374,63 +375,6 @@ export class Session {
   get fresh(): Screen | undefined {
     const l = this.latest;
     return l?.at === this.version && l.others === this.inputs.others() ? l.screen : undefined;
-  }
-
-  // what tells a death from a leave: written only by what knows which it was
-  private app: string | undefined;
-  private started: string | undefined;
-  private left = false;
-  private pid: string | undefined;
-
-  /** The app this session drives, if one is selected. */
-  get appId() {
-    return this.app;
-  }
-
-  /** Selects the app this session drives, or none. */
-  select(app: string | undefined) {
-    // one a launch started over it is in front on purpose
-    if (this.started && this.started !== app) this.left = true;
-    this.watch(app);
-  }
-
-  /** The app whose end is looked for: the one a launch started last, until it is left on purpose, else the selected. */
-  get watchedApp() {
-    return this.started ?? this.app;
-  }
-
-  private watch(app: string | undefined, started?: string) {
-    const was = this.watchedApp;
-    this.app = app;
-    this.started = started;
-    if (this.watchedApp !== was) this.pid = undefined;
-  }
-
-  /** The app was left on purpose (a key, Settings, another app, a stop): out of the front, it did not crash. */
-  get leftApp() {
-    return this.left;
-  }
-
-  /** The app was left on purpose, or, with `false`, is in front again; `started`: the app a launch starts. */
-  leftTheApp(left = true, started?: string) {
-    this.left = left;
-    this.watch(this.app, started);
-  }
-
-  /** The watched app's process when last looked: another one means it went down and came back. */
-  get appPid() {
-    return this.pid;
-  }
-
-  /** The process `app` was found with, kept where it is the one watched. */
-  sawProcess(app: string, pid: string | undefined) {
-    if (app === this.watchedApp) this.pid = pid;
-  }
-
-  /** The next action asks for the app's process again: it may start anew. `ended`: the app an action of ours ended. */
-  forgetProcess(ended?: string) {
-    if (ended !== undefined && ended === this.watchedApp) this.leftTheApp();
-    this.pid = undefined;
   }
 
   /** When the op of the last device action began (epoch ms): `read_logs` starts there, with what it set off. */
