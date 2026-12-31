@@ -153,9 +153,15 @@
   [self start:[self deviceKeyed:_menuKey]];
 }
 
-/// The window of the device chosen, whose bar and Inspector stand: the menu bar's items of a device go to it.
+/// The window of the device chosen, whose bar and Inspector stand: the menu bar's items of a device go to it. One just
+/// left holds the room until the parent closes it.
 - (nullable MVWindow *)holder {
-  return _shown ? ((MVRoomView *)_room).holder : nil;
+  MVWindow *holder = _chosen ? ((MVRoomView *)_room).holder : nil;
+  return [MVStageOf(holder.screenView) isEqual:_chosen] ? holder : nil;
+}
+
+- (NSString *)whyNoHolder {
+  return _chosen ? [NSString stringWithFormat:MVWord(@"%@ isn't connected yet."), _shown[@"name"] ?: _chosen] : MVWord(@"Choose a running device first.");
 }
 
 - (void)control:(id)sender {
@@ -240,7 +246,7 @@
   if (item.action == @selector(control:) && [item.representedObject isEqual:@"find"]) return YES;
   if (item.action == @selector(control:)) {
     MVWindow *holder = [self holder];
-    item.toolTip = holder ? nil : MVWord(@"Choose a running device first.");
+    item.toolTip = holder ? nil : self.whyNoHolder;
     return holder && [(id<NSUserInterfaceValidations>)holder validateUserInterfaceItem:item];
   }
   if (item.action == @selector(power:)) {
@@ -339,7 +345,12 @@
 
 - (void)pairWith:(nullable NSDictionary *)device {
   if (!_shown || !device) return;
-  MVEmit(@{@"op": @"hub", @"action": @"pair", @"serial": _shown[@"serial"] ?: _shown[@"id"], @"with": device[@"serial"] ?: device[@"id"]});
+  _pairAsked = @[_shown[@"serial"] ?: _shown[@"id"], device[@"serial"] ?: device[@"id"]];
+  MVEmit(@{@"op": @"hub", @"action": @"pair", @"serial": _pairAsked[0], @"with": _pairAsked[1]});
+}
+
+- (BOOL)awaits:(NSString *)serial paired:(BOOL)paired {
+  return paired ? [_pairAsked containsObject:serial] : [serial isEqual:_chosen];
 }
 
 @end

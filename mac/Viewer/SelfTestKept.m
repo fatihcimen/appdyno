@@ -61,13 +61,17 @@ static void pictureFrom(MVStage *stage, MVKeptSource *source) {
   MVPump(0.2);
 }
 
-/// The parent's stream of `serial` as it attaches, its first picture, and its word that it is live.
-static MVKeptSource *streamedAs(MVApp *app, NSString *serial, Class kind) {
+/// The parent's stream of `serial` as it attaches, on its side of a pair where one is asked, its first picture, and its
+/// word that it is live.
+static MVKeptSource *streamedOn(MVApp *app, NSString *serial, Class kind, NSString *_Nullable side) {
+  NSMutableDictionary *look = [@{@"frame": @{@"platform": @"android"},
+                                 @"controls": @[@"back", @"home"]} mutableCopy];
+  look[@"pair"] = side;
   [app receive:@{@"op": @"attach",
                  @"stage": serial,
                  @"title": serial,
                  @"source": @{@"kind": @"pixels", @"file": @"/nonexistent"},
-                 @"look": @{@"frame": @{@"platform": @"android"}, @"controls": @[@"back", @"home"]}}];
+                 @"look": look}];
   MVPump(0.2);
   MVStage *stage = [app stageNamed:serial];
   // the missing file's source has gone: one that only hears what it is told stands in its place
@@ -81,7 +85,7 @@ static MVKeptSource *streamedAs(MVApp *app, NSString *serial, Class kind) {
 }
 
 static MVKeptSource *streamed(MVApp *app, NSString *serial) {
-  return streamedAs(app, serial, MVKeptSource.class);
+  return streamedOn(app, serial, MVKeptSource.class, nil);
 }
 
 /// What the window said of `serial`, op by op.
@@ -215,7 +219,7 @@ static void checkFromStart(MVApp *app, MVHub *hub) {
 /// A phone chosen again: its picture is from before it was left until the keyframe its showing asks for, so it stands
 /// dimmed, and the parent hears it stands once the next picture came.
 static void checkPhone(MVApp *app, MVHub *hub, NSMutableArray<NSDictionary *> *said) {
-  MVKeptSource *d = streamedAs(app, @"kept-d", MVKeptStream.class);
+  MVKeptSource *d = streamedOn(app, @"kept-d", MVKeptStream.class, nil);
   MVStage *stage = [app stageNamed:@"kept-d"];
   MVWindow *window = windowOf(app, @"kept-d");
   [said removeAllObjects];
@@ -253,6 +257,27 @@ static void checkStopped(MVApp *app, MVHub *hub, NSMutableArray<NSDictionary *> 
   MVCheck(@"stopped: the device that stands stops by itself, and the room says why with a Try Again that asks for it anew",
           ![app stageNamed:@"kept-d"] && !again.hidden && [about.stringValue containsString:@"another tool holds UI automation"] && [said containsObject:@{@"op": @"control", @"name": @"reconnect", @"stage": @"kept-d"}],
           [NSString stringWithFormat:@"%@, Try Again shown %d: %@", about.stringValue, !again.hidden, said]);
+}
+
+/// Two shown side by side take seconds to open, and a person who chose a third meanwhile left them: the first of the two
+/// came into the room all the same, took the choice, and left the third out of sight with nothing said.
+static void checkPairLeft(MVApp *app, MVHub *hub) {
+  NSView *room = hub.room;
+  [hub choose:@"kept-a"];
+  streamed(app, @"kept-a");
+  [hub pairWith:device(@"kept-b")];
+  [hub choose:@"kept-c"];
+  [app receive:@{@"op": @"quit", @"stage": @"kept-a"}];
+  MVKeptSource *late = streamedOn(app, @"kept-a", MVKeptSource.class, @"left");
+  BOOL out = [app stageNamed:@"kept-a"].isKept && hidden(late) && rootOf(windowOf(app, @"kept-a")).superview != room;
+  MVCheck(@"pair: a device chosen while two open side by side is the one that stands, and the two that come late stay out", out && [hub.chosenSerial isEqual:@"kept-c"] && rootOf(windowOf(app, @"kept-c")).superview == room, [NSString stringWithFormat:@"kept out %d, chosen %@", out, hub.chosenSerial]);
+  [app receive:@{@"op": @"quit", @"stage": @"kept-a"}];
+  // asked for again and waited for, both stand
+  [hub pairWith:device(@"kept-b")];
+  [app receive:@{@"op": @"quit", @"stage": @"kept-c"}];
+  streamedOn(app, @"kept-c", MVKeptSource.class, @"left");
+  streamedOn(app, @"kept-b", MVKeptSource.class, @"right");
+  MVCheck(@"pair: two shown side by side and waited for both stand, the second one's bar up", rootOf(windowOf(app, @"kept-c")).superview == room && rootOf(windowOf(app, @"kept-b")).superview == room && [hub.chosenSerial isEqual:@"kept-b"], hub.chosenSerial);
 }
 
 void MVCheckKept(void) {
@@ -296,7 +321,8 @@ void MVCheckKept(void) {
   checkFromStart(app, hub);
   checkPhone(app, hub, said);
   checkStopped(app, hub, said);
-  for (NSString *serial in @[@"kept-b", @"kept-c", @"kept-d"]) [app receive:@{@"op": @"quit", @"stage": serial}];
+  checkPairLeft(app, hub);
+  for (NSString *serial in @[@"kept-a", @"kept-b", @"kept-c", @"kept-d"]) [app receive:@{@"op": @"quit", @"stage": serial}];
   MVPump(0.2);
   MVTapEmits(nil);
   [MVStage keepStillsOf:@[]];

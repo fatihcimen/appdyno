@@ -211,7 +211,7 @@ static MVApp *gApp;
     stage = [self newStageNamed:name];
     // a device left while its stream opened comes kept ready, out of the room the device chosen stands in
     NSDictionary *look = [m[@"look"] isKindOfClass:NSDictionary.class] ? m[@"look"] : @{};
-    if (_hub && ![name isEqual:_hub.chosenSerial] && !look[@"pair"]) [stage keepFromStart];
+    if (_hub && ![_hub awaits:name paired:look[@"pair"] != nil]) [stage keepFromStart];
   }
   // a device held up before its first picture has no stage to say so on; one left meanwhile has nothing to say here
   if (!stage && name && [op isEqual:@"status"]) {

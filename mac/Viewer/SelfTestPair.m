@@ -11,6 +11,8 @@ static void checkRoomPair(void) {
   MVHub *hub = MVOpenHub(NO);
   [hub show:@{@"devices": @[@{@"id": @"a", @"serial": @"a", @"kind": @"emulator", @"state": @"running", @"name": @"First"},
                             @{@"id": @"b", @"serial": @"b", @"kind": @"simulator", @"state": @"running", @"name": @"Second"}]}];
+  [hub choose:@"a"];
+  [hub pairWith:@{@"id": @"b"}];
   MVWindow *one = [[MVWindow alloc] initInRoom:hub.room], *two = [[MVWindow alloc] initInRoom:hub.room];
   one.behind = two.behind = YES;
   // as the parent attaches a pair: each side said in its look

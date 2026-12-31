@@ -159,6 +159,8 @@ NSString *MVProblemWords(NSDictionary *problem);
   NSStackView *_offers;
   NSString *_offersDrawn;
   NSString *_chosen;
+  /// The two asked for side by side last, till another device is chosen.
+  NSArray<NSString *> *_pairAsked;
   MVNewDevice *_asking;
   /// The sheet of a device's features, and its name for what it asked last, which the answer carries.
   MVLighterSheet *_lighter;
@@ -274,10 +276,15 @@ NSString *MVProblemWords(NSDictionary *problem);
 
 /// What a person asks of a device from the hub, in a file of its own.
 @interface MVHub (Acts) <NSMenuItemValidation, MVFileOpener>
-/// The window of the device chosen, which the menu bar's device items go to; nil with none, or a place.
+/// The window of the device chosen, which the menu bar's device items go to; nil with none, with a place, or while it
+/// connects, and why there is none.
 - (nullable MVWindow *)holder;
+@property(nonatomic, readonly) NSString *whyNoHolder;
 /// The device the parent was told last to stream, by its serial; nil with none, or a place.
 - (nullable NSString *)chosenSerial;
+/// Whether a stream that comes stands here: that of the device chosen, or of one of the two asked for side by side. Any
+/// other was left while it opened.
+- (BOOL)awaits:(NSString *)serial paired:(BOOL)paired;
 /// A device kept ready stands, as a click on its row stands it.
 - (void)bringForward:(NSString *)serial;
 /// The same, for the menu bar's item, whose choice may come before the hub lists the device: chosen once it is listed.

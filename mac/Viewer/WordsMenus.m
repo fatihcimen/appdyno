@@ -193,6 +193,7 @@ const MVWordRow MVWordTableMenus[] = {
     {"Nothing was sent. Read it, take out what you would not share, then open GitHub and paste it.", "Hiçbir şey gönderilmedi. Okuyun, paylaşmak istemediğinizi çıkarın, sonra GitHub'ı açıp yapıştırın."},
     {"Appdyno Help", "Appdyno Yardımı"},
     {"Choose a running device first.", "Önce çalışan bir cihaz seçin."},
+    {"%@ isn't connected yet.", "%@ henüz bağlanmadı."},
     {"Choose a simulator or an emulator first.", "Önce bir simulator ya da emulator seçin."},
     {"Shake", "Salla"},
     {"Shaken", "Sallandı"},

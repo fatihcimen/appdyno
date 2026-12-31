@@ -176,6 +176,7 @@ static void checkFound(MVHub *hub) {
 void MVCheckHelpOfOpen(MVHub *hub) {
   MVWindow *window = [[MVWindow alloc] initInRoom:hub.room];
   [window configure:@{@"title": @"Another Simulator",
+                      @"stage": @"u",
                       @"look": @{}}];
   [window useToolbar];
   // the app a check before this one saw in front, which a prompt would name

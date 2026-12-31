@@ -285,7 +285,7 @@ static BOOL followable(NSDictionary *device) {
 }
 
 - (void)openPane:(NSInteger)pane {
-  [(MVWindow *)((MVRoomView *)_room).holder showPane:pane];
+  [[self holder] showPane:pane];
 }
 
 /// The other of two took the bar: its goal's steps stand beside it, not the first one's.

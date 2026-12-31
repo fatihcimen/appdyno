@@ -343,6 +343,7 @@ static void checkMenuBar(void) {
   window.asked = [NSMutableArray array];
   window.behind = YES;
   [window configure:@{@"title": @"menu bar",
+                      @"stage": @"u",
                       @"look": @{@"controls": @[@"home", @"rotateLeft"]}}];
   [window useToolbar];
   [hub menuNeedsUpdate:device];

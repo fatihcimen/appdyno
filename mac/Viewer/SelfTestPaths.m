@@ -1,5 +1,6 @@
 // Goals and a goal's steps with no parent: what each real click asks of it, what a state it is told shows, and that no
 // word of the window's own is cut, in English or Turkish, at a narrow width.
+#import "HubParts.h"
 #import "Paths.h"
 #import "SelfTest.h"
 #import "SelfTestPanesFed.h"
@@ -168,6 +169,8 @@ static void checkSteps(MVHub *hub) {
   [gSent removeAllObjects];
   room.tookBar(@"v", NO);
   MVCheck(@"hub: a stream alone of a device left already takes the bar, not the choice: that device chosen again is told", [hub.chosen isEqual:@"u"] && asked().count == 0, hub.chosen);
+  [hub pairWith:@{@"id": @"v"}];
+  [gSent removeAllObjects];
   room.tookBar(@"v", YES);
   MVCheck(@"steps: the other of two taking the bar asks for its goal, and the first one's steps go", [asked()[@"do"] isEqual:@"state"] && [asked()[@"serial"] isEqual:@"v"] && room.path == nil, asked().description);
   [hub showPath:@{@"serial": @"v", @"view": goal(3)}];

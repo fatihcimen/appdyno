@@ -238,6 +238,7 @@ static NSString *const kFoldsKept = @"foldedKinds";
 - (void)tellChosen:(nullable NSString *)serial {
   if (_chosen == serial || [_chosen isEqual:serial]) return;
   _chosen = serial;
+  _pairAsked = nil;
   [self standPath:NO];
   MVEmit(serial ? @{@"op": @"hub", @"action": @"select", @"serial": serial} : @{@"op": @"hub", @"action": @"select"});
   if (self.onChosen) self.onChosen(serial);
@@ -292,7 +293,7 @@ static NSString *const kFoldsKept = @"foldedKinds";
   [self standSidebarSwitch];
   // one alone is a stream of a choice the person has left already, which the parent closes: taken for the choice, the
   // device chosen again was told to the parent never, and stood at Connecting
-  if (!paired && ![serial isEqual:_chosen]) return;
+  if (![self awaits:serial paired:paired]) return;
   if (![serial isEqual:_chosen]) [self askPathOf:serial];
   for (NSDictionary *device in _devices)
     if ([(device[@"serial"] ?: device[@"id"]) isEqual:serial]) {

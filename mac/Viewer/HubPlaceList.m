@@ -54,25 +54,19 @@ static const NSUInteger kMostOff = 4;
   [list selectKey:[[list.rows valueForKey:@"key"] containsObject:key ?: @""] ? key : nil scrolls:scrolls];
 }
 
-/// The window of the device chosen, once it stands: one just left holds the room until the parent closes it.
-- (nullable MVWindow *)standing {
-  MVWindow *holder = [self holder];
-  return [MVStageOf(holder.screenView) isEqual:_chosen] ? holder : nil;
-}
-
 - (BOOL)opensWindow:(MVRow *)row {
-  return row.opens && [self standing];
+  return row.opens && [self holder];
 }
 
 - (BOOL)openNetworkHere {
-  MVWindow *standing = [self standing];
-  [standing.inspector.network openWindowThen:nil];
-  return standing != nil;
+  MVWindow *holder = [self holder];
+  [holder.inspector.network openWindowThen:nil];
+  return holder != nil;
 }
 
 - (void)openNetworkWaiting {
   NSDictionary *waits = _networkWaits;
-  if (!waits || ![self standing]) return;
+  if (!waits || ![self holder]) return;
   _networkWaits = nil;
   // an emulator that starts runs under its serial, and is told by its AVD's name
   BOOL emulator = [waits[@"kind"] isEqual:@"emulator"] && [_shown[@"name"] isEqual:waits[@"name"]];

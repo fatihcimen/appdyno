@@ -186,6 +186,11 @@ static void checkNetwork(void) {
   [(NSButton *)MVFindControl(hub.placeShown, @"network:phone 1") performClick:nil];
   MVPump(0.2);
   BOOL early = left.inspector.networkWindow.isVisible;
+  // no more does an act of the menu bar go to it: the one chosen is on its way, and the item says so
+  NSMenuItem *shake = [[NSMenuItem alloc] initWithTitle:@"" action:@selector(control:) keyEquivalent:@""];
+  shake.representedObject = @"shake";
+  BOOL waits = ![hub holder] && ![hub validateMenuItem:shake];
+  MVCheck(@"menu bar: while the device chosen connects nothing goes to the one just left, and the item says what it waits for", waits && [shake.toolTip isEqual:[NSString stringWithFormat:MVWord(@"%@ isn't connected yet."), @"phone 1"]], shake.toolTip);
   [left.inspector.networkWindow close];
   [stage handle:@"quit" message:@{}];
   stage = stageIn(hub, @"phone 1");

@@ -50,6 +50,8 @@
 - The Mac app keeps what became of each device: when it was listed, live, waiting, stopped and why, and gone, and when this Mac slept. A problem report holds the last 40 of these lines, each device by a number, so a picture that went away while nobody looked can be explained after.
 - An emulator that ends before it is up says why and what to do, in the Mac app too. After an emulator had been open for days, macOS could clear the file by which a new one finds the network helper they share: the new one ended after half a minute, and only "exited at once (code null)" was said.
 - The Mac app stays open when an agent closes a device's window with `show_mirror` `close`, or a script does with `appdyno mirror close`. Where the device stood in the Mac app, that closed the whole app window, with every other device in it.
+- A device chosen in the Mac app while two others open side by side is the one that comes. The first of the two took its place a moment later, and the room said the name of that one with no picture.
+- While a device connects, the menu bar's items that need it say so. They said **Choose a running device first.** with one chosen.
 - A capture by appdyno's proxy for a phone starts where another program has its port on the address the phone reaches this Mac at: it takes another port. It ended with "cannot listen".
 - On an iPhone or a simulator, a delete or a tab right after another key is no longer refused with `NO_FOCUS` where the Mac is slow. The runner looked once for a field with the focus; it now looks for up to a second before it says there is none.
 

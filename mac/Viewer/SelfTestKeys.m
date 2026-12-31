@@ -307,6 +307,7 @@ static void checkOpenNamed(void) {
   [hub choose:@"SIM"];
   MVWindow *room = [[MVWindow alloc] initInRoom:hub.room];
   [room configure:@{@"title": @"SIM",
+                    @"stage": @"SIM",
                     @"look": @{}}];
   [room useToolbar];
   on = named(hub) && on;
