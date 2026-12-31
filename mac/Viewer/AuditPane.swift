@@ -105,7 +105,8 @@ final class KeptSizeChoice: NSPopUpButton {
     none.isHidden = true
     sayUnchecked()
     setUpList()
-    card.widthAnchor.constraint(equalTo: column.shows.widthAnchor).isActive = true
+    // made with the pane: its first line and its list are asked for before it shows
+    _ = column
   }
 
   @available(*, unavailable)

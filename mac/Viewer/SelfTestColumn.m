@@ -62,8 +62,8 @@ static MVPaneFrame *_Nullable shown(MVWindow *window, NSInteger pane) {
     return !MVPassesDue();
   });
   [window.nsWindow layoutIfNeeded];
-  NSView *made = [window.inspector madePane:pane];
-  return [made respondsToSelector:@selector(column)] ? ((id<MVHeaded>)made).column : nil;
+  id<MVHeaded> made = (id<MVHeaded>)[window.inspector madePane:pane];
+  return made.column;
 }
 
 /// Where each part of a pane stands under the tabs, and what of it is out of its place.
@@ -87,11 +87,15 @@ static NSString *places(MVInspector *inspector, MVPaneFrame *column, NSMutableAr
     want += kUnderNarrows;
   }
   stands(@"shows", column.shows, want);
+  for (NSView *part in column.shows.arrangedSubviews)
+    if (!part.hidden && fabs(NSWidth([part alignmentRectForFrame:part.frame]) - NSWidth(column.bounds)) > 0.5) [wrong addObject:[NSString stringWithFormat:@"%@ %.0f wide of %.0f", part.className, NSWidth([part alignmentRectForFrame:part.frame]), NSWidth(column.bounds)]];
   if (column.hasFoot) {
     NSRect foot = [column.foot convertRect:column.foot.bounds toView:inspector];
     NSView *rule = column.foot.subviews.firstObject;
     NSRect line = [rule convertRect:rule.bounds toView:inspector];
     BOOL whole = fabs(NSHeight(foot) - kFoot) < 0.5 && fabs(NSMinY(foot)) < 0.5 && fabs(NSMinX(line)) < 0.5 && fabs(NSMaxX(line) - NSWidth(inspector.bounds)) < 0.5;
+    for (NSView *over = rule; over && over != inspector; over = over.superview)
+      if (over.layer.cornerRadius > 0) [wrong addObject:[NSString stringWithFormat:@"%@ cuts the foot's rule", over.className]];
     if (!whole || fabs(NSMaxY(line) - NSMaxY(foot)) > 0.5) [wrong addObject:[NSString stringWithFormat:@"foot %@ under %@ in %.0f", NSStringFromRect(foot), NSStringFromRect(line), NSWidth(inspector.bounds)]];
   }
   if (NSHeight(column.head.frame) != 24) [wrong addObject:[NSString stringWithFormat:@"state %.0f high", NSHeight(column.head.frame)]];

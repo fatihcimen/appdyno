@@ -40,8 +40,8 @@ extension String {
   var onMark: (([AnyHashable: Any]?) -> Void)?
   var onCompare: (([AnyHashable: Any]?) -> Void)?
   let head = MVPaneHead(saying: "", refresh: "designAgain", target: nil, action: #selector(again))
-  // what to compare with stands where every pane has what its list is of, and Compare at the foot: neither moves as what
-  // came of it comes
+  // what to compare with stands where every pane has what its list is of, and Compare at the foot: neither moves as
+  // what came of it comes
   lazy var column = MVPaneFrame(
     in: self, segments: nil, head: head, narrows: [MVFieldPlate(field, nil), chooseButton],
     shows: [token, found, none, list, card, notes, MVPaneGap()], adds: [], acts: [compareButton])
@@ -85,7 +85,8 @@ extension String {
     notes.maximumNumberOfLines = 0
     notes.isSelectable = true
     for later in [token, found, list, card, notes] { later.isHidden = true }
-    card.widthAnchor.constraint(equalTo: column.shows.widthAnchor).isActive = true
+    // made with the pane: what it says is asked for before it shows
+    _ = column
     card.act(self)
     registerForDraggedTypes([.fileURL, .URL, .string])
     let told = NotificationCenter.default

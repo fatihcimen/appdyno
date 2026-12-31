@@ -6,6 +6,8 @@ private let rowHigh = 24.0, footHigh = 48.0
 private let underSegments = 8.0, underState = 4.0, underNarrows = 12.0, between = 8.0
 /// What stands under the last thing shown: the room over a foot, or the pane's own edge.
 private let overFoot = 12.0, overEdge = 16.0
+/// What the pane shows is as wide as the column before its own words are whole.
+private let asWide = NSLayoutConstraint.Priority(NSLayoutConstraint.Priority.defaultHigh.rawValue + 1)
 /// How far a pane stands in from the Inspector's edges, which the foot's rule runs to.
 private let inset = 16.0
 
@@ -35,6 +37,12 @@ private let inset = 16.0
     self.shows = MVPaneStack(shows, between)
     foot = PaneFoot(MVPaneFoot(adds, acts))
     super.init(frame: .zero)
+    // a scroll view and a card hold their parts by constraints, which a column's own alignment is too weak to stretch
+    for view in shows {
+      let wide = view.widthAnchor.constraint(equalTo: self.shows.widthAnchor)
+      wide.priority = asWide
+      wide.isActive = true
+    }
     head.stand(in: self.shows)
     hasSegments = segments != nil
     hasNarrows = !narrows.isEmpty
