@@ -28,6 +28,7 @@ export {
   REFUSAL_WORDS,
   spokenDone,
 } from './activity-words.js';
+export { type Marks, marksOf } from './hub-marks.js';
 export { CREATE_REFUSED, NO_TOOLS, NOTHING_MADE, SLOW } from './hub-list.js';
 export { NOT_SHAKEN, savedWords } from './controls.js';
 export { SETTINGS_SAY } from './settings.js';

@@ -14,9 +14,9 @@ brew install --cask fatihcimen/appdyno/appdyno
 
 Homebrew kullanmıyorsanız `Appdyno-<version>-arm64.dmg` dosyasını [sürümler](https://github.com/fatihcimen/appdyno/releases) sayfasından indirin, açın ve Appdyno'yu Applications klasörüne sürükleyin.
 
-1. Appdyno'yu açın. macOS internetten gelen bir uygulamayı açmak isteyip istemediğinizi bir kez sorar: Open'a tıklayın. Hub açılır, menü çubuğunda cihazlarınızla birlikte bir simge kalır.
+1. Appdyno'yu açın. macOS internetten gelen bir uygulamayı açmak isteyip istemediğinizi bir kez sorar: Open'a tıklayın. Hub açılır, menü çubuğunda cihazlarınızı ve her birinin şu an kimde olduğunu gösteren bir simge kalır.
 2. Kenar çubuğunda Yapay Zekâ İstemcileri'ni açın ve kullandığınızın yanındaki Ekle'yi seçin. Hemen eklenir, Geri Al onu geri alır. O istemciyi yeniden başlatın, sonra ondan bir şey isteyin: aynı sayfada kopyalayabileceğiniz istekler var.
-3. Android Studio kurulu değilse, Android için menü çubuğundan Android için adb'yi Edinin'i seçin. Google'ın koşullarını kabul ettiğinizde Google'ın platform-tools paketini (16 MB) indirir ve sabit bir hash ile doğrular.
+3. Android Studio kurulu değilse, Android için hub'da Telefon Bağla'yı açın ve Kabul Et ve adb'yi Al'ı seçin. Google'ın koşullarını kabul ettiğinizde Google'ın platform-tools paketini (16 MB) indirir ve sabit bir hash ile doğrular.
 4. Kenar çubuğundan bir cihaz seçin. Ekranı açılır; üzerinde tıklayabilir, yazabilir, kaydırabilirsiniz.
 
 Uygulama bir yapay zekâ istemcisi olmadan da çalışır. Hub'daki karşılama aynı adımları tek sayfada yaptırır; Yardım → Hoş geldiniz onu yeniden gösterir.
@@ -68,7 +68,7 @@ Bir ajan, istediğiniz işi sormadan yapar ve ne yaptığını söyler. Veri kay
 
 ## Terminalden kullanın
 
-Menü çubuğundaki PATH'e Ekle, `appdyno` komutunu her terminalde çalışır hale getirir. `/usr/local/bin/appdyno` konumuna bir bağlantı koyar; macOS parolanızı sorabilir.
+**Ayarlar › Bu Mac**'teki PATH'e Ekle, `appdyno` komutunu her terminalde çalışır hale getirir. `/usr/local/bin/appdyno` konumuna bir bağlantı koyar; macOS parolanızı sorabilir.
 
 Eklenmeyi bekleyen birden fazla istemci varsa Tümüne Ekle, `appdyno install` ile aynı işi yapar. Eklediğiniz bir istemcinin altındaki Değişen Satırlar, neyin nereye yazıldığını gösterir.
 

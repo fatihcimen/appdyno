@@ -83,7 +83,7 @@ cache=.ci/cache/lint-native
 mkdir -p "$cache"
 digest() { if command -v sha256sum >/dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
 sha() { digest | cut -c1-64; }
-headers=$(digest scripts/lint-native.sh mac/Viewer/*.h ios/SimHelper/*.h | sha)
+headers=$(digest scripts/lint-native.sh mac/Viewer/*.h mac/App/*.h ios/SimHelper/*.h | sha)
 # a sum that cannot be made tells no change: no file is then taken for unchanged, nor kept as clean
 summed=1
 [ ${#headers} -eq 64 ] || summed=""

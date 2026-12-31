@@ -16,6 +16,8 @@ import { describe, expect, it } from 'vitest';
 import { root, toolsOf } from './ci-shell.js';
 
 const SCRIPT = readFileSync(join(root, 'scripts/lint-native.sh'), 'utf8');
+/** The app's own process, its menu and what it says of the devices. */
+const APP = ['mac/App/Menu.m', 'mac/App/MenuDevices.m', 'mac/App/Run.m'];
 /** The viewer's sources a tree holds, in the order a glob lists them: a self test's and a fixture's among them. */
 const VIEWER = [
   'Alpha.m',
@@ -75,7 +77,8 @@ const tree = () => {
   put('scripts/lint-native.sh', SCRIPT);
   for (const f of VIEWER) put(`mac/Viewer/${f}`);
   put('mac/Viewer/Viewer.h');
-  put('mac/App/Menu.m');
+  for (const f of APP) put(f);
+  put('mac/App/MenuDevices.h');
   put('mac/App/Run.h');
   put('mac/App/appdyno.rb');
   put('mac/TextScan/TextScan.m');
@@ -134,18 +137,15 @@ const EXPECTED = (() => {
   return [
     ...viewer.filter((f) => !/\/(SelfTest|Fixtures)/.test(f)).map((f) => syntax(MACOS, f)),
     ...viewer.map((f) => syntax(`${MACOS} -DMV_SELFTEST`, f)),
-    ...[
-      'mac/App/Menu.m',
-      'mac/Viewer/Updates.m',
-      'mac/Viewer/Defaults.m',
-      'mac/Viewer/WordsTable.m',
-    ].map((f) => syntax(MACOS, f)),
+    ...[...APP, 'mac/Viewer/Updates.m', 'mac/Viewer/Defaults.m', 'mac/Viewer/WordsTable.m'].map(
+      (f) => syntax(MACOS, f),
+    ),
     syntax(MACOS, 'mac/TextScan/TextScan.m'),
     syntax('clang -fobjc-arc', 'ios/SimHelper/SimHID.m'),
     syntax('clang -fobjc-arc', 'ios/SimHelper/SimPresents.m'),
     syntax('clang', 'ios/SimHelper/SimEnergy.m'),
     ...helpers.map((f) => syntax(SIMULATOR, f)),
-    ...[...viewer, 'mac/App/Menu.m', 'mac/TextScan/TextScan.m'].map(
+    ...[...viewer, ...APP, 'mac/TextScan/TextScan.m'].map(
       (f) => `${MACOS} -DMV_SELFTEST ${f} ${ANALYZE}`,
     ),
     `clang -fobjc-arc ios/SimHelper/SimHID.m ${ANALYZE}`,

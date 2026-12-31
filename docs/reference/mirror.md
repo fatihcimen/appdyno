@@ -133,6 +133,7 @@ The sidebar lists what needs you first, then phones, simulators and emulators. W
 - A phone's screen opens only when you choose the phone.
 - A device you leave for another stays connected. For a while its picture goes on too, so coming back is instant: up to six simulators for 30 minutes, three emulators for 10 and two phones for 2. After that only the picture stops, and it starts again as you come back.
 - Under a device's name stands who is on it: **Acme Agent needs you** with an amber hand where an agent asks for you, **You have it · Acme Agent waits** where you took the device over, and else the name of the client whose agent drives it, with a purple sparkle. A client that gave no name is **In use by an agent**. Window › **Side by Side** opens up to 4 such devices in windows beside the hub.
+- The app's icon in the menu bar lists the devices with the same states, those that need you first, with what is asked of you. **Hand Back** is there while you have a device. The icon shows a hand while an agent asks for you.
 - **Workspace**, under the devices, holds Network, Tests, AI Clients and Help, and stays in sight however long the list is.
 
 The first time, with nothing running, the hub shows a welcome of three steps, each done on that page and ticked as you do it: run a device, add appdyno to your AI client, copy a request. Help → Welcome shows it again.

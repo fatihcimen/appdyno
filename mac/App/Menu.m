@@ -1,6 +1,7 @@
 // The app's own process: its item in the menu bar, and what starts the hub and a window. It holds no device, and no
-// Node runs while it waits. The hub and each window are the command line's `appdyno`, in processes of their own, so
-// the app and the npm package run one code, and a crash there costs this nothing.
+// Node runs while it waits, but for a short look at the devices as an agent asks the person for something. The hub and
+// each window are the command line's `appdyno`, in processes of their own, so the app and the npm package run one code,
+// and a crash there costs this nothing.
 //   Appdyno           the hub, and the item in the menu bar
 //   Appdyno --behind  the same, kept off every screen, for a test on a Mac a person is using
 //   Appdyno --menu    prints what the menu lists, and ends
@@ -8,6 +9,7 @@
 #import "../Viewer/Defaults.h"
 #import "../Viewer/Updates.h"
 #import "../Viewer/Words.h"
+#import "MenuDevices.h"
 #import "Run.h"
 #import <Cocoa/Cocoa.h>
 #import <libproc.h>
@@ -20,6 +22,8 @@ static NSString *const SaidNo = @"declinedUpdate";
 static NSString *const LookedAt = @"lastUpdateCheck";
 /// A look a day, by the clock on the wall: a timer of a day counts no sleep, and a laptop sleeps most of its days.
 static const NSTimeInterval kDay = 24 * 60 * 60, kHour = 60 * 60;
+/// While the icon shows a hand it looks again this often: a request whose agent has gone leaves its folder as it was.
+static const NSTimeInterval kAskedAgain = 30;
 
 @interface AppMenu : NSObject <NSApplicationDelegate, NSMenuDelegate>
 @end
@@ -31,7 +35,9 @@ static const NSTimeInterval kDay = 24 * 60 * 60, kHour = 60 * 60;
   NSArray<NSDictionary *> *_devices;
   /// Why each list that could not be read was not, with what to do.
   NSArray<NSDictionary *> *_failed;
-  BOOL _noAdb, _noEmulator;
+  /// The folder a request for the person is put in, watched while the menu is closed; and the looks it leads to.
+  dispatch_source_t _requests;
+  NSTimer *_look, *_again;
   /// The release offered now, which is all an Install from the window may install, and what was said of it.
   NSString *_update;
   NSDictionary *_offered;
@@ -58,6 +64,7 @@ static const NSTimeInterval kDay = 24 * 60 * 60, kHour = 60 * 60;
   Ask(@[@"install", @"--moved"], ^(__unused int code, __unused NSString *words){});
   [self showItem];
   [self openHub];
+  [self read:^{}];
   // a test's app, off every screen, asks no network
   if (_behind) return;
   [self listenToWindow];
@@ -163,9 +170,12 @@ static const NSTimeInterval kDay = 24 * 60 * 60, kHour = 60 * 60;
   [self tellHub:MVHubShowSettings info:nil];
 }
 
-/// The hub's sheet for a new emulator, as its own New Emulator… opens it.
-- (void)newEmulator {
-  [self tellHub:MVHubNewEmulator info:nil];
+/// The device goes back to its agents: its window, whichever process it is in, hears it from where the hand is kept.
+- (void)handBack:(NSMenuItem *)item {
+  NSString *name = MVNameOf(item.representedObject, _devices);
+  Ask(@[@"devices", @"--hand-back", item.representedObject], ^(int code, NSString *said) {
+    if (code != 0) [self tell:MVFormat(@"%@ could not be handed back", @[name]) saying:said];
+  });
 }
 
 /// A device chosen here: in the hub, or in a window of its own where a person chose so in Settings.
@@ -209,9 +219,7 @@ static const NSTimeInterval kDay = 24 * 60 * 60, kHour = 60 * 60;
 
 - (void)showItem {
   _item = [NSStatusBar.systemStatusBar statusItemWithLength:NSSquareStatusItemLength];
-  _item.button.image = [NSImage imageNamed:@"menuTemplate"];
-  _item.button.image.template = YES;
-  _item.button.image.accessibilityDescription = @"Appdyno";
+  [self showAsked];
   _item.menu = [NSMenu new];
   _item.menu.delegate = self;
   [self fill:_item.menu];
@@ -270,7 +278,7 @@ static const NSTimeInterval kDay = 24 * 60 * 60, kHour = 60 * 60;
 - (void)openWindow:(NSMenuItem *)item {
   NSMutableArray *words = [@[@"mirror", @"--device", item.representedObject] mutableCopy];
   if (_behind) [words addObject:@"--behind"];
-  NSString *name = item.title;
+  NSString *name = MVNameOf(item.representedObject, _devices);
   NSString *log = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"appdyno-mirror-%@.log", NSUUID.UUID.UUIDString]];
   [NSFileManager.defaultManager createFileAtPath:log contents:nil attributes:nil];
   NSFileHandle *out = [NSFileHandle fileHandleForWritingAtPath:log];
@@ -300,9 +308,40 @@ static const NSTimeInterval kDay = 24 * 60 * 60, kHour = 60 * 60;
     NSDictionary *read = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL] : nil;
     self->_devices = read[@"devices"] ?: @[];
     self->_failed = read[@"failed"];
-    self->_noAdb = ![read[@"adb"] boolValue];
-    self->_noEmulator = [read[@"emulator"] isEqual:@NO];
+    [self showAsked];
+    [self watch:read[@"handoff"]];
     done();
+  });
+}
+
+/// The icon says that an agent asks the person for something, with the menu closed too.
+- (void)showAsked {
+  NSDictionary *asked = MVAskedOn(_devices);
+  _item.length = asked ? NSVariableStatusItemLength : NSSquareStatusItemLength;
+  _item.button.image = MVItemIcon(asked);
+  // not the look a change led to: one that came during the look now ending is in none of what it says
+  [_again invalidate];
+  _again = asked ? [self lookAfter:kAskedAgain] : nil;
+}
+
+- (NSTimer *)lookAfter:(NSTimeInterval)seconds {
+  NSTimer *timer = [NSTimer scheduledTimerWithTimeInterval:seconds
+                                                   repeats:NO
+                                                     block:^(__unused NSTimer *due) {
+                                                       [self read:^{}];
+                                                     }];
+  timer.tolerance = seconds / 4;
+  return timer;
+}
+
+/// A look follows the last of the changes that come together. Nothing runs while none comes.
+- (void)watch:(NSString *)folder {
+  if (_requests || ![folder isKindOfClass:NSString.class]) return;
+  _requests = MVWatchFolder(folder, ^(BOOL gone) {
+    // a folder put away is made again by the next look, which watches the new one
+    if (gone) self->_requests = nil;
+    [self->_look invalidate];
+    self->_look = [self lookAfter:0.5];
   });
 }
 
@@ -321,7 +360,7 @@ static const NSTimeInterval kDay = 24 * 60 * 60, kHour = 60 * 60;
 
 - (void)fill:(NSMenu *)menu {
   [menu removeAllItems];
-  [self add:@"Open Hub" to:menu action:@selector(openHub)];
+  [self add:@"Open Appdyno" to:menu action:@selector(openHub)];
   [menu addItem:NSMenuItem.separatorItem];
   // none is there only where every list was read: one that was not says so, with why under the pointer
   if (!_devices.count && !_failed.count) [menu addItemWithTitle:MVWord(_devices ? @"No devices" : @"Looking for devices…") action:nil keyEquivalent:@""];
@@ -332,18 +371,8 @@ static const NSTimeInterval kDay = 24 * 60 * 60, kHour = 60 * 60;
     NSString *why = colon.location == NSNotFound ? @"" : [MVCapitalized(MVWord([said substringFromIndex:NSMaxRange(colon)])) stringByAppendingString:@"\n"];
     [menu addItemWithTitle:MVWord(head) action:nil keyEquivalent:@""].toolTip = [why stringByAppendingString:fix];
   }
-  for (NSDictionary *device in _devices) {
-    NSString *name = device[@"model"] ?: device[@"serial"];
-    NSMenuItem *item = [menu addItemWithTitle:name action:@selector(openDevice:) keyEquivalent:@""];
-    item.target = self;
-    item.representedObject = device[@"serial"];
-  }
-  if (_noAdb) [self add:@"Get adb for Android…" to:menu action:@selector(getAdb)];
-  // the hub's sheet says what it downloads, whose terms, and how far along it is
-  if (_noEmulator) [self add:@"New Emulator…" to:menu action:@selector(newEmulator)];
+  MVAddDevices(menu, _devices, self, @selector(openDevice:), @selector(handBack:));
   [menu addItem:NSMenuItem.separatorItem];
-  [self add:@"Add to PATH…" to:menu action:@selector(putOnPath)];
-  [self add:@"Add to All AI Clients…" to:menu action:@selector(addToClients)];
   [self add:_update ? @"Update Available…" : @"Check for Updates…" to:menu action:@selector(checkForUpdates)];
   [self add:@"Settings…" to:menu action:@selector(showSettings)];
   [menu addItem:NSMenuItem.separatorItem];
@@ -355,8 +384,9 @@ static const NSTimeInterval kDay = 24 * 60 * 60, kHour = 60 * 60;
   [self read:^{
     [self fill:self->_item.menu];
     printf("in the menu bar: %s\n", self->_item.button.window.visible ? "yes" : "no");
+    if (MVAskedOn(self->_devices)) printf("its icon: %s\n", self->_item.button.image.accessibilityDescription.UTF8String);
     for (NSMenuItem *item in self->_item.menu.itemArray)
-      if (!item.separatorItem) printf("%s\n", item.title.UTF8String);
+      if (!item.separatorItem) printf("%s\n", MVItemLine(item).UTF8String);
     [NSApp terminate:nil];
   }];
 }
@@ -384,33 +414,6 @@ static const NSTimeInterval kDay = 24 * 60 * 60, kHour = 60 * 60;
   alert.informativeText = text;
   MVAlertDetails(alert, details);
   [alert runModal];
-}
-
-- (void)doing:(NSArray<NSString *> *)words title:(NSString *)title {
-  Ask(words, ^(__unused int code, NSString *said) {
-    [self tell:title saying:said];
-  });
-}
-
-- (void)putOnPath {
-  if ([self confirm:MVWord(@"Add appdyno to the PATH?")
-             saying:MVWord(@"Every terminal will find appdyno. This adds a link at /usr/local/bin/appdyno, and macOS may ask for your password.")
-               with:MVWord(@"Add to PATH")])
-    [self doing:@[@"path"] title:MVWord(@"appdyno on the PATH")];
-}
-
-- (void)addToClients {
-  Ask(@[@"install", @"--dry-run"], ^(__unused int code, NSString *said) {
-    if ([self confirm:MVWord(@"Add Appdyno to these AI clients?") saying:said with:MVWord(@"Add")])
-      [self doing:@[@"install", @"--yes"] title:MVWord(@"AI clients")];
-  });
-}
-
-- (void)getAdb {
-  if ([self confirm:MVWord(@"Download adb from Google?")
-             saying:MVWord(@"Android phones need adb, and Google's terms keep it out of this app. This downloads Google's platform-tools, 16 MB, and checks it. By downloading you accept Google's terms: https://developer.android.com/studio/terms")
-               with:MVWord(@"Accept and Download")])
-    [self doing:@[@"tools", @"install", @"adb", @"--accept-license"] title:@"adb"];
 }
 
 - (void)quit {

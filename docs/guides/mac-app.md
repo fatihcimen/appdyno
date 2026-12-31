@@ -14,9 +14,9 @@ brew install --cask fatihcimen/appdyno/appdyno
 
 With no Homebrew, download `Appdyno-<version>-arm64.dmg` from the [releases](https://github.com/fatihcimen/appdyno/releases), open it, and drag Appdyno to Applications.
 
-1. Open Appdyno. macOS asks once whether to open an app from the internet: click Open. The hub opens, and an icon stays in the menu bar with your devices.
+1. Open Appdyno. macOS asks once whether to open an app from the internet: click Open. The hub opens, and an icon stays in the menu bar with your devices and whose each one is now.
 2. In the sidebar, open AI Clients and choose Add beside the client you use. It is added at once, and Undo takes it back. Restart that client, then ask it for something: the same page has requests to copy.
-3. For Android with no Android Studio, choose Get adb for Android in the menu bar. It downloads Google's platform-tools, 16 MB, once you accept Google's terms, and checks them against a pinned hash.
+3. For Android with no Android Studio, open Connect a Phone in the hub and choose Accept and Get adb. It downloads Google's platform-tools, 16 MB, once you accept Google's terms, and checks them against a pinned hash.
 4. Pick a device in the sidebar. Its screen opens, and you can click, type and scroll on it.
 
 The app works without an AI client too. The welcome in the hub does the same steps on one page; Help → Welcome shows it again.
@@ -68,7 +68,7 @@ An agent goes ahead with what you asked it for, and says what it did. To be aske
 
 ## Use it from the terminal
 
-Add to PATH, in the menu bar, makes `appdyno` work in every terminal. It puts a link at `/usr/local/bin/appdyno`, and macOS may ask for your password.
+Add to PATH, in **Settings › This Mac**, makes `appdyno` work in every terminal. It puts a link at `/usr/local/bin/appdyno`, and macOS may ask for your password.
 
 Add to All, where more than one waits to be added, does what `appdyno install` does. Changed Lines, under a client you added, shows what was written and where.
 

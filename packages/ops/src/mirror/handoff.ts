@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
-import { rmSync } from 'node:fs';
+import { mkdirSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   callClient,
   callDeadline,
@@ -7,6 +8,7 @@ import {
   pause,
   readState,
   reportProgress,
+  stateDir,
   writeState,
 } from '@appdyno/core';
 import { z } from 'zod';
@@ -40,6 +42,13 @@ const Done = z.object({ id: z.string(), cannot: z.string().optional() });
 
 /** The state folder's folder where a server and a window say what concerns a person: no tool call writes in it. */
 export const HANDOFF = 'handoff';
+
+/** Where that folder is, made where none is yet: the item in the menu bar watches it, and asks nothing till it changes. */
+export function handoffFolder() {
+  const folder = join(stateDir(), HANDOFF);
+  mkdirSync(folder, { recursive: true, mode: 0o700 });
+  return folder;
+}
 
 const requestFile = (serial: string) => deviceStateFile(HANDOFF, serial);
 const doneFile = (serial: string) => `${requestFile(serial)}.done`;

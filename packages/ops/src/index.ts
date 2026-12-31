@@ -74,7 +74,7 @@ export {
   startRecording,
 } from './flow/shared.js';
 export { holdDebugger } from './debug/holder.js';
-export { handoffDone, handoffRequest } from './mirror/handoff.js';
+export { handoffDone, handoffFolder, handoffRequest } from './mirror/handoff.js';
 export {
   handBack,
   notesOf,

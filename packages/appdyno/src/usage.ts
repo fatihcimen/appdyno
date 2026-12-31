@@ -77,7 +77,7 @@ export const COMMANDS = {
     what: 'from the app: put this appdyno on the PATH of every shell, or take it off',
   },
   devices: {
-    flags: { cloud: value('words'), json: unsaidOn },
+    flags: { cloud: value('words'), json: unsaidOn, 'hand-back': unsaidValue },
     what: 'the connected devices; --cloud, instead, the phones BrowserStack and TestMu offer whose names hold the words, each as --device takes it',
   },
   demo: {

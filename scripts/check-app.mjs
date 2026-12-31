@@ -427,7 +427,7 @@ try {
   await step('the menu lists what a stranger has', () => {
     const r = say(menu, '--menu');
     if (r.status !== 0) throw new Error(`exit ${String(r.status)}: ${r.stderr}`);
-    if (!r.stdout.includes('in the menu bar: yes\nOpen Hub')) throw new Error(r.stdout);
+    if (!r.stdout.includes('in the menu bar: yes\nOpen Appdyno')) throw new Error(r.stdout);
     if (!r.stdout.includes('Check for Updates…\nSettings…')) throw new Error(r.stdout);
     return r.stdout.trim().split('\n').join(' | ');
   });
@@ -466,9 +466,9 @@ try {
     if (!doctor?.startsWith('ok')) throw new Error(doctor);
     return doctor.trim();
   });
-  await step('the menu no longer asks for adb', () => {
+  await step('the menu holds no act of setup, which the window has', () => {
     const r = say(menu, '--menu');
-    if (r.stdout.includes('Get adb')) throw new Error(r.stdout);
+    if (/adb|PATH|AI Clients/.test(r.stdout)) throw new Error(r.stdout);
     return r.stdout.trim().split('\n').join(' | ');
   });
   await step('the hub opens from the app, behind, and is the viewer it carries', async () => {

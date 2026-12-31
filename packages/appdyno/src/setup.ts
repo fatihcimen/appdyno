@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
@@ -16,8 +15,6 @@ import {
 } from '@appdyno/cli';
 import { listAll, run, type DeviceProvider } from '@appdyno/core';
 import {
-  Adb,
-  emulatorBin,
   acceptTerms,
   installAdb,
   installBundletool,
@@ -25,8 +22,9 @@ import {
   PLATFORM_TOOLS,
 } from '@appdyno/driver-android';
 import { iosSerial } from '@appdyno/driver-apple';
-import { checkLine, offeredBy, offeredLines } from '@appdyno/ops';
+import { checkLine, handBack, handoffFolder, offeredBy, offeredLines } from '@appdyno/ops';
 import { checkClients } from './client-check.js';
+import { menuDevices } from './menu-list.js';
 import { COMMANDS, usage } from './usage.js';
 
 const out = (line: string) => console.log(line);
@@ -137,9 +135,10 @@ export async function toolsCommand(args: string[], err: (line: string) => void):
 }
 
 /**
- * `devices`: a line each, or for the menu bar what it lists, whether adb is here at all, and an emulator. A driver that
- * could not list is said on stderr, and with nothing listed beside it the list is no answer: it exits 1. With `--cloud`,
- * what the device services offer by those words instead.
+ * `devices`: a line each, or for the menu bar what it lists, with the folder a request for the person is put in, which
+ * it watches. A driver that could not list is said on stderr, and with nothing listed beside it the list is no answer: it
+ * exits 1. With `--cloud`, what the device services offer by those words instead; with `--hand-back`, the menu bar's
+ * Hand Back.
  */
 export async function devicesCommand(
   args: string[],
@@ -153,22 +152,21 @@ export async function devicesCommand(
     for (const line of offeredLines(found, values.cloud, Infinity)) out(line);
     return 0;
   }
+  if (values['hand-back'] !== undefined) {
+    handBack(values['hand-back']);
+    return 0;
+  }
   const { listed: found, failed } = await listAll(providers);
   for (const { message, hint } of failed) {
     err(message);
     if (hint) err(`     fix: ${hint}`);
   }
   if (values.json) {
-    const adb = await run(new Adb().bin, ['version']).then(
-      () => true,
-      () => false,
-    );
     const why = failed.map(({ message, hint }) => ({ said: message, ...(hint && { fix: hint }) }));
     out(
       JSON.stringify({
-        devices: found,
-        adb,
-        emulator: existsSync(emulatorBin()),
+        devices: await menuDevices(providers, found),
+        handoff: handoffFolder(),
         ...(why.length > 0 && { failed: why }),
       }),
     );

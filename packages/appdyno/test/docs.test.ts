@@ -218,7 +218,9 @@ describe('a page', () => {
     const english = [...read('mac/Viewer/WordsMenus.m').matchAll(/\{"([^"]+)…", "[^"]+…"\}/g)]
       .map((m) => must(m[1], 'a menu item'))
       .filter((title) => title.split(' ').length >= 3);
-    expect(english).toContain('Add to All AI Clients');
+    expect(english).toContain('Check for Updates');
+    // these were the menu bar's items, and are the window's buttons, whose names end in no dots
+    english.push('Add to All AI Clients', 'Get adb for Android');
     expect(
       pages
         .filter((p) => p.endsWith('.tr.md') && !p.endsWith('tools-tested.tr.md'))
