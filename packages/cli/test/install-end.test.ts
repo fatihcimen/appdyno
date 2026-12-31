@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { must } from '@appdyno/core';
 import { asHost } from '@appdyno/testing/fake-host.js';
 import { describe, expect, it, vi } from 'vitest';
-import { CLIENTS } from '../src/clients.js';
+import { CLIENTS, type Client } from '../src/clients.js';
 import type { Found } from '../src/install-end.js';
 import { install, type InstallOptions } from '../src/install.js';
 
@@ -24,14 +24,20 @@ const EMULATOR: Found = {
   ready: true,
 };
 
+/** One whose entry is all it has, and one with a setting beside the entry. */
+const PLAIN = must(
+  CLIENTS.find((c) => c.format === 'jsonc' && !c.dock),
+  'a plain client',
+);
+const SET = must(
+  CLIENTS.find((c) => c.allows && 'entry' in c.allows && c.format !== 'toml'),
+  'a client with a setting in its entry',
+);
+
 /** A home with these clients in it, none of which has the entry yet. */
-function homeOf(...names: string[]) {
+function homeOf(...clients: Client[]) {
   const home = mkdtempSync(join(tmpdir(), 'appdyno-home-'));
-  for (const name of names) {
-    const { files, format } = must(
-      CLIENTS.find((c) => c.name === name),
-      name,
-    );
+  for (const { files, format } of clients) {
     const file = join(home, must(files[0], 'its file'));
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, format === 'toml' ? '' : '{}\n');
@@ -54,9 +60,9 @@ const running =
 
 describe('the end of an install', () => {
   it('names the clients to reopen, and what to ask of the device that runs', async () => {
-    const home = homeOf('Cursor', 'Gemini CLI');
+    const home = homeOf(PLAIN, SET);
     expect(await ended(home, { devices: running(SIMULATOR) })).toEqual([
-      'Added to Cursor and Gemini CLI.',
+      `Added to ${PLAIN.name} and ${SET.name}.`,
       '1. Quit and reopen them.',
       '2. iPhone 17 Pro is running. Ask:',
       '   Open Settings on the simulator and tell me its iOS version.',
@@ -104,7 +110,7 @@ describe('the end of an install', () => {
       'iPhone 17 Pro and tell me its iOS version',
     ],
   ])('asks of %s', async (_, devices, runs, asks) => {
-    const lines = await ended(homeOf('Cursor'), { devices: running(...devices) });
+    const lines = await ended(homeOf(PLAIN), { devices: running(...devices) });
     expect(lines.slice(1, 4)).toEqual([
       '1. Quit and reopen it.',
       `2. ${runs}. Ask:`,
@@ -119,12 +125,12 @@ describe('the end of an install', () => {
     ];
     const asleep = { ...SIMULATOR, ready: false };
     for (const devices of [running(), running(asleep), () => Promise.reject(new Error('no adb'))])
-      expect((await ended(homeOf('Cursor'), { devices })).slice(2, 4)).toEqual(none);
+      expect((await ended(homeOf(PLAIN), { devices })).slice(2, 4)).toEqual(none);
   });
 
   it('ends the same where the client is to ask before each tool, once it has the entry', async () => {
-    const [added, reopen] = await ended(homeOf('Cursor'), { askEachTool: true });
-    expect([added, reopen]).toEqual(['Added to Cursor.', '1. Quit and reopen it.']);
+    const [added, reopen] = await ended(homeOf(PLAIN), { askEachTool: true });
+    expect([added, reopen]).toEqual([`Added to ${PLAIN.name}.`, '1. Quit and reopen it.']);
   });
 
   it("sends the app's own copy to the app", async () => {
@@ -132,20 +138,20 @@ describe('the end of an install', () => {
       command: '/Applications/Appdyno.app/Contents/Resources/bin/appdyno',
       args: ['mcp'],
     };
-    expect((await ended(homeOf('Cursor'), { server })).at(-1)).toBe(
+    expect((await ended(homeOf(PLAIN), { server })).at(-1)).toBe(
       'See it happen in the Appdyno app.',
     );
   });
 
   it('names no prompt for a removal or a changed setting, and lists no device for one', async () => {
-    const home = homeOf('Gemini CLI');
+    const home = homeOf(SET);
     const devices = vi.fn(running(SIMULATOR));
     await ended(home);
     expect(await ended(home, { askEachTool: true, devices })).toEqual([
-      'Changed for Gemini CLI. Quit and reopen it.',
+      `Changed for ${SET.name}. Quit and reopen it.`,
     ]);
     expect(await ended(home, { remove: true, devices })).toEqual([
-      'Removed from Gemini CLI. Quit and reopen it.',
+      `Removed from ${SET.name}. Quit and reopen it.`,
     ]);
     expect(await ended(home, { dryRun: true, devices })).toEqual([]);
     expect(devices).not.toHaveBeenCalled();

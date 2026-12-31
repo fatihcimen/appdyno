@@ -3,7 +3,7 @@ import { hostCan, kindOf, type ListedDevice } from '@appdyno/core';
 /** A device as a driver lists it, and whose it is. */
 export type Found = ListedDevice & { platform: 'ios' | 'android' };
 
-/** `Cursor`, `Cursor and Zed`, `Cursor, Zed and Cline CLI`. */
+/** `A`, `A and B`, `A, B and C`. */
 const listed = (names: string[]) =>
   names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`;
 
