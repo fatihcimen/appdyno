@@ -39,7 +39,6 @@ import { AndroidAgentLauncher } from './agent.js';
 import { AgentReach } from './reach.js';
 import { clearStaleTestLocation, clearTestLocation, setTestLocation } from './location.js';
 import { AndroidApps } from './apps.js';
-import type { InstallAnswers } from './install-consent.js';
 import { linkRefused } from './links.js';
 import { AndroidEvents } from './events.js';
 import { AndroidSettings, emulatorConsole } from './settings.js';
@@ -49,6 +48,7 @@ import { AndroidMedia } from './media.js';
 import { AndroidNetwork } from './network.js';
 import { androidPassive } from './passive.js';
 import { AndroidPerf } from './perf/index.js';
+import type { AndroidOptions } from './device-options.js';
 import { AndroidMirror } from './mirror.js';
 import { androidHardware } from './hardware.js';
 import { EmulatorMirror } from './mirror-emulator.js';
@@ -64,20 +64,6 @@ import { noWindowHint } from './window-dump.js';
 /** The AVD's name as an emulator of API 30 and later says it, as one before, and a device's serial number. */
 const IDENTITY =
   'getprop ro.boot.qemu.avd_name; getprop ro.kernel.qemu.avd_name; getprop ro.serialno';
-
-export type AndroidOptions = {
-  /**
-   * How long the first call after a drop waits for an unplugged or rebooting device to come back before it reaches the
-   * agent (0: not at all); later calls are refused at once until adb lists it again. Only a read is sent again on a
-   * connection that dropped under it: an action may have happened.
-   */
-  reconnectWaitMs?: number;
-  takeover?: boolean | undefined;
-  /** Off: the device's animations are off while this host is connected (docs/reference/protocol.md "Animations"). */
-  animations?: 'on' | 'off' | undefined;
-  /** What an install may answer on the phone (docs/reference/protocol.md "A phone's install prompts"). */
-  installAnswers?: InstallAnswers | undefined;
-};
 
 /**
  * An Android device or emulator driven through its agent: every command has a timeout, commands never
