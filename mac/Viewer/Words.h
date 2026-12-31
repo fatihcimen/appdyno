@@ -52,6 +52,8 @@ NSString *MVFindingWords(NSString *english);
 /// A row, by its English, with what changes put in as it is: a name there may hold anything, a comma too, and is never
 /// itself said in another language.
 NSString *MVFormat(NSString *english, NSArray<NSString *> *values);
+/// Who asks for a person, by the name of its client, or as an agent where it gave none.
+NSString *MVNeedsYou(NSString *_Nullable client);
 /// For a test: speaks Turkish whatever the Mac's language, or goes back to it.
 void MVTestTurkish(BOOL on);
 /// Whether this process says its words in Turkish.

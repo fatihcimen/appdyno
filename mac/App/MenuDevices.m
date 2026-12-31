@@ -124,8 +124,7 @@ NSImage *MVItemIcon(NSDictionary *asked) {
                             return YES;
                           }];
   both.template = YES;
-  NSString *client = wordsIn(dictionaryIn(asked, @"asks"), @"client") ?: MVWord(@"An AI client");
-  both.accessibilityDescription = [NSString stringWithFormat:@"Appdyno: %@", MVFormat(@"%@ needs you", @[client])];
+  both.accessibilityDescription = [@"Appdyno: " stringByAppendingString:MVNeedsYou(wordsIn(dictionaryIn(asked, @"asks"), @"client"))];
   return both;
 }
 

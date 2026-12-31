@@ -85,19 +85,24 @@ static void checkComes(MVStage *stage, MVWindow *window, NSString *in) {
   NSString *cut = turkish ? @"“the details of the deliv…” öğesine dokunamadı" : @"Could not tap “the details of the deliv…”";
   NSString *element = @"the details of the delivery to the office on the third floor";
   NSMutableArray<NSString *> *lines = [NSMutableArray arrayWithObject:strip.line];
-  for (NSString *on in @[@"Continue", element]) {
+  // a bit for each call that has the mark of one that failed
+  int failures = [[MVFindControl(strip, @"agentWords") valueForKey:@"hasFailed"] intValue];
+  for (NSString *on in @[@"Continue", @"Continue to payment", element]) {
     [stage handle:@"activity" message:failed(on, @"Not on the screen")];
+    MVPump(0.05);
     [lines addObject:strip.line];
+    if ([[MVFindControl(strip, @"agentWords") valueForKey:@"hasFailed"] boolValue]) failures |= 1 << (lines.count - 1);
   }
   NSString *whole = MVFindControl(strip, @"agentWords").toolTip;
-  MVCheck([@"agent: a call says when where that fits, one that failed what it could not do and why, and an element of many words is cut, never what became of it" stringByAppendingString:in], [lines[0] hasSuffix:when] && [lines[1] isEqual:[pressed stringByAppendingString:why]] && [lines[2] isEqual:cut], [lines componentsJoinedByString:@" | "]);
+  MVCheck([@"agent: a call says when where that fits, one that failed what it could not do and why, and an element of many words is cut, never what became of it" stringByAppendingString:in], [lines[0] hasSuffix:when] && [lines[1] isEqual:[@[pressed, why, when] componentsJoinedByString:@""]] && [lines[2] isEqual:[[pressed stringByReplacingOccurrencesOfString:@"Continue" withString:@"Continue to payment"] stringByAppendingString:why]] && [lines[3] isEqual:cut], [lines componentsJoinedByString:@" | "]);
+  MVCheck([@"agent: a call that failed has its mark, and Leave Note stands by its mark where its words would cut the line, and stays so" stringByAppendingString:in], failures == 14 && seen(strip, @"agentTellMark") && !seen(strip, @"agentTell"), [NSString stringWithFormat:@"%d", failures]);
   MVCheck([@"agent: all of it stands under the pointer" stringByAppendingString:in], [whole containsString:element] && [whole containsString:why] && [whole hasSuffix:when], whole);
   [window showPane:MVPaneLogs];
   [MVFindControl(strip, @"agentWords") performClick:nil];
   MVCheck([@"agent: a click on what it did opens all it did" stringByAppendingString:in], window.inspector.chosen == MVPaneActivity, nil);
   NSRect stood = inStage(window, @"_frame");
   [stage handle:@"agent" message:@{@"driving": @NO}];
-  MVCheck([@"agent: between two of its turns it stays, with what it did last, and the device keeps its size" stringByAppendingString:in], !strip.hidden && [strip.title isEqual:@"Acme Agent"] && [strip.line isEqual:lines[2]] && NSEqualRects(stood, inStage(window, @"_frame")), strip.line);
+  MVCheck([@"agent: between two of its turns it stays, with what it did last, and the device keeps its size" stringByAppendingString:in], !strip.hidden && [strip.title isEqual:@"Acme Agent"] && [strip.line isEqual:lines[3]] && NSEqualRects(stood, inStage(window, @"_frame")), strip.line);
   [strip forget];
   MVCheck([@"agent: minutes after its last call it goes, and the device has its room again" stringByAppendingString:in], strip.hidden && strip.room == 0 && NSHeight(inStage(window, @"_frame")) == NSHeight(alone), NSStringFromRect(inStage(window, @"_frame")));
 }
@@ -214,7 +219,12 @@ static void checkNote(MVStage *stage, MVWindow *window, NSMutableArray<NSDiction
   MVCheck([@"agent: its words are asked for in a field, and sent once there are any" stringByAppendingString:in], none && some && !strip.field && [sent isEqual:@[@{@"op": @"control", @"name": @"tellAgent", @"text": @"Use the other account, please"}]], [NSString stringWithFormat:@"%d %d %@", none, some, sent]);
   [stage handle:@"notes" message:note(@"Use the other account, please", NO)];
   MVPump(0.05);
-  MVCheck([@"agent: words that wait stand at the device's foot with no agent there, and can be deleted" stringByAppendingString:in], !strip.hidden && [strip.line isEqual:MVFormat(@"Reads with its next call: “%@”", @[@"Use the other account, please"])] && seen(strip, @"agentNoteDrop"), strip.line);
+  MVCheck([@"agent: words that wait stand at the device's foot with no agent there, and can be deleted" stringByAppendingString:in], !strip.hidden && [strip.line isEqual:[@"“Use the other account, please” · " stringByAppendingString:MVWithin(MVWord(@"Not read yet"))]] && seen(strip, @"agentNoteDrop"), strip.line);
+  NSString *all = MVFindControl(strip, @"agentWords").toolTip, *kept = strip.line;
+  [stage handle:@"notes" message:note(@"Use the other account, whose name and code are on the desk, then open the basket and wait", NO)];
+  MVPump(0.05);
+  NSString *end = [@"…” · " stringByAppendingString:MVWithin(MVWord(@"Not read yet"))];
+  MVCheck([@"agent: a note longer than the strip loses its end and never that it was not read, and all of it stands under the pointer with when it is" stringByAppendingString:in], [strip.line hasPrefix:@"“Use the other account"] && [strip.line hasSuffix:end] && [MVFindControl(strip, @"agentWords").toolTip hasPrefix:@"“Use the other account, whose name and code are on the desk, then open the basket and wait”"] && [all isEqual:[kept stringByAppendingFormat:@"\n%@", MVWord(@"The agent reads it with its next call on this device.")]], [NSString stringWithFormat:@"%@ | %@", strip.line, all]);
   [sent removeAllObjects];
   [MVFindControl(strip, @"agentNoteDrop") performClick:nil];
   MVCheck([@"agent: deleting them asks the parent by their id" stringByAppendingString:in], [sent isEqual:@[@{@"op": @"control", @"name": @"untellAgent", @"note": @"n1"}]], sent.description);
@@ -224,7 +234,7 @@ static void checkNote(MVStage *stage, MVWindow *window, NSMutableArray<NSDiction
                   @"client": @"Acme Agent"}];
   [stage handle:@"notes" message:note(@"Use the other account, please", YES)];
   MVPump(0.05);
-  MVCheck([@"agent: read, they say so, to a screen reader too, and are no longer to delete" stringByAppendingString:in], [strip.line isEqual:MVFormat(@"Read: “%@”", @[@"Use the other account, please"])] && !seen(strip, @"agentNoteDrop") && [MVLastAnnounced() isEqual:MVFormat(@"Read by %@", @[@"Acme Agent"])], [NSString stringWithFormat:@"%@ | %@", strip.line, MVLastAnnounced()]);
+  MVCheck([@"agent: read, they say so, to a screen reader too, and are no longer to delete" stringByAppendingString:in], [strip.line isEqual:[@"“Use the other account, please” · " stringByAppendingString:MVWithin(MVWord(@"Read"))]] && !seen(strip, @"agentNoteDrop") && [MVLastAnnounced() isEqual:MVFormat(@"Read by %@", @[@"Acme Agent"])], [NSString stringWithFormat:@"%@ | %@", strip.line, MVLastAnnounced()]);
   [stage handle:@"notes" message:@{@"notes": @[]}];
   MVCheck([@"agent: then it says what the agent does again" stringByAppendingString:in], [strip.line isEqual:MVWord(@"Working on this device")], strip.line);
 }

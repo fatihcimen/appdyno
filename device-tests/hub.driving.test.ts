@@ -226,7 +226,8 @@ describe.runIf(serial)('a client driving a device in the hub', () => {
     await until('the window told who read it', () => sent.some(readBy));
     const words = await looked('note-read');
     expect(words).toContain(client.name);
-    expect(words).toContain(language === 'tr' ? 'Okudu: “Try it' : 'Read: “Try it');
+    // its end goes first where the strip is narrow
+    expect(words).toMatch(language === 'tr' ? /“Try it[^”]*” · okundu/ : /“Try it[^”]*” · read/);
     expect((await called('read_screen')).text).not.toContain('the person at');
   });
 

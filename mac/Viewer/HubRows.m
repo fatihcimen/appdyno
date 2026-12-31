@@ -78,7 +78,7 @@ BOOL MVDeviceTaken(NSDictionary *device) {
 static NSString *_Nullable personWords(NSDictionary *device) {
   NSDictionary *asks = asksOf(device);
   NSString *client = clientOf(asks) ?: clientOf(heldOf(device));
-  if (asks) return MVFormat(@"%@ needs you", @[client ?: MVWord(@"An AI client")]);
+  if (asks) return MVNeedsYou(client);
   if (!MVDeviceTaken(device)) return nil;
   NSString *yours = MVWord(@"You have it");
   return client ? [NSString stringWithFormat:@"%@ · %@", yours, MVFormat(@"%@ waits", @[client])] : yours;

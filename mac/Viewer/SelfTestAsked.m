@@ -1,6 +1,7 @@
 // What an agent asks of a person, in its strip under the device: who asks, for what and until when, and the two answers,
 // each pressed as a person would. In a window kept behind, in both languages.
 #import "AgentStrip.h"
+#import "Choices.h"
 #import "SelfTest.h"
 #import "SelfTestAgent.h"
 #import "WindowParts.h"
@@ -29,6 +30,17 @@ static NSRect deviceIn(MVWindow *window) {
   return [frame convertRect:frame.bounds toView:[window valueForKey:@"_stage"]];
 }
 
+/// What is asked, in the strip's page; and how much of it stands past that page's foot.
+static NSScrollView *_Nullable pageOf(MVAgentStrip *strip) {
+  return (NSScrollView *)MVViewNamed(strip, @"agentAsked");
+}
+
+static double leftOver(MVAgentStrip *strip) {
+  NSScrollView *page = pageOf(strip);
+  [strip layoutSubtreeIfNeeded];
+  return page && !page.hidden ? NSHeight(page.documentView.frame) - NSHeight(page.contentView.bounds) : NAN;
+}
+
 /// Past the time a button that took another's place takes no press.
 static void settle(void) {
   MVPump(0.55);
@@ -51,7 +63,7 @@ static void checkSaid(MVStage *stage, MVWindow *window, NSString *in) {
   [stage handle:@"banner" message:asking(@"r2", kLong)];
   MVPump(0.05);
   NSSize two = strip.frame.size;
-  MVCheck([@"asked: a longer reason has a second line, and no more, and the device makes room for it" stringByAppendingString:in], one.height == 48 && two.height > 58 && two.height < 68 && two.width == one.width && NSMinY(deviceIn(window)) >= NSMaxY(strip.frame) && [MVFindControl(strip, @"agentWords").toolTip hasPrefix:kLong], NSStringFromSize(two));
+  MVCheck([@"asked: a longer reason stands whole on as many lines as it takes, and the device makes room for it" stringByAppendingString:in], one.height == 48 && two.height > 58 && two.width == one.width && leftOver(strip) <= 0.5 && NSMinY(deviceIn(window)) >= NSMaxY(strip.frame) && [MVFindControl(strip, @"agentWords").toolTip hasPrefix:kLong], [NSString stringWithFormat:@"%@, %.1f left over", NSStringFromSize(two), leftOver(strip)]);
   // while it stands, a call, a note and a hand over change nothing under the pointer
   NSRect done = [MVFindControl(strip, @"done") frame];
   [stage handle:@"agent"
@@ -69,6 +81,28 @@ static void checkSaid(MVStage *stage, MVWindow *window, NSString *in) {
   [stage handle:@"banner" message:@{}];
   MVPump(0.05);
   MVCheck([@"asked: over, the strip says what the agent does again, as high as before" stringByAppendingString:in], [strip.title isEqual:@"Acme Agent"] && NSHeight(strip.frame) == 48 && seen(strip, @"agentTake") && !seen(strip, @"done") && [window.line.stringValue isEqual:@"Live"], strip.title);
+}
+
+/// As long as an agent may ask, it has six lines and the start of a seventh, and goes on under the wheel and the arrows.
+static void checkLongest(MVStage *stage, MVWindow *window, NSString *in) {
+  MVAgentStrip *strip = window.agentStrip;
+  NSString *longest = [[@"" stringByPaddingToLength:4 * (kLong.length + 2) withString:[kLong stringByAppendingString:@". "] startingAtIndex:0] substringToIndex:500];
+  [stage handle:@"banner" message:asking(@"r7", longest)];
+  MVPump(0.05);
+  NSScrollView *page = pageOf(strip);
+  double left = leftOver(strip), line = MVLineHeight([NSFont systemFontOfSize:12]), lines = NSHeight(page.frame) / line;
+  BOOL top = NSMinY(page.contentView.bounds) == 0;
+  NSButton *words = (NSButton *)MVFindControl(strip, @"agentWords");
+  unichar down = NSDownArrowFunctionKey;
+  [words keyDown:[NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:0 context:nil characters:[NSString stringWithCharacters:&down length:1] charactersIgnoringModifiers:[NSString stringWithCharacters:&down length:1] isARepeat:NO keyCode:125]];
+  double moved = NSMinY(page.contentView.bounds);
+  MVCheck([@"asked: the longest an agent may ask shows six lines and that more follows, from its start, and an arrow goes on" stringByAppendingString:in], left > line && lines > 6.3 && lines < 6.7 && top && moved > 0 && NSMinY(deviceIn(window)) >= NSMaxY(strip.frame), [NSString stringWithFormat:@"%.1f lines, %.0f left over, moved %.0f", lines, left, moved]);
+  NSPoint middle = [words.superview convertPoint:NSMakePoint(NSMidX(words.frame), NSMidY(words.frame)) toView:strip.superview];
+  MVCheck([@"asked: a press on its words is the button's, as on any other line" stringByAppendingString:in], [strip hitTest:middle] == words, NSStringFromClass([strip hitTest:middle].class));
+  [stage handle:@"banner" message:asking(@"r8", kLong)];
+  MVPump(0.05);
+  MVCheck([@"asked: the next one begins at its start, as high as it needs" stringByAppendingString:in], NSMinY(page.contentView.bounds) == 0 && leftOver(strip) <= 0.5, nil);
+  [stage handle:@"banner" message:@{}];
 }
 
 /// Both answers: I'm Done at a press, and I Can't… with why, or with nothing.
@@ -128,8 +162,26 @@ static void checkNarrow(MVStage *stage, MVWindow *window, NSString *in) {
   MVWordsCut(strip, strip, cut);
   for (NSString *name in @[@"cannot", @"done", @"agentWords"])
     if (!seen(strip, name)) [cut addObject:name];
+  BOOL said = leftOver(strip) <= 0.5 || NSHeight(pageOf(strip).frame) > 6 * MVLineHeight([NSFont systemFontOfSize:12]);
   double needs = ceil([strip.title sizeWithAttributes:@{NSFontAttributeName: [NSFont systemFontOfSize:13 weight:NSFontWeightSemibold]}].width), has = NSWidth(MVFindControl(strip, @"agentWords").frame);
-  MVCheck([@"asked: at the least a window is wide who asks is whole, and both answers stand" stringByAppendingString:in], !cut.count && has >= needs && NSMinY(deviceIn(window)) >= NSMaxY(strip.frame), [NSString stringWithFormat:@"%@, %.0f for %.0f", [cut componentsJoinedByString:@", "], has, needs]);
+  MVCheck([@"asked: at the least a window is wide who asks is whole, what it asks too, and both answers stand" stringByAppendingString:in], !cut.count && said && has >= needs && NSMinY(deviceIn(window)) >= NSMaxY(strip.frame), [NSString stringWithFormat:@"%@, %.0f for %.0f", [cut componentsJoinedByString:@", "], has, needs]);
+  // an agent whose client gave no name, and one with a long name
+  [stage handle:@"banner" message:@{}];
+  [stage handle:@"agent" message:@{@"driving": @YES}];
+  NSMutableArray<NSString *> *titles = [NSMutableArray array];
+  for (NSString *client in @[@"", @"Acme Agent for the Teams of Two Offices"]) {
+    NSMutableDictionary *asks = [asking([@"r9" stringByAppendingString:client], @"Sign in") mutableCopy];
+    asks[@"client"] = client.length ? client : nil;
+    [stage handle:@"banner" message:asks];
+    MVPump(0.05);
+    [strip layoutSubtreeIfNeeded];
+    MVWordsCut(strip, strip, cut);
+    if ([(id<MVFitsWords>)MVFindControl(strip, @"agentWords") cut]) [cut addObject:strip.title];
+    [titles addObject:[NSString stringWithFormat:@"%@ %.0f", strip.title, NSHeight(strip.frame)]];
+  }
+  double line = MVLineHeight([NSFont systemFontOfSize:13 weight:NSFontWeightSemibold]);
+  NSArray<NSString *> *want = @[[MVWord(@"An agent needs you") stringByAppendingString:@" 48"], [NSString stringWithFormat:@"%@ %.0f", MVFormat(@"%@ needs you", @[@"Acme Agent for the Teams of Two Offices"]), 48 + line]];
+  MVCheck([@"asked: one with no name is an agent, and a long name has a second line" stringByAppendingString:in], !cut.count && [titles isEqual:want], [NSString stringWithFormat:@"%@ cut %@", [titles componentsJoinedByString:@" | "], [cut componentsJoinedByString:@", "]]);
   [stage handle:@"banner" message:@{}];
 }
 
@@ -153,6 +205,7 @@ void MVCheckAsked(void) {
     [window.nsWindow setContentSize:NSMakeSize(1000, 800)];
     MVPump(0.1);
     checkSaid(stage, window, in);
+    checkLongest(stage, window, in);
     checkAnswers(stage, window, sent, in);
     checkNarrow(stage, window, in);
     MVTapEmits(nil);

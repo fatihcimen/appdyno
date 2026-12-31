@@ -318,6 +318,10 @@ NSString *MVPercent(double value) {
   return MVTurkish() ? [@"%" stringByAppendingString:number] : [number stringByAppendingString:@"%"];
 }
 
+NSString *MVNeedsYou(NSString *client) {
+  return client.length ? MVFormat(@"%@ needs you", @[client]) : MVWord(@"An agent needs you");
+}
+
 NSString *MVWithin(NSString *sentence) {
   if (!sentence.length) return sentence;
   NSString *first = [[sentence substringToIndex:1] lowercaseStringWithLocale:locale()];

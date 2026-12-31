@@ -18,6 +18,20 @@ private struct Left {
     guard let id = told.words("id"), let text = told.words("text") else { return nil }
     (self.id, self.text, isRead, reader) = (id, text, told.number("read") != nil, told.words("by") ?? "")
   }
+
+  /// On one line, from all of it to the least: its end goes before whether it was read does.
+  @MainActor var ways: [String] {
+    let state = MVWord(isRead ? "Read" : "Not read yet")
+    let cuts = stride(from: min(text.count - 1, 80), to: 7, by: -3).map {
+      text.prefix($0).trimmingCharacters(in: .whitespacesAndNewlines) + "…"
+    }
+    return ([text] + cuts).map { "“\($0)” · \(MVWithin(state))" } + [state]
+  }
+  /// All of it, and when it is read while it is not.
+  @MainActor var tip: String {
+    let when = isRead ? nil : MVWord("The agent reads it with its next call on this device.")
+    return [ways[0], when].compactMap(\.self).joined(separator: "\n")
+  }
 }
 
 /// What the agent asks of the person: who asks, for what, and until when.
@@ -56,6 +70,8 @@ private struct Asked: Equatable {
   @nonobjc private final var asked: Asked?
   /// When its buttons last changed for what is asked, in milliseconds.
   private final var swapped = 0.0
+  /// Whether the note's button gave its words' room to a line of the strip's: it does not come and go by the call.
+  private final var isMarked = false
   /// Runs while the agent is away and not yet forgotten.
   private final var going: Timer?
   @nonobjc private final let card = AgentCard(), tile = AgentTile(), words = AgentWords()
@@ -181,12 +197,13 @@ private struct Asked: Equatable {
   private final func show() {
     let had = room, named = client.isEmpty ? MVWord("An AI client") : client
     if let asked {
-      let asks = asked.client ?? named
-      words.ask(MVFormat("%@ needs you", [asks]), asked.reason, until: asked.until)
+      let tip = [asked.reason, asked.until].compactMap(\.self).joined(separator: "\n")
+      let asks = asked.client ?? client
+      words.say(MVNeedsYou(asks), isOwn: asks.isEmpty, .asked(asked.reason), tip: tip)
       (tile.who, card.ring) = (.needed, MVOrange())
     } else {
-      let (ways, isOwn) = saying()
-      words.say(isTaken ? MVWord("You have the device") : named, ways, own: (isTaken || client.isEmpty, isOwn))
+      let (said, tip) = saying()
+      words.say(isTaken ? MVWord("You have the device") : named, isOwn: isTaken || client.isEmpty, said, tip: tip)
       tile.who = isTaken ? .person : .agent(name: named, app: app, isHere: isHere)
       card.ring = isTaken ? MVAccent() : isHere ? MVAgent() : nil
     }
@@ -196,32 +213,41 @@ private struct Asked: Equatable {
     (take.isHidden, back.isHidden) = (isAsked || isTaken, isAsked || !isTaken)
     (cannot.isHidden, done.isHidden) = (!isAsked, !isAsked)
     isHidden = !(isAsked || isHere || isTaken || left != nil || going != nil)
+    if isHidden { isMarked = false }
     if room != had { onMove?() }
   }
 
   private final var wide: Double { max(min(widest, (superview?.bounds.width ?? 0) - 2 * foot), 0) }
 
-  /// Made to fit the stage as wide as it is now, and how tall it then stands: a line taller where what is asked needs
-  /// one. Its tile makes way for who asks and for what, where there is no room for both.
+  /// Made to fit the stage as wide as it is now, and how tall it then stands: taller by what is asked. Its tile makes
+  /// way for who asks and for what, where there is no room for both.
   private final func fitted() -> Double {
-    (say.isHidden, sayMark.isHidden) = (asked != nil || wide < widest, asked != nil || wide >= widest)
+    if asked == nil, wide >= widest, words.whole > besideNote { isMarked = true }
+    let isMark = wide < widest || isMarked
+    (say.isHidden, sayMark.isHidden) = (asked != nil || isMark, asked != nil || !isMark)
     let free = wide - 2 * inset - cannot.fittingSize.width - done.fittingSize.width - 2 * gap
     let beside = free - AgentTile.side - inset
     tile.isHidden = asked != nil && beside < words.named
     return high + words.fit(in: tile.isHidden ? free : beside)
   }
 
-  /// Its second line, from all of it to its least, and whether that is the window's own words: a word left for the
-  /// agent first, as a person waits to see it read; then who waits for the device; then what the agent did last, or
-  /// could not do and why, and when.
-  private final func saying() -> ([String], Bool) {
-    if let left {
-      return ([MVFormat(left.isRead ? "Read: “%@”" : "Reads with its next call: “%@”", [left.text])], false)
+  /// How wide its words may be at its widest with the note's button by its words.
+  private final var besideNote: Double {
+    let buttons = [drop.isHidden ? nil : drop, say, isTaken ? back : take].compactMap(\.self)
+    return widest - 3 * inset - AgentTile.side - buttons.reduce(0) { $0 + gap + $1.fittingSize.width }
+  }
+
+  /// Its second line, and what stands under the pointer: a word left for the agent first, as a person waits to see it
+  /// read; then who waits for the device; then what the agent did last, or could not do and why, and when.
+  @nonobjc private final func saying() -> (AgentWords.Said, String) {
+    if let left { return (.line(left.ways, isOwn: true), left.tip) }
+    if let last, !isTaken {
+      let ways = last.oneLine
+      return (.line(ways, isOwn: false, failed: last.isFailed), ways[0])
     }
-    if isTaken, client.isEmpty { return ([MVWord("Agents wait meanwhile")], true) }
-    if isTaken { return ([MVFormat("%@ waits meanwhile", [client])], false) }
-    guard let last else { return ([MVWord("Working on this device")], true) }
-    return (last.oneLine, false)
+    let all = client.isEmpty ? MVWord("Agents wait meanwhile") : MVFormat("%@ waits meanwhile", [client])
+    let ways = isTaken ? [all, MVWord("Agent waits")] : [MVWord("Working on this device")]
+    return (.line(ways, isOwn: true), ways[0])
   }
 
   @objc(sitUnder:) func sitUnder(_ device: NSRect) {
