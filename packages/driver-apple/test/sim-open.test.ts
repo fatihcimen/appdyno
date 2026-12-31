@@ -294,8 +294,8 @@ describe('a link on a simulator the helper does not read, by the runner', () => 
     };
     Object.assign(d, { target: () => Promise.resolve(), tree, tap });
     vi.spyOn(d.apps, 'listApps').mockResolvedValue([{ id: APP, name: 'appdyno fixture' }]);
-    const open = async () => {
-      const r = await d.openUrl('appdyno-fixture://open/late', APP);
+    const open = async (url = 'appdyno-fixture://open/late') => {
+      const r = await d.openUrl(url, APP);
       return { r, ms: Date.now() - (sent ?? 0) };
     };
     return { open, tap, d };
@@ -350,6 +350,40 @@ describe('a link on a simulator the helper does not read, by the runner', () => 
       expect((await early.open()).r).toEqual({ answered: 'appdyno fixture' });
     }),
   );
+
+  describe('to a page on the web, another app selected and the browser in front already', () => {
+    const page = (words: string) => screen('com.apple.mobilesafari', 'Address', words);
+    const WEB = 'https://acme.test/a';
+
+    it(
+      'returns once the page changed, and does not watch the selected app for the rest of its look',
+      fakeTimed(async () => {
+        const { ms } = await linked(page('One'), (_, at) => page(at < 400 ? 'One' : 'Two')).open(
+          WEB,
+        );
+        expect(ms).toBeLessThan(2_000);
+      }),
+    );
+
+    it(
+      'returns within 3 s where the page is the one already there',
+      fakeTimed(async () => {
+        const { ms } = await linked(page('One'), () => page('One')).open(WEB);
+        expect(ms).toBeLessThan(3_000);
+      }),
+    );
+
+    it(
+      'waits for the selected app where the link is its own and it is slow to come in front',
+      fakeTimed(async () => {
+        const { ms } = await linked(page('One'), (_, at) => (at < 2_000 ? page('One') : late)).open(
+          WEB,
+        );
+        expect(ms).toBeGreaterThanOrEqual(2_000);
+        expect(ms).toBeLessThan(3_000);
+      }),
+    );
+  });
 });
 
 describe('an app launched on a simulator', () => {

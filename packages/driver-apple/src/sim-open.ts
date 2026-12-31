@@ -157,13 +157,32 @@ const ownOf = (t: Tree, takers: Taker[]): Tree => ({
 });
 
 /**
+ * How long a page on the web is waited for where a browser is in front and does not change, as with a link to the page
+ * it shows: the selected app, whose own link it may be, came in front in less.
+ */
+const PAGE_LOOK_MS = 2_500;
+
+/** Whether an app that is none of `takers` is in front, as a browser that took the link: the home screen is on the way. */
+const inAnother = (t: Tree, takers: Taker[]) => {
+  const front = t.windows.find((w) => w.active && w.type === 1)?.pkg;
+  return !!front && front !== HOME_SCREEN_APP && !takers.some(({ app }) => app === front);
+};
+
+/**
  * Until the own window of an app the link may open differs from `before`, the read before the link, up to `ms` and no
  * sooner than `PROMPT_COMES_MS`, as a screen that moves by itself would end it before its prompt came; its "Open in …?"
  * answered on the way if it names one of them, not twice in `PROMPT_AGAIN_MS`. A prompt that comes after a look that ended at a time
  * stays up, over the app and through its terminate and launch, and the link waits behind it; an answered prompt is no
- * screen of the link yet. The name in the prompt answered.
+ * screen of the link yet. A page on the `web`, which iOS asks nothing of, is there too once the browser in front changed:
+ * the selected app was watched for all of `ms`, though the link was none of its own. The name in the prompt answered.
  */
-async function untilTaken(takers: Taker[], before: Tree, looks: LinkReads, ms: number) {
+async function untilTaken(
+  takers: Taker[],
+  before: Tree,
+  looks: LinkReads,
+  ms: number,
+  web: boolean,
+) {
   const start = Date.now();
   const was = ownOf(before, takers);
   let touched = 0;
@@ -171,8 +190,11 @@ async function untilTaken(takers: Taker[], before: Tree, looks: LinkReads, ms: n
   while (Date.now() < start + ms) {
     const now = await looks.read();
     const open = asked(takers, (name) => promptButton(now, name));
-    const moved = !open && !sameTree(was, ownOf(now, takers));
+    const elsewhere = web && inAnother(now, takers);
+    const moved =
+      !open && (!sameTree(was, ownOf(now, takers)) || (elsewhere && now.hash !== before.hash));
     if (moved && Date.now() - start >= PROMPT_COMES_MS) return answered;
+    if (elsewhere && Date.now() - start >= PAGE_LOOK_MS) return answered;
     if (open && Date.now() - touched > PROMPT_AGAIN_MS) {
       await looks.tap(open.at);
       touched = Date.now();
@@ -191,11 +213,12 @@ export async function followLink(
   send: () => Promise<unknown>,
   takers: () => Promise<Taker[]>,
   looks: LinkReads,
+  web = false,
 ) {
   const before = await looks.read();
   const [found] = await Promise.all([takers(), send()]);
   // shortcut: a link that changes nothing on the app's screen costs the whole look, until the app can say it took one
-  const answered = found.length > 0 && (await untilTaken(found, before, looks, LINK_LOOK_MS));
+  const answered = found.length > 0 && (await untilTaken(found, before, looks, LINK_LOOK_MS, web));
   return answered ? { answered } : undefined;
 }
 

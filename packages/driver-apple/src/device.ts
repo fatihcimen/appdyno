@@ -366,7 +366,7 @@ export abstract class IosDevice extends RpcDevice implements Device {
     const send = () => this.queue.run(() => this.ops.openUrl(url, pkg));
     if (this.ops.linkPrompt && (pkg || !WEB_LINK.test(url))) {
       const looks = { read: () => this.tree(), tap: (at: Point) => this.tap(at, { settle: {} }) };
-      return followLink(send, () => this.takers(url, pkg), looks);
+      return followLink(send, () => this.takers(url, pkg), looks, WEB_LINK.test(url));
     }
     await send();
     return undefined;
