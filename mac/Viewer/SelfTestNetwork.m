@@ -394,7 +394,7 @@ static void checkStopped(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   MVCheck(@"stopped: a capture that begins after it has no request chosen", !MVNetworkOffers(pane, @"networkCurl"), nil);
   MVChooseRowForSetUp([pane valueForKey:@"_list"], @"POST /pay");
   MVPump(0.1);
-  MVCheck(@"stopped: a capture that runs again has them back", more.enabled && !pane.note.length && MVNetworkOffers(pane, @"networkCurl") && !actions.toolTip && MVStands(actions, pane), pane.note);
+  MVCheck(@"stopped: a capture that runs again has them back", more.enabled && !pane.note.length && MVNetworkOffers(pane, @"networkCurl") && [actions.toolTip isEqual:MVWord(@"More")] && MVStands(actions, pane), pane.note);
   [pane show:@{@"op": @"network",
                @"capturing": @"bytes",
                @"since": @1793000000000,

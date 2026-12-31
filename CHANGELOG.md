@@ -23,6 +23,8 @@
 - **The Network window counts everything that went wrong, under Problems.** It takes the place of **Failed** and holds errors in a GraphQL answer too, which stood in the list with a red mark and in no count. Where there are some of each, **HTTP, network** and **GraphQL** stand under it. A request that a rule only delayed, paused or sent elsewhere counts when its server refused it, and one whose failure a rule or a person made does not.
 - A search in the Network window that finds nothing under **Problems** or a host says so, and how many other requests hold the words, with a button that shows them. It said "No request has" the words, though others did.
 - **Changes sets a request that went wrong beside the last one like it that worked.** It took the one just before, which had often failed the same way. A line says how each ended and how much longer the later took, the response body comes first and the headers last, and **Answer Like #31…** makes a rule that gives the request that answer.
+- **The Network window's search hands the keyboard on.** Return or ↓ goes to what it found, and Esc, once it is empty, goes back to the list with its request still chosen.
+- **A request of a HAR file begins with what works on it.** Pin and **Copy Request** lead, what needs a capture is in More alone, and the window says **HAR · Read Only**. The copy of a body is **Copy Body**.
 - `capture_network` `read` with `diff` lists what differs in the response body before the request body, so that a long request leaves out none of the answer.
 - `capture_network` `rule` takes several `rules`: they go where that one rule was, in their order. It took one line, or none to take the rule out.
 

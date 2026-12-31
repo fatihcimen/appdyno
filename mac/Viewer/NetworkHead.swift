@@ -231,7 +231,7 @@ final class ChipGround: NSView {
 
   func showLive(_ live: Bool, why: String?) {
     let said = why ?? MVWord("You can still search. Copying, mocking and saving require an active capture.")
-    deeds.more.toolTip = live ? nil : said
+    deeds.more.toolTip = live ? MVWord("More") : said
     sayDeeds()
   }
 

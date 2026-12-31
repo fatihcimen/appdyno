@@ -264,7 +264,7 @@ static NSString *fitting(NSArray<NSString *> *says, double room) {
   if (_har || _fileAlone) {
     _home.title = _har ?: _asked ?
                                  : MVWord(@"HAR file");
-    _home.subtitle = MVWord(@"HAR file");
+    _home.subtitle = MVWord(@"HAR · Read Only");
     return;
   }
   NSString *name = _side.deviceName, *way = _capturing ? MVNetworkWayName(_capturing) : nil, *state = way ?: self.stoppedAt;

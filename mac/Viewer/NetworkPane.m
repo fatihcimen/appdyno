@@ -63,6 +63,9 @@ static NSArray<NSString *> *namesOf(id said) {
     _filter.onChange = ^{
       [weak sifted];
     };
+    _filter.onLeave = ^BOOL(BOOL toFound) {
+      return [weak leaveSearch:toFound];
+    };
     _note = MVPaneNote(@"");
     _note.maximumNumberOfLines = 0;
     MVHoldContent(_note);

@@ -98,6 +98,9 @@ NSTextView *MVNetworkEditor(NSString *label, NSString *identifier, NSView *__str
 
 /// The system's search field, with its mark, its button that empties it and Esc that does, and a search field to
 /// VoiceOver.
+@interface MVFilterField () <NSSearchFieldDelegate>
+@end
+
 @implementation MVFilterField {
   NSSearchField *_field;
   NSProgressIndicator *_spinner;
@@ -113,6 +116,7 @@ NSTextView *MVNetworkEditor(NSString *label, NSString *identifier, NSView *__str
     _field.sendsSearchStringImmediately = YES;
     _field.target = self;
     _field.action = @selector(changed:);
+    _field.delegate = self;
     _narrow = [MVNetworkNarrow new];
     _spinner = [NSProgressIndicator new];
     _spinner.style = NSProgressIndicatorStyleSpinning;
@@ -190,6 +194,13 @@ NSTextView *MVNetworkEditor(NSString *label, NSString *identifier, NSView *__str
   _looksInside = looksInside;
   _field.accessibilityLabel = _field.toolTip = MVWord(looksInside ? @"Filter by address, method, status, headers or body" : @"Filter by address, method or status");
   _spinner.toolTip = _spinner.accessibilityLabel = MVWord(looksInside ? @"Searching headers and bodies" : @"Searching the whole capture");
+}
+
+- (BOOL)control:(NSControl *)control textView:(NSTextView *)textView doCommandBySelector:(SEL)command {
+  BOOL found = command == @selector(insertNewline:) || command == @selector(moveDown:);
+  // Esc is the system's while there are words: it empties the field
+  BOOL left = command == @selector(cancelOperation:) && !_field.stringValue.length;
+  return (found || left) && self.onLeave && self.onLeave(found);
 }
 
 - (void)changed:(id)sender {

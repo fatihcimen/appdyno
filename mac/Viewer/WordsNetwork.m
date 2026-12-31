@@ -99,6 +99,7 @@ const MVWordRow MVWordTableNetwork[] = {
     {"Some requests are too long to show.", "Bazı istekler gösterilemeyecek kadar uzun."},
     {"The file has two lists of requests. Only the first is shown.", "Dosyada iki istek listesi var. Yalnızca ilki gösteriliyor."},
     {"HAR file", "HAR dosyası"},
+    {"HAR · Read Only", "HAR · Salt Okunur"},
     {"Close HAR", "HAR'ı Kapat"},
     {"A HAR file is read-only. Repeating and pausing require an active capture.", "HAR dosyası salt okunurdur. Yeniden göndermek ve duraklatmak için etkin bir yakalama gerekir."},
     {"To mock an answer from this file, open it in a device's Network window.", "Bu dosyadaki bir yanıttan kural oluşturmak için dosyayı bir cihazın Ağ penceresinde açın."},

@@ -76,7 +76,7 @@ private final class PathLine: MVBarButton, MVShowsWords {
     named: "networkBodySeek", symbol: "magnifyingglass", size: 12, label: "Find in Body", target: self,
     action: #selector(seek))
   private lazy final var copyButton = MVScopeChip(
-    named: "networkCopyBody", words: MVWord("Copy"), tip: MVWord("Copies the body as it was sent"), target: self,
+    named: "networkCopyBody", words: MVWord("Copy Body"), tip: MVWord("Copies the body as it was sent"), target: self,
     action: #selector(copyBody))
   private lazy final var line: PathLine = MVMadeButton(PathLine.self, "", self, #selector(copyPath)) as? PathLine
     ?? PathLine()

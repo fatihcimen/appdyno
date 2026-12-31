@@ -36,7 +36,7 @@ Yakalama yokken telefonun bu Mac üzerinden ağı olmaz. Kenar çubuğu, altınd
 - Bir iPhone'un kendiliğinden çağırdıkları **iOS Servisleri** altında katlıdır. Oradaki göz hepsini gizler.
 - **Filtrele** listeyi **Yöntem**, **Durum**, **Tür** ve **Host**'a göre daraltır.
 - 1.060 puntodan dar bir pencerede ya da kenar çubuğu ⌃⌘S ile kaldırılınca aynı seçimler listenin üstünde durur. Orada ⌘ ile tıklamak birini ötekine ekler.
-- Arama (⌘F), yakalamanın tamamında adreslere, başlıklara, gövdelere ve bir soketin mesajlarına bakar. `500`, `5xx`, `problems` ve `#12` de çalışır.
+- Arama (⌘F), yakalamanın tamamında adreslere, başlıklara, gövdelere ve bir soketin mesajlarına bakar. `500`, `5xx`, `problems` ve `#12` de çalışır. Return ya da ↓ bulunana geçer. Esc aramayı boşaltır, ikinci Esc listeye döner.
 - **Grupla** istekleri **Host**'una ya da **Endpoint**'ine göre toplar; her birinin çağrı sayısını, sorunlularını ve sürelerini gösterir. **Süre**'ye göre sıralayınca en yavaş endpoint üstte durur.
 - **Grupla** menüsündeki **Eylem**, istekleri onlardan önce cihazda yapılana göre toplar: bu pencerede kendi dokunuşlarınız ve yazdıklarınız, bir de adı ve saatiyle bir ajanın çağrıları. **Düzenli Aralıklarla** hep yaklaşık aynı arayla yeniden gelenleri, **Kendiliğinden** ise her eylemden çok sonra gelenleri tutar.
 - Bir satırın menüsündeki **Bu Host'u Gizle**, kalabalık eden bir host'u listeden çıkarır.
@@ -121,7 +121,7 @@ Geri sayım önce biterse aslı gider. **30 sn Ekle** süreyi uzatır, toplamı 
 
 Dosya › **Aç…** (⌘O), cihaz gerekmeden bir HAR dosyası açar: CI'dan geleni ya da bir iş arkadaşınızın gönderdiğini. İsteklerini arayabilir, karşılaştırabilir, kopyalayabilir ve kurala çevirebilirsiniz; ondan hiçbir şey gönderilmez.
 
-cURL, fetch ya da URLSession olarak kopyalamak, isteğin kartında **Kopyala**'nın altındadır. **Gerçek Değerleri Göster** açık değilse gizli değerler kopyada da gizli kalır.
+cURL, fetch ya da URLSession olarak kopyalamak, isteğin kartında **İsteği Kopyala**'nın altındadır. **Gerçek Değerleri Göster** açık değilse gizli değerler kopyada da gizli kalır.
 
 ## Kısayollar
 

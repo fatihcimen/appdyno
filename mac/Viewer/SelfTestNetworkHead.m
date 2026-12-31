@@ -142,16 +142,16 @@ static void checkDeeds(void) {
   NSString * (^words)(CGFloat) = ^(CGFloat wide) {
     [head setFrameSize:NSMakeSize(wide, [head highIn:NSMakeSize(wide, 600)])];
     [head layoutSubtreeIfNeeded];
-    return [[(NSArray *)all valueForKey:@"shownWords"] componentsJoinedByString:@" "];
+    return [[(NSArray *)all valueForKey:@"shownWords"] componentsJoinedByString:@"|"];
   };
-  NSArray<NSString *> *names = @[@"Repeat", @"Mock…", @"Pin", @"Copy", @"More"];
+  NSArray<NSString *> *names = @[@"Repeat", @"Mock…", @"Pin", @"Copy Request"];
   // from the width that has them all, each a point narrower: what goes is the last word there is, and only for room
   NSString *wide = words(600), *off = nil;
   NSUInteger most = names.count;
   double all5 = 0;
   NSMutableIndexSet *seen = [NSMutableIndexSet indexSet];
   for (CGFloat at = 600; at >= 200 && !off; at -= 4) {
-    NSArray<NSString *> *said = [words(at) componentsSeparatedByString:@" "];
+    NSArray<NSString *> *said = [words(at) componentsSeparatedByString:@"|"];
     NSUInteger shown = [said indexOfObject:@""];
     if (shown == NSNotFound) shown = said.count;
     [seen addIndex:shown];
@@ -160,7 +160,7 @@ static void checkDeeds(void) {
     if (!first || shown > most || NSMaxX(all.lastObject.frame) > at) off = [NSString stringWithFormat:@"at %.0f: %@, to %.0f", at, said, NSMaxX(all.lastObject.frame)];
     most = shown;
   }
-  MVCheck(@"head: Repeat, Mock, Pin, Copy and More have the words there is room for, and lose them from the last, each with its name", [wide isEqual:[names componentsJoinedByString:@" "]] && !off && seen.count == names.count + 1 && all5 <= 440 && [repeat.toolTip isEqual:@"Repeat"] && [mock.toolTip isEqual:@"Mock This Answer…"] && [mock.accessibilityLabel isEqual:@"Mock This Answer…"] && [more.accessibilityLabel isEqual:@"More"], [NSString stringWithFormat:@"%@ | %@ | %@ | all of them from %.0f | %@ %@", wide, off, seen, all5, repeat.toolTip, mock.toolTip]);
+  MVCheck(@"head: Repeat, Mock, Pin and Copy Request have the words there is room for, and lose them from the last, More is a mark, and each has its name", [wide isEqual:[[names componentsJoinedByString:@"|"] stringByAppendingString:@"|"]] && !off && seen.count == names.count + 1 && all5 <= 440 && [repeat.toolTip isEqual:@"Repeat"] && [mock.toolTip isEqual:@"Mock This Answer…"] && [mock.accessibilityLabel isEqual:@"Mock This Answer…"] && [more.accessibilityLabel isEqual:@"More"] && [more.toolTip isEqual:@"More"], [NSString stringWithFormat:@"%@ | %@ | %@ | all of them from %.0f | %@ %@", wide, off, seen, all5, repeat.toolTip, mock.toolTip]);
   [repeat performClick:nil];
   head.whyOff = ^NSString *(NSString *name) {
     return [name isEqual:@"networkMockFrom"] ? @"Requires an active capture" : nil;
@@ -168,6 +168,35 @@ static void checkDeeds(void) {
   [mock performClick:nil];
   [repeat performClick:nil];
   MVCheck(@"head: one that cannot work now is dim, says why and does nothing, and the others work", [did isEqual:@[@"networkRepeat", @"networkRepeat"]] && !mock.enabled && repeat.enabled && [mock.toolTip isEqual:MVWord(@"Requires an active capture")], [NSString stringWithFormat:@"%@ | %@", did, mock.toolTip]);
+}
+
+/// Of a file read alone, what needs a capture is no button of the row, which begins with what works: More has it, dim.
+static void checkOfFile(void) {
+  MVNetworkHead *head = [[MVNetworkHead alloc] initWithFrame:NSMakeRect(0, 0, 600, 200)];
+  __block BOOL file = YES;
+  head.whyOff = ^NSString *(NSString *name) {
+    return !file ? nil : [name isEqual:@"networkRepeat"] ? kHarOnly
+                     : [name isEqual:@"networkMockFrom"] ? kHarNoRule
+                                                         : nil;
+  };
+  NSString * (^row)(void) = ^NSString * {
+    [head showEntry:asked(1, @"GET", @{})];
+    [head setFrameSize:NSMakeSize(600, [head highIn:NSMakeSize(600, 600)])];
+    [head layoutSubtreeIfNeeded];
+    NSView *deeds = MVFindControl(head, @"networkActions").superview;
+    NSMutableArray<NSString *> *said = [NSMutableArray array];
+    double end = 0;
+    for (NSView *part in deeds.subviews) {
+      if (part.hidden) continue;
+      [said addObject:[NSString stringWithFormat:@"%@%@", NSMinX(part.frame) - end <= 6 ? @"" : @"far ", [(id<MVShowsWords>)part shownWords]]];
+      end = NSMaxX(part.frame);
+    }
+    return [said componentsJoinedByString:@"|"];
+  };
+  NSString *ofFile = row();
+  file = NO;
+  NSString *live = row();
+  MVCheck(@"head: a file's request begins with what works on it, and a capture's has every button again", [ofFile isEqual:@"Pin|Copy Request|"] && [live isEqual:@"Repeat|Mock…|Pin|Copy Request|"], [NSString stringWithFormat:@"%@ | %@", ofFile, live]);
 }
 
 /// Copy opens the copies there are, by their names, each taken as More takes it.
@@ -191,7 +220,7 @@ static void checkCopies(void) {
   if (copy.numberOfItems > 2) [copy.menu performActionForItemAtIndex:2];
   head.real = YES;
   NSString *real = titles();
-  MVCheck(@"head: Copy has the address and the other copies there are, each named and off as in More, and a press copies", [plainly isEqual:@"Copy Address|Copy as cURL|Copy as fetch|Copy as URLSession"] && off && [did isEqual:@[@"networkCurl"]] && [real hasPrefix:@"Copy Address|Copy as cURL with Real Values|"] && [copy.accessibilityLabel isEqual:@"Copy"], [NSString stringWithFormat:@"%@ | %d | %@ | %@ | %@", plainly, off, did, real, copy.accessibilityLabel]);
+  MVCheck(@"head: Copy has the address and the other copies there are, each named and off as in More, and a press copies", [plainly isEqual:@"Copy Address|Copy as cURL|Copy as fetch|Copy as URLSession"] && off && [did isEqual:@[@"networkCurl"]] && [real hasPrefix:@"Copy Address|Copy as cURL with Real Values|"] && [copy.accessibilityLabel isEqual:@"Copy Request"], [NSString stringWithFormat:@"%@ | %d | %@ | %@ | %@", plainly, off, did, real, copy.accessibilityLabel]);
 }
 
 /// How dark a control is drawn at a place clear of its marks, as the pointer comes over it and as it leaves.
@@ -280,6 +309,7 @@ void MVCheckNetworkHead(void) {
   checkEnds();
   checkTitle();
   checkDeeds();
+  checkOfFile();
   checkCopies();
   checkPointer();
   checkPlaces();

@@ -31,6 +31,8 @@ const MVWordRow MVWordTableNetworkCard[] = {
     {"Connection", "Bağlantı"},
     {"Protocol", "Protokol"},
     {"On the wire", "Hattan geçen"},
+    {"Copy Request", "İsteği Kopyala"},
+    {"Copy Body", "Gövdeyi Kopyala"},
     // what differs from an earlier request
     {"Changes", "Farklar"},
     {"Compare with Earlier", "Öncekiyle Karşılaştır"},

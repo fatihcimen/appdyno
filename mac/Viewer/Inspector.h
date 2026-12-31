@@ -284,6 +284,9 @@ void MVPaneWatch(NSView<MVAsks> *pane, NSString *name, BOOL on, NSString *_Nulla
 - (void)changed:(nullable id)sender;
 /// The field takes the keyboard.
 - (void)focus;
+/// A person goes from it to the list: to what it found, by Return or the arrow down, or by Esc once it is empty. It says
+/// whether the list took the keyboard.
+@property(nonatomic, copy, nullable) BOOL (^onLeave)(BOOL toFound);
 /// It takes words, where there is a list to narrow.
 @property(nonatomic) BOOL enabled;
 /// What it holds is looked for past the list, in the whole capture: a spinner stands in its mark's place till found.

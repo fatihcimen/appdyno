@@ -198,6 +198,16 @@ NSArray<NSString *> *MVNetworkWords(NSString *typed) {
   [_filter focus];
 }
 
+/// The keyboard goes from the search to the list, its choice kept; to what was found, the first of it where none is
+/// chosen. With none listed there is nothing to go on to.
+- (BOOL)leaveSearch:(BOOL)toFound {
+  MVRow *first = _list.rows.firstObject;
+  if (!first || _list.hiddenOrHasHiddenAncestor) return NO;
+  [_home makeFirstResponder:_list.tableView];
+  if (toFound && !_list.selectedKeys.count) [_list selectKey:first.key];
+  return YES;
+}
+
 /// Every request that holds the words: what narrowed the list beside them goes, and the keyboard is in the list.
 - (void)widen:(id)sender {
   [_filter.narrow clear];

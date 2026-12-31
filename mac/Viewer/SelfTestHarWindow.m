@@ -55,7 +55,7 @@ static void checkLists(MVApp *app, NSMutableArray<NSDictionary *> *said) {
               @"total": @2,
               @"note": @"The file is incomplete. Some requests may be missing.",
               @"entries": @[request(0, @"/checkout", 500), request(1, @"/cart", 200)]});
-  MVCheck(@"har window: its requests stand in the list by their places in the file, under its name, with what it lacks", [[pane.rows valueForKey:@"key"] isEqual:@[@"0", @"1"]] && [pane.home.title isEqual:@"ci run.har"] && [pane.home.subtitle isEqual:MVWord(@"HAR file")] && [pane.note isEqual:MVWord(@"The file is incomplete. Some requests may be missing.")], [NSString stringWithFormat:@"%@ | %@ | %@", [pane.rows valueForKey:@"key"], pane.home.title, pane.note]);
+  MVCheck(@"har window: its requests stand in the list by their places in the file, under its name, with what it lacks", [[pane.rows valueForKey:@"key"] isEqual:@[@"0", @"1"]] && [pane.home.title isEqual:@"ci run.har"] && [pane.home.subtitle isEqual:@"HAR · Read Only"] && [pane.note isEqual:MVWord(@"The file is incomplete. Some requests may be missing.")], [NSString stringWithFormat:@"%@ | %@ | %@", [pane.rows valueForKey:@"key"], pane.home.title, pane.note]);
   MVCheck(@"har window: the file open says so by its list, and no line at the foot says it again", pane.answer.hidden, nil);
   NSArray *bar = @[@"networkSidebar", @"networkFind", @"networkLayout", @"networkMenu"];
   MVCheck(@"har window: its toolbar has the sidebar's button, the search, the card's place and More, and nothing of a capture's", [itemsOf(pane.home) isEqual:bar] && !pane.home.toolbar.allowsUserCustomization, [itemsOf(pane.home) componentsJoinedByString:@" "]);
@@ -78,6 +78,51 @@ static void checkLists(MVApp *app, NSMutableArray<NSDictionary *> *said) {
   BOOL there = field.currentEditor && pane.home.firstResponder == field.currentEditor;
   MVCheck(@"har window: \u2318F goes from its list to its search, and the request chosen stays", taken && there && [pane validateMenuItem:find] && [[[pane valueForKey:@"_list"] selectedKeys] isEqual:@[@"0"]], [NSString stringWithFormat:@"taken %d, %@", taken, NSStringFromClass([pane.home.firstResponder class])]);
   [pane.home makeFirstResponder:nil];
+}
+
+static void press(NSWindow *window, unichar key) {
+  NSString *said = [NSString stringWithCharacters:&key length:1];
+  NSEventModifierFlags flags = key >= NSUpArrowFunctionKey ? NSEventModifierFlagFunction | NSEventModifierFlagNumericPad : 0;
+  [window sendEvent:[NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:flags timestamp:0 windowNumber:window.windowNumber context:nil characters:said charactersIgnoringModifiers:said isARepeat:NO keyCode:0]];
+  MVPump(0.05);
+}
+
+/// Out of the search with the keyboard alone: Return and the arrow down go on to what it found, Esc empties it first.
+static void checkKeys(void) {
+  static const unichar kEsc = 0x1b, kReturn = '\r';
+  MVNetworkPane *pane = MVHarWindow.shown.pane;
+  NSWindow *home = pane.home;
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
+  NSString * (^at)(void) = ^NSString * {
+    NSString *place = home.firstResponder == list.tableView ? @"list" : [home.firstResponder isKindOfClass:NSText.class] ? @"search"
+                                                                                                                         : @"none";
+    return [NSString stringWithFormat:@"%@ \"%@\" %@", place, pane.filter.words, [list.selectedKeys componentsJoinedByString:@" "]];
+  };
+  NSMutableArray<NSString *> *went = [NSMutableArray array];
+  [pane.filter focus];
+  press(home, NSDownArrowFunctionKey);
+  [went addObject:at()];
+  [list selectKey:nil];
+  [pane.filter focus];
+  pane.filter.words = @"cart";
+  press(home, kReturn);
+  [went addObject:at()];
+  [pane.filter focus];
+  press(home, kEsc);
+  [went addObject:at()];
+  press(home, kEsc);
+  [went addObject:at()];
+  NSArray<NSString *> *want = @[@"list \"\" 0", @"list \"cart\" 1", @"search \"\" 1", @"list \"\" 1"];
+  MVCheck(@"har window: Return and the arrow down go from the search to the request chosen, or to the first it found, and Esc empties it, then leaves it", [went isEqual:want], [went componentsJoinedByString:@" | "]);
+  // with none found there is nothing to go on to
+  [pane.filter focus];
+  pane.filter.words = @"nowhere";
+  press(home, kReturn);
+  press(home, NSDownArrowFunctionKey);
+  NSString *none = at();
+  press(home, kEsc);
+  MVCheck(@"har window: a search that finds nothing keeps the keyboard", [none hasPrefix:@"search \"nowhere\""] && [at() hasPrefix:@"search \"\""], [none stringByAppendingFormat:@" | %@", at()]);
+  [home makeFirstResponder:nil];
 }
 
 static void checkRefused(MVApp *app, NSMutableArray<NSDictionary *> *said) {
@@ -118,6 +163,7 @@ void MVCheckHarWindow(void) {
   MVPump(0.1);
   checkOpens(app, hub, said);
   checkLists(app, said);
+  checkKeys();
   checkRefused(app, said);
   MVTapEmits(nil);
   [[hub valueForKey:@"_window"] orderOut:nil];

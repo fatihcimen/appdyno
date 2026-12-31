@@ -210,6 +210,7 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 /// How many stand in the list, where that is not all there are.
 - (nullable NSString *)listSays:(NSUInteger)shown;
 - (void)sifted;
+- (BOOL)leaveSearch:(BOOL)toFound;
 - (void)showDetail:(nullable NSString *)key;
 /// The request chosen's card, made as the first is chosen.
 - (MVNetworkDetailView *)detailView;

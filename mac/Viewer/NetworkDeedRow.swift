@@ -1,7 +1,7 @@
-// What is done with a request most, on its card in the Network window: a button each, made from one list, then Copy,
-// which opens the copies there are, and More, which opens every deed there is. One that cannot work now is dim and says
-// why under the pointer. They draw their own marks and words: AppKit fades a button's in a window behind others, which
-// this one usually is.
+// What is done with a request most, on its card in the Network window: a button each, made from one list, then Copy
+// Request, which opens the copies there are, and More, a mark alone, which opens every deed there is. One that cannot
+// work now is dim and says why under the pointer; one a file never takes is in More alone. They draw their marks and
+// words themselves: AppKit fades a button's in a window behind others, which this one usually is.
 import AppKit
 
 private let high = 24.0, side = 10.0, gap = 5.0, between = 6.0
@@ -122,9 +122,11 @@ final class DeedButton: MVBarButton, MVShowsWords, DeedPart {
 final class DeedMenu: NSPopUpButton, MVShowsWords, DeedPart {
   fileprivate(set) lazy var pointer = PointerOver(self)
   var isBrief = true
-  private var symbol = ""
+  private var symbol = "", isMark = false
 
-  func open(_ menu: NSMenu, _ name: String, words: String, symbol: String) {
+  /// `isMark`: a mark whatever the room, as it is known by that, and its word is under the pointer.
+  func open(_ menu: NSMenu, _ name: String, words: String, symbol: String, isMark: Bool = false) {
+    self.isMark = isMark
     identifier = NSUserInterfaceItemIdentifier(name)
     self.symbol = symbol
     isBordered = false
@@ -136,8 +138,8 @@ final class DeedMenu: NSPopUpButton, MVShowsWords, DeedPart {
   private var look: DeedLook { whole(shownWords) }
   private var words: String { itemArray.first?.title ?? "" }
   private func whole(_ words: String) -> DeedLook { DeedLook(symbol: symbol, words: words, tail: "chevron.down") }
-  func wide(_ worded: Bool) -> CGFloat { whole(worded ? words : "").size.width }
-  var shownWords: String { isBrief ? "" : words }
+  func wide(_ worded: Bool) -> CGFloat { whole(worded && !isMark ? words : "").size.width }
+  var shownWords: String { isBrief || isMark ? "" : words }
   override var wantsUpdateLayer: Bool { false }
   override var intrinsicContentSize: NSSize { look.size }
   override func draw(_: NSRect) { look.draw(in: self, isUnder: pointer.isOver) }
@@ -159,13 +161,15 @@ final class DeedRow: NSView {
       return button
     }
     super.init(frame: .zero)
-    more.open(MVNetworkDeedsMenu("", target, chosen), "networkActions", words: MVWord("More"), symbol: "ellipsis")
+    let every = MVNetworkDeedsMenu("", target, chosen)
+    more.open(every, "networkActions", words: MVWord("More"), symbol: "ellipsis", isMark: true)
+    more.toolTip = MVWord("More")
     // the first group of the deeds is the copies
     let first = MVNetworkDeedsMenu("", target, chosen)
     let end = first.items.firstIndex(where: \.isSeparatorItem) ?? first.numberOfItems
     for item in first.items[end...] { first.removeItem(item) }
-    copies.open(first, "networkCopies", words: MVWord("Copy"), symbol: "doc.on.doc")
-    copies.toolTip = MVWord("Copy")
+    copies.open(first, "networkCopies", words: MVWord("Copy Request"), symbol: "doc.on.doc")
+    copies.toolTip = MVWord("Copy Request")
     for part in all { addSubview(part) }
   }
 
@@ -173,17 +177,15 @@ final class DeedRow: NSView {
   required init?(coder _: NSCoder) { nil }
 
   /// How many show their words, from the first: the others are their marks alone.
-  private var worded = 0 {
-    didSet {
-      if worded == oldValue { return }
-      for (at, part) in all.enumerated() { part.isBrief = at >= worded }
-      take()
-    }
+  private func word(_ count: Int) {
+    let turned = row.enumerated().filter { at, part in part.isBrief != (at >= count) }
+    for (at, part) in turned { part.isBrief = at >= count }
+    if !turned.isEmpty { take() }
   }
 
   /// The words there is room for, lost from the last deed on; or, where they would stand beside others, all or none.
   func fit(_ room: CGFloat, isWhole: Bool) {
-    let sizes = all.map { ($0.wide(true), $0.wide(false)) }
+    let sizes = row.map { ($0.wide(true), $0.wide(false)) }
     let marks = sizes.reduce(between * Double(sizes.count - 1)) { $0 + $1.1 }
     var wide = marks, count = 0
     for size in sizes {
@@ -191,7 +193,7 @@ final class DeedRow: NSView {
       if wide > room { break }
       count += 1
     }
-    worded = isWhole && count < sizes.count ? 0 : count
+    word(isWhole && count < sizes.count ? 0 : count)
   }
 
   /// The request is pinned: its button says so, and what a press does now is under the pointer.
@@ -215,11 +217,16 @@ final class DeedRow: NSView {
     needsLayout = true
   }
 
-  /// Whether each works now, and why where it does not.
+  /// Whether each works now, and why where it does not. What a file never takes leaves the row to what works on it.
   func say(whyOff: (String) -> String?) {
     for button in buttons {
       let name = button.identifier?.rawValue ?? "", why = whyOff(name)
       button.isEnabled = why == nil
+      let isNever = why == kHarOnly || why == kHarNoRule
+      if button.isHidden != isNever {
+        button.isHidden = isNever
+        take()
+      }
       button.toolTip = why.map { MVWord($0) } ?? title(name)
       button.setAccessibilityLabel(title(name))
       button.setAccessibilityHelp(why.map { MVWord($0) })
@@ -227,6 +234,7 @@ final class DeedRow: NSView {
   }
 
   private var all: [Deed] { buttons + [copies, more] }
+  private var row: [Deed] { all.filter { !$0.isHidden } }
 
   /// Hidden under the pointer, a button hears of no exit.
   override func viewDidHide() {
@@ -235,7 +243,7 @@ final class DeedRow: NSView {
   }
 
   override var intrinsicContentSize: NSSize {
-    let sizes = all.map(\.intrinsicContentSize)
+    let sizes = row.map(\.intrinsicContentSize)
     let wide = sizes.reduce(0) { $0 + $1.width } + between * Double(sizes.count - 1)
     return NSSize(width: wide, height: sizes.map(\.height).max() ?? 0)
   }
@@ -243,7 +251,7 @@ final class DeedRow: NSView {
   override func layout() {
     super.layout()
     var left = 0.0
-    for part in all {
+    for part in row {
       let size = part.intrinsicContentSize
       part.frame = NSRect(x: left, y: 0, width: size.width, height: bounds.height)
       left += size.width + between

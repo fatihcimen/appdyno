@@ -361,7 +361,7 @@ static void checkPart(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts
   MVCheck(@"part: a body kept in part says how much beside its size, as a JSON cut there reads as broken", [body.kind isEqual:[@[MVWord(@"Text"), @"9.0 MB", first] componentsJoinedByString:@" · "]], body.kind);
   NSButton *copy = (NSButton *)MVFindControl(body, @"networkCopyBody");
   [copy performClick:nil];
-  MVCheck(@"part: Copy copies what was kept, and says that it is a part", [copied() isEqual:cut[@"responseBody"]] && [MVToastOf(pane.home).words isEqual:MVFormat(@"Only the first %@ was copied", @[@"4.2 MB"])], [NSString stringWithFormat:@"%@ | %@", copied(), MVToastOf(pane.home).words]);
+  MVCheck(@"part: Copy Body copies what was kept, and says that it is a part", [copy.title isEqual:@"Copy Body"] && [copied() isEqual:cut[@"responseBody"]] && [MVToastOf(pane.home).words isEqual:MVFormat(@"Only the first %@ was copied", @[@"4.2 MB"])], [NSString stringWithFormat:@"%@ | %@", copied(), MVToastOf(pane.home).words]);
   NSArray<NSString *> *lost = MVNetworkCutIn(^(MVNetworkPane *fresh) {
     bodyOn(fresh, cut);
   });

@@ -63,7 +63,7 @@ static void checkOver(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent)
                @"har": @"shop.har",
                @"entries": listed()}];
   NSButton *shut = MVFindControl(MVNetworkTop(pane), @"networkHarClose"), *go = [pane valueForKey:@"_go"], *more = [pane valueForKey:@"_more"];
-  MVCheck(@"source: a HAR's window goes by its file, and says it is one", [pane.home.title isEqual:@"shop.har"] && [pane.home.subtitle isEqual:MVWord(@"HAR file")], [NSString stringWithFormat:@"%@ | %@", pane.home.title, pane.home.subtitle]);
+  MVCheck(@"source: a HAR's window goes by its file, and says it is one", [pane.home.title isEqual:@"shop.har"] && [pane.home.subtitle isEqual:@"HAR · Read Only"], [NSString stringWithFormat:@"%@ | %@", pane.home.title, pane.home.subtitle]);
   MVCheck(@"source: no word of the capture under it stands over the file's requests", !pane.note.length && [more.toolTip isEqual:MVWord(@"More")] && [pane.stateSaid isEqual:[@"shop.har, " stringByAppendingString:MVFormat(@"%@ requests", @[@"2"])]], [NSString stringWithFormat:@"%@ | %@ | %@", pane.note, more.toolTip, pane.stateSaid]);
   MVCheck(@"source: it is closed by a button that says what it closes, and is not the window's main one", MVStands(shut, MVNetworkTop(pane)) && [shut.title isEqual:MVWord(@"Close HAR")] && [shut isKindOfClass:MVBarAct.class] && go.hidden, [NSString stringWithFormat:@"%@ | %d", shut.title, go.hidden]);
   NSString *readOnly = MVWord(@"A HAR file is read-only. Repeating and pausing require an active capture.");

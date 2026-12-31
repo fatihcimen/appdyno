@@ -36,7 +36,7 @@ While no capture runs, the phone has no network through this Mac. The sidebar sa
 - What an iPhone calls by itself is folded under **iOS Services**. Its eye hides them all.
 - **Filter** narrows the list by **Method**, **Status**, **Type** and **Host**.
 - In a window under 1,060 points, or with the sidebar put away by ⌃⌘S, the same choices stand over the list. There ⌘ with a click adds one to another.
-- The search (⌘F) looks in addresses, headers, bodies and a socket's messages, over the whole capture. `500`, `5xx`, `problems` and `#12` work too.
+- The search (⌘F) looks in addresses, headers, bodies and a socket's messages, over the whole capture. `500`, `5xx`, `problems` and `#12` work too. Return or ↓ goes on to what it found. Esc empties it, and a second Esc goes back to the list.
 - **Group** puts requests under their **Host** or their **Endpoint**, with calls, problems and times for each. Sorted by **Duration**, the slowest endpoint is on top.
 - **Group** by **Action** puts them under what was done on the device before them: your own taps and typing in this window, and an agent's calls, with its name and the time. **At Regular Intervals** has what comes again and again at about the same interval, and **On Its Own** what came long after any action.
 - **Hide This Host**, in a row's menu, takes a noisy host out of the list.
@@ -121,7 +121,7 @@ If the countdown ends first, the original goes through. **Add 30 s** extends it,
 
 File › **Open…** (⌘O) opens a HAR file, with no device needed: a CI's, or one a colleague sent. You can search, compare and copy its requests and make rules of them, and nothing is sent from it.
 
-Copy as cURL, fetch or URLSession is under **Copy** in a request's card. Hidden values stay hidden in the copy unless **Show Real Values** is on.
+Copy as cURL, fetch or URLSession is under **Copy Request** in a request's card. Hidden values stay hidden in the copy unless **Show Real Values** is on.
 
 ## Shortcuts
 
