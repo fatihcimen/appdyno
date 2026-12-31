@@ -66,6 +66,21 @@ describe("the hub window's goals", () => {
     closePath(t.device.serial);
   });
 
+  it('lets go of the device once it has read which app is in front, for a goal that names none', async () => {
+    const t = setup();
+    await t.paths.watch(t.device.serial);
+    await t.ask({ do: 'open', path: 'reproduce_bug' });
+    expect(t.told.at(-1)?.view).toMatchObject({ path: 'reproduce_bug' });
+    expect(t.agent.reads).toBe(1);
+    // kept while the goal is open, it kept an Android's one UI automation from Measure While I Test and any runner
+    expect(t.agent.open).toBe(0);
+    t.device.pid = '200';
+    await t.paths.refresh();
+    expect(t.ticks()).toMatchObject({ keep: false });
+    expect(t.agent).toEqual({ reads: 1, open: 0 });
+    closePath(t.device.serial);
+  });
+
   it('opens nothing over another goal, says which is open, and closes it when asked', async () => {
     const t = setup();
     await t.ask({ do: 'open', path: 'reproduce_bug' });

@@ -11,10 +11,35 @@ export function goalSetup() {
   const device = new FakeDevice(nextSerial());
   device.pid = '100';
   device.appPid = device.fakePid;
+  /**
+   * The connections to the device's one agent left open: an Android names its apps by it, and holds its UI automation for
+   * as long as one is.
+   */
+  const agent = { reads: 0, open: 0 };
+  const opened = () => {
+    let connected = false;
+    const listApps = async (all: boolean) => {
+      agent.reads++;
+      agent.open += connected ? 0 : 1;
+      connected = true;
+      return device.apps.listApps(all);
+    };
+    const close = () => {
+      agent.open -= connected ? 1 : 0;
+      connected = false;
+    };
+    const apps = new Proxy(device.apps, {
+      get: (of, name) => (name === 'listApps' ? listApps : (Reflect.get(of, name, of) as unknown)),
+    });
+    return new Proxy(device, {
+      get: (of, name) =>
+        name === 'apps' ? apps : name === 'close' ? close : (Reflect.get(of, name, of) as unknown),
+    });
+  };
   const provider: DeviceProvider = {
     list: () => Promise.resolve([{ serial: device.serial, state: 'device', ready: true }]),
     handles: () => true,
-    open: () => device,
+    open: opened,
   };
   const ctx = new ServerContext(DEFAULT_POLICY, [provider]);
   const told: PathTold[] = [];
@@ -67,6 +92,7 @@ export function goalSetup() {
     Object.fromEntries((told.at(-1)?.view?.steps ?? []).map((st) => [st.id, st.done]));
   return {
     device,
+    agent,
     paths,
     told,
     ask,

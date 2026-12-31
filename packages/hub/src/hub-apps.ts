@@ -50,16 +50,23 @@ export function hubApps(
   };
 }
 
-/** What a place of the window asks: a device's apps are the hub's own to read, and all else is its services'. */
+/**
+ * What a place of the window asks: a device's apps are the hub's own to read, and all else is its services'. A measure
+ * around a person's own tests has its device let go of first, as their runner may need it whole.
+ */
 export function hubPlaces(
   ctx: ServerContext,
   services: HubServices | undefined,
   send: (m: ViewerOrder) => void,
+  room: { free: (serial: string) => unknown },
 ) {
   const say = (said: Record<string, unknown>) => {
     send({ op: 'clients', ...said });
   };
   const apps = hubApps((serial) => ctx.deviceFor(serial), say);
-  return (m: Extract<ViewerSaid<'hub'>, { action: 'clients' }>) =>
-    m.do === 'apps' ? apps(m.device ?? '') : services?.act(m, say);
+  return (m: Extract<ViewerSaid<'hub'>, { action: 'clients' }>) => {
+    if (m.do === 'apps') return apps(m.device ?? '');
+    if (m.do === 'run' && m.name === 'measure' && !m.stop && m.device) void room.free(m.device);
+    return services?.act(m, say);
+  };
 }

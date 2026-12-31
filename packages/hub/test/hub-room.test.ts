@@ -7,7 +7,7 @@ import { DEFAULT_POLICY, FOCUS_SIGNAL, ServerContext, writeMirrorFile } from '@a
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HubRoom, type Kept } from '../src/hub-room.js';
 import type { Parent } from '../src/parent.js';
-import { closePath, openPath } from '../src/path-state.js';
+import { closePath, openPath, pathOn } from '../src/path-state.js';
 
 /** A device kept by no count, as every test kept to a room that ended each device left. */
 const NONE_KEPT = {
@@ -83,6 +83,7 @@ function room(
   return {
     ...{ select, closed, opened, open, pair, shown, said, rested, asked, noted, sessions },
     ...{ gaveUp, listed, looked },
+    free: (serial: string) => r.free(serial),
   };
 }
 
@@ -186,6 +187,27 @@ describe("the hub's room", () => {
     // another device stands where it stood: that one's goal ends with its window, as a closed window's does
     await t.select('emulator-5556');
     expect(t.closed()).toEqual(['emulator-5554']);
+  });
+
+  it("lets go of a device whose goal is open for another runner's tests, and keeps the goal", async () => {
+    const t = room(undefined, undefined, KEEPS, () => 'emulator');
+    await t.select('emulator-5554');
+    await openPath('emulator-5554', {
+      path: 'check_slowdown',
+      dir: mkdtempSync(join(tmpdir(), 'appdyno-repro-')),
+    });
+    await t.select();
+    expect(t.closed()).toEqual([]);
+    await t.free('emulator-5554');
+    expect(t.closed()).toEqual(['emulator-5554']);
+    expect(pathOn('emulator-5554')?.path).toBe('check_slowdown');
+    // chosen again it opens anew, on the goal as it stands
+    await t.select('emulator-5554');
+    expect(t.opened()).toEqual(['emulator-5554', 'emulator-5554']);
+    // one that does not stand here, or that no goal holds, is left as it is
+    await t.free('emulator-5556');
+    expect(t.closed()).toEqual(['emulator-5554']);
+    closePath('emulator-5554');
   });
 });
 

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { AppEntry, Device, ViewerMessage } from '@appdyno/core';
 import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { hubApps } from '../src/hub-apps.js';
+import { hubApps, hubPlaces } from '../src/hub-apps.js';
 import { runHub } from '../src/hub.js';
 
 /** A device's apps as the App menu of Tests hears of them, and how often each was asked. */
@@ -156,5 +156,24 @@ describe("a device's apps, for the App menu of Tests", () => {
     await done;
     vi.unstubAllEnvs();
     rmSync(folder, { recursive: true, force: true });
+  });
+});
+
+describe('what a place of the window asks its services', () => {
+  it("lets go of a device before a measure around a person's own tests, and for nothing else", () => {
+    const happened: string[] = [];
+    const act = vi.fn((m: { do: string; name?: string }) => void happened.push(m.name ?? m.do));
+    const ask = hubPlaces(
+      new ServerContext(DEFAULT_POLICY, []),
+      { act, end: () => Promise.resolve(undefined) },
+      () => undefined,
+      { free: (serial) => void happened.push(`free ${serial}`) },
+    );
+    const run = (asked: Record<string, unknown>) =>
+      ask({ op: 'hub', action: 'clients', do: 'run', ...asked });
+    run({ name: 'flows', device: 'A', folder: '/f' });
+    run({ name: 'measure', device: 'A', app: 'com.acme.shop' });
+    run({ name: 'measure', stop: true });
+    expect(happened).toEqual(['flows', 'free A', 'measure', 'measure']);
   });
 });

@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { kindOf, type Device, type PathAsk, type PathTold } from '@appdyno/core';
 import { ToolError, type ServerContext } from '@appdyno/ops';
-import { frontApp } from './controls.js';
+import { ownInFront } from './controls.js';
 import { folderFor } from './goal.js';
 import { PATH_IDS, type PathId } from './path-checks.js';
 import { goalSteps } from './goal-steps.js';
@@ -46,10 +46,19 @@ export function hubPaths(
 
   const look = (serial: string) => lookOf({ device: deviceOf(serial) });
 
-  /** The app in front, where it is the person's own: what a goal the window opens names none for. */
+  /**
+   * The app in front, where it is the person's own: what a goal the window opens names none for. It is read by a device
+   * of its own, let go of at once: an Android names its apps by its agent, and a connection to that kept while the goal is
+   * open would keep the device's one UI automation from Measure While I Test and any other runner. What the goal's ticks
+   * are read by asks no agent.
+   */
   const front = async (serial: string) => {
-    const app = await frontApp(deviceOf(serial)).catch(() => undefined);
-    return app?.mine ? app.app : undefined;
+    const device = ctx.deviceFor(serial);
+    try {
+      return await ownInFront(device);
+    } finally {
+      device.close(true);
+    }
   };
 
   /** A device with no goal open is not asked anything, nor opened: its own window may be on its way; nor one that measures. */

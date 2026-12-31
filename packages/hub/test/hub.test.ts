@@ -44,6 +44,7 @@ class Simulated implements VirtualDevices {
 }
 
 const phone = { serial: 'R58M', state: 'device', ready: true, model: 'SM-S918B' };
+const galaxy = { platform: 'android', controls: [], model: 'SM-S918B', name: 'Galaxy S23 Ultra' };
 
 function context(
   virtual: VirtualDevices,
@@ -54,16 +55,7 @@ function context(
   const provider: DeviceProvider = {
     list: () => Promise.resolve(connected),
     handles: () => true,
-    open: () =>
-      ({
-        hardware: () =>
-          Promise.resolve({
-            platform: 'android',
-            controls: [],
-            model: 'SM-S918B',
-            name: 'Galaxy S23 Ultra',
-          }),
-      }) as unknown as Device,
+    open: () => ({ close: vi.fn(), hardware: () => Promise.resolve(galaxy) }) as unknown as Device,
     virtual,
   };
   return new ServerContext(policy, [provider], { ...(mirrorCommand && { mirrorCommand }) });

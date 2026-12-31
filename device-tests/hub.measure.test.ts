@@ -49,6 +49,16 @@ describe.runIf(serial)("the hub's Measure While I Test", () => {
       return (of() as { found?: boolean } | undefined)?.found === true;
     });
   };
+  /** The device chosen in the sidebar, and its picture come. */
+  const live = async () => {
+    told.length = 0;
+    link.send({ op: 'poke', id: serial });
+    await until(
+      'the device live',
+      () => told.some((m) => m.op === 'first' && m.stage === serial),
+      120_000,
+    );
+  };
   const runs = (from: number) =>
     sent
       .slice(from)
@@ -108,15 +118,51 @@ describe.runIf(serial)("the hub's Measure While I Test", () => {
   }, 120_000);
 
   it(
+    'has the UI automation to itself where a goal is open there, begun with no app chosen',
+    async () => {
+      // with the home screen in front Tests takes no app, and the goal asks the device which one is there
+      await new Adb().exec(serial, 'input keyevent 3');
+      await live();
+      link.send({ op: 'poke', place: 'Tests' });
+      const goal = () => sent.filter((m) => m.op === 'path' && m.serial === serial).at(-1);
+      await click('goal:reproduce_bug');
+      await until('the goal open', () => goal()?.view !== undefined);
+      expect(goal()?.view).not.toHaveProperty('app');
+      link.send({ op: 'poke', place: 'Tests' });
+      link.send({ op: 'poke', fill: APP });
+      await click('testsSlower');
+      await click('testsMeasures');
+      const from = sent.length;
+      await click('run:measure');
+      await until('the UI automation free', async () => !(await automated()), 60_000);
+      await until(
+        'the measure under way',
+        () => runs(from).some((r) => r.text?.includes('measuring ')),
+        RUN_MS,
+      );
+      // the goal is still open, and its device is read no more by what would take it back
+      expect(goal()?.view).toBeDefined();
+      expect(await automated()).toBe(false);
+      await click('run:measure');
+      await until(
+        'the measure ended',
+        () => runs(from).some((r) => typeof r.code === 'number'),
+        RUN_MS,
+      );
+      const { file } = runs(from).find((r) => typeof r.code === 'number') ?? {};
+      if (file) rmSync(dirname(file), { recursive: true, force: true });
+      await live();
+      await click('closeGoal');
+      await until('the goal closed', () => goal()?.view === undefined);
+    },
+    RUN_MS * 2,
+  );
+
+  it(
     'measures around tests run elsewhere until Stop, adds nothing to the device, and opens the page',
     async () => {
       // the device a person last showed is the one Tests works on, and it stays live behind the page until the measure
-      link.send({ op: 'poke', id: serial });
-      await until(
-        'the device live',
-        () => told.some((m) => m.op === 'first' && m.stage === serial),
-        120_000,
-      );
+      await live();
       link.send({ op: 'poke', place: 'Tests' });
       link.send({ op: 'poke', fill: APP });
       await click('testsSlower');

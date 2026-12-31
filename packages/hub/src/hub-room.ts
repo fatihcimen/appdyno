@@ -332,6 +332,19 @@ export class HubRoom {
     return this.choose(serial ? [serial] : this.showing.filter((s) => pathOn(s)), { waits: false });
   }
 
+  /**
+   * A device let go of whole, for another runner to drive: one whose goal is open is held behind a place, stream and all,
+   * and with it an Android's one UI automation. What the goal's steps turned on in its window ends as it does when
+   * another device is chosen, and the goal stays open, to go on with once the device is chosen again.
+   */
+  async free(serial: string) {
+    if (this.showing.includes(serial) && pathOn(serial))
+      await this.choose(
+        this.showing.filter((s) => s !== serial),
+        { waits: false },
+      );
+  }
+
   async open(m: ViewerHubAsk<'open'>) {
     // a device with a window of its own has that one brought forward: a second would do only that, and empty its log
     const own = liveMirror(m.serial);

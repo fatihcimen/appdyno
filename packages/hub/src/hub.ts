@@ -276,7 +276,7 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
       });
     },
     cancel: (m) => makings.get(m.ask ?? m.kind)?.abort(),
-    clients: hubPlaces(ctx, o.services, (m) => link.send(m)),
+    clients: hubPlaces(ctx, o.services, (m) => link.send(m), room),
     // Settings' asks, each answered with how things stand after it
     notices: (m) => settingsAsked(m, (told) => link.send(told)),
     otherApps: (m) => settingsAsked(m, (told) => link.send(told)),
