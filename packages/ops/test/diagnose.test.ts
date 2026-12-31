@@ -330,7 +330,7 @@ describe('crashes', () => {
       '  file: /state/crashes/3.txt',
       '  java.lang.Boom: no 3',
       '  at Main.kt:3',
-      '3 older, the files beside that one:',
+      '3 older, their files beside it:',
       '  2026-11-02 23:59:32 APP CRASH(EXCEPTION): java.lang.Boom: no 2 (2.txt, named: 2.symbolicated.txt)',
       '  2026-11-02 23:59:31 APP CRASH(EXCEPTION): java.lang.Boom: no 1 (/elsewhere/1.txt)',
       '  2026-11-02 23:59:30 SIGNALED',

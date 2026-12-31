@@ -28,16 +28,16 @@ export function crashList([newest, ...older]: CrashReport[]): {
     ].join(', ');
     return `  ${r.at} ${r.reason}${r.detail ? `: ${r.detail}` : ''}${files ? ` (${files})` : ''}`;
   };
-  const near = cut.some((r) => r.file && beside(r.file) !== r.file);
+  const near = cut.some((r) => r.file && beside(r.file) !== r.file)
+    ? `, ${cut.length === 1 ? 'its file' : 'their files'} beside it`
+    : '';
   return {
     lines: [
       `${newest.at} ${newest.reason}`,
       ...(newest.file ? [`  file: ${newest.file}`] : []),
       ...(newest.symbolicated ? [`  named: ${newest.symbolicated}`] : []),
       ...(newest.detail ? newest.detail.split('\n').map((l) => `  ${l}`) : []),
-      ...(cut.length > 0
-        ? [`${cut.length} older${near ? ', the files beside that one' : ''}:`, ...cut.map(lineOf)]
-        : []),
+      ...(cut.length > 0 ? [`${cut.length} older${near}:`, ...cut.map(lineOf)] : []),
     ],
     reports: [newest, ...cut],
   };
