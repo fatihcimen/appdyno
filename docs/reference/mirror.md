@@ -133,7 +133,7 @@ The sidebar lists what needs you first, then phones, simulators and emulators. W
 - A phone's screen opens only when you choose the phone.
 - A device you leave for another stays connected. For a while its picture goes on too, so coming back is instant: up to six simulators for 30 minutes, three emulators for 10 and two phones for 2. After that only the picture stops, and it starts again as you come back.
 - A purple sparkle and **In use by an agent** mark a device an agent holds. Window › **Side by Side** opens up to 4 such devices in windows beside the hub.
-- **Workspace**, under the devices, holds Network, Goals, Tools, AI Clients and Help, and stays in sight however long the list is.
+- **Workspace**, under the devices, holds Network, Tests, AI Clients and Help, and stays in sight however long the list is.
 
 The first time, with nothing running, the hub shows a welcome of three steps, each done on that page and ticked as you do it: run a device, add appdyno to your AI client, copy a request. Help → Welcome shows it again.
 
@@ -155,22 +155,28 @@ The sheet asks for a system, a model and a name, and shows the disk each takes. 
 
 **Lighter** turns off what a test does not use, so the device takes less memory. Open **Choose What Stays On** under it to keep single features, as widgets or sound. For a device you have, **Lighter…** in its row's menu and in the Device menu shows the same list as the device has it: [Single features on or off](virtual-devices.md#single-features-on-or-off).
 
-### Goals
+### Tests
 
-A goal is a task with its steps laid out beside the device: reproduce a bug, find out whether a change made the app slower, or turn a flow into a regression test. Choose the device, open the goal, and the first step not done is the one to do now.
+Tests is where you record, measure and replay on one device and one app, both chosen at its top.
 
-A step ticks when what it names is really there, such as a flow recording that is open or a file that reads as a flow. Most have a button that does them. An agent can work on the same goal, and each sees the other's steps tick. [Goals](../guides/goals.md) has the rest.
+- **Catch a Bug** is for a bug you can make happen again. **Start Recording** opens its steps beside the device, and the steps, the log and the last seconds go into one folder.
+- **Record a Test** brings the device up and records in its Flow pane. What you do becomes a flow that runs again.
+- **Run My Tests** runs a folder of flows on this device, or on several at once. There a flow is made a regression test too.
+- **Did the App Get Slower?** measures the old build, then the new one the same way, by launch time, scrolling or a flow. It says the difference with both numbers, or why it could not tell. **Other measurements** under it has every other measure.
+- **Recent Results** has the newest five runs, bugs and measures. A row opens its page, and **Show All** has every measure.
 
-### Tools in the hub
+A bug caught, two builds compared and a regression test made are goals: tasks with their steps laid out beside the device. The first step not done is the one to do now. A step ticks when what it names is really there, such as a flow recording that is open or a file that reads as a flow. Most have a button that does them. An agent can work on the same goal, and each sees the other's steps tick. [Goals](../guides/goals.md) has the rest.
 
-Tools runs the same commands a terminal does. Each row ends in a sentence with its page, and Show Details has the command and all it printed.
+### Commands in the hub
+
+The hub runs the same commands a terminal does. Each row ends in a sentence with its page, and Show Details has the command and all it printed.
 
 | in the hub                                            | command                                        |
 | ----------------------------------------------------- | ---------------------------------------------- |
 | Save as Baseline, Compare with Baseline, Find Out Why | `perf baseline`, `perf compare`, `perf why`    |
 | Measure Everything                                    | `perf survey`                                  |
 | Dashboard                                             | `perf dashboard`                               |
-| Run Flows, Run Flows in Lanes                         | `test`, `test --parallel`                      |
+| Run Flows, Run on Several Devices                     | `test`, `test --parallel`                      |
 | Boot the Pool, Shut Down the Pool, Remove the Pool    | `pool up`, `pool down`, `pool remove --yes`    |
 | Timeline, Flight Recorder                             | `timeline`, `flight`                           |
 | Measure While I Test, until Stop                      | `measure --until-stopped`                      |
@@ -183,9 +189,9 @@ Tools runs the same commands a terminal does. Each row ends in a sentence with i
 | Get Trace Tools, Update, in Settings of a copy by npm | `tools install`, `update`                      |
 | Report a Problem…, in Help                            | `record-session bug write`                     |
 
-Opening Tools closes the live view of the device, so that your own UI tests can drive it. On Android wait about 3 s before you start them. A comparison is red for a regression, orange when it could not judge and green only for a clear answer.
+Measure While I Test closes the live view of the device first, so that your own UI tests can drive it. On Android wait about 3 s before you start them. A comparison is red for a regression, orange when it could not judge and green only for a clear answer.
 
-**The pool** is a set of simulators and emulators appdyno keeps to run flows side by side. Tools › Pool shows who uses each, boots as many as you set, and says when this Mac has no room for more. [Running flows](flow-runs.md#the-pool) has the pool in full.
+**The pool** is a set of simulators and emulators appdyno keeps to run flows side by side. Tests › Run My Tests › **Several Devices** shows who uses each, boots as many as you set, and says when this Mac has no room for more. [Running flows](flow-runs.md#the-pool) has the pool in full.
 
 Commands for a CI or a script, such as `perf comment` and `perf budget`, are left to the terminal.
 

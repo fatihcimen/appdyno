@@ -346,7 +346,7 @@ Ana iş parçacığının 100 ms'yi aşan bir geçişinde başarısız olur: pen
 
 1.4.2, ekrandayken ve on çekirdeğin sekizi meşgulken üç çalıştırmanın her birinde bundan geçmez: penceresi açılırken ana iş parçacığını 86 ile 181 ms, Ağ paneli o istekler için 76 ile 123 ms tuttu; yeniden seçilen simulator bir yerden 428 ile 456 ms, başka bir cihazdan hemen sonra 842 ile 925 ms sürdü.
 
-`APPDYNO_MAC_USE_OTHER` öteki cihazı, bir emulator'ı ya da bir simulator'ı adlandırır; yoksa onun yerine Araçlar seçilir.
+`APPDYNO_MAC_USE_OTHER` öteki cihazı, bir emulator'ı ya da bir simulator'ı adlandırır; yoksa onun yerine Yapay Zekâ İstemcileri seçilir.
 
 `APPDYNO_MAC_USE_LOAD` meşgul döngüleri belirler (çekirdekler eksi iki), `APPDYNO_MAC_USE_SHOW=1` pencereleri ekrana koyar, yalnızca bu Mac'te on dakika hiç girdi olmadıktan sonra, ve bir kişinin girdisinde hemen durur; `APPDYNO_MAC_USE_SAMPLE` her adımın yığınları için, `sample` ile, bir klasör, `APPDYNO_MAC_USE_OUT` her sayı için JSON olarak bir dosya, `APPDYNO_MAC_USE_LOG` da hub'ın satırları için bir dosya adlandırır.
 

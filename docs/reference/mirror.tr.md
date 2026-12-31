@@ -133,7 +133,7 @@ Kenar çubuğunda önce sizi bekleyenler, sonra telefonlar, simulator'lar ve emu
 - Bir telefonun ekranı yalnızca siz o telefonu seçince açılır.
 - Başkasına geçtiğinizde bıraktığınız cihaz bağlı kalır. Bir süre görüntüsü de sürer, dönünce anında gelir: en çok altı simulator 30 dakika, üç emulator 10 dakika, iki telefon 2 dakika. Sonrasında yalnızca görüntü durur, geri döndüğünüzde yeniden başlar.
 - Mor bir parıltı ve **Bir ajan kullanıyor**, bir ajanın tuttuğu cihazı gösterir. Pencere › **Yan Yana** böyle en çok 4 cihazı hub'ın yanında pencerelerde açar.
-- Cihazların altındaki **Çalışma Alanı**'nda Ağ, Hedefler, Araçlar, Yapay Zekâ İstemcileri ve Yardım vardır; liste ne kadar uzun olursa olsun görünür.
+- Cihazların altındaki **Çalışma Alanı**'nda Ağ, Testler, Yapay Zekâ İstemcileri ve Yardım vardır; liste ne kadar uzun olursa olsun görünür.
 
 İlk seferde, çalışan bir şey yoksa hub üç adımlı bir karşılama gösterir; her adım o sayfada yapılır ve siz yaptıkça işaretlenir: bir cihaz çalıştırın, appdyno'yu yapay zekâ istemcinize ekleyin, bir istek kopyalayın. Yardım → Hoş geldiniz onu yeniden gösterir.
 
@@ -155,22 +155,28 @@ Açılan sayfa sistemi, modeli ve adı sorar, her birinin diskte ne kadar tuttu�
 
 **Daha hafif**, bir testte kullanılmayanları kapatır, böylece cihaz daha az bellek kullanır. Widget'lar ya da ses gibi tek tek özellikleri açık tutmak için altındaki **Açık Kalacakları Seç** bölümünü açın. Var olan bir cihaz için satırının menüsündeki ve Cihaz menüsündeki **Daha Hafif…**, aynı listeyi cihazda olduğu gibi gösterir: [Özellikleri tek tek açmak ya da kapatmak](virtual-devices.tr.md#özellikleri-tek-tek-açmak-ya-da-kapatmak).
 
-### Hedefler
+### Testler
 
-Hedef, adımları cihazın yanına dizilmiş bir iştir: bir hatayı yeniden üretmek, bir değişikliğin uygulamayı yavaşlatıp yavaşlatmadığını bulmak ya da bir flow'u gerileme testine çevirmek. Cihazı seçin, hedefi açın; yapılmamış ilk adım şimdi yapılacak olandır.
+Testler, tek bir cihazda ve tek bir uygulamada kayıt yaptığınız, ölçtüğünüz ve yeniden oynattığınız yerdir; ikisi de sayfanın başında seçilir.
 
-Bir adım, adını verdiği şey gerçekten olunca işaretlenir: açık bir flow kaydı ya da flow olarak okunan bir dosya gibi. Çoğunun işi yapan bir düğmesi vardır. Bir ajan aynı hedefte çalışabilir; ikiniz de ötekinin adımlarının işaretlendiğini görürsünüz. Gerisi [Hedefler](../guides/goals.tr.md) sayfasındadır.
+- **Bir Hatayı Yakala**, yeniden oluşturabildiğiniz bir hata içindir. **Kayda Başla** adımlarını cihazın yanında açar; adımlar, log ve son saniyeler tek klasöre konur.
+- **Test Kayda Al** cihazı getirir ve Flow panelinde kaydeder. Yaptıklarınız yeniden çalışan bir flow olur.
+- **Testlerimi Çalıştır** bir klasör flow'u bu cihazda ya da aynı anda birkaç cihazda çalıştırır. Bir flow orada regresyon testine de dönüştürülür.
+- **Uygulama Yavaşladı mı?** eski derlemeyi, sonra yenisini aynı yolla ölçer: açılış süresiyle, kaydırmayla ya da bir flow'la. Farkı iki sayıyla birlikte ya da neden karar veremediğini söyler. Altındaki **Diğer ölçümler** öteki bütün ölçümleri tutar.
+- **Son Sonuçlar** en yeni beş çalıştırmayı, hatayı ve ölçümü gösterir. Bir satır kendi sayfasını açar, **Tümünü Göster** bütün ölçümleri gösterir.
 
-### Hub'daki araçlar
+Bir hatayı yakalamak, iki derlemeyi karşılaştırmak ve regresyon testi yapmak birer hedeftir: adımları cihazın yanına dizilmiş işler. Yapılmamış ilk adım şimdi yapılacak olandır. Bir adım, adını verdiği şey gerçekten olunca işaretlenir: açık bir flow kaydı ya da flow olarak okunan bir dosya gibi. Çoğunun işi yapan bir düğmesi vardır. Bir ajan aynı hedefte çalışabilir; ikiniz de ötekinin adımlarının işaretlendiğini görürsünüz. Gerisi [Hedefler](../guides/goals.tr.md) sayfasındadır.
 
-Araçlar, terminalin çalıştırdığı komutların aynısını çalıştırır. Her satır bir cümle ve sayfasıyla biter; Ayrıntıları Göster komutu ve bütün çıktısını verir.
+### Hub'daki komutlar
+
+Hub, terminalin çalıştırdığı komutların aynısını çalıştırır. Her satır bir cümle ve sayfasıyla biter; Ayrıntıları Göster komutu ve bütün çıktısını verir.
 
 | hub'da                                                         | komut                                         |
 | -------------------------------------------------------------- | --------------------------------------------- |
 | Baseline Olarak Kaydet, Baseline ile Karşılaştır, Nedenini Bul | `perf baseline`, `perf compare`, `perf why`   |
 | Her Şeyi Ölç                                                   | `perf survey`                                 |
 | Gösterge Paneli                                                | `perf dashboard`                              |
-| Flow'ları Çalıştır, Flow'ları Lane'lerde Çalıştır              | `test`, `test --parallel`                     |
+| Flow'ları Çalıştır, Birkaç Cihazda Çalıştır                    | `test`, `test --parallel`                     |
 | Pool'u Başlat, Pool'u Kapat, Pool'u Kaldır                     | `pool up`, `pool down`, `pool remove --yes`   |
 | Zaman Çizelgesi, Uçuş Kaydedici                                | `timeline`, `flight`                          |
 | Ben Test Ederken Ölç, Durdur'a dek                             | `measure --until-stopped`                     |
@@ -183,9 +189,9 @@ Araçlar, terminalin çalıştırdığı komutların aynısını çalıştırır
 | npm ile gelen kopyanın Ayarlar'ında İz Araçlarını Al, Güncelle | `tools install`, `update`                     |
 | Yardım'da Bir Sorun Bildir…                                    | `record-session bug write`                    |
 
-Araçlar açılınca cihazın canlı görüntüsü kapanır, böylece kendi arayüz testleriniz cihazı kullanabilir. Android'de testleri başlatmadan önce 3 s kadar bekleyin. Karşılaştırma gerilemede kırmızı, karar veremediğinde turuncu, yalnızca açık bir yanıtta yeşildir.
+Ben Test Ederken Ölç önce cihazın canlı görüntüsünü kapatır, böylece kendi arayüz testleriniz cihazı kullanabilir. Android'de testleri başlatmadan önce 3 s kadar bekleyin. Karşılaştırma gerilemede kırmızı, karar veremediğinde turuncu, yalnızca açık bir yanıtta yeşildir.
 
-**Pool**, appdyno'nun flow'ları yan yana çalıştırmak için tuttuğu simulator ve emulator'lardır. Araçlar › Pool her birini kimin kullandığını gösterir, belirlediğiniz kadarını başlatır ve bu Mac'te yer kalmayınca söyler. Tamamı [Flow çalıştırmak](flow-runs.tr.md#pool) sayfasındadır.
+**Pool**, appdyno'nun flow'ları yan yana çalıştırmak için tuttuğu simulator ve emulator'lardır. Testler › Testlerimi Çalıştır › **Birkaç Cihaz** her birini kimin kullandığını gösterir, belirlediğiniz kadarını başlatır ve bu Mac'te yer kalmayınca söyler. Tamamı [Flow çalıştırmak](flow-runs.tr.md#pool) sayfasındadır.
 
 `perf comment` ve `perf budget` gibi, CI ya da betik için olan komutlar terminale bırakılmıştır.
 

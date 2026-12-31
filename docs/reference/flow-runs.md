@@ -139,7 +139,7 @@ Each failure's files are named in two forms, as CI systems read different ones: 
 
 ### In the Mac app
 
-**Run Flows** on the hub's Tools page runs a folder, and **Open** then shows the run's page in a window of the app. File → Open… (⌘O) opens any run's `index.html` there.
+**Run My Tests**, on the hub's Tests page, runs a folder, and **Open** then shows the run's page in a window of the app. File → Open… (⌘O) opens any run's `index.html` there.
 
 - **Share…** lists what the folder holds, with a tick for videos, for logs and crash reports, and for screen trees. Videos start unticked. It packs a copy and hands it to the system's share sheet.
 - **Run Again** lists the files and runs the one you choose, into `appdyno-again` beside the run's folder.

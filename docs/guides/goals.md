@@ -22,7 +22,7 @@ appdyno goal make_regression_test --flow flows/checkout.flow
 
 `check_slowdown` needs `measure`: `launch`, `scroll`, or a `.flow` file. `make_regression_test` needs `flow`. Without `device`, the goal uses the device in use.
 
-In the Mac app, open Goals: [Goals in the hub](../reference/mirror.md#goals).
+In the Mac app, open Tests: [Tests in the hub](../reference/mirror.md#tests).
 
 ## Go on, or start again
 

@@ -65,4 +65,4 @@ Xcode'dan ya da Android Studio'dan çalıştırmak için Ctrl-C'ye kadar izletin
 appdyno measure --app A --until-stopped
 ```
 
-Mac uygulamasında bu, Araçlar › Ben Test Ederken Ölç'tür. Ajanınız `kind: measure` ile `record_session` çağırır; testlerden önce `start`, sonra `stop`. Test adları bu yolla görülmez, bölümleri uygulamanın logunda işaretleyin.
+Mac uygulamasında bu, Testler › Uygulama Yavaşladı mı? › Diğer ölçümler › Ben Test Ederken Ölç'tür. Ajanınız `kind: measure` ile `record_session` çağırır; testlerden önce `start`, sonra `stop`. Test adları bu yolla görülmez, bölümleri uygulamanın logunda işaretleyin.

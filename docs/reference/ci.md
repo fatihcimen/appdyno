@@ -346,7 +346,7 @@ It fails on a pass of the main thread over 100 ms, by its length with the window
 
 1.4.2 fails it in each of three runs on the screen with eight of ten cores busy: its window held the main thread 86 to 181 ms as it opened, its Network pane 76 to 123 ms for those requests, and the simulator chosen again took 428 to 456 ms from a place and 842 to 925 ms right after another device.
 
-`APPDYNO_MAC_USE_OTHER` names the other device, an emulator or a simulator, else Tools is chosen in its place.
+`APPDYNO_MAC_USE_OTHER` names the other device, an emulator or a simulator, else AI Clients is chosen in its place.
 
 `APPDYNO_MAC_USE_LOAD` sets the busy loops (the cores less two), `APPDYNO_MAC_USE_SHOW=1` puts the windows on the screen, only after ten minutes with no input on this Mac, and stops at once on a person's; `APPDYNO_MAC_USE_SAMPLE` names a folder for each step's stacks by `sample`, `APPDYNO_MAC_USE_OUT` a file for every number as JSON, and `APPDYNO_MAC_USE_LOG` one for the hub's lines.
 

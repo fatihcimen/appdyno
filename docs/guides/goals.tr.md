@@ -22,7 +22,7 @@ appdyno goal make_regression_test --flow flows/checkout.flow
 
 `check_slowdown` `measure` ister: `launch`, `scroll` ya da bir `.flow` dosyası. `make_regression_test` `flow` ister. `device` verilmezse hedef, kullanılan cihazda açılır.
 
-Mac uygulamasında Hedefler'i açın: [Hub'daki hedefler](../reference/mirror.tr.md#hedefler).
+Mac uygulamasında Testler'i açın: [Hub'daki testler](../reference/mirror.tr.md#testler).
 
 ## Devam edin ya da yeniden başlayın
 

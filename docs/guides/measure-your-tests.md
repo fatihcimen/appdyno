@@ -65,4 +65,4 @@ To run them from Xcode or Android Studio, watch until Ctrl-C:
 appdyno measure --app A --until-stopped
 ```
 
-In the Mac app that is Tools › Measure While I Test. Your agent calls `record_session` with `kind: measure`, `start` before the tests and `stop` after. Test names are not seen this way, so mark the parts in the app's log.
+In the Mac app that is Tests › Did the App Get Slower? › Other measurements › Measure While I Test. Your agent calls `record_session` with `kind: measure`, `start` before the tests and `stop` after. Test names are not seen this way, so mark the parts in the app's log.
