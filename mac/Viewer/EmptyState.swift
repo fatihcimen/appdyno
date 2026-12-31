@@ -18,8 +18,8 @@ private struct EmptyLook {
 private let underTitle = 4.0, between = 10.0
 /// The sizes of a pane's words, before the text size chosen.
 private let titleSize = 13.0, wordsSize = 12.0
-/// Where its middle stands in the room: at the half, words read as too low.
-private let height = 0.9
+/// Where its middle stands in the room, of the room's height: at the half, words read as too low.
+private let height = 0.45
 private let leastOver = 24.0, leastUnder = 12.0
 /// A pane's state stands where every pane's does, and in the middle only of a room lower than this.
 private let leastPlaced = 160.0
@@ -172,9 +172,8 @@ private let wheelAfter = 0.3, comesIn = 0.18
     room.setContentHuggingPriority(NSLayoutConstraint.Priority(1), for: .vertical)
     translatesAutoresizingMaskIntoConstraints = false
     room.addSubview(self)
-    let middle = NSLayoutConstraint(
-      item: self, attribute: .centerY, relatedBy: .equal, toItem: room, attribute: .centerY, multiplier: height,
-      constant: 0)
+    // a distance, which the room's own height gives as it is laid out: a share of it would ask for a higher room
+    let middle = centerYAnchor.constraint(equalTo: room.topAnchor)
     let line = title.topAnchor.constraint(equalTo: room.topAnchor)
     for way in [middle, line] { way.priority = .defaultLow }
     (self.middle, self.line) = (middle, line)
@@ -189,17 +188,20 @@ private let wheelAfter = 0.3, comesIn = 0.18
     return room
   }
 
-  /// Its title on the line every pane of the Inspector has it on, whatever stands over the room or under it; whether
-  /// that moved it.
+  /// Its title on the line every pane of the Inspector has it on, whatever stands over the room or under it, or its
+  /// middle at its share of the room; whether that moved it.
   fileprivate final func place(in room: NSView) -> Bool {
-    guard look.isPane, let inspector = room.inspector, let line, let middle else { return false }
+    guard let line, let middle else { return false }
+    let share = height * room.bounds.height, isShared = middle.isActive && abs(middle.constant - share) >= 0.5
+    middle.constant = share
+    guard look.isPane, let inspector = room.inspector else { return isShared }
     let at = inspector.convert(room.bounds, from: room), high = inspector.bounds.height
     // on a page that scrolls, where it stands at the page's top
     let scrolled = room.enclosingScrollView?.contentView.bounds.minY ?? 0
     let over = (inspector.isFlipped ? at.minY : high - at.maxY) + scrolled
     let half = (title.font.map { $0.ascender - $0.descender } ?? 0) / 2
     let want = inspector.stateLine - over - half, isPlaced = room.bounds.height >= leastPlaced
-    if line.isActive == isPlaced, !isPlaced || abs(line.constant - want) < 0.5 { return false }
+    if line.isActive == isPlaced, !isPlaced || abs(line.constant - want) < 0.5 { return isShared }
     line.constant = want
     (isPlaced ? middle : line).isActive = false
     (isPlaced ? line : middle).isActive = true

@@ -264,7 +264,33 @@ static void checkStates(void) {
   MVCheck(@"column: the title of a state stands on one line in every pane, at 40% of the column's height", one && placed && said.count, [said componentsJoinedByString:@", "]);
 }
 
+/// Told what it lists, a pane puts its state away, whose room then has no height of its own. A state that asked for more
+/// room in the middle than on its line went from one to the other at each pass, until AppKit gave up on the window: in a
+/// low one, and sooner in Turkish, whose words take more lines.
+static void checkSettles(void) {
+  NSMutableArray<NSString *> *loops = [NSMutableArray array];
+  for (NSNumber *turkish in @[@NO, @YES]) {
+    MVTestTurkish(turkish.boolValue);
+    for (NSNumber *high in @[@420, @540, @620]) {
+      for (size_t i = 0; i < kPaneCount; i++) {
+        MVWindow *window = windowOf(NSMakeSize(700, high.doubleValue));
+        shown(window, kPanes[i]);
+        @try {
+          tell(window.inspector, kPanes[i]);
+          MVPump(0.03);
+        } @catch (NSException *why) {
+          [loops addObject:[NSString stringWithFormat:@"%@ at %@: %@", MVPaneTitle(kPanes[i]), high, [why.reason substringToIndex:MIN(why.reason.length, 60)]]];
+        }
+        [window.nsWindow orderOut:nil];
+      }
+    }
+  }
+  MVTestTurkish(NO);
+  MVCheck(@"column: a pane told what it lists comes to rest in a low window, in both languages", !loops.count, [loops componentsJoinedByString:@" | "]);
+}
+
 void MVCheckColumn(void) {
   checkPlaces();
   checkStates();
+  checkSettles();
 }
