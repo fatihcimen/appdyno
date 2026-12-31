@@ -180,7 +180,7 @@ static void checkNeeds(void) {
   MVWindow *window = [MVWindow new];
   window.behind = YES;
   [window configure:@{@"title": @"iPhone 17 Pro Max"}];
-  NSDictionary<NSString *, NSString *> *needs = @{@"locked": @"lock.fill", @"asleep": @"moon.zzz.fill", @"not-connected": @"cable.connector.slash", @"not-trusted": @"hand.raised.fill"};
+  NSDictionary<NSString *, NSString *> *needs = @{@"locked": @"lock.fill", @"asleep": @"moon.zzz.fill", @"not-connected": @"cable.connector.slash", @"not-trusted": @"hand.raised.fill", @"simulator-off": @"power"};
   NSMutableArray<NSString *> *wrong = [NSMutableArray array];
   for (NSString *need in needs) {
     [window setStatus:@{@"state": @"waiting", @"title": need, @"need": need}];
@@ -191,7 +191,7 @@ static void checkNeeds(void) {
   [window setStatus:@{@"state": @"paused", @"title": @"Paused while measuring"}];
   BOOL paused = MVViewNamed(window.nsWindow.contentView.superview, @"pause.circle") != nil;
   [window.nsWindow orderOut:nil];
-  MVCheck(@"state: the card over the screen and the capsule show what holds the device up, a lock, a moon, a cable or a hand, and a pause only where it is paused", !wrong.count && paused, [wrong componentsJoinedByString:@"; "]);
+  MVCheck(@"state: the card over the screen and the capsule show what holds the device up, a lock, a moon, a cable, a hand or the power symbol, and a pause only where it is paused", !wrong.count && paused, [wrong componentsJoinedByString:@"; "]);
 }
 
 void MVCheckReach(void) {

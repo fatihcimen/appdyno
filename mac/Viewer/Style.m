@@ -333,7 +333,7 @@ NSImage *_Nullable MVSymbol(NSString *name, NSColor *color, CGFloat size, NSFont
 @end
 
 NSString *MVNeedSymbol(NSString *_Nullable need) {
-  NSDictionary *symbols = @{@"locked": @"lock.fill", @"asleep": @"moon.zzz.fill", @"not-connected": @"cable.connector.slash", @"not-trusted": @"hand.raised.fill"};
+  NSDictionary *symbols = @{@"locked": @"lock.fill", @"asleep": @"moon.zzz.fill", @"not-connected": @"cable.connector.slash", @"not-trusted": @"hand.raised.fill", @"simulator-off": @"power"};
   return symbols[need ?: @""] ?: @"exclamationmark.triangle.fill";
 }
 
