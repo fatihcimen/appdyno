@@ -772,6 +772,7 @@ describe('the table of needs', () => {
         'no-grpc',
         'no-display',
         'debugging-off',
+        'adb-silent',
         'no-adb',
       ].sort(),
     );

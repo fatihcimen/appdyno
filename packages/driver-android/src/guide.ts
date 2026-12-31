@@ -3,20 +3,23 @@ import { silentNeed } from './unheard.js';
 
 /** An Android's steps: a phone a driver hears of, or one on the USB bus that adb has not heard of. */
 export function androidGuide({ phone, usb, has }: PhoneLook): PhoneSteps | undefined {
-  const ours = usb.find((u) => u.maker !== 'apple');
+  const ours =
+    usb.find((u) => u.serial !== undefined && u.serial === phone?.serial) ??
+    usb.find((u) => u.maker !== 'apple');
   if (!phone && !ours) return undefined;
   const maker = ours?.maker ?? 'other';
   // listed by adb: one listed from its cable alone has these steps before it
   const heard = phone !== undefined && !silentNeed(phone.state);
+  const on = heard || ours?.adb === true;
   const { input = '', install = '' } = phone?.switches ?? {};
   return {
     maker,
     hand: 'android',
     steps: [
       ...(has('adb') ? [] : [step('get-adb', false)]),
-      // from a Mac these two are one state: adb has not heard of the phone
-      step('developer-options', heard, false),
-      step('usb-debugging', heard, false),
+      // from a Mac these two are one state: the phone shows no part for adb
+      step('developer-options', on, false),
+      step('usb-debugging', on, false),
       step('allow', phone?.state === 'device'),
       // a phone of another maker has no such switches, and says so by reading nothing
       ...(maker === 'xiaomi' || input || install

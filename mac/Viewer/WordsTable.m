@@ -54,6 +54,8 @@ const MVWordRow MVWordTable[] = {
     {"Unlock it and tap Trust, or accept the USB debugging prompt.", "Kilidini açıp Güven'e dokunun ya da USB hata ayıklama isteğini onaylayın."},
     {"USB debugging is off", "USB hata ayıklama kapalı"},
     {"Turn it on in the phone's Settings, Developer options. Connect a Phone shows each step.", "Telefonun Ayarlar'ında, Geliştirici seçenekleri'nden açın. Telefon Bağla her adımı gösterir."},
+    {"adb does not see this phone", "adb bu telefonu görmüyor"},
+    {"Unplug it and plug it in again. If it goes on, turn its USB debugging off and on, or quit what else may use it.", "Kablosunu çıkarıp yeniden takın. Sürerse USB hata ayıklamasını kapatıp açın ya da onu kullanabilecek başka programları kapatın."},
     {"This Mac has no adb, which Android phones need", "Bu Mac'te Android telefonların gerektirdiği adb yok"},
     {"Choose Connect a Phone, then Get adb.", "Telefon Bağla'yı, sonra adb'yi edinin'i seçin."},
     {"This Mac is not paired with the phone for Wi-Fi", "Bu Mac, Wi-Fi için telefonla eşleştirilmemiş"},

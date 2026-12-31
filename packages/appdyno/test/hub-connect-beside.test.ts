@@ -86,3 +86,23 @@ it('leaves the steps before Allow to a phone the Android driver lists from the c
   expect(off.need).toBeUndefined();
   expect(steps('no-adb').steps[0]?.id).toBe('get-adb');
 });
+
+it('asks for no switch that the cable shows to be on: a phone adb is silent about is to be plugged in again', () => {
+  const guide = guideFor(providers, {
+    usb: [
+      { maker: 'google', name: 'Pixel 8', serial: 'PX8' },
+      { maker: 'xiaomi', name: 'REDMI 15C', serial: 'Y9DE', adb: true },
+    ],
+    phones: [
+      { serial: 'Y9DE', state: 'adb-silent', ready: false, link: 'USB', need: 'adb-silent' },
+    ],
+    has: () => true,
+  });
+  // the phone it guides is the one that is listed, not the first on the bus
+  expect(guide.maker).toBe('xiaomi');
+  expect(guide.steps.flatMap((s) => (s.done ? [s.id] : []))).toEqual([
+    'developer-options',
+    'usb-debugging',
+  ]);
+  expect(guide.need).toBe('adb-silent');
+});

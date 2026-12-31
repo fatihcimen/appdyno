@@ -74,8 +74,6 @@ describe('the devices of a Mac', () => {
   it('a phone on the cable that adb does not list, with what keeps it: its USB debugging, or no adb here', async () => {
     const bus: UsbPhone[] = [
       { maker: 'xiaomi', name: 'REDMI 15C', serial: 'Y9DE' },
-      // debugging is on, and adb is about to list it: said to be off, it would be a lie for a moment
-      { maker: 'google', name: 'Pixel 8', serial: 'PX8', adb: true },
       // listed, by its cable and by the network: neither is said twice
       { maker: 'samsung', name: 'SM-S928B', serial: 'R58M' },
       { maker: 'samsung', name: 'SM-A525F', serial: 'R59N' },
@@ -98,11 +96,46 @@ describe('the devices of a Mac', () => {
     const rows = await none.list();
     expect(rows.map((d) => [d.serial, d.state, d.ready])).toEqual([
       ['Y9DE', 'no-adb', false],
-      ['PX8', 'no-adb', false],
       ['R58M', 'no-adb', false],
       ['R59N', 'no-adb', false],
     ]);
     expect(await none.need?.(must(rows[0], 'the row'))).toBe('no-adb');
+  });
+
+  it('a phone with USB debugging on that adb does not list: once adb had its time to, and at once from then on', async () => {
+    const pixel: UsbPhone = { maker: 'google', name: 'Pixel 8', serial: 'PX8', adb: true };
+    let bus = [pixel];
+    let asked = 0;
+    /** Which ask of adb's list has the phone, as a server just started lists none for a moment. */
+    let from = 3;
+    const adb = {
+      devices: () =>
+        Promise.resolve(++asked >= from ? [{ serial: 'PX8', state: 'device', props: {} }] : []),
+    } as unknown as Adb;
+    const on = androidProvider(adb, { usb: () => Promise.resolve(bus) });
+    // adb lists it a moment later: that is its row, and nothing false is said before
+    expect(await on.list()).toMatchObject([{ serial: 'PX8', state: 'device', ready: true }]);
+    from = Infinity;
+    const silent = {
+      serial: 'PX8',
+      state: 'adb-silent',
+      ready: false,
+      model: 'Pixel 8',
+      link: 'USB',
+    };
+    const at = Date.now();
+    expect(await on.list()).toEqual([silent]);
+    expect(Date.now() - at).toBeGreaterThan(1_000);
+    expect(await on.need?.(silent)).toBe('adb-silent');
+    // it had its time: the list that a sidebar asks each 2 s waits no more for it
+    asked = 0;
+    expect(await on.list()).toEqual([silent]);
+    expect(asked).toBe(1);
+    // plugged in anew it has its time again
+    bus = [];
+    expect(await on.list()).toEqual([]);
+    [bus, asked, from] = [[pixel], 0, 2];
+    expect(await on.list()).toMatchObject([{ serial: 'PX8', state: 'device' }]);
   });
 
   it("doctor names a phone on the cable whose USB debugging is off, as a word of care and no failure of the Mac's", async () => {

@@ -322,10 +322,13 @@ describe('an Android mirror', () => {
     const none = () => Promise.resolve([]);
     const noAdb = () => Promise.reject(new DeviceError('UNSUPPORTED', 'adb could not be started'));
     const cable = () => Promise.resolve([{ maker: 'other', name: 'P', serial: SERIAL } as const]);
+    const heard = () =>
+      Promise.resolve([{ maker: 'other', name: 'P', serial: SERIAL, adb: true } as const]);
     const other = () =>
       Promise.resolve([{ maker: 'other', name: 'Q', serial: 'phone-2' } as const]);
     expect(await on(none, cable)).toEqual({ ok: false, need: 'debugging-off' });
     expect(await on(noAdb, cable)).toEqual({ ok: false, need: 'no-adb' });
+    expect(await on(none, heard)).toEqual({ ok: false, need: 'adb-silent' });
     expect(await on(none, other)).toEqual({ ok: false, need: 'not-connected' });
     expect(await on(none)).toEqual({ ok: false, need: 'not-connected' });
   });

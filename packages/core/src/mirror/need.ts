@@ -20,6 +20,10 @@ export const NEEDS = {
     title: 'USB debugging is off',
     fix: "Turn it on in the phone's Settings, Developer options. Connect a Phone shows each step.",
   },
+  'adb-silent': {
+    title: 'adb does not see this phone',
+    fix: 'Unplug it and plug it in again. If it goes on, turn its USB debugging off and on, or quit what else may use it.',
+  },
   'no-adb': {
     title: 'This Mac has no adb, which Android phones need',
     fix: 'Get it in Connect a Phone, or run appdyno tools install adb --accept-license.',

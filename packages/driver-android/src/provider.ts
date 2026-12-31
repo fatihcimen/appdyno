@@ -10,7 +10,7 @@ import { gpuCheck } from './emulator-gpu.js';
 import { avdDir } from './emulators.js';
 import type { InstallAnswers } from './install-consent.js';
 import { needOfState } from './mirror.js';
-import { heardBy, unheardPhones, type OnCable } from './unheard.js';
+import { everyPhone, silentNeed, unheardPhones, type OnCable } from './unheard.js';
 import { queryTrace } from './perf/perfetto.js';
 import { linuxChecks } from './linux-checks.js';
 import { traceProcessorCheck } from './tools.js';
@@ -102,7 +102,7 @@ export async function androidChecks(
     });
   // a phone may be plugged in to charge alone: worth a word, and no failure of this Mac's
   for (const d of await unheardPhones(onCable, listed)) {
-    const { title, fix } = NEEDS['debugging-off'];
+    const { title, fix } = NEEDS[silentNeed(d.state) ?? 'debugging-off'];
     checks.push({
       name: `android ${d.serial}`,
       ok: false,
@@ -246,12 +246,13 @@ export function androidProvider(
     usb?: OnCable;
   } = {},
 ): DeviceProvider {
+  const onCable = opts.usb ?? (() => Promise.resolve([]));
+  const waited = new Set<string>();
   return {
     list: async () => {
       // a Mac set up for iOS alone has no adb, which is no failure of the list
-      const heard = await heardBy(adb.devices()).catch(unlistedByAdb);
+      const { heard, silent } = await everyPhone(adb, onCable, waited).catch(unlistedByAdb);
       const devices = heard ?? [];
-      const silent = opts.usb ? await unheardPhones(opts.usb, heard) : [];
       // an emulator running lean is said so, by the flags it runs with, in words that cost no field of their own
       const lean = await leanSerials(
         devices.map((d) => d.serial),
