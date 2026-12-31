@@ -12,6 +12,8 @@ const packages = join(root, 'packages');
  * `Platform` fails to compile until it has the new one, and the driver's ports are each held whole by the compiler.
  */
 const NAMES_A_PLATFORM = [
+  // which of the sample's files a device takes: each platform's is its own build
+  'packages/appdyno/src/demo-command.ts',
   // what is published needs no other package's types: it fails to compile until it names a device's new platform
   'packages/appdyno/src/device-types.ts',
   'packages/appdyno/src/main.ts',
