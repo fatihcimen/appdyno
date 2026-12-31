@@ -71,7 +71,7 @@ async function choose(
       why: 'the best way is by the app, and none is named, selected or in front',
       hint: 'launch_app opens one, and start then takes the best way for it; manage_app list names the installed apps by id',
     };
-  const { debuggable, flutter } = await network.about(app);
+  const { debuggable, anyBuild, flutter } = await network.about(app);
   if (flutter) {
     if (flutter.vm && has('dart')) return { via: 'dart', why: `${app} is a Flutter app`, app };
     return debuggable
@@ -86,8 +86,7 @@ async function choose(
   }
   const probe = paths.find((p) => p.via === 'probe');
   if (debuggable && probe?.sees) {
-    const why =
-      s.device.platform === 'ios' ? 'a simulator lets it into any app' : `${app} is a debug build`;
+    const why = anyBuild ? 'a simulator lets it into any app' : `${app} is a debug build`;
     return { via: 'probe', why, app };
   }
   const why = debuggable

@@ -212,11 +212,15 @@ describe('what each launch of an app on a simulator carries', () => {
     const bundle = mkdtempSync(join(tmpdir(), 'appdyno-bundle-'));
     simctl.appContainer = () => Promise.resolve(bundle);
     const network = new SimulatorNetwork(simctl, SIM, new HeldLaunches(SIM));
-    expect(await network.about(APP)).toEqual({ debuggable: true });
+    expect(await network.about(APP)).toEqual({ debuggable: true, anyBuild: true });
     mkdirSync(join(bundle, 'Frameworks/Flutter.framework'), { recursive: true });
     // it does not run: its Dart VM service is not there
     simctl.pid = () => Promise.reject(new DeviceError('APP_NOT_RUNNING', 'not running'));
-    expect(await network.about(APP)).toEqual({ debuggable: true, flutter: { vm: false } });
+    expect(await network.about(APP)).toEqual({
+      debuggable: true,
+      anyBuild: true,
+      flutter: { vm: false },
+    });
   });
 
   it("sends what no protocol carries to appdyno's proxy beside it, in the proxy's folder, its CA as DER", async () => {

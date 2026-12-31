@@ -73,7 +73,11 @@ export class SimulatorNetwork implements NetworkSource {
   async about(app: string): Promise<NetworkApp> {
     const bundle = await this.simctl.appContainer(this.udid, assertBundle(app));
     const flutter = bundleFramework(bundle) === 'Flutter';
-    return { debuggable: true, ...(flutter && { flutter: { vm: await this.dart.there(app) } }) };
+    return {
+      debuggable: true,
+      anyBuild: true,
+      ...(flutter && { flutter: { vm: await this.dart.there(app) } }),
+    };
   }
 
   /** Where this Mac sets no proxy of its own, which a web view would keep: the probe then sends its web views to appdyno's. */

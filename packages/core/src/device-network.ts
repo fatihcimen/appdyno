@@ -197,8 +197,10 @@ export type NetworkHandle = Record<string, string | number>;
 
 /** What an app's installed build says of which way lists its requests. */
 export type NetworkApp = {
-  /** Its build lets the probe in: a debuggable one, and on a simulator any. */
+  /** Its build lets the probe in. */
   debuggable: boolean;
+  /** The device lets the probe into any build, as a simulator does: this one's says nothing of why. */
+  anyBuild?: true;
   /** Flutter draws it, and its own requests are Dart's, which `dart` alone lists: whether its Dart VM service is there now. */
   flutter?: { vm: boolean };
 };

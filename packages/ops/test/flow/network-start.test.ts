@@ -101,6 +101,13 @@ describe('the best way for the app', () => {
     expect(proxy).toBe('none');
   });
 
+  it('is the probe for any app of a device that lets it into every build, as a simulator does', async () => {
+    android({ debuggable: true, anyBuild: true });
+    expect((await start({ bodies: true })).text).toBe(
+      'capturing by probe, as a simulator lets it into any app: dev.app was restarted with it',
+    );
+  });
+
   it('is dart for a Flutter app whose Dart VM service is there, a profile build too, and restarts nothing', async () => {
     for (const debuggable of [true, false]) {
       android({ debuggable, flutter: { vm: true } });

@@ -30,6 +30,8 @@ const NAMES_A_PLATFORM = [
   'packages/hub/src/path-verified.ts',
   // the text size nearest 200 %: iOS names its sizes and its own audit steps through them, Android gives a scale
   'packages/ops/src/a11y-sweep.ts',
+  // what the probe's rules reach: the clients it sees are each platform's own
+  'packages/ops/src/network-set.ts',
   // a simulator has no lock screen to save a passcode for, where an emulator has one
   'packages/ops/src/passcode.ts',
   'packages/perf/src/dashboard/format.ts',
@@ -55,7 +57,7 @@ const inPackages = (keep: (name: string) => boolean) =>
 
 const words = PLATFORMS.join('|');
 /** A platform as a value, as a key of a table, or leading a kind of device. */
-const NAME = new RegExp(`'(${words})['-]|\\b(${words}): '`);
+const NAME = new RegExp(`['"](${words})['"-]|\\b(${words}):\\s*['"\`]`);
 const named = (text: string) => NAME.test(text);
 
 describe('a new platform', () => {
@@ -77,6 +79,7 @@ describe('a new platform', () => {
     expect(named("x === 'ios'")).toBe(true);
     expect(named("'android-virtual': 'x'")).toBe(true);
     expect(named("{ android: 'Android' }")).toBe(true);
+    expect(named('{\n  ios:\n    "only the app\'s"')).toBe(true);
     expect(named('android.widget.Button')).toBe(false);
   });
 });
