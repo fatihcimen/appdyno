@@ -3,8 +3,10 @@
 // thread: a log of 10,000 lines coming, a search of one letter over what it keeps and its text made Large and Small
 // again; a query's 5,000 rows shown, scrolled to the last and their text made Large and Small again; 3,000 views read,
 // read again with a row closed, and searched, and how long each read takes to show. Each is judged by its own budget
-// where APPDYNO_SPEED_BUDGETS asks, as the rest of the hub's times are, and never above a load of 60.
+// where APPDYNO_SPEED_BUDGETS asks, as the rest of the hub's times are, and never above a load of 60. Then the pages of
+// Tests behind its first, as each is first opened.
 #import "SelfTest.h"
+#import "SelfTestTestsPage.h"
 
 /// What a person does to a pane with a long session's data: the longest of three runs, and a fifth more, to the next whole
 /// millisecond; none past a hitch. The log: 24.1 coming, 22.2 searched, 17.1 at a text size. The data: 48.6 shown, 9.0
@@ -13,6 +15,8 @@
 static const double kLogComingMs = 29, kLogSearchMs = 27, kLogSizeMs = 21;
 static const double kGridShownMs = 59, kGridScrolledMs = 11, kGridSizeMs = 34;
 static const double kViewsShownMs = 50, kViewsAgainMs = 100, kViewsFoundMs = 26;
+/// A page of Tests, or a part a person opens on it: a pass a person does not feel.
+static const double kTestsPageMs = 50;
 
 /// The time `key` took, and its budget.
 static NSString *stood(NSDictionary *took, NSString *key, double budget) {
@@ -21,6 +25,39 @@ static NSString *stood(NSDictionary *took, NSString *key, double budget) {
 
 static BOOL within(NSDictionary *took, NSString *key, double budget) {
   return [took[key] doubleValue] < budget;
+}
+
+/// Each page behind the first of Tests as it is first opened, and what a person opens on it: its parts come a pass each,
+/// and the longest pass of each act is what is felt.
+static void checkTestsPages(void) {
+  MVHub *hub = MVOpenHub(NO);
+  MVTestsPane *tests = hub.testsPane;
+  NSDictionary *device = MVTestsDevice(@"SIM-A", @"iPhone 17", @"running");
+  [hub show:@{@"devices": @[device]}];
+  MVOpenTests(hub);
+  [tests fillDevice:device];
+  [tests chooseApp:@"com.acme.shop" folder:@"/flows"];
+  // both builds measured: the page then has its answer over its steps, the most it holds
+  [tests showResults:@{@"rows": MVTestsResults(),
+                       @"flows": @{@"folder": @"/flows", @"count": @6},
+                       @"compared": @{@"app": @"com.acme.shop", @"measure": @"launch", @"stands": @"compared", @"verdict": @"slower", @"percent": @18, @"before": @812, @"now": @958, @"unit": @"ms", @"samples": @{@"before": @15, @"now": @5}, @"runs": @3, @"at": @1}}];
+  void (^press)(NSString *) = ^(NSString *name) {
+    NSButton *button = MVFindControl(tests, name);
+    [button sendAction:button.action to:button.target];
+  };
+  NSArray<NSString *> *acts = @[@"run", @"on:several", @"testsRegression", @"slower", @"testsMeasures"];
+  NSMutableArray<NSString *> *said = [NSMutableArray array];
+  double longest = 0;
+  for (NSString *act in acts) {
+    double ms = MVLongestPassMs(
+        nil, ^{ [@[@"run", @"slower"] containsObject:act] ? [tests openPage:act] : press(act); }, ^{ MVPumpUntil(5, ^BOOL { return !MVPassesDue(); }); MVPump(0.05); });
+    longest = MAX(longest, ms);
+    [said addObject:[NSString stringWithFormat:@"%@ %.1f", act, ms]];
+  }
+  // a time is of what came: every part of both pages stood
+  BOOL came = [tests.page isEqual:@"slower"] && MVFindControl(tests, @"testsWhy") && MVFindControl(tests, @"run:dashboard");
+  MVJudgeTime(@"speed: each page behind Tests' first and each part opened on it, the first time, within a pass a person does not feel", came && longest < kTestsPageMs, [NSString stringWithFormat:@"%@ ms, each its longest pass (budget %.0f ms), all came %d", [said componentsJoinedByString:@", "], kTestsPageMs, came]);
+  [hub.room.window orderOut:nil];
 }
 
 void MVCheckPanesSpeed(void) {
@@ -48,4 +85,5 @@ void MVCheckPanesSpeed(void) {
   MVJudgeTime(@"speed: 3,000 views read, and read again with a row closed, each holding the main thread within its budget", within(views, @"shown", kViewsShownMs) && within(views, @"again", kViewsAgainMs), [NSString stringWithFormat:@"%@, %@, landed in %.1f ms", stood(views, @"shown", kViewsShownMs), stood(views, @"again", kViewsAgainMs), [views[@"landed"] doubleValue]]);
   MVJudgeTime(@"speed: 3,000 views searched, within its budget", within(views, @"found", kViewsFoundMs), stood(views, @"found", kViewsFoundMs));
   [window.nsWindow orderOut:nil];
+  checkTestsPages();
 }
