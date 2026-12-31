@@ -44,6 +44,9 @@ export function pausedWhenAsked(serial: string, stream: Pick<MirrorSession, 'pau
 export const answerOf = (serial: string) => (id: string, allow?: boolean, cannot?: string) =>
   allow === undefined ? handoffDone(serial, id, cannot) : approvalAnswer(serial, id, allow);
 
+/** A call of an agent's: none a person sent from this window, nor one of a run they started from it. */
+const byAgent = (line: ActivityLine) => line.client !== WINDOW && !line.byPerson;
+
 /** What a window has done as its device is followed. */
 type Beside = {
   /** At each look. */
@@ -65,7 +68,7 @@ export function followDevice(
 ) {
   // what the device kept before is listed as the window opens, and nothing of it is driving now
   let past: ActivityLine[] | undefined = activitySince(serial, 0)
-    .filter((l) => l.client !== WINDOW)
+    .filter(byAgent)
     .slice(-PAST_SHOWN);
   const lines = activityFollower(serial);
   let lastCall = 0;
@@ -80,9 +83,12 @@ export function followDevice(
     if (past?.length) session.tell({ op: 'activity', calls: past.map(callOf) });
     past = undefined;
     const all = lines();
-    for (const line of all) heard?.(line);
-    // what a person sent from this window is no agent driving
-    const calls = all.filter((l) => l.client !== WINDOW);
+    for (const line of all) {
+      heard?.(line);
+      // where a person's own run touched is shown as a person's touch
+      if (line.byPerson && line.touched) session.tell({ op: 'touchAt', ...line.touched });
+    }
+    const calls = all.filter(byAgent);
     for (const line of calls) {
       lastCall = now;
       driving = true;

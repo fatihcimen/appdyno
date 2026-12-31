@@ -33,7 +33,7 @@ import {
   survey,
 } from '@appdyno/ops';
 import { hubPool, runHub, runMirrors } from '@appdyno/hub';
-import { endWithHub, holdName, PUT_BACK_AFTER } from './lifetime.js';
+import { endWithHub, holdName, PUT_BACK_AFTER, startedBy } from './lifetime.js';
 import { alertOf } from './alert.js';
 import { commentCommand } from './comment-command.js';
 import { benchCommand } from './bench-command.js';
@@ -147,6 +147,7 @@ function contextFrom(
         clientApp,
       },
       version: SERVER_INFO.version,
+      ...startedBy(env),
       ...(flowEnv && { env: flowEnv }),
       ...(values['update-baselines'] && { updateBaselines: true }),
       ...(values['min-samples'] && { minSamples: Number(values['min-samples']) }),

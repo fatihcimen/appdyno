@@ -30,6 +30,12 @@ export const STOP_MS = 5_000;
 export const HUB_STOP_MS = END_MS + STOP_MS;
 /** Says that a command's stdin is the hub's, held for as long as the hub lives. */
 export const HELD_BY_HUB = 'APPDYNO_HELD_BY_HUB';
+/** Says that a person started this command from the hub's window: to it, and to each lane it starts. */
+const BY_PERSON = 'APPDYNO_BY_PERSON';
+
+/** What a command's context is told of who started it: its calls are no agent's where a person did, from the window. */
+export const startedBy = (env = process.env) =>
+  env[BY_PERSON] === '1' ? { byPerson: true as const } : {};
 
 type Ending = {
   end(handedOff?: string[]): Promise<string[]>;
@@ -144,7 +150,8 @@ export async function putBackAfter(pid: number, ctx: ServerContext, log: (line: 
 /**
  * A command the hub runs: a hub that dies with no word would leave it driving a device with no window. Its stdin closing
  * is a Ctrl-C to all it started, then an end none can refuse, with no one left to ask. The word stops here, as what it
- * starts has a stdin of its own, and a command that is done is done, whatever its stdin.
+ * starts has a stdin of its own, and a command that is done is done, whatever its stdin. That a person started it goes
+ * on to its lanes.
  */
 export function endWithHub(
   given?: Pick<typeof process.stdin, 'once' | 'resume' | 'unref'>,
@@ -152,6 +159,7 @@ export function endWithHub(
 ) {
   if (!process.env[HELD_BY_HUB]) return;
   Reflect.deleteProperty(process.env, HELD_BY_HUB);
+  process.env[BY_PERSON] = '1';
   // only here: a command no hub started has its stdin left as it found it
   const stdin = given ?? process.stdin;
   stdin.once('close', () => {

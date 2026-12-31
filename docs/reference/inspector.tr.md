@@ -127,4 +127,4 @@ Bir ajanın bu cihazda yaptıkları, çalıştırmalar halinde, en yenisi üstte
 
 **Çalıştırmayı Kopyala** bir çalıştırmayı metin olarak kopyalar. Panelin altındaki **Flow'u Kayda Al**, istemcinin bundan sonra yaptıklarını flow olarak saklar: bkz. [Ajanınızın yaptığını saklamak](../guides/record-a-flow.tr.md#ajanınızın-yaptığını-saklamak). Listedeki bitmiş bir çalıştırma flow'a dönüşmez.
 
-Pencerede sizin yaptıklarınız burada listelenmez.
+Pencerede sizin yaptıklarınız burada listelenmez; pencereden başlattığınız bir çalıştırmanın yaptıkları da listelenmez.

@@ -126,6 +126,37 @@ describe('what a window is told', () => {
     }
   });
 
+  it("takes a run a person started from the window for no agent's: its touches show as theirs, and no more", async () => {
+    vi.useFakeTimers();
+    try {
+      rmSync(activityFile(), { force: true });
+      const call = { tool: 'tap_screen', ms: 3, ok: true, args: {} };
+      const byPerson = { ...call, byPerson: true as const, touched: { x: 0.5, y: 0.25 } };
+      appendActivity('guarded', { ...byPerson, at: Date.now() });
+      const told: Record<string, unknown>[] = [];
+      const heard: string[] = [];
+      const off = followDevice(
+        'guarded',
+        { tell: (m) => told.push(m) },
+        { heard: (l) => heard.push(l.tool) },
+      );
+      // one made before the window was open is not in its list either
+      await vi.advanceTimersByTimeAsync(300);
+      expect(told).toEqual([]);
+      appendActivity('guarded', { ...byPerson, at: Date.now() });
+      await vi.advanceTimersByTimeAsync(300);
+      expect(told).toEqual([{ op: 'touchAt', x: 0.5, y: 0.25 }]);
+      // the panes that follow what is done on the device hear of it as of any call
+      expect(heard).toEqual(['tap_screen']);
+      appendActivity('guarded', { ...call, at: Date.now(), client: 'Acme Agent' });
+      await vi.advanceTimersByTimeAsync(300);
+      expect(told[1]).toMatchObject({ op: 'agent', driving: true, client: 'Acme Agent' });
+      off();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('marks that an agent is on the device while calls come, and for 20 s after', async () => {
     vi.useFakeTimers();
     try {

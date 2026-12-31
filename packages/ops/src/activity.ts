@@ -29,6 +29,8 @@ export type ActivityLine = {
   touched?: { x: number; y: number };
   /** Who called, as a person knows it. */
   client?: string;
+  /** A run a person started from the hub's window made it: no agent's, though it has no client to say so. */
+  byPerson?: true;
   /** How a call that failed was refused: its code and hint, never its message, which may quote the screen. */
   code?: string;
   hint?: string;
@@ -82,7 +84,9 @@ export function activityFor(ctx: ServerContext) {
                   args: shownArgs(op, args, clean),
                   ...(typeof done === 'string' && { done }),
                   ...(here && { touched: { x: here.x, y: here.y } }),
-                  ...(client && { client: ctx.person.clientNamed?.(client) ?? client }),
+                  ...(client
+                    ? { client: ctx.person.clientNamed?.(client) ?? client }
+                    : ctx.options.byPerson && { byPerson: true }),
                   ...(typeof code === 'string' && { code }),
                   ...(typeof hint === 'string' && { hint: clean(hint) }),
                 });

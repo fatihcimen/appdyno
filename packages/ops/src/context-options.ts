@@ -84,6 +84,8 @@ export type ContextOptions = {
    */
   holdDebugger?: (serial: string, app: string) => Promise<void>;
   person?: Person;
+  /** A person started this command from the hub's window: a call it makes with no client is theirs, and no agent's. */
+  byPerson?: true;
   /**
    * Where a flow's names find a value no param and no env file gives: a person's own command line's environment. A
    * server has none, as its own environment is no flow's to type.

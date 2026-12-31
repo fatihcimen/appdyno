@@ -110,6 +110,20 @@ describe('the activity of a device', () => {
     expect(readActivity()[0]).toMatchObject({ tool: 'tap_screen', client: 'said by name' });
   });
 
+  it("says of a run a person started from the window that it is theirs, but not of a client's call in it", async () => {
+    rmSync(activityFile(), { force: true });
+    const ctx = new ServerContext(DEFAULT_POLICY, [], { byPerson: true });
+    ctx.currentSerial = 'guarded';
+    const tap = activityFor(ctx)(op('tap_screen'));
+    await tap.handler({});
+    await inCall({ client: 'said' }, () => tap.handler({}));
+    const [run, client] = readActivity();
+    expect(run).toMatchObject({ byPerson: true });
+    expect(run).not.toHaveProperty('client');
+    expect(client).toMatchObject({ client: 'said' });
+    expect(client).not.toHaveProperty('byPerson');
+  });
+
   it('leaves out what is no agent acting on the device', async () => {
     const ctx = context();
     ctx.currentSerial = 'guarded';

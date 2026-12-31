@@ -127,4 +127,4 @@ What an agent did on this device, as runs of work, the newest first. A run names
 
 **Copy Run** copies a run as text. **Record Flow**, at the foot of the pane, keeps what the client does next as a flow: see [Keep what your agent does](../guides/record-a-flow.md#keep-what-your-agent-does). A run already listed cannot become a flow.
 
-What you do in the window yourself is not listed here.
+What you do in the window yourself is not listed here, nor is what a run you start from it does.
