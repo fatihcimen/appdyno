@@ -754,7 +754,7 @@ Use it after a change, to know whether the app got slower. Its first line is `PA
 ```
 
 ```text
-INCONCLUSIVE: dev.app idle: no baseline and no budget, so nothing judged it: keep one with compare_performance baseline, or appdyno perf baseline
+INCONCLUSIVE: dev.app idle: no baseline and no budget, so nothing judged it: keep one with compare_performance baseline
 ```
 
 Refused:
@@ -786,6 +786,8 @@ stop
 launch
 tap text="Search"
 type "Ağrı Dağı" id=search_text_view
+
+to run it: run_flow run with file: "…/flows/article.flow"
 ```
 
 Refused:

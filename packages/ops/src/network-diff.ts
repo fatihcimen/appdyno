@@ -1,3 +1,4 @@
+import { nextStep } from '@appdyno/core';
 import type { NetworkDetail, NetworkEntry } from '@appdyno/core';
 import { exactJsonOf, isExact, type PathKey } from '@appdyno/flows';
 import { cut, isObject, shown, SIDES, VALUE_CHARS, type Clean } from './network-body.js';
@@ -288,7 +289,9 @@ export function diffLines(was: Whole, now: Whole, clean: Clean, bodies = true) {
     ...(lacking.length > 0
       ? [`the headers and bodies of ${lacking.join(' and ')} were not kept, so none is compared`]
       : !bodies
-        ? ['the bodies are not compared, as this capture keeps none: start with bodies: true']
+        ? [
+            `the bodies are not compared, as this capture keeps none: ${nextStep('capture_network', { action: 'start', bodies: true })}`,
+          ]
         : []),
     ...(bare.length > 0
       ? [`the headers of ${bare.join(' and ')} were not kept, so none is compared`]

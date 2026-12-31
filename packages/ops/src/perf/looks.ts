@@ -213,7 +213,7 @@ async function replayAround(
     await started;
     await pause(RECORDER_START_MS);
   };
-  const result = await l.runner.run(s, flow, file, { onStep });
+  const result = await l.runner.run(s, flow, file, { onStep, noParams: true });
   // a step that failed left its recording open
   await finish();
   return result;

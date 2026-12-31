@@ -1,5 +1,12 @@
 import { connect } from 'node:net';
-import { callClient, must, noteInAnswer, unreadLog, type NetworkAnswer } from '@appdyno/core';
+import {
+  callClient,
+  must,
+  nextStep,
+  noteInAnswer,
+  unreadLog,
+  type NetworkAnswer,
+} from '@appdyno/core';
 import { STATUS } from '@appdyno/flows';
 import type { ServerContext } from './context.js';
 import { WINDOW } from './context-options.js';
@@ -365,7 +372,7 @@ export function networkOps(ctx: ServerContext) {
         // a Flutter app's list keeps its headers, its bodies kept or not
         if (has !== undefined && !now.bodies && !(now.via === 'dart' && has.startsWith('header:')))
           throw new ToolError(
-            'has looks in headers and bodies, and this capture keeps none: start with bodies: true',
+            `has looks in headers and bodies, and this capture keeps none: ${nextStep('capture_network', { action: 'start', bodies: true })}`,
             'INVALID_ARGUMENT',
           );
         if (action === 'check')

@@ -6,6 +6,7 @@ import {
   sleep,
   throwIfCancelled,
   type ActOptions,
+  asArgs,
 } from '@appdyno/core';
 import { DeviceError, type ActResult, type Point, type TextResult } from '@appdyno/protocol';
 import type { Answers } from './answers.js';
@@ -126,7 +127,7 @@ async function typeText(
     .catch((e: unknown) => {
       // text that may have gone may have gone in part, as keys typed one by one: typed again, it would follow it
       if (e instanceof DeviceError && e.sent)
-        e.message += '; part of the text may be in the field: read it, and type with replace: true';
+        e.message += `; part of the text may be in the field: read it, and type with ${asArgs({ replace: true })}`;
       // a typing at a target touches it first, for the focus: what that touch did is the screen's to say
       if (at && e instanceof DeviceError && e.code === 'NO_FOCUS')
         throw new ToolError(

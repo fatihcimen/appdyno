@@ -5,6 +5,7 @@ import {
   reportProgress,
   type VirtualCatalog,
   type VirtualDevices,
+  nextStep,
 } from '@appdyno/core';
 import { approveDownload } from './approval.js';
 import type { ServerContext } from './context.js';
@@ -156,6 +157,10 @@ function begin(maker: VirtualDevices, system: System, label: string): Job {
   return job;
 }
 
+/** The calls that make a device of a system and that download one, as whoever asked makes them. */
+const making = (name: string) => nextStep('manage_simulator', { action: 'create', name });
+const downloading = (name: string) => nextStep('manage_simulator', { action: 'download', name });
+
 /**
  * `manage_simulator download`: what `name` names, from Apple or Google, once the person says yes to its size; answered
  * by the time the client waits for, with how far it is, and the same call made again reads on, asking nothing twice.
@@ -181,7 +186,7 @@ export async function downloadSystem(ctx: ServerContext, name: string | undefine
   if (!job) {
     const { fetch } = system;
     if (!fetch) {
-      const t = `${handle} is on this Mac: manage_simulator create name: ${handle} makes one of it`;
+      const t = `${handle} is on this Mac: ${making(handle)} makes one of it`;
       return reply(t, { done: t });
     }
     const free = found.made.free;
@@ -198,7 +203,7 @@ export async function downloadSystem(ctx: ServerContext, name: string | undefine
   const ended = await doneInTime(job.work);
   job.tell = undefined;
   if (!ended) {
-    const t = `still ${job.said}: manage_simulator download name: ${handle} again says how far it is`;
+    const t = `still ${job.said}: ${downloading(handle)} again says how far it is`;
     return reply(t, {
       done: t,
       downloading: { said: job.said, ...(job.done !== undefined && { done: job.done }) },
@@ -206,7 +211,7 @@ export async function downloadSystem(ctx: ServerContext, name: string | undefine
   }
   jobs.delete(key);
   await job.work;
-  const t = `downloaded ${handle} in ${String(Math.round((Date.now() - job.started) / 1000))} s: manage_simulator create name: ${handle} makes one of it`;
+  const t = `downloaded ${handle} in ${String(Math.round((Date.now() - job.started) / 1000))} s: ${making(handle)} makes one of it`;
   return reply(t, { done: t });
 }
 
@@ -226,7 +231,7 @@ export async function madeOfSystem(ctx: ServerContext, name: string) {
     throw new ToolError(
       `${handle} is not on this Mac`,
       'NOT_FOUND',
-      `manage_simulator download name: ${handle} downloads it first, then create makes one of it`,
+      `${downloading(handle)} downloads it first, then create makes one of it`,
     );
   if (maker.kind === 'emulator') return makeEmulator(ctx, system.id);
   checkCreate(ctx.policy);

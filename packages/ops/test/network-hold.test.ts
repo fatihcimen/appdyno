@@ -101,7 +101,9 @@ describe('a request a rule holds, let go by its id', () => {
       await new Promise((r) => setTimeout(r, 10));
     }
     const read = await call('capture_network', { action: 'read' });
-    expect(read.text).toMatch(/^held: 1 \(capture_network release with its id lets one go/m);
+    expect(read.text).toMatch(
+      /^held: 1 \(appdyno capture-network release with its id lets one go/m,
+    );
     expect(read.text).toMatch(
       /^ {2}0 POST https:\/\/api\.test\/v1\/pay\?retry=0: its request held, \d+ s left$/m,
     );

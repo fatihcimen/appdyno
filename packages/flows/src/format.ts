@@ -29,9 +29,9 @@
 
 import { checkDeviceStep } from './device-steps.js';
 import { FRESH, SPECS, STEP_ID, type Fresh, type Spec } from './specs.js';
-import { FlowError, tokens, WORD, type Token } from './tokens.js';
+import { FlowError, NoValue, tokens, WORD, type Token } from './tokens.js';
 
-export { FlowError } from './tokens.js';
+export { FlowError, NoValue } from './tokens.js';
 export { FRESH, STEP_ID, type Fresh } from './specs.js';
 
 export type FlowSelector = { id?: string; role?: string; text?: string; index?: number };
@@ -397,6 +397,20 @@ export const stepsInOrder = (flow: Flow, from = 1, platform?: string) =>
     runsOn(st, platform),
   );
 
+/** The names a run from step `from` is to be given a value for, and those its own steps give. */
+function asked(flow: Flow, from: number, platform: string | undefined) {
+  const needed = new Set(flow.app ? namesIn(flow.app, 0) : []);
+  const given = new Set<string>();
+  for (const st of stepsInOrder(flow, from, platform)) {
+    for (const n of namesOf(st)) if (!given.has(n)) needed.add(n);
+    for (const n of givesOf(st)) given.add(n);
+  }
+  return { needed, given };
+}
+
+/** The names whoever runs this flow gives a value for. */
+export const askedNames = (flow: Flow) => [...asked(flow, 1, undefined).needed];
+
 /**
  * Values for the names of a flow's steps from `--param`, then `env`: an env file's, and a command line's own
  * environment. A missing one is refused before anything runs, by name: a value in the message would be stored by
@@ -410,12 +424,7 @@ export function valuesFor(
   from = 1,
   platform?: string,
 ): Record<string, string> {
-  const needed = new Set(flow.app ? namesIn(flow.app, 0) : []);
-  const given = new Set<string>();
-  for (const st of stepsInOrder(flow, from, platform)) {
-    for (const n of namesOf(st)) if (!given.has(n)) needed.add(n);
-    for (const n of givesOf(st)) given.add(n);
-  }
+  const { needed, given } = asked(flow, from, platform);
   const values: Record<string, string> = {};
   // a value a person gave by name stands, whatever a prepare step prints for it
   for (const name of given) if (params[name] !== undefined) values[name] = params[name];
@@ -425,11 +434,6 @@ export function valuesFor(
     if (v === undefined) missing.push(name);
     else values[name] = v;
   }
-  const [first] = missing;
-  if (first !== undefined)
-    throw new FlowError(
-      `no value for ${missing.join(', ')}: give --param ${first}=... (params), or it in an env file, or on the command line in the environment`,
-      0,
-    );
+  if (missing.length > 0) throw new NoValue(missing);
   return values;
 }

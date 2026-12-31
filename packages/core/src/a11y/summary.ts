@@ -2,6 +2,7 @@ import type { A11yFinding, A11yScan, Fix } from '@appdyno/protocol';
 import { countedCriteria, standardName } from './standards.js';
 import type { SizeUnit } from './targets.js';
 import { compressCriteria } from './untested.js';
+import { nextStep } from '../next-step.js';
 
 /** More of one rule, outcome and setting than this are one line. */
 const FOLD_OVER = 3;
@@ -144,7 +145,7 @@ export function sweepLine(scan: Pick<A11yScan, 'sweep'>) {
     (r) => `${r.setting} ${r.value} ${ENDED[r.outcome]}${r.why ? ` (${r.why})` : ''}`,
   );
   const back = sw.notRestored.length
-    ? `could not put back ${sw.notRestored.join('; ')}: set_device restore`
+    ? `could not put back ${sw.notRestored.join('; ')}: ${nextStep('set_device', { name: 'restore' })}`
     : 'all put back';
   if (sw.stopped) each.push('stopped');
   return [`settings: ${[...each, back].join('; ')}`];

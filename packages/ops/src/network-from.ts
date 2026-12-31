@@ -1,3 +1,4 @@
+import { nextStep } from '@appdyno/core';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
@@ -151,7 +152,9 @@ export function ruleFromRequest(
     lines: [line],
     notes: [
       ...(!d
-        ? ['its body was not kept (start with bodies: true): the rule answers with none']
+        ? [
+            `its body was not kept (${nextStep('capture_network', { action: 'start', bodies: true })}): the rule answers with none`,
+          ]
         : body === undefined && size > 0
           ? ['its body is no text and was not kept: the rule answers with none']
           : []),

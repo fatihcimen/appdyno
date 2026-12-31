@@ -30,6 +30,7 @@ import { defineOp, definePart, READ, refuseGiven, reply, SAVES, ToolError } from
 import { readViews } from './views.js';
 import { webLines } from './web.js';
 import { inside } from './writes.js';
+import { hintSaid } from './listed.js';
 
 /** At most this many matches of a selector are said with their whole words. */
 const WHOLE_MATCHES = 3;
@@ -250,7 +251,7 @@ export function readOps(
         const { screen, loading } = await pageRead(s);
         s.show(screen.list);
         const fg = await noticed(s, screen);
-        const rest = [...unlisted(s, screen, clean), ...(loading ? [PAGE_LOADING] : [])];
+        const rest = [...unlisted(s, screen, clean), ...(loading ? [hintSaid(PAGE_LOADING)] : [])];
         const web = await webLines(s, screen, clean);
         return reply([`${header(screen)}${web ? `\n${web}` : ''}${fg}`, ...rest].join('\n'), {
           elements: screen.list.length,
@@ -292,7 +293,7 @@ export function readOps(
         });
         if (hits.length === 0)
           return reply(
-            `not found (${screen.list.length} elements)${loading ? `: ${PAGE_LOADING}` : ''}`,
+            `not found (${screen.list.length} elements)${loading ? `: ${hintSaid(PAGE_LOADING)}` : ''}`,
             { matches },
           );
         return reply(

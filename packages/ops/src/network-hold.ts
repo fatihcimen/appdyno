@@ -11,6 +11,7 @@ import { editNames, edited, editsOf, type Edits } from './network-edit.js';
 import type { Policy } from './policy.js';
 import type { Session } from './session.js';
 import { reply, ToolError } from './tool.js';
+import { hintSaid } from './listed.js';
 
 const HELD_HINT = 'capture_network read lists what is held, each by its id';
 
@@ -25,7 +26,7 @@ export function heldLines(entries: NetworkEntry[], now = Date.now()) {
   const held = entries.filter((e) => e.holding);
   if (held.length === 0) return [];
   return [
-    `held: ${held.length} (capture_network release with its id lets one go, edit changes it)`,
+    `held: ${held.length} (${hintSaid('capture_network release with its id')} lets one go, edit changes it)`,
     ...held.map((e) => `  ${e.id ?? '?'} ${e.method ?? 'GET'} ${e.url ?? ''}: ${leftOf(e, now)}`),
   ];
 }

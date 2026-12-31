@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { BASELINE_FILE } from '@appdyno/core';
+import { BASELINE_FILE, nextStep } from '@appdyno/core';
 import { dropOf, maskOf, stepLine, throttleWords, type FlowStep } from '@appdyno/flows';
 import { LOCALE_SETTINGS } from '@appdyno/protocol';
 import { HAR_DIR } from '../network-save.js';
@@ -41,15 +41,17 @@ export type StepPlace = {
   after?: () => number | undefined;
 };
 
+/** What has a run at a terminal write the baselines its steps compare with. */
+const UPDATING = 'this command with --update-baselines';
+
 /** A `visual` step's comparison, refused before the run when there is nothing to compare with. */
 function visualCall(st: FlowStep, at: StepPlace): Record<string, unknown> {
   const dir = join(dirname(st.file ?? at.file), 'baselines');
   const file = join(dir, `${String(st.args.name)}.png`);
   if (!at.update && !existsSync(file))
     throw new ToolError(
-      `${st.file ?? at.file}:${st.line}: no baseline ${file}: appdyno test or run-flow run with --update-baselines saves it`,
+      `${st.file ?? at.file}:${st.line}: no baseline ${file}: ${nextStep('check_screen', { check: 'visual_baseline', name: st.args.name, dir }, UPDATING)} saves it`,
       'NOT_FOUND',
-      `or check_screen with check visual_baseline and dir ${dir}`,
     );
   return {
     check: at.update ? 'visual_baseline' : 'visual',
@@ -73,9 +75,8 @@ function a11yBaselineOf(st: FlowStep, at: StepPlace) {
   if (named === undefined) return undefined;
   if (at.update) return file;
   throw new ToolError(
-    `${st.file ?? at.file}:${st.line}: no accessibility baseline ${file}: appdyno test or run-flow run with --update-baselines writes it`,
+    `${st.file ?? at.file}:${st.line}: no accessibility baseline ${file}: ${nextStep('check_screen', { check: 'accessibility_baseline', baseline: file }, UPDATING)} writes it`,
     'NOT_FOUND',
-    `or check_screen with check accessibility_baseline and baseline ${file}`,
   );
 }
 

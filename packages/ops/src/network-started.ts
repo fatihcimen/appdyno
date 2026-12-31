@@ -1,3 +1,4 @@
+import { nextStep } from '@appdyno/core';
 import { STRICT_ON } from './network-set.js';
 
 /** What a start by a way that restarts the app says of it. */
@@ -11,7 +12,7 @@ const notThisWay = (via: string, bodies: boolean) => [
   ...(bodies || via === 'packets' || via === 'bytes'
     ? []
     : [
-        'bodies are not kept: stop, then start with bodies: true, to read them or to use has, path, shape and diff',
+        `bodies are not kept: stop, then ${nextStep('capture_network', { action: 'start', bodies: true })}, to read them or to use has, path, shape and diff`,
       ]),
   ...(via === 'dart'
     ? ["an action's answer does not name its requests this way: read with after lists them"]

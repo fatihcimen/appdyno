@@ -3,7 +3,7 @@ import { approve } from '../approval.js';
 import type { ServerContext } from '../context.js';
 import { checkApp } from '../policy.js';
 import type { Session } from '../session.js';
-import { ToolError } from '../tool.js';
+import { needsApp } from './shared.js';
 
 /**
  * The selected app as a flow's `fresh` has it before the setup's first step: `stop` ends it, `clear` empties its data
@@ -20,11 +20,7 @@ export async function freshen(
 ) {
   if (!fresh || fresh === 'keep') return;
   const id = named ?? s.appId;
-  if (!id)
-    throw new ToolError(
-      `fresh ${fresh} needs the app: an app line in the flow, or use_device with app`,
-      'INVALID_ARGUMENT',
-    );
+  if (!id) throw needsApp(`fresh ${fresh}`);
   const app = checkApp(ctx.policy, id);
   if (fresh === 'clear') {
     if (!byPerson) await approve(ctx.policy, s, 'manage_app clear', app);
@@ -48,11 +44,7 @@ export async function cleared(ctx: ServerContext, s: Session, st: FlowStep, byPe
  */
 export async function startedAgain(s: Session) {
   const app = s.appId;
-  if (!app)
-    throw new ToolError(
-      'a fresh start needs the app: an app line in the flow, or use_device with app',
-      'INVALID_ARGUMENT',
-    );
+  if (!app) throw needsApp('a fresh start');
   if (!(await s.device.appRunning(app))) await s.device.launch(app);
   s.leftTheApp(false);
   s.acted();

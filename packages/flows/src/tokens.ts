@@ -8,6 +8,13 @@ export class FlowError extends Error {
   }
 }
 
+/** Names a flow's steps use that nothing gave a value: whoever ran it is told by the runner how to give each. */
+export class NoValue extends FlowError {
+  constructor(readonly names: string[]) {
+    super(`no value for ${names.join(', ')}`, 0);
+  }
+}
+
 export type Token = { key?: string; value: string; quoted: boolean };
 
 /** What a line holds as it is, with no quotes. */

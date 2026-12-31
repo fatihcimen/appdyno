@@ -1,4 +1,4 @@
-import type { DeviceProvider } from '@appdyno/core';
+import { inCall, type DeviceProvider } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
 import { ServerContext } from '../src/context.js';
 import { DEFAULT_POLICY } from '../src/policy.js';
@@ -78,11 +78,15 @@ describe('the device a call uses with none named', () => {
       ]),
       provider([{ serial: 'SIM-1', state: 'booted', ready: true, model: 'iOS simulator a' }]),
     );
+    const byAgent = inCall({ callsTools: true }, () => ctx.session());
+    await expect(byAgent).rejects.toMatchObject({
+      hint: 'pick one: use_device with device: "emulator-5580" or use_device with device: "R58M" or use_device with device: "SIM-1"',
+    });
     await expect(ctx.session()).rejects.toMatchObject({
       code: 'INVALID_ARGUMENT',
       message:
         'more than one device this server may drive: emulator-5580 (emulator, sdk_gphone64_arm64); R58M (phone); SIM-1 (simulator, iOS simulator a)',
-      hint: 'pick one with use_device: device "emulator-5580" or device "R58M" or device "SIM-1"',
+      hint: 'pick one: --device emulator-5580 or --device R58M or --device SIM-1',
     });
   });
 });

@@ -14,6 +14,7 @@ import {
   rotationOf,
   type ListedDevice,
   type Screen,
+  asArgs,
 } from '@appdyno/core';
 import { z } from 'zod';
 import type { Answers } from './answers.js';
@@ -114,6 +115,10 @@ async function fixRoute(s: Session, policy: Policy, file: string) {
   const pace = timed ? '' : ', a point a second, as the file gives no times';
   return `location: ${route} over ${Math.round(last.at / 1000)} s${pace}, ${from} to ${placeOf(last.lat, last.lon)}; it stops at none, restore or the session's end`;
 }
+
+/** A location with one of its two numbers. */
+const halfPlace = () =>
+  new ToolError(`give lat and lon, or ${asArgs({ clear: true })}`, 'INVALID_ARGUMENT');
 
 export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: Answers) {
   return [
@@ -305,8 +310,7 @@ export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: A
           await endLocation(s);
           return said('the location is the real one');
         }
-        if (lat === undefined || lon === undefined)
-          throw new ToolError('give lat and lon, or clear: true', 'INVALID_ARGUMENT');
+        if (lat === undefined || lon === undefined) throw halfPlace();
         // written down as a condition: it ends with the session, and at restore
         await fixLocation(s, lat, lon);
         return said(`location: ${placeOf(lat, lon)}`);

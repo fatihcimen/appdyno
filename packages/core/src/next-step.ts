@@ -61,13 +61,17 @@ export function nextStep(tool: string, args: Record<string, unknown> = {}, comma
   return ['appdyno', dashed(tool), ...first, ...words].join(' ');
 }
 
+/** Arguments by themselves, as whoever asked gives them: `overwrite: true`, or `--overwrite`. */
+export const asArgs = (args: Record<string, unknown>) =>
+  callsTools()
+    ? listed(Object.entries(args))
+    : Object.entries(args)
+        .map(([k, v]) => flag(k, v))
+        .join(' ');
+
 /** What the call just refused lacked: the arguments to call again with, or the flags to run the command again with. */
 export const again = (args: Record<string, unknown>) =>
-  callsTools()
-    ? `call again with ${listed(Object.entries(args))}`
-    : `run it again with ${Object.entries(args)
-        .map(([k, v]) => flag(k, v))
-        .join(' ')}`;
+  `${callsTools() ? 'call again' : 'run it again'} with ${asArgs(args)}`;
 
 /**
  * A hint worded by the tools' names, as a person at a terminal reads it: each tool as its command, and the arguments it

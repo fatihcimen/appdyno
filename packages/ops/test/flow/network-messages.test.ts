@@ -106,7 +106,7 @@ describe("a socket's and a stream's messages through the tool", () => {
     await call('capture_network', { action: 'start', via: 'probe' });
     probe.entries = [SOCKET];
     expect((await call('capture_network', { action: 'read', id: 0 })).text).toContain(
-      'its messages are counted, and kept with bodies: true',
+      'its messages are counted, and kept with --bodies',
     );
     probe.entries = Array.from({ length: 60 }, (_, i) => ({
       method: 'GET',

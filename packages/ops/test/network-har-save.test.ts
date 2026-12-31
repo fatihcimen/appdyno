@@ -52,7 +52,7 @@ describe('a HAR file saved as another', () => {
     writeFileSync(other, 'mine');
     expect(await network({ action: 'read', id: 8, save: other })).toMatchObject({
       error: true,
-      text: `INVALID_ARGUMENT: ${other} exists: overwrite true replaces it`,
+      text: `INVALID_ARGUMENT: ${other} exists: --overwrite replaces it`,
     });
     expect(readFileSync(other, 'utf8')).toBe('mine');
     expect(readFileSync(har, 'utf8')).toBe(SHOP);

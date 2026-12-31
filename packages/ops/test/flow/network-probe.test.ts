@@ -314,10 +314,10 @@ describe('the network probe through its tool and a flow', () => {
       return [rules, slow].map((r) => /^(?:rules set|throttle slow): for (.*)$/m.exec(r.text)?.[1]);
     };
     const android =
-      "only this app's requests by HttpURLConnection and OkHttp, which ask the system for a proxy: other apps are not touched; ended by capture_network stop";
+      "only this app's requests by HttpURLConnection and OkHttp, which ask the system for a proxy: other apps are not touched; ended by appdyno capture-network stop";
     expect(await said('android')).toEqual([android, android]);
     const ios =
-      "only the app's URLSession requests: the system still reads the Mac's network as it is; ended by capture_network stop";
+      "only the app's URLSession requests: the system still reads the Mac's network as it is; ended by appdyno capture-network stop";
     expect(await said('ios')).toEqual([ios, ios]);
   });
 

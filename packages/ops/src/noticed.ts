@@ -12,6 +12,7 @@ import {
 import { SETTLE_DEFAULT, type Point, type Tree } from '@appdyno/protocol';
 import { inAlert } from './power.js';
 import type { Session } from './session.js';
+import { hintSaid } from './listed.js';
 
 /**
  * An iOS alert over an app is the home screen app's: as a touch at `at` on `screen` closes one, that app is in front a
@@ -44,12 +45,12 @@ const FAST_READ =
 /** The answer's line, and the person told of it unasked: the answer gains nothing by it. */
 function needsPerson(s: Session, what: string) {
   s.personNeeded?.(what);
-  return `\nneeds a person: ${what}. ask_person asks yours, and waits`;
+  return `\nneeds a person: ${what}. ${hintSaid('ask_person asks yours, and waits')}`;
 }
 
 /** A system alert by its own words and buttons, whatever it asks: a permission, or a link's "Open in …?". */
 export const systemAsks = (a: SystemAlert) =>
-  `the system asks: ${a.texts.map(onLine).join(' ')} (${a.buttons.map((b) => onLine(b.label)).join(', ')}): answer it with answer_alert`;
+  `the system asks: ${a.texts.map(onLine).join(' ')} (${a.buttons.map((b) => onLine(b.label)).join(', ')}): ${hintSaid('answer it with answer_alert')}`;
 
 /** What to do first where a system alert stands over the app: what is under it takes no touch. */
 export const ALERT_OPEN = 'a system alert is open: answer it with answer_alert';
@@ -73,9 +74,10 @@ function appCheck(s: Session, screen: Screen) {
   const asks = s.device.platformScreen.systemAlert(screen.tree, screen.elements);
   if (asks) return `\n${systemAsks(asks)}`;
   // an iOS alert of two buttons has an allow by its place, the one a link's "Open in …?" asks with too
-  if (s.device.platformScreen.alertButton(screen.elements, 'allow')) return `\n${ALERT_OPEN}`;
+  if (s.device.platformScreen.alertButton(screen.elements, 'allow'))
+    return `\n${hintSaid(ALERT_OPEN)}`;
   if (!app || !screen.foreground || screen.foreground === app || s.leftApp) return '';
-  return `${NOT_IN_FRONT} (${screen.foreground} is, not ${app}): if it crashed, bring it back with launch_app`;
+  return `${NOT_IN_FRONT} (${screen.foreground} is, not ${app}): ${hintSaid('if it crashed, bring it back with launch_app')}`;
 }
 
 const NOT_IN_FRONT = '\nWARNING: the app is not in the foreground';
@@ -98,7 +100,7 @@ export function broughtUp(s: Session, screen: Screen, fg: string) {
   if (!fg.startsWith(NOT_IN_FRONT)) return fg;
   const app = s.watchedApp ?? '';
   s.leftTheApp();
-  return `\n${screen.foreground ?? ''} came to the front: launch_app brings ${app} back`;
+  return `\n${screen.foreground ?? ''} came to the front: ${hintSaid('launch_app')} brings ${app} back`;
 }
 
 /**
@@ -146,7 +148,8 @@ export const NOTHING_LISTED = `the screen lists nothing after ${FIRST_CONTENT_MS
 export async function firstContent(s: Session, now: { screen: Screen; settled: boolean }) {
   if (now.screen.list.length > 0) return { ...now, notes: [] };
   const came = await s.until((x) => x.list.length > 0, FIRST_CONTENT_MS);
-  if (!came.met) return { ...now, screen: came.screen ?? now.screen, notes: [NOTHING_LISTED] };
+  if (!came.met)
+    return { ...now, screen: came.screen ?? now.screen, notes: [hintSaid(NOTHING_LISTED)] };
   return { ...(await s.settle(SETTLE_DEFAULT.quietMs, SETTLE_DEFAULT.maxMs)), notes: [] };
 }
 

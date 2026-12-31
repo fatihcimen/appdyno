@@ -173,7 +173,7 @@ describe('screenshot, visual and setting steps', () => {
     const e = await refusal(flowsFor(context()).replay(file));
     expect(e.code).toBe('NOT_FOUND');
     expect(e.message).toBe(
-      `${file}:3: no baseline ${baseline('home')}: appdyno test or run-flow run with --update-baselines saves it`,
+      `${file}:3: no baseline ${baseline('home')}: this command with --update-baselines saves it`,
     );
     expect(device.calls.some((c) => c.name === 'launch')).toBe(false);
   });

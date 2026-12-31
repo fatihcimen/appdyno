@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { parseEnv } from 'node:util';
-import { deviceState, Owner, screenStructure, type Screen } from '@appdyno/core';
+import { deviceState, Owner, screenStructure, type Screen, nextStep } from '@appdyno/core';
 import {
   Recording,
   type RecordingState,
@@ -20,6 +20,7 @@ import { redact, type Policy } from '../policy.js';
 import { ToolError } from '../tool.js';
 import { ownReach, readInside, textInside, writeNew } from '../writes.js';
 import { preparedFlow, projectFresh, projectRoot } from './prepare.js';
+import { hintSaid } from '../listed.js';
 
 export const FLOW_FILE = /\.flow$/;
 
@@ -118,8 +119,8 @@ export const flagged = (flow: Flow, moved = false) =>
       ...st.flags.map((f) =>
         f === 'running'
           ? i === 0 && moved
-            ? RUNNING_TO_END
-            : RUNNING
+            ? hintSaid(RUNNING_TO_END)
+            : hintSaid(RUNNING)
           : f === 'review'
             ? 'review: the number is what the recording found on that screen, not what it should hold: set it'
             : f,
@@ -178,6 +179,13 @@ export function saveRecording(
 }
 
 /** A count of a flow's steps, as an answer says it: `1 step`, `3 steps`. */
+/** The refusal of a step or a start that needs an app, where the flow names none and none is selected. */
+export const needsApp = (what: string) =>
+  new ToolError(
+    `${what} needs the app: an app line in the flow, or ${nextStep('use_device', { app: '<id>' })}`,
+    'INVALID_ARGUMENT',
+  );
+
 export const stepsOf = (n: number) => `${n} step${n === 1 ? '' : 's'}`;
 
 export const defined = <T extends object>(o: T) =>

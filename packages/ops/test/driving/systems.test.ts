@@ -193,7 +193,7 @@ describe('a system downloaded', () => {
     ]);
     expect(maker.fetched).toEqual(['23E244']);
     expect(text).toMatch(
-      /^downloaded iOS 26\.4 in \d+ s: manage_simulator create name: iOS 26\.4 makes one of it$/,
+      /^downloaded iOS 26\.4 in \d+ s: manage_simulator create with name: "iOS 26\.4" makes one of it$/,
     );
   });
 
@@ -232,7 +232,7 @@ describe('a system downloaded', () => {
     const soon = () => ({ ask, deadline: Date.now() + 200 });
     const first = await inCall(soon(), () => downloadSystem(ctx, 'iOS 26.4'));
     expect(first.data).toEqual({
-      done: 'still downloading it: 40%: manage_simulator download name: iOS 26.4 again says how far it is',
+      done: "still downloading it: 40%: appdyno manage-simulator download --name 'iOS 26.4' again says how far it is",
       downloading: { said: 'downloading it: 40%', done: 0.4 },
     });
     const again = await inCall(soon(), () => downloadSystem(ctx, 'iOS 26.4'));
@@ -250,7 +250,7 @@ describe('a system downloaded', () => {
       'accept',
     );
     expect([text, asked]).toEqual([
-      'android-34;google_apis_playstore is on this Mac: manage_simulator create name: android-34;google_apis_playstore makes one of it',
+      'android-34;google_apis_playstore is on this Mac: manage_simulator create with name: "android-34;google_apis_playstore" makes one of it',
       [],
     ]);
   });

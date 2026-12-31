@@ -4,6 +4,7 @@ import type { ServerContext } from './context.js';
 import { byPerson, type Policy } from './policy.js';
 import type { Session } from './session.js';
 import { reply, ToolError } from './tool.js';
+import { hintSaid } from './listed.js';
 
 type Installed = Awaited<ReturnType<typeof installApp>>;
 
@@ -62,7 +63,7 @@ export const NO_SESSION =
 export function billed({ device }: Session, r: Installed): Installed {
   const { cloud } = device;
   if (!cloud?.session || 'builds' in r.data) return r;
-  const done = `${r.data.done}\n${cloud.service} bills this session by the minute: manage_simulator shutdown with this device ends it, as do the end of this work and ${cloud.idleMinutes} minutes without a call`;
+  const done = `${r.data.done}\n${cloud.service} bills this session by the minute: ${hintSaid('manage_simulator shutdown')} with this device ends it, as do the end of this work and ${cloud.idleMinutes} minutes without a call`;
   return reply(done, { ...r.data, done });
 }
 

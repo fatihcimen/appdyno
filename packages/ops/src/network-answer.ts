@@ -4,6 +4,7 @@ import {
   type NetworkAnswer,
   type NetworkDetail,
   type NetworkEntry,
+  nextStep,
 } from '@appdyno/core';
 import type { ServerContext } from './context.js';
 import { WINDOW } from './context-options.js';
@@ -148,7 +149,7 @@ export function detailLines(
         ? 'it has not ended: its headers and bodies are kept when it does'
         : hostOnly(e)
           ? 'it passed unread: its host is all that is known of it'
-          : `its headers and bodies were not kept${keeping ? '' : ': start with bodies: true'}`,
+          : `its headers and bodies were not kept${keeping ? '' : `: ${nextStep('capture_network', { action: 'start', bodies: true })}`}`,
       ...said,
     ];
   const headers = (h: Record<string, string>) =>

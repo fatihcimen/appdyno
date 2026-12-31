@@ -14,6 +14,7 @@ import {
   type Device,
   type DeviceProvider,
   type ScreenElement,
+  nextStep,
 } from '@appdyno/core';
 import { DEFAULT_TRACE_LIMIT_GB } from '@appdyno/perf';
 import { z } from 'zod';
@@ -414,14 +415,14 @@ export class ServerContext {
       return refused(noneListed(failed));
     if (!only)
       throw new ToolError(
-        'no connected device this server may drive (list_devices)',
+        `no connected device this server may drive (${nextStep('list_devices', {}, 'appdyno devices')})`,
         'DEVICE_GONE',
         'manage_simulator list names the simulators and emulators it can start, and boot starts one; a phone is joined by its cable',
       );
     throw new ToolError(
       `more than one device this server may drive: ${ready.map((d) => `${d.serial} (${[kindOf(d), d.model].filter(Boolean).join(', ')})`).join('; ')}`,
       'INVALID_ARGUMENT',
-      `pick one with use_device: ${ready.map((d) => `device "${d.serial}"`).join(' or ')}`,
+      `pick one: ${ready.map((d) => nextStep('use_device', { device: d.serial }, `--device ${d.serial}`)).join(' or ')}`,
     );
   }
 

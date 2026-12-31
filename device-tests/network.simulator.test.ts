@@ -329,7 +329,7 @@ describe.skipIf(!udid)('the network probe on a simulator', () => {
     ])
       expect(text).not.toContain(hidden);
     const again = await call('capture_network', { action: 'read', save: 'capture.har' });
-    expect(again.text).toMatch(/exists: overwrite true replaces it/);
+    expect(again.text).toMatch(/exists: --overwrite replaces it/);
     const back = await ok('capture_network', {
       action: 'read',
       har: join(dir, 'appdyno-network/capture.har'),

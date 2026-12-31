@@ -144,18 +144,24 @@ export const needsLine = (needs: string[] | undefined) =>
 
 /**
  * `verdict.txt`: the verdict's line, why where it failed, then a line for each case that failed, was flaky or did not
- * run, with its picture and the command that runs it alone. `pathOf` turns a path under the run's folder into one the
- * reader can open.
+ * run, with its picture and the command that runs it alone, or what `rerun` says in its place. `pathOf` turns a path
+ * under the run's folder into one the reader can open.
  */
-export function verdictText(r: RunRecord, pathOf: (under: string) => string) {
+export function verdictText(
+  r: RunRecord,
+  pathOf: (under: string) => string,
+  rerun = (c: RunCase) => {
+    const needs = needsLine(c.needs);
+    return `${c.rerun}${needs ? ` (${needs})` : ''}`;
+  },
+) {
   const cases = notable(r);
   const lines = cases.slice(0, MAX_CASE_LINES).map((c) => {
     const shot = pictureOf(c);
-    const needs = needsLine(c.needs);
     return [
       `${wordOf(c)} ${c.device} ${c.label} ${saidOf(c)}`,
       ...(shot ? [pathOf(shot)] : []),
-      `rerun: ${c.rerun}${needs ? ` (${needs})` : ''}`,
+      `rerun: ${rerun(c)}`,
     ].join(' | ');
   });
   return [

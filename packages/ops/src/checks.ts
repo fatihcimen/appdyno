@@ -19,6 +19,7 @@ import type { Session } from './session.js';
 import { type Check, NAME_AN_ELEMENT, PICK_ONE, showSelector } from './step-schemas.js';
 import { ToolError } from './tool.js';
 import { motionText, movedIn, watchScreen } from './watch.js';
+import { hintSaid } from './listed.js';
 
 /** A wait that read nothing: read_screen says why the device refuses it. */
 export const UNREAD = 'read_screen reads it once more and says what the device answered';
@@ -67,7 +68,7 @@ export async function untilWithout(
   const r = await s.until((x) => holds(x) && !empty(x), Math.max(0, end - Date.now()));
   if (r.screen && !r.met && holds(r.screen))
     throw new ToolError(
-      `cannot tell that ${what} is not on the screen: ${PAGE_LOADING}`,
+      `cannot tell that ${what} is not on the screen: ${hintSaid(PAGE_LOADING)}`,
       'CHECK_FAILED',
     );
   return r;

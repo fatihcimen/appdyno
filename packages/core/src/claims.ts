@@ -1,6 +1,7 @@
 import { DeviceError } from '@appdyno/protocol';
 import { reportProgress, sleep } from './call.js';
 import { ago } from './clock.js';
+import { nextStep } from './next-step.js';
 import { isAlive, isThisProcess, Owner, thisOwner } from './owner.js';
 import { z } from 'zod';
 import { deviceState } from './state.js';
@@ -33,7 +34,8 @@ export const PUT_BACK_TOOL = 'appdyno put-back';
 const PUT_BACK_MS = 40_000;
 
 /** How a server's or a command line's caller shares a device another process holds. */
-const SHARE_BY_SERVER = 'use_device with share: true, --share on the command line';
+const sharing = (serial: string) =>
+  nextStep('use_device', { device: serial, share: true }, 'add --share');
 
 /** The same for a program that calls the library. */
 export const SHARE_BY_LIBRARY = 'share: true in the options';
@@ -67,7 +69,7 @@ export const heldSaid = (text: string) =>
 export async function claim(
   serial: string,
   tool: string,
-  share: string | undefined = SHARE_BY_SERVER,
+  share: string | undefined = sharing(serial),
   waitMs = PUT_BACK_MS,
 ) {
   const end = Date.now() + waitMs;

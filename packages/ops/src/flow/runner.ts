@@ -57,6 +57,7 @@ import {
 } from './run-network.js';
 import { checkedHere, checkHere } from './own-checks.js';
 import { prepared, preparedCommand, type PreparePlace } from './prepare.js';
+import { howGiven, runIt, toGiveAgain } from './run-again.js';
 import { runAudits, type Audits } from './run-audits.js';
 import { cleanupLine, loadRecording, readsOf } from './shared.js';
 import { looksStill } from './still.js';
@@ -71,6 +72,8 @@ export type ReplayOptions = Pick<RunOptions, 'from' | 'onStep' | 'progress'> & {
   params?: Record<string, string>;
   /** An env file's values: under `params`, over the context's environment, and hidden as a secret is once used. */
   fromFile?: Record<string, string>;
+  /** Whoever asked for this replay had no way to give it a param, as one that looks for a regression's cause. */
+  noParams?: boolean;
   /** Where a failure leaves its screenshot and tree. */
   evidence?: string;
   /** Where a `screenshot` step saves: ./appdyno-screenshots unless a test run keeps its own. */
@@ -129,7 +132,7 @@ const failureText = (file: string, f: RunFailure) =>
     ownWords(f),
     ...(f.screen ? [f.screen] : []),
     // a setup runs whole on every run: there is no going on from inside it
-    ...(f.phase ? [] : [`to go on from here: appdyno run-flow run ${file} --from ${f.n}`]),
+    ...(f.phase ? [] : [`to go on from here: ${runIt(file, f.given, f.n)}`]),
   ].join('\n');
 
 /** Every step that ran to its end, in order: the setup's, the flow's own, the teardown's. */
@@ -369,7 +372,7 @@ export function flowRunner(
       const env = { ...ctx.options.env, ...o.fromFile };
       values = valuesFor(flow, o.params ?? {}, env, from, at.platform);
     } catch (e) {
-      throw new ToolError(`${file}: ${(e as Error).message}`, 'INVALID_ARGUMENT');
+      throw new ToolError(`${file}: ${howGiven(e as Error, o.noParams)}`, 'INVALID_ARGUMENT');
     }
     // for good, not for this run: the screen it typed a value on is read after it
     ctx.hide(filedValues(values, o));
@@ -417,7 +420,7 @@ export function flowRunner(
       });
       if (judge) result = await judge(result, recorded);
       if (at.audits.length) result.a11y = at.audits;
-      return result;
+      return toGiveAgain(result, flow, { ...o.fromFile, ...o.params });
     } finally {
       undo();
       // the rules its mock steps added, on a pass and on a failure alike: one a person or an agent set stays

@@ -33,7 +33,7 @@ describe('what a capture says it did not look in', () => {
 
   it('is the bodies, where it was started with none kept', async () => {
     expect((await start({})).started).toBe(
-      'capturing by probe: dev.app was restarted with it\nbodies are not kept: stop, then start with bodies: true, to read them or to use has, path, shape and diff',
+      'capturing by probe: dev.app was restarted with it\nbodies are not kept: stop, then appdyno capture-network start --bodies, to read them or to use has, path, shape and diff',
     );
   });
 
@@ -146,7 +146,7 @@ describe('what a capture says it did not look in', () => {
     const { read } = await start({});
     at.probe.entries = [CART];
     expect(await read({ id: 0 })).toMatch(
-      /\nits headers and bodies were not kept: start with bodies: true$/,
+      /\nits headers and bodies were not kept: appdyno capture-network start --bodies$/,
     );
   });
 });

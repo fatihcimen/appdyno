@@ -17,7 +17,7 @@ export async function noApp(policy: Policy, s: Session) {
   const front = await ownFront(s);
   const usable = front && (policy.apps.length === 0 || policy.apps.includes(front));
   return new ToolError(
-    usable ? `give app: ${front} is in front` : 'give app (or select one with use_device)',
+    usable ? `give app: ${front} is in front` : 'give app: none is selected',
     'INVALID_ARGUMENT',
     NO_APP_HINT,
   );

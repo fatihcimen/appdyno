@@ -51,7 +51,7 @@ describe('a rule made of an answer', () => {
     expect(at.probe.told?.rules[1]).toMatchObject({ status: 200, bodyFile: file });
     // a file that is there stays unless asked
     expect((await refusal(call('capture_network', { action: 'mock', from: '0' }))).message).toMatch(
-      /exists: overwrite true replaces it/,
+      /exists: --overwrite replaces it/,
     );
     await call('capture_network', { action: 'mock', from: '0', overwrite: true });
     expect((await refusal(call('capture_network', { action: 'mock', from: '1' }))).message).toBe(
@@ -73,7 +73,7 @@ describe('a rule made of an answer', () => {
     at.probe.details = {};
     const bare = await call('capture_network', { action: 'mock', from: '2' });
     expect(bare.data.added).toEqual(['"api.test/v1/items" method=POST status=200']);
-    expect(bare.text).toContain('its body was not kept (start with bodies: true)');
+    expect(bare.text).toContain('its body was not kept (appdyno capture-network start --bodies)');
     expect((await refusal(call('capture_network', { action: 'read', from: '0' }))).message).toBe(
       'from, unmatched and rule go with mock',
     );

@@ -6,6 +6,7 @@ import { countOf, insideAlone, judgeOf, type Judge } from './network-problems.js
 import { actionBegan, addressOf, placeOf, startOf } from './network-ties.js';
 import type { Session } from './session.js';
 import { ToolError } from './tool.js';
+import { hintSaid } from './listed.js';
 
 /** The system's number for a request the app itself gave up: no failure of the network's. */
 const GIVEN_UP = -999;
@@ -199,7 +200,7 @@ export async function failedSince(
     ...others.slice(0, MAX_TOLD).map((e) => `network: ${line(e)}`),
     ...(others.length > MAX_TOLD
       ? [
-          `network: ${others.length - MAX_TOLD} more like these: capture_network read lists them first`,
+          `network: ${others.length - MAX_TOLD} more like these: ${hintSaid('capture_network read')} lists them first`,
         ]
       : []),
   ];
@@ -250,7 +251,7 @@ export async function afterRequests(
     const now = flying.filter((e) => e.holding);
     return now.length > 0
       ? [
-          `network: held by a rule, not waited for: ${named(now)}; capture_network release lets it go`,
+          `network: held by a rule, not waited for: ${named(now)}; ${hintSaid('capture_network release')} lets it go`,
         ]
       : [];
   };

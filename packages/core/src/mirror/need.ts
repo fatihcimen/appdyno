@@ -1,3 +1,5 @@
+import { nextStep } from '../next-step.js';
+
 /**
  * What stands between a device and a live picture, in one table: a viewer's banner, `show_mirror status`,
  * `doctor` and a refusal all say the same words.
@@ -103,11 +105,15 @@ export const NEEDS = {
   },
   'simulator-off': {
     title: 'The simulator is off',
-    fix: 'Boot it: appdyno manage-simulator boot, or the manage_simulator tool.',
+    get fix() {
+      return `Boot it: ${nextStep('manage_simulator', { action: 'boot' })}.`;
+    },
   },
   'no-grpc': {
     title: 'This emulator has no gRPC port',
-    fix: 'Boot it with the manage_simulator tool, for a picture with no lag.',
+    get fix() {
+      return `Shut it down, then ${nextStep('manage_simulator', { action: 'boot' })}, for a picture with no lag.`;
+    },
   },
   'no-display': {
     title: 'No window server in this session',

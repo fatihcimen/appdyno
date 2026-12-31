@@ -1,5 +1,5 @@
 import { isAbsolute, join, relative, resolve } from 'node:path';
-import { kindOf, must, stateDir } from '@appdyno/core';
+import { again, callsTools, inCall, kindOf, must, stateDir } from '@appdyno/core';
 import { inside, notInCloud, ToolError, type ServerContext } from '@appdyno/ops';
 import {
   PATH_IDS,
@@ -111,7 +111,7 @@ function leftOpen(
   return new ToolError(
     `nothing opened: ${what}`,
     'INVALID_ARGUMENT',
-    'go on with it as it is, or ask again with new: yes (appdyno goal --new) to close it and begin this one',
+    `go on with it as it is, or ${callsTools() ? 'ask again with new: yes' : again({ new: true })} to close it and begin this one`,
   );
 }
 
@@ -142,7 +142,7 @@ export async function goalText(ctx: ServerContext, id: string, ask: GoalAsk): Pr
     throw new ToolError(
       `${goal} begins with ${needs.name}`,
       'INVALID_ARGUMENT',
-      `give ${needs.name}: ${needs.what}`,
+      `give ${callsTools() ? '' : '--'}${needs.name}: ${needs.what}`,
     );
   const look = lookOf(s);
   const opened = await openPath(
@@ -186,6 +186,8 @@ export const goalPrompts = (ctx: ServerContext, offered: readonly string[]) => (
       description: p.summary,
       arguments: argumentsOf(p.id),
     })),
-  get: (name: string, { new: again, ...args }: Record<string, string>) =>
-    goalText(ctx, name, { ...args, new: again === 'yes' || again === 'true' }),
+  get: (name: string, { new: anew, ...args }: Record<string, string>) =>
+    inCall({ callsTools: true }, () =>
+      goalText(ctx, name, { ...args, new: anew === 'yes' || anew === 'true' }),
+    ),
 });

@@ -1,6 +1,7 @@
 import type { Screen } from '@appdyno/core';
 import type { AuditResult } from '@appdyno/protocol';
 import type { Session } from './session.js';
+import { hintSaid } from './listed.js';
 
 /** An audit this quick is run once more where the screen changed under it; after a slower one the answer says so. */
 const AUDIT_AGAIN_MS = 3_000;
@@ -49,7 +50,7 @@ export async function auditOfScreen(s: Session, audit: () => Promise<AuditResult
   }
   const of = moved(before, after) ? whose(r.issues, before, after) : undefined;
   const note = of
-    ? `the screen changed while the audit ran (${(ms / 1000).toFixed(1)} s): these issues are ${of}; check_screen again audits the screen now`
+    ? `the screen changed while the audit ran (${(ms / 1000).toFixed(1)} s): these issues are ${of}; ${hintSaid('check_screen')} again audits the screen now`
     : again
       ? 'the screen changed while a first audit ran: these issues are of a second one, of the screen now'
       : undefined;

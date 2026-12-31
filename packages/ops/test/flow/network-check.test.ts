@@ -211,7 +211,7 @@ describe('a check of a request', () => {
     await call('capture_network', { action: 'start', via: 'probe' });
     const e = await refusal(call('capture_network', { action: 'check', has: 'a=1' }));
     expect(e.message).toBe(
-      'has looks in headers and bodies, and this capture keeps none: start with bodies: true',
+      'has looks in headers and bodies, and this capture keeps none: appdyno capture-network start --bodies',
     );
   });
 

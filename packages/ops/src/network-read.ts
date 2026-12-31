@@ -1,3 +1,4 @@
+import { nextStep } from '@appdyno/core';
 import { afterLine } from './network-acts.js';
 import { detailLines, fits, type Asked, type networkAnswers } from './network-answer.js';
 import { partLines } from './network-body.js';
@@ -118,7 +119,7 @@ export async function readOne(
   }
   if (!now.bodies && (cuts.path !== undefined || cuts.shape))
     throw new ToolError(
-      'path and shape read a body, and this capture keeps none: start with bodies: true',
+      `path and shape read a body, and this capture keeps none: ${nextStep('capture_network', { action: 'start', bodies: true })}`,
       'INVALID_ARGUMENT',
     );
   const from = { entries, detail, bodies: now.bodies === true };

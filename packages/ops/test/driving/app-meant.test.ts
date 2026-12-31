@@ -232,7 +232,7 @@ describe('a call that needs an app, with none selected or launched', () => {
     const held = await served(undefined, { apps: ['dev.shop'] });
     for (const { call } of [home, held])
       expect((await call('manage_app', { action: 'state' })).text).toBe(
-        `INVALID_ARGUMENT: give app (or select one with use_device)\nhint: ${HINT}`,
+        `INVALID_ARGUMENT: give app: none is selected\nhint: ${HINT}`,
       );
   });
 });

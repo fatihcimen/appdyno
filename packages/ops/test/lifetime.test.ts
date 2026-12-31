@@ -574,7 +574,7 @@ describe('what a process leaves running', () => {
       apps: { 'dev.app': { frames: probe, network: probe }, 'dev.other': { network: probe } },
     });
     expect((await call('set_device', { name: 'restore' })).text).toBe(
-      'let go of the frames probe in dev.app; the network probe in dev.other: a probe stays in its app until the app next starts\nkept the network probe in dev.app, whose capture still runs: capture_network stop ends it',
+      'let go of the frames probe in dev.app; the network probe in dev.other: a probe stays in its app until the app next starts\nkept the network probe in dev.app, whose capture still runs: appdyno capture-network stop ends it',
     );
     expect(device.holds.appsWith('network')).toEqual(['dev.app']);
     expect(device.holds.appsWith('frames')).toEqual([]);

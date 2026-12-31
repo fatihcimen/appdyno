@@ -1,3 +1,4 @@
+import { nextStep, asArgs } from '@appdyno/core';
 import { z } from 'zod';
 import { PROCESS_ACTIONS } from '../app-process.js';
 import type { Pieces } from '../catalog.js';
@@ -40,7 +41,7 @@ export const manageApp = ({
             // what a caller reaches for here, and where it is
             error: (x) =>
               x.input === 'launch'
-                ? 'manage_app has no launch: launch_app starts an app, and with restart: true starts it fresh'
+                ? `manage_app has no launch: ${nextStep('launch_app')} starts an app, and with ${asArgs({ restart: true })} starts it fresh`
                 : undefined,
           },
         ),

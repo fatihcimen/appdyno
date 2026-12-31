@@ -93,7 +93,7 @@ describe('a driver that could not list its devices', () => {
   it("leaves a listed phone's own reason to list_devices, which says both", async () => {
     const phone = has({ serial: 'R58M', state: 'unauthorized', ready: false });
     await expect(chosen(phone, simctlDown)).rejects.toMatchObject({
-      message: 'no connected device this server may drive (list_devices)',
+      message: 'no connected device this server may drive (appdyno devices)',
     });
   });
 

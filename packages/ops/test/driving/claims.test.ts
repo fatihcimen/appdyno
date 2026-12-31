@@ -38,7 +38,9 @@ describe('device claims', () => {
       expect(r.data.code).toBe('DEVICE_CLAIMED');
       expect(r.text).toContain(`pid ${pid}`);
       expect(r.text).toContain('other agent');
-      expect(r.text).toContain('use_device with share: true, --share on the command line');
+      expect(r.text).toContain(
+        'share this one: use_device with device: "emulator-5580", share: true',
+      );
       expect((await call('list_devices')).data.devices?.[0]?.heldBy?.pid).toBe(pid);
       expect((await call('use_device', { device: d.serial, share: true })).error).toBe(false);
       ctx.close();

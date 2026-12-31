@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { HostBusy, isThisProcess } from '@appdyno/core';
 import type { Flow, RunCase, RunResult } from '@appdyno/flows';
 import type { ServerContext } from '../context.js';
+import { hintSaid } from '../listed.js';
 import { mediaRestored } from '../media.js';
 import type { Session } from '../session.js';
 import { redact, type Policy } from '../policy.js';
@@ -263,7 +264,7 @@ export function fileRunner(
       log(`  ${s ? 'FAIL' : 'NOT RUN'} ${label}: ${failureOf(runner, file, go).message}`);
       // what to do next, as an agent is told it
       const hint = result?.failure?.hint ?? (go.error as { hint?: string } | undefined)?.hint;
-      if (hint) log(`       hint: ${hint}`);
+      if (hint) log(`       hint: ${hintSaid(hint)}`);
       for (const x of [...(result?.failure?.saved ?? []), ...(go.video ? [go.video] : [])])
         log(`       ${x}`);
     }

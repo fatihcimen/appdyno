@@ -11,6 +11,7 @@ import {
 } from '@appdyno/core';
 import { SETTLE_DEFAULT, type ActResult } from '@appdyno/protocol';
 import type { ActionOut } from './schemas.js';
+import { hintSaid } from './listed.js';
 
 export type Clean = (s: string) => string;
 
@@ -26,14 +27,14 @@ export const PAGE_LOADING =
  */
 const unsettled = (turning?: string, loading?: boolean) =>
   loading
-    ? PAGE_LOADING
+    ? hintSaid(PAGE_LOADING)
     : turning === undefined
       ? MAYBE_MOVING
       : `a spinner kept turning${turning ? `: ${turning}` : ''}`;
 
 /** `earlier`: the diff shown, from the last answer, has a change the screen had before the action. */
 export const noChange = (ms: number, watchedMs?: number, earlier = false) =>
-  `no change seen in ${ms} ms${watchedMs ? `, and no system alert in ${(watchedMs / 1000).toFixed(1)} s` : ''}${earlier ? ' after the action: the screen changed before it' : ''}; if a slow reaction is expected, use check_element with timeoutMs`;
+  `no change seen in ${ms} ms${watchedMs ? `, and no system alert in ${(watchedMs / 1000).toFixed(1)} s` : ''}${earlier ? ' after the action: the screen changed before it' : ''}; ${hintSaid('if a slow reaction is expected, use check_element with timeoutMs')}`;
 export const differs = (d: ScreenDiff) => d.added.length + d.removed.length + d.changed.length > 0;
 
 /**

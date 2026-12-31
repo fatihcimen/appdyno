@@ -10,6 +10,7 @@ import {
   stopWords,
   variableLine,
 } from './words.js';
+import { hintSaid } from '../listed.js';
 
 /** Between two looks at a main thread in the app's own code, which tell one held from one at work. */
 const LATER_MS = 300;
@@ -130,7 +131,7 @@ export async function work(debug: Debugger, ask: Ask): Promise<Told> {
       // a line with nothing to stop at is met on the next that has
       const moved = b.line === undefined || at.endsWith(`:${b.line}`) ? '' : `, line ${b.line}`;
       return told(debug, `${app}: stops at ${at}${moved}`, [
-        `${breaksLine(debug.breakpoints)}; drive the app to it: the call that meets it answers with the stop, or debug_app wait does`,
+        `${breaksLine(debug.breakpoints)}; drive the app to it: the call that meets it answers with the stop, or ${hintSaid('debug_app wait')} does`,
       ]);
     }
     case 'clear':
@@ -161,7 +162,7 @@ export async function work(debug: Debugger, ask: Ask): Promise<Told> {
       const stop = await debug.step(ask.action);
       if (stop) return atStop(debug, stop);
       return told(debug, `${app} runs: the step has not ended yet`, [
-        'debug_app wait tells its end, stacks where it is',
+        hintSaid('debug_app wait tells its end, stacks where it is'),
       ]);
     }
     case 'continue': {
@@ -169,7 +170,7 @@ export async function work(debug: Debugger, ask: Ask): Promise<Told> {
       return told(
         debug,
         letGo
-          ? `${app} goes on to its crash, with no debugger: read_logs with source crashes has the report`
+          ? `${app} goes on to its crash, with no debugger: ${hintSaid('read_logs with source crashes')} has the report`
           : `${app} runs on`,
       );
     }

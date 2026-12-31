@@ -62,7 +62,7 @@ describe('commands from the operations', () => {
     );
     // what a caller reaches for there says where it is
     expect((await run('manage-app', 'launch')).err.join('')).toMatch(
-      /--action: manage_app has no launch: launch_app starts an app, and with restart: true starts it fresh/,
+      /--action: manage_app has no launch: appdyno launch-app starts an app, and with --restart starts it fresh/,
     );
   });
 

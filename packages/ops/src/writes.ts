@@ -8,7 +8,7 @@ import {
 } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, parse, relative, resolve } from 'node:path';
-import { keptDir, passcodeDir, stateDir } from '@appdyno/core';
+import { keptDir, passcodeDir, stateDir, asArgs } from '@appdyno/core';
 import { byPerson, type Policy } from './policy.js';
 import { ToolError } from './tool.js';
 
@@ -161,7 +161,10 @@ export function writeNew(path: string, text: string, overwrite: boolean | undefi
     writeFileSync(path, text, { flag: overwrite ? 'w' : 'wx' });
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === 'EEXIST')
-      throw new ToolError(`${path} exists: overwrite true replaces it`, 'INVALID_ARGUMENT');
+      throw new ToolError(
+        `${path} exists: ${asArgs({ overwrite: true })} replaces it`,
+        'INVALID_ARGUMENT',
+      );
     throw new ToolError(`cannot write ${path}: ${(e as Error).message}`, 'INVALID_ARGUMENT');
   }
   return path;

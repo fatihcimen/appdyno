@@ -1,7 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { must, waitsWhole, type Screen } from '@appdyno/core';
-import { toMaestro, FlowError, namesOf, type Recording } from '@appdyno/flows';
+import { callsTools, must, nextStep, waitsWhole, type Screen } from '@appdyno/core';
+import {
+  askedNames,
+  toMaestro,
+  FlowError,
+  namesOf,
+  verdictText,
+  type Recording,
+} from '@appdyno/flows';
 import type { ErrorCode } from '@appdyno/protocol';
 import { z } from 'zod';
 import type { ServerContext } from '../context.js';
@@ -11,6 +18,7 @@ import { Remeasure } from '../perf/schemas.js';
 import { Scenario } from '../perf/shared.js';
 import { beyond, ToolError, reply, defineOp, DESTRUCTIVE, type Op } from '../tool.js';
 import { journeyText, measureJourney } from './journey.js';
+import { runIt, testIt } from './run-again.js';
 import type { FlowRunner } from './runner.js';
 import {
   FLOW_FILE,
@@ -72,6 +80,9 @@ function nameParams(r: Recording, params: string[] | undefined, held: boolean): 
   });
 }
 
+/** What begins a recording. */
+const toRecord = () => nextStep('run_flow', { action: 'record' });
+
 /** A recording written to its file, and the answer that shows it, as a client with no file tools reads it only here. */
 function saved(
   held: Recording,
@@ -87,12 +98,14 @@ function saved(
   } catch (e) {
     const n = held.state.steps.length;
     if (stopped && e instanceof ToolError)
-      e.message += `; the recording stopped, and its ${stepsOf(n)} ${n === 1 ? 'is kept: run_flow save writes it' : 'are kept: run_flow save writes them'}`;
+      e.message += `; the recording stopped, and its ${stepsOf(n)} ${n === 1 ? 'is kept' : 'are kept'}: ${nextStep('run_flow', { action: 'save', file: '<file>' })} writes ${n === 1 ? 'it' : 'them'}`;
     throw e;
   }
   keepRecording(held);
   const t = `${stopped ? 'stopped, and saved' : 'saved'} ${stepsOf(held.state.steps.length)} to ${path}`;
-  return reply([t, '', held.text(), ...named, ...notes.map((n) => `look at ${n}`)].join('\n'), {
+  const next = `to run it: ${runIt(path, askedNames(held.flow()))}`;
+  const lines = [t, '', held.text(), ...named, ...notes.map((n) => `look at ${n}`), next];
+  return reply(lines.join('\n'), {
     done: t,
     steps: held.state.steps.length,
     flagged: notes,
@@ -133,15 +146,22 @@ async function tested(
     ? runHeld(ctx, runner, run, serials)
     : runTests(ctx, runner, run));
   const notRun = record.cases.filter((c) => c.outcome === 'not_run').map((c) => c.label);
-  const [verdict = '', ...rest] = readFileSync(join(artifacts, 'verdict.txt'), 'utf8')
-    .trimEnd()
-    .split('\n');
+  // the file kept is a person's to read, by the commands in it
+  const said = callsTools()
+    ? verdictText(
+        record,
+        (under) => join(artifacts, under),
+        (c) => testIt(c, !!serials),
+      )
+    : readFileSync(join(artifacts, 'verdict.txt'), 'utf8');
+  const [verdict = '', ...rest] = said.trimEnd().split('\n');
   const each = serials ? deviceLines(ctx, record, serials) : [];
-  return reply([verdict, ...each, ...rest].join('\n'), {
+  const page = join(artifacts, 'index.html');
+  return reply([verdict, ...each, ...rest, `report: ${page}`].join('\n'), {
     done: record.verdict,
     verdict: record.verdict,
     record: join(artifacts, 'run.json'),
-    page: join(artifacts, 'index.html'),
+    page,
     failed: record.cases.filter((c) => c.outcome === 'failed').map((c) => c.label),
     ...(notRun.length > 0 && { notRun }),
   });
@@ -282,7 +302,7 @@ export function flowOps(ctx: ServerContext, runner: FlowRunner) {
           }
           case 'stop': {
             if (!held)
-              throw new ToolError('no recording to stop: run_flow record begins one', 'NOT_FOUND');
+              throw new ToolError(`no recording to stop: ${toRecord()} begins one`, 'NOT_FOUND');
             // a file refused before anything stops leaves the recording running, as it was
             const path = file === undefined ? undefined : inside(ctx.policy, need());
             const named = nameParams(held, params, true);
@@ -293,7 +313,7 @@ export function flowOps(ctx: ServerContext, runner: FlowRunner) {
             const notes = n > 0 ? notesOf(held, await end()) : flagged(held.flow());
             const t =
               n > 0
-                ? `stopped: ${stepsOf(n)}, kept until the next record; run_flow save with file writes them`
+                ? `stopped: ${stepsOf(n)}, kept until the next record; ${nextStep('run_flow', { action: 'save', file: '<file>' })} writes them`
                 : 'stopped: nothing was recorded';
             return reply(
               [
@@ -307,7 +327,7 @@ export function flowOps(ctx: ServerContext, runner: FlowRunner) {
           }
           case 'save': {
             if (!held)
-              throw new ToolError('no recording to save: run_flow record begins one', 'NOT_FOUND');
+              throw new ToolError(`no recording to save: ${toRecord()} begins one`, 'NOT_FOUND');
             if (held.state.steps.length === 0)
               throw new ToolError('nothing was recorded yet', 'NOT_FOUND');
             const path = inside(ctx.policy, need());

@@ -22,7 +22,7 @@ const MOST_HELD = 4 * 1024 * 1024;
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 const SEND_HINT =
-  'capture_network read lists the requests, each by its id; start with bodies: true keeps them whole';
+  'capture_network read lists the requests, each by its id; capture_network start with bodies: true keeps them whole';
 
 /** The addresses a refusal of a new request names, of those the capture has seen: the latest. */
 const SEEN_NAMED = 5;

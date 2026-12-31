@@ -1,4 +1,4 @@
-import { heldElsewhere } from '@appdyno/core';
+import { heldElsewhere, nextStep } from '@appdyno/core';
 import { prefsBack } from './data-prefs.js';
 import { mediaRestored } from './media.js';
 import { capturingApp } from './network-capture.js';
@@ -34,7 +34,7 @@ export async function restoreAll(s: Session) {
         : []),
       ...(capturing && holds?.holder()
         ? [
-            `kept the network probe in ${capturing}, whose capture still runs: capture_network stop ends it`,
+            `kept the network probe in ${capturing}, whose capture still runs: ${nextStep('capture_network', { action: 'stop' })} ends it`,
           ]
         : []),
       ...notRestored.map((f) => `could not restore ${f}`),

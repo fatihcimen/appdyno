@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { safeName, stateDir } from '@appdyno/core';
+import { safeName, stateDir, nextStep } from '@appdyno/core';
 import { z } from 'zod';
 import type { ServerContext } from './context.js';
 import { stepsOf } from './flow/shared.js';
@@ -43,7 +43,7 @@ async function startFlightOn(ctx: ServerContext, s: Session, dir: string | undef
   const app = await stayingApp(ctx, s, 'flight');
   const flight = await startFlight(ctx, s, app, seconds, dir && inside(ctx.policy, dir));
   s.keepFlight(flight);
-  const on = `flight recorder on: the last ${seconds} s of ${app}, kept on a crash or a stall; record_session with kind flight and action stop ends it`;
+  const on = `flight recorder on: the last ${seconds} s of ${app}, kept on a crash or a stall; ${nextStep('record_session', { kind: 'flight', action: 'stop' })} ends it`;
   const t = flight.ended ? `${on}\n${flight.ended}` : on;
   return reply(t, { done: t, dir: dir ?? '' });
 }

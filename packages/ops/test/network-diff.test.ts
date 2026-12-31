@@ -273,7 +273,7 @@ describe('what a comparison leaves out', () => {
     const plain = (text: string) => text;
     expect(diffLines(got(0, {}), got(1, {}), plain, false)).toEqual([
       '0 → 1: no difference in address, status, query or headers',
-      'the bodies are not compared, as this capture keeps none: start with bodies: true',
+      'the bodies are not compared, as this capture keeps none: appdyno capture-network start --bodies',
     ]);
     // a size that came is known with no body kept
     expect(

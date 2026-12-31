@@ -58,7 +58,7 @@ describe('a request that failed under an action', () => {
       'network: POST api.test/v1/pay 500 (id 8, before this action)',
       'network: POST api.test/v1/pay 500 (id 9, before this action)',
       'network: POST api.test/v1/pay 500 (id 10, before this action)',
-      'network: 1 more like these: capture_network read lists them first',
+      'network: 1 more like these: appdyno capture-network read lists them first',
     ]);
   });
 

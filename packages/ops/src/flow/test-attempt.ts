@@ -1,6 +1,7 @@
 import { basename } from 'node:path';
-import { must } from '@appdyno/core';
+import { asForPerson, must } from '@appdyno/core';
 import type { CaseFailure, RunCase, RunResult } from '@appdyno/flows';
+import { hintSaid } from '../listed.js';
 import type { JourneyAnswer } from './journey.js';
 import type { FlowRunner } from './runner.js';
 import { evidenceOf } from './test-evidence.js';
@@ -42,7 +43,7 @@ export const leftBy = (file: string, { result }: Attempt) =>
 const refusedBefore = (error: Error | undefined) => {
   const said = error?.message ?? '';
   const hint = (error as { hint?: string } | undefined)?.hint;
-  return hint && !said.endsWith(hint) ? `${said}\nhint: ${hint}` : said;
+  return hint && !said.endsWith(hint) ? `${said}\nhint: ${hintSaid(hint)}` : said;
 };
 
 export const failureOf = (
@@ -56,7 +57,7 @@ export const failureOf = (
       ? `${f.file ? `${basename(f.file)} ` : ''}line ${f.line}, step ${f.n}: ${firstLine(f.message)}`
       : firstLine(error?.message ?? 'failed'),
     // the files it left are the record's to name, by where the run's folder is read
-    detail: f ? runner.failureText(file, f) : refusedBefore(error),
+    detail: asForPerson(() => (f ? runner.failureText(file, f) : refusedBefore(error))),
   };
 };
 

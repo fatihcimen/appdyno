@@ -229,7 +229,7 @@ describe('what stands around each go at a file: its fresh, a retry, --no-setup a
       });
     // the name the setup's prepare gives has no giver now: a person gives it
     expect((await alone()).passed).toBe(false);
-    expect(lines.join('\n')).toContain('no value for WHO: give --param WHO=...');
+    expect(lines.join('\n')).toContain('no value for WHO: run it again with --param WHO=…');
     lines.length = 0;
     const r = await alone({ WHO: 'grace' });
     expect(r.passed).toBe(true);

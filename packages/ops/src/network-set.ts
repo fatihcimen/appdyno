@@ -1,4 +1,4 @@
-import { must } from '@appdyno/core';
+import { must, nextStep } from '@appdyno/core';
 import type { Platform } from '@appdyno/protocol';
 import type { ServerContext } from './context.js';
 import type { Asked, networkAnswers } from './network-answer.js';
@@ -118,7 +118,7 @@ export function networkSetting(
         : []),
       ...(set
         ? [
-            `${action === 'mock' ? 'rules set' : `throttle ${capture.throttle ?? 'full'}`}: for ${byOwnProxy(capture) ? PROXIED : PROBED[s.device.platform]}; ended by capture_network stop`,
+            `${action === 'mock' ? 'rules set' : `throttle ${capture.throttle ?? 'full'}`}: for ${byOwnProxy(capture) ? PROXIED : PROBED[s.device.platform]}; ended by ${nextStep('capture_network', { action: 'stop' })}`,
           ]
         : []),
       ...(made?.notes ?? []),

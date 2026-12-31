@@ -1,3 +1,4 @@
+import { asArgs } from '@appdyno/core';
 import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import {
@@ -131,7 +132,7 @@ export function importFlows(
   const there = flows.filter((f) => existsSync(f.to));
   if (there.length > 0 && !o.overwrite)
     throw new ToolError(
-      `${there[0]?.to ?? ''} exists${there.length > 1 ? `, and ${there.length - 1} more` : ''}: overwrite true replaces ${there.length > 1 ? 'them' : 'it'}`,
+      `${there[0]?.to ?? ''} exists${there.length > 1 ? `, and ${there.length - 1} more` : ''}: ${asArgs({ overwrite: true })} replaces ${there.length > 1 ? 'them' : 'it'}`,
       'INVALID_ARGUMENT',
       'nothing was written; to names another folder',
     );

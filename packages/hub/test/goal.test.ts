@@ -67,7 +67,13 @@ describe('a goal for an agent', () => {
       message: expect.stringMatching(
         /^nothing opened: make_regression_test is open on emulator-5554 since /,
       ) as unknown,
-      hint: expect.stringContaining('new: yes') as unknown,
+      hint: 'go on with it as it is, or run it again with --new to close it and begin this one',
+    });
+    // a client that asked by a prompt gives the prompt's own argument
+    await expect(
+      goalPrompts(ctx, []).get('check_slowdown', { measure: 'launch' }),
+    ).rejects.toMatchObject({
+      hint: 'go on with it as it is, or ask again with new: yes to close it and begin this one',
     });
     expect((await pathState(SERIAL))?.open.path).toBe('make_regression_test');
     ctx.close();
@@ -153,7 +159,7 @@ describe('a goal for an agent', () => {
     const ctx = contextOf();
     await expect(goalText(ctx, 'check_slowdown', {})).rejects.toMatchObject({
       message: 'check_slowdown begins with measure',
-      hint: 'give measure: launch, scroll, or a .flow file to measure by',
+      hint: 'give --measure: launch, scroll, or a .flow file to measure by',
     });
     await expect(goalText(ctx, 'make_regression_test', {})).rejects.toThrow(
       'make_regression_test begins with flow',

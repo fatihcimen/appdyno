@@ -3,6 +3,7 @@ import {
   type NetworkDetail,
   type NetworkEntry,
   type NetworkMessage,
+  asArgs,
 } from '@appdyno/core';
 import { WINDOW } from './context-options.js';
 import { EventReader } from './proxy/sse.js';
@@ -66,7 +67,7 @@ export function messageLines(
   const { all, hits, shown } = chosen(d, clean, { contains, limit });
   if (all.length === 0)
     return e.messages && e.messages.in + e.messages.out > 0
-      ? ['its messages are counted, and kept with bodies: true']
+      ? [`its messages are counted, and kept with ${asArgs({ bodies: true })}`]
       : [];
   // a capture keeps what comes until its 20 MB are full: what came after is counted, and not there to read
   const last = e.messages?.lastAt;

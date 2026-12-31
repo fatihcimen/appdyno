@@ -105,7 +105,7 @@ describe("an action's wait for the app's requests", () => {
     expect(Date.now() - started).toBeLessThan(2_000);
     expect(tap.text).not.toContain('network: waited');
     expect(tap.text).toContain(
-      'network: held by a rule, not waited for: POST api.test/pay; capture_network release lets it go',
+      'network: held by a rule, not waited for: POST api.test/pay; appdyno capture-network release lets it go',
     );
   });
 

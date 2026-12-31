@@ -394,11 +394,11 @@ assert id=result check=text equals="Gönderildi"
       const stop = await call('run_flow', { action: 'stop' });
       expect(stop.text).toContain('\nlaunch !running\n');
       expect(stop.text).toMatch(
-        /^stopped: 1 step, kept until the next record; run_flow save with file writes them\n/,
+        /^stopped: 1 step, kept until the next record; appdyno run-flow save <file> writes them\n/,
       );
       expect(stop.data.flagged).toEqual([
         expect.stringMatching(
-          /^step 1: running: the app was already running, .*record launch_app restart: true in its place$/,
+          /^step 1: running: the app was already running, .*record appdyno launch-app --restart in its place$/,
         ),
       ]);
     });
@@ -425,7 +425,7 @@ assert id=result check=text equals="Gönderildi"
       await call('press_key', { key: 'back' });
       const there = await refusal(call('run_flow', { action: 'stop', file }));
       expect(there.message).toMatch(
-        /exists: overwrite true replaces it; the recording stopped, and its 1 step is kept: run_flow save writes it$/,
+        /exists: --overwrite replaces it; the recording stopped, and its 1 step is kept: appdyno run-flow save <file> writes it$/,
       );
       expect(
         (

@@ -35,6 +35,7 @@ import {
   type ToolResult,
 } from './tool.js';
 import { HIDE_KEYBOARD, keyStep, swipeStep, tapStep, typeStep } from './touch.js';
+import { hintSaid } from './listed.js';
 
 const PINCH_MS = 400;
 
@@ -102,7 +103,7 @@ function swipeScreenOp(
       `pinched (×${scale})`,
     );
     // a photo or a map zooms its picture and keeps its elements: "no change" would read as nothing done
-    return pictureNote(r, 'a zoom may change only the picture: take_screenshot shows it');
+    return pictureNote(r, hintSaid('a zoom may change only the picture: take_screenshot shows it'));
   };
   /** Free paths, one per finger. */
   const paths = async (
@@ -173,7 +174,10 @@ function swipeScreenOp(
       const r = await one(s, st, read);
       // a gallery of a shop's turned its page and gave the same elements
       return st.action === 'swipe'
-        ? pictureNote(r, 'a page of pictures may turn all the same: take_screenshot shows it')
+        ? pictureNote(
+            r,
+            hintSaid('a page of pictures may turn all the same: take_screenshot shows it'),
+          )
         : r;
     },
   });

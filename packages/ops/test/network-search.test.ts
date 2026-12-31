@@ -144,7 +144,7 @@ describe('a read with has', () => {
     await expect(call({ action: 'read', has: 'item.id=7' })).rejects.toMatchObject({
       code: 'INVALID_ARGUMENT',
       message:
-        'has looks in headers and bodies, and this capture keeps none: start with bodies: true',
+        'has looks in headers and bodies, and this capture keeps none: appdyno capture-network start --bodies',
     });
   });
 });

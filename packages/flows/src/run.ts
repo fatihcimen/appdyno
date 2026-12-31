@@ -65,6 +65,8 @@ export type RunFailure = {
   screen?: string;
   /** The files it left. */
   saved?: string[];
+  /** The names the run was given a value for, which one that goes on from here is to be given again. */
+  given?: string[];
 };
 
 export type RunResult = {
