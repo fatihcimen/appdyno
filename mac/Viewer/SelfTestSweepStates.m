@@ -7,9 +7,11 @@
 #import "WindowParts.h"
 #import "Words.h"
 
-/// The parent's words for a state, as `wordsOf` in core's mirror/state.ts gives them.
-static NSDictionary *status(NSString *state, NSString *title, NSString *fix) {
-  return @{@"state": state, @"title": title, @"fix": fix};
+/// What the parent tells of a state, as `statusOrder` in core's mirror/viewer-orders.ts gives it.
+static NSDictionary *status(NSString *state, NSString *title, NSString *fix, NSString *_Nullable need) {
+  NSMutableDictionary *said = [@{@"state": state, @"title": title, @"fix": fix} mutableCopy];
+  said[@"need"] = need;
+  return said;
 }
 
 static MVWindow *made(NSAppearanceName appearance, NSSize size, NSDictionary *more) {
@@ -29,15 +31,15 @@ static MVWindow *made(NSAppearanceName appearance, NSSize size, NSDictionary *mo
 /// Each state card, the longest words of each kind among them.
 static void sweepCards(MVWindow *window) {
   NSDictionary *cards = @{
-    @"state: connecting": status(@"connecting", @"Connecting", @""),
-    @"state: reconnecting": status(@"reconnecting", @"Reconnecting", @"Try 2"),
-    @"state: locked": @{@"state": @"waiting", @"title": @"The device is locked", @"fix": @"Unlock it. The passcode is typed on the device itself.", @"need": @"locked"},
-    @"state: asleep": status(@"waiting", @"The screen is off", @"Wake the device. The picture comes back by itself."),
-    @"state: not trusted": status(@"waiting", @"The device does not trust this Mac", @"Unlock it and tap Trust, or accept the USB debugging prompt."),
-    @"state: paused": status(@"paused", @"Paused while measuring", @"The picture comes back when the measure ends."),
-    @"state: stopped after its tries": status(@"stopped", @"The device is locked", @"Unlock it. The passcode is typed on the device itself. Tried 10 times."),
-    @"state: gone": status(@"waiting", @"The device went away", @"Check its cable, or its Wi-Fi. The picture comes back by itself."),
-    @"state: shut down": @{@"state": @"waiting", @"title": @"It is shut down", @"fix": @"Start it to see its screen, network and speed.", @"need": @"simulator-off"},
+    @"state: connecting": status(@"connecting", @"Connecting", @"", nil),
+    @"state: reconnecting": status(@"reconnecting", @"Reconnecting", @"Try 2", nil),
+    @"state: locked": status(@"waiting", @"The device is locked", @"Unlock it. The passcode is typed on the device itself.", @"locked"),
+    @"state: asleep": status(@"waiting", @"The screen is off", @"Wake the device. The picture comes back by itself.", @"asleep"),
+    @"state: not trusted": status(@"waiting", @"The device does not trust this Mac", @"Unlock it and tap Trust, or accept the USB debugging prompt.", @"not-trusted"),
+    @"state: paused": status(@"paused", @"Paused while measuring", @"The picture comes back when the measure ends.", nil),
+    @"state: stopped after its tries": status(@"stopped", @"The device is locked", @"Unlock it. The passcode is typed on the device itself. Tried 10 times.", @"locked"),
+    @"state: gone": status(@"waiting", @"The device went away", @"Check its cable, or its Wi-Fi. The picture comes back by itself.", @"not-connected"),
+    @"state: shut down": status(@"waiting", @"It is shut down", @"Start it to see its screen, network and speed.", @"simulator-off"),
   };
   for (NSString *surface in [cards.allKeys sortedArrayUsingSelector:@selector(compare:)]) {
     [window setStatus:cards[surface]];

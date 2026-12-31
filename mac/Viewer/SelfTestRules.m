@@ -14,15 +14,19 @@ static NSMutableOrderedSet<NSString *> *gPartial, *gStuck;
 /// Each surface's sentences as its English windows said them, and as its Turkish ones did.
 static NSMutableDictionary<NSString *, NSMutableSet<NSString *> *> *gSaidIn[2];
 
+/// The app's own words of these: what stands in quotation marks is a person's or an app's, as long and as written as theirs.
+static NSString *ownWords(NSString *words) {
+  NSRegularExpression *quoted = [NSRegularExpression regularExpressionWithPattern:@"“[^”]*”|\"[^\"]*\"|%@" options:0 error:nil];
+  return [quoted stringByReplacingMatchesInString:words options:0 range:NSMakeRange(0, words.length) withTemplate:@"X"];
+}
+
 /// A button's or a menu item's words as the Mac writes them (WR1): each word capitalised, but for short articles,
 /// conjunctions and prepositions inside, a name written its own way (iPhone, macOS, appdyno, fetch) and what stands in
 /// quotes.
 BOOL MVTitleCased(NSString *title) {
   NSSet *small = [NSSet setWithArray:@[@"a", @"an", @"and", @"as", @"at", @"but", @"by", @"for", @"from", @"in", @"into", @"nor", @"of", @"off", @"on", @"onto", @"or", @"over", @"per", @"so", @"the", @"to", @"up", @"via", @"with", @"yet"]];
   NSSet *names = [NSSet setWithArray:@[@"appdyno", @"adb", @"fetch"]];
-  NSRegularExpression *quoted = [NSRegularExpression regularExpressionWithPattern:@"“[^”]*”|\"[^\"]*\"|%@" options:0 error:nil];
-  NSString *bare = [quoted stringByReplacingMatchesInString:title options:0 range:NSMakeRange(0, title.length) withTemplate:@"X"];
-  NSArray<NSString *> *words = [bare componentsSeparatedByCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+  NSArray<NSString *> *words = [ownWords(title) componentsSeparatedByCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
   for (NSUInteger i = 0; i < words.count; i++) {
     NSString *word = [words[i] stringByTrimmingCharactersInSet:NSCharacterSet.punctuationCharacterSet];
     if (!word.length || ![NSCharacterSet.lowercaseLetterCharacterSet characterIsMember:[word characterAtIndex:0]]) continue;
@@ -39,7 +43,7 @@ static void worded(NSView *view, NSString *surface) {
   if (view.isHiddenOrHasHiddenAncestor) return;
   NSString *title = [view isKindOfClass:NSButton.class] && [view.accessibilityRole isEqual:NSAccessibilityButtonRole] ? ((NSButton *)view).title : nil;
   if (title.length && !MVTitleCased(title)) [gWords addObject:[NSString stringWithFormat:@"%@: title case: %@", surface, title]];
-  if (view.toolTip.length > 75) [gWords addObject:[NSString stringWithFormat:@"%@: tooltip over 75: %@", surface, view.toolTip]];
+  if (view.toolTip.length > 75 && ownWords(view.toolTip).length > 75) [gWords addObject:[NSString stringWithFormat:@"%@: tooltip over 75: %@", surface, view.toolTip]];
   for (NSView *child in view.subviews) worded(child, surface);
 }
 
