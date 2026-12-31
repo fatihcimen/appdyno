@@ -32,6 +32,7 @@
 
 ### Düzeltilenler
 
+- ⇧Tab, Mac uygulamasının kenar çubuğundaki listeden önünde durana geri gider. Listede kalıyordu.
 - Kenar çubuğu her telefonu bulunur bulunmaz listeliyor. Ne olduğunu geç söyleyen bir telefon ya da yanıt vermeyen bir iPhone aracı, Android telefonlar dahil öteki bütün cihazları bekletiyordu. Adını söyleyemeyen, örneğin kilidi henüz açılmamış bir telefona yeniden soruluyor; uygulama yeniden başlatılana kadar adının yerinde seri numarası kalmıyor.
 - Kabloya takılı olup adb'nin listelemediği bir Android telefon kenar çubuğunda ve `list_devices` içinde, engeliyle birlikte görünüyor: USB hata ayıklaması kapalı, açık olduğu hâlde adb onu görmüyor ya da bu Mac'te adb yok. `doctor` da onu söylüyor. Telefon hiçbir listede yoktu ve nedenini söyleyen bir şey de yoktu.
 - Telefon Bağla, başka bir kabloda hazır bir iPhone varken de USB hata ayıklaması kapalı olan Android telefona yol gösteriyor. Yalnızca iPhone'u gösteriyor, listede olmayan telefondan hiç söz etmiyordu.

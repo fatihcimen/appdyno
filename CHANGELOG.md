@@ -32,6 +32,7 @@
 
 ### Fixed
 
+- ⇧Tab goes back from the sidebar's list in the Mac app to what stands before it. It stayed on the list.
 - The sidebar lists each phone as soon as it is found. One phone slow to say what it is, or an iPhone tool that did not answer, held every other device back, Android phones among them. A phone that could not say its name, as one not unlocked yet, is asked again, and no longer keeps its serial for a name until the app is started again.
 - An Android phone on the cable that adb does not list is in the sidebar and in `list_devices`, under what keeps it: its USB debugging is off, adb does not see it though that is on, or this Mac has no adb. `doctor` names it too. It was in no list, and nothing said why.
 - Connect a Phone guides the Android phone on the cable whose USB debugging is off where an iPhone that is ready is on another cable. It showed the iPhone alone, and said nothing of the phone that was missing from the list.

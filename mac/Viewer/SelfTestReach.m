@@ -57,7 +57,12 @@ static void checkLoop(MVHub *hub, MVWindow *room) {
   BOOL toScreen = window.firstResponder == screen;
   [window selectPreviousKeyView:nil];
   BOOL toList = window.firstResponder == list;
+  // and on back from there: a table in its scroll view kept ⇧Tab to itself
+  [window makeFirstResponder:list];
+  [window selectPreviousKeyView:nil];
+  BOOL past = window.firstResponder != list;
   NSUInteger listAt = placeInLoop(search, list), screenAt = placeInLoop(search, screen), tabAt = placeInLoop(search, tabs.firstObject), paneAt = firstInPane(search, room.inspector, tabs);
+  MVCheck(@"keys: ⇧Tab leaves the sidebar's list for what stands over it", past, window.firstResponder.className);
   MVCheck(@"keys: Tab goes from the sidebar to the device's screen, then the Inspector's tabs, then its pane, and ⇧Tab back", toScreen && toList && listAt < screenAt && screenAt < tabAt && tabAt < paneAt && paneAt != NSNotFound, [NSString stringWithFormat:@"to screen %d, back to list %d; in the loop from the search: list %lu, screen %lu, first tab %lu, pane %lu", toScreen, toList, listAt, screenAt, tabAt, paneAt]);
 }
 

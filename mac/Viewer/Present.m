@@ -15,7 +15,9 @@ NSWindow *_Nullable MVKeyWindow(void) {
 static void stopsIn(NSView *view, NSMutableArray<NSView *> *stops, NSMutableSet<NSView *> *taken) {
   if (view.hidden || [taken containsObject:view]) return;
   [taken addObject:view];
-  if (view.acceptsFirstResponder || [view isKindOfClass:NSControl.class]) [stops addObject:view];
+  // a scroll view is no stop of its own: linked beside the view it shows, it left no way back past the two
+  BOOL scrolls = [view isKindOfClass:NSScrollView.class] && ((NSScrollView *)view).documentView.acceptsFirstResponder;
+  if (!scrolls && (view.acceptsFirstResponder || [view isKindOfClass:NSControl.class])) [stops addObject:view];
   if ([view isKindOfClass:NSTableView.class]) return;
   for (NSView *sub in view.subviews) stopsIn(sub, stops, taken);
 }
