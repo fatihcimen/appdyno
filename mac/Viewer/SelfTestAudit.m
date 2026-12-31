@@ -54,8 +54,8 @@ static void chooseMore(MVAuditPane *pane, NSString *name) {
   MVPump(0.1);
 }
 
-/// Update Baseline writes the file shown at once, by the standard shown; what it put in and took out is said under the
-/// toolbar with Undo, which the parent is asked for by the deed's number.
+/// Update Baseline writes the file shown at once, by the standard shown; what it put in and took out is said at the
+/// pane's foot with Undo, which the parent is asked for by the deed's number.
 static void checkUpdate(MVWindow *window, MVAuditPane *pane, NSMutableArray<NSDictionary *> *sent, NSString *file) {
   NSMenuItem *update = [pane valueForKey:@"_update"];
   chooseMore(pane, @"auditBaselineUpdate");
@@ -69,11 +69,12 @@ static void checkUpdate(MVWindow *window, MVAuditPane *pane, NSMutableArray<NSDi
                                                         @"undo": @7,
                                                         @"undoes": @"auditBaselineUpdate"}];
   MVToastView *toast = MVToastOf(window.nsWindow);
-  NSString *said = toast.words;
+  // the file by its name, its whole path under the pointer
+  NSString *said = toast.words, *named = [NSString stringWithFormat:@"%@ written: 1 put in, 0 taken out", file.lastPathComponent];
   [toast.action performClick:nil];
-  MVCheck(@"audit: what it wrote is said with Undo, which puts the file back as it was", [said isEqual:MVCapitalized(MVSentence(written))] && [toast.action.title isEqual:MVWord(@"Undo")] && [sent.lastObject isEqual:@{@"op": @"control",
-                                                                                                                                                                                                                         @"name": @"undo",
-                                                                                                                                                                                                                         @"id": @7}] &&
+  MVCheck(@"audit: what it wrote is said with Undo, which puts the file back as it was", [said isEqual:MVCapitalized(MVSentence(named))] && [toast.toolTip isEqual:file.stringByAbbreviatingWithTildeInPath] && [toast.action.title isEqual:MVWord(@"Undo")] && [sent.lastObject isEqual:@{@"op": @"control",
+                                                                                                                                                                                                                                                                                           @"name": @"undo",
+                                                                                                                                                                                                                                                                                           @"id": @7}] &&
                                                                                              pane.head.band.hidden && update.enabled,
           [NSString stringWithFormat:@"%@ / %@", said, sent.lastObject]);
 }
