@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### Added
+
+- **`appdyno demo` shows an agent finding a bug within minutes.** It puts a small shop with a bug left in on the simulator or emulator that runs, opens it, and prints the prompt to paste into your AI client. `--device` names one of several, or an Android phone, and `--share` one your client holds. With nothing running it says how to start a simulator or an emulator, and for an iPhone how to build the shop with your own team. Before, [the shop example](docs/examples/shop/README.md) had to be cloned and built in Xcode.
+- The shop example is an Android app too, with the same screens, words and bug as the one for iOS, and one flow file for both. Both speak English and Turkish.
+- A release attaches the sample app for Android and for a simulator, `appdyno-shop.apk` and `appdyno-shop-simulator.zip`, each named in `SHA256SUMS`. The npm package carries both, 0.2 MB, so `demo` fetches nothing there; the Mac app fetches the simulator's when you ask for it, held to its hash, and `APPDYNO_NO_FETCH=1` turns that off.
+
 ### Changed
 
 - **appdyno no longer asks before it acts.** It asked a person before it cleared an app's data, built a project, connected an iPhone to the proxy, sent a request again, opened a link that acts by itself or ran a debugger's expression. Now it does what your agent asked, and the answer says what cannot be undone. `--ask`, or `APPDYNO_ASK=1`, brings every question back, and so does **Ask me before data is lost or a build runs** in the Mac app's **Settings › General**.

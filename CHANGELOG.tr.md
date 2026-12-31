@@ -4,6 +4,12 @@
 
 ## Yayımlanmamış
 
+### Eklenenler
+
+- **`appdyno demo`, bir ajanın bir hatayı bulmasını birkaç dakikada gösterir.** Açık olan simulator'a ya da emulator'a, içinde bir hata bırakılmış küçük bir mağaza kurar, onu açar ve yapay zekâ istemcinize yapıştıracağınız metni yazar. `--device` birden çok cihazdan birini ya da bir Android telefonu, `--share` istemcinizin tuttuğu bir cihazı seçer. Çalışan cihaz yoksa bir simulator'ın ya da emulator'ın nasıl başlatılacağını, bir iPhone için de mağazanın kendi ekibinizle nasıl derleneceğini söyler. Önceden [alışveriş örneğini](docs/examples/shop/README.tr.md) klonlayıp Xcode'da derlemek gerekiyordu.
+- Alışveriş örneği artık bir Android uygulaması da: iOS'takiyle aynı ekranlar, aynı sözcükler, aynı hata ve ikisi için tek bir flow dosyası. İkisi de İngilizce ve Türkçe konuşur.
+- Bir sürüme Android ve simulator için örnek uygulama da eklenir: `appdyno-shop.apk` ve `appdyno-shop-simulator.zip`; ikisinin de adı `SHA256SUMS` içindedir. npm paketi ikisini de taşır, 0,2 MB, bu yüzden `demo` orada hiçbir şey indirmez; Mac uygulaması simulator'ınkini siz istediğinizde indirir ve hash'ini denetler, `APPDYNO_NO_FETCH=1` bunu kapatır.
+
 ### Değişenler
 
 - **appdyno artık bir şey yapmadan önce sormuyor.** Bir uygulamanın verisini silmeden, bir projeyi derlemeden, bir iPhone'u proxy'ye bağlamadan, bir isteği yeniden göndermeden, kendi başına iş yapan bir bağlantıyı açmadan ya da hata ayıklayıcının bir ifadesini çalıştırmadan önce bir kişiye sorardı. Artık ajanınızın istediğini yapar, yanıtı da neyin geri alınamayacağını söyler. `--ask` ya da `APPDYNO_ASK=1` bütün soruları geri getirir; Mac uygulamasında **Ayarlar › Genel**'deki **Veri silmeden ya da derlemeden önce bana sor** da öyle.
