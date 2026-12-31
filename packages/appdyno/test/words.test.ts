@@ -550,6 +550,7 @@ describe('the table of words', () => {
     const missed = [
       'HubClients.m',
       'HubServer.swift',
+      'SettingsMac.swift',
       'HubHelp.m',
       'HubConnect.m',
       'HubTools.m',

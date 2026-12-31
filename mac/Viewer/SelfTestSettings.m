@@ -301,6 +301,8 @@ void MVCheckSettings(void) {
   setenv("APPDYNO_HELPERS", "/Applications/Appdyno.app/Contents/Helpers", 1);
   [MVSettings.shared.window close];
   [MVSettings.shared setValue:nil forKey:@"window"];
+  // as a device's own window has it: with the hub's comes one pane more, SelfTestSettingsMac.m's
+  [MVAppItems.shared setValue:nil forKey:@"hub"];
   checkPanes();
   checkGeneral();
   checkNotes();
@@ -308,6 +310,7 @@ void MVCheckSettings(void) {
   checkText();
   checkTurkish();
   MVCheckSettingsFigma();
+  MVCheckSettingsMac();
   [MVSettings.shared.window close];
   unsetenv("APPDYNO_HELPERS");
 }

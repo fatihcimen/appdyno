@@ -3,12 +3,15 @@
 #import "HubPage.h"
 #import "HubServer.h"
 #import "Place.h"
+#import "ToolRows.h"
 #import "Wait.h"
 #import "Window.h"
 #import "Words.h"
 
 // while this place shows, for a client that connects with nobody touching the window; nothing runs while it does not
 static const double kListSeconds = 2;
+/// So many clients to add are added at one press; one or two are each at their own.
+static const NSUInteger kMany = 2;
 static const double kLookingWide = 480, kShowSeconds = 0.2, kStateMark = 14;
 
 // `connected` is a call on record, however long ago: no process is watched, so no line says that it is connected now
@@ -55,6 +58,11 @@ static NSString *readOf(NSDictionary *told) {
   /// Under its heading in the place of the rows, where no client is on this Mac.
   NSTextField *_noneHere;
   MVServerPart *_server;
+  /// Every client added at once, under the clients: its lines first, then the same button adds them.
+  MVToolRows *_all;
+  NSStackView *_allRow;
+  /// It was run since the page came up: what came of it stands, with no client left to add too.
+  BOOL _ranAll;
   NSTimer *_timer;
   /// nil till the parent first answers: a Mac with no client and one not looked at yet are told apart.
   NSArray<NSDictionary *> *_rows;
@@ -87,7 +95,12 @@ static NSString *readOf(NSDictionary *told) {
     _awayGroup = MVPageSection(@"Not on This Mac", @[MVMarkedRow(none, _awayNames, MVPlaceColumn(@[_awayNames, MVParagraph(@"Open one once, and it comes up above.", MVStyleSub)], 1))]);
     _noneHere = MVParagraph(@"No AI client found on this Mac.", MVStyleBody);
     _noneHere.hidden = YES;
-    _hereGroup = MVPageSection(@"On This Mac", @[_here, _noneHere]);
+    _all = [MVToolRows new];
+    _all.onRun = ^NSDictionary *(MVToolRow *row) {
+      return @{@"name": row.armed ? @"clients" : row.name};
+    };
+    _allRow = MVPageRows(@[], MVPageWords);
+    _hereGroup = MVPageSection(@"On This Mac", @[_here, _noneHere, _allRow]);
     _browserGroup = MVPageSection(@"In a Browser", @[_browser]);
     _awayGroup.hidden = _browserGroup.hidden = YES;
     _server = [MVServerPart new];
@@ -106,6 +119,7 @@ static NSString *readOf(NSDictionary *told) {
   [_timer invalidate];
   _timer = nil;
   [_server hideToken];
+  [self freshAll];
   if (!self.window) return;
   MVAskClients(@"list", @{});
   __weak MVClientsPane *weak = self;
@@ -116,6 +130,28 @@ static NSString *readOf(NSDictionary *told) {
                                              }];
 }
 
+/// The row as it stood before any run, as the page comes up; one whose run goes on is left to say how it ends.
+- (void)freshAll {
+  _ranAll = [_all rowNamed:@"clients"].running != nil;
+  if (!_ranAll) MVFillPageRows(_allRow, @[[_all add:@[@"clients-preview", @"Add to All AI Clients", @"Show the lines first, then add this server to each client.", @"", @"Show Lines"]].view], MVPageWords);
+  [self offerAll];
+}
+
+- (void)offerAll {
+  NSUInteger open = 0;
+  for (NSDictionary *row in _rows) open += [row[@"state"] isEqual:@"open"];
+  _allRow.hidden = open < kMany && !_ranAll;
+}
+
+- (void)heard:(NSDictionary *)run {
+  _ranAll = _ranAll || [_all rowNamed:run[@"name"]] != nil;
+  MVToolRow *ended = [_all heard:run on:nil];
+  [self offerAll];
+  if (!ended || [run[@"code"] intValue] || [run[@"stopped"] boolValue]) return;
+  if ([run[@"name"] isEqual:@"clients-preview"]) return [ended armAs:@"Add to All"];
+  if (self.window) MVAskClients(@"list", @{});
+}
+
 - (void)show:(NSDictionary *)message {
   [_server heard:message];
   if (message[@"rows"]) {
@@ -123,6 +159,7 @@ static NSString *readOf(NSDictionary *told) {
     [self endNext];
     _browserNames = message[@"browser"] ?: @[];
     if (self.onNotes && message[@"notes"]) self.onNotes(message[@"notes"]);
+    [self offerAll];
   }
   if (message[@"preview"]) [self opened:message[@"preview"]];
   if (message[@"done"]) [self changed:message[@"done"]];

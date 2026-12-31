@@ -241,6 +241,8 @@ static const double kRowClickSeconds = 3;
   }
   [self.toolsPane heard:message[@"run"]];
   [self.connectPane heard:message[@"run"]];
+  [self.clientsPane heard:message[@"run"]];
+  [MVSettings.shared heardRun:message[@"run"]];
 }
 
 /// `⌘?`, from the first that answers, which is the hub, as its window's delegate.

@@ -165,23 +165,23 @@ A step ticks when what it names is really there, such as a flow recording that i
 
 Tools runs the same commands a terminal does. Each row ends in a sentence with its page, and Show Details has the command and all it printed.
 
-| in the hub                                            | command                                               |
-| ----------------------------------------------------- | ----------------------------------------------------- |
-| Save as Baseline, Compare with Baseline, Find Out Why | `perf baseline`, `perf compare`, `perf why`           |
-| Measure Everything                                    | `perf survey`                                         |
-| Dashboard                                             | `perf dashboard`                                      |
-| Run Flows, Run Flows in Lanes                         | `test`, `test --parallel`                             |
-| Boot the Pool, Shut Down the Pool, Remove the Pool    | `pool up`, `pool down`, `pool remove --yes`           |
-| Timeline, Flight Recorder                             | `timeline`, `flight`                                  |
-| Measure While I Test, until Stop                      | `measure --until-stopped`                             |
-| Run Again, Share…, on a run's page                    | the command the page shows, `test share --zip`        |
-| Get Trace Tools, Get adb                              | `tools install`, `tools install adb --accept-license` |
-| Pair for Wi-Fi, Forget Pairing, in Connect a Phone    | `pair`, `pair --forget`                               |
-| Use This Team, Build Helper App, in Connect a Phone   | `ios team`, `ios build`                               |
-| Add to All AI Clients                                 | `install --dry-run`, then `install --yes`             |
-| Add to PATH, Take off PATH, in the app                | `path`, `path --remove`                               |
-| Check for Updates, Update                             | `update --check`, `update`                            |
-| Report a Problem…, in Help                            | `record-session bug write`                            |
+| in the hub                                            | command                                        |
+| ----------------------------------------------------- | ---------------------------------------------- |
+| Save as Baseline, Compare with Baseline, Find Out Why | `perf baseline`, `perf compare`, `perf why`    |
+| Measure Everything                                    | `perf survey`                                  |
+| Dashboard                                             | `perf dashboard`                               |
+| Run Flows, Run Flows in Lanes                         | `test`, `test --parallel`                      |
+| Boot the Pool, Shut Down the Pool, Remove the Pool    | `pool up`, `pool down`, `pool remove --yes`    |
+| Timeline, Flight Recorder                             | `timeline`, `flight`                           |
+| Measure While I Test, until Stop                      | `measure --until-stopped`                      |
+| Run Again, Share…, on a run's page                    | the command the page shows, `test share --zip` |
+| Get adb, in Connect a Phone                           | `tools install adb --accept-license`           |
+| Pair for Wi-Fi, Forget Pairing, in Connect a Phone    | `pair`, `pair --forget`                        |
+| Use This Team, Build Helper App, in Connect a Phone   | `ios team`, `ios build`                        |
+| Add to All AI Clients, in AI Clients                  | `install --dry-run`, then `install --yes`      |
+| Add to PATH, Take off PATH, in Settings of the app    | `path`, `path --remove`                        |
+| Get Trace Tools, Update, in Settings of a copy by npm | `tools install`, `update`                      |
+| Report a Problem…, in Help                            | `record-session bug write`                     |
 
 Opening Tools closes the live view of the device, so that your own UI tests can drive it. On Android wait about 3 s before you start them. A comparison is red for a regression, orange when it could not judge and green only for a clear answer.
 
@@ -191,12 +191,13 @@ Commands for a CI or a script, such as `perf comment` and `perf budget`, are lef
 
 ### Settings
 
-| pane    | what it holds                                                                                                    |
-| ------- | ---------------------------------------------------------------------------------------------------------------- |
-| General | check for updates by itself, notify you when a device waits, and where a device chosen in the menu bar opens     |
-| Window  | the device's frame, the folder for screenshots, and whether each also goes to the clipboard                      |
-| Text    | the text size of the Logs, Network and Data panes: Standard, Large or Larger                                     |
-| Figma   | a personal access token, kept in the login Keychain, for [comparing a screen with a design](inspector.md#design) |
+| pane     | what it holds                                                                                                    |
+| -------- | ---------------------------------------------------------------------------------------------------------------- |
+| General  | check for updates by itself, notify you when a device waits, and where a device chosen in the menu bar opens     |
+| Window   | the device's frame, the folder for screenshots, and whether each also goes to the clipboard                      |
+| Text     | the text size of the Logs, Network and Data panes: Standard, Large or Larger                                     |
+| Figma    | a personal access token, kept in the login Keychain, for [comparing a screen with a design](inspector.md#design) |
+| This Mac | the `appdyno` command on the `PATH` of every terminal                                                            |
 
 ## Two devices
 

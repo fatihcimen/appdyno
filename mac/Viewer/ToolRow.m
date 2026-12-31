@@ -11,7 +11,7 @@ static const double kShowSeconds = 0.2, kEndGrows = 1.35, kWaitWide = 320;
 
 /// A row's own mark.
 static NSString *symbolOf(NSString *name) {
-  NSDictionary *symbols = @{@"baseline": @"flag", @"compare": @"arrow.left.arrow.right", @"why": @"magnifyingglass", @"survey": @"square.stack.3d.up", @"flows": @"play", @"timeline": @"film", @"flight": @"clock.arrow.circlepath", @"measure": @"waveform.path.ecg", @"dashboard": @"chart.bar.doc.horizontal", @"tools": @"arrow.down.circle", @"clients-preview": @"sparkles", @"update-check": @"arrow.clockwise", @"update": @"arrow.up.circle", @"path-on": @"terminal", @"path-off": @"terminal", @"pool-up": @"power", @"pool-down": @"stop.circle", @"pool-remove": @"trash", @"lanes": @"rectangle.split.3x1"};
+  NSDictionary *symbols = @{@"baseline": @"flag", @"compare": @"arrow.left.arrow.right", @"why": @"magnifyingglass", @"survey": @"square.stack.3d.up", @"flows": @"play", @"timeline": @"film", @"flight": @"clock.arrow.circlepath", @"measure": @"waveform.path.ecg", @"dashboard": @"chart.bar.doc.horizontal", @"tools": @"arrow.down.circle", @"clients-preview": @"sparkles", @"update": @"arrow.up.circle", @"path-on": @"terminal", @"path-off": @"terminal", @"pool-up": @"power", @"pool-down": @"stop.circle", @"pool-remove": @"trash", @"lanes": @"rectangle.split.3x1"};
   return symbols[name] ?: @"gearshape";
 }
 
@@ -36,7 +36,7 @@ static NSString *sentenceOf(NSDictionary *run) {
   if (code) return code == 1 && flows ? @"Some failed" : @"It failed.";
   if (flows) return [count[@"flaky"] intValue] ? @"Some passed only on a retry" : @"All passed";
   if ([name isEqual:@"timeline"] && count[@"frames"]) return [NSString stringWithFormat:@"Timeline saved, with %@ frames.", count[@"frames"]];
-  NSDictionary *done = @{@"baseline": @"Baseline saved.", @"survey": @"Every measure ran.", @"timeline": @"Timeline saved.", @"flight": @"Flight recorder ended.", @"dashboard": @"Dashboard written.", @"tools": @"Trace tools are here.", @"clients-preview": @"These lines go into your clients.", @"clients": @"Added to your clients.", @"path-on": @"On the PATH.", @"path-off": @"Off the PATH.", @"update-check": @"Checked. Show Details says what it found.", @"update": @"Updated.", @"pool-up": @"The pool is up.", @"pool-down": @"The pool is shut down.", @"pool-remove": @"The pool is removed."};
+  NSDictionary *done = @{@"baseline": @"Baseline saved.", @"survey": @"Every measure ran.", @"timeline": @"Timeline saved.", @"flight": @"Flight recorder ended.", @"dashboard": @"Dashboard written.", @"tools": @"Trace tools are here.", @"clients-preview": @"These lines go into your clients.", @"clients": @"Added to your clients.", @"path-on": @"On the PATH.", @"path-off": @"Off the PATH.", @"update": @"Updated.", @"pool-up": @"The pool is up.", @"pool-down": @"The pool is shut down.", @"pool-remove": @"The pool is removed."};
   return done[name] ?: @"Done";
 }
 
@@ -77,6 +77,7 @@ NSString *MVToolTarget(NSString *app, NSString *device, NSString *front) {
 - (instancetype)initWithAbout:(NSArray<NSString *> *)about owner:(id)owner run:(SEL)run open:(SEL)open {
   if ((self = [super init])) {
     NSString *name = about[0];
+    _name = name;
     _needs = about[3];
     _verb = about[4];
     _button = MVPlacePrimary(_verb, [@"run:" stringByAppendingString:name], owner, run);
@@ -204,6 +205,7 @@ NSString *MVToolTarget(NSString *app, NSString *device, NSString *front) {
   _opened = NO;
   _logCard.hidden = !shown;
   _details.title = MVWord(shown ? @"Hide Details" : @"Show Details");
+  if (self.onSize) self.onSize();
 }
 
 - (void)toggleDetails:(id)sender {

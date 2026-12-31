@@ -8,7 +8,7 @@
 #import "SettingsParts.h"
 #import "Words.h"
 
-NSString *const MVSettingsGeneral = @"general", *const MVSettingsWindow = @"window", *const MVSettingsText = @"text", *const MVSettingsFigma = @"figma";
+NSString *const MVSettingsGeneral = @"general", *const MVSettingsWindow = @"window", *const MVSettingsText = @"text", *const MVSettingsFigma = @"figma", *const MVSettingsMac = @"mac";
 /// Settings' width, its margins, the column its controls stand in, and the room before a group and under a box's title.
 static const double kWide = 540, kMargin = 20, kColumn = 340, kGroupRoom = 14, kBoxIndent = 20;
 /// The pane shown last, kept by the window's own process.
@@ -21,11 +21,13 @@ static NSDictionary<NSString *, NSArray<NSString *> *> *panes(void) {
   return @{MVSettingsGeneral: @[@"General", @"gearshape"],
            MVSettingsWindow: @[@"Window", @"macwindow"],
            MVSettingsText: @[@"Text", @"textformat.size"],
-           MVSettingsFigma: @[@"Figma", @"paintpalette"]};
+           MVSettingsFigma: @[@"Figma", @"paintpalette"],
+           MVSettingsMac: @[@"This Mac", @"desktopcomputer"]};
 }
 
 static NSArray<NSString *> *order(void) {
-  return @[MVSettingsGeneral, MVSettingsWindow, MVSettingsText, MVSettingsFigma];
+  NSArray<NSString *> *all = @[MVSettingsGeneral, MVSettingsWindow, MVSettingsText, MVSettingsFigma];
+  return MVAppItems.shared.hasHub ? [all arrayByAddingObject:MVSettingsMac] : all;
 }
 
 NSTextField *MVSettingsName(NSString *english) {
@@ -163,7 +165,7 @@ BOOL MVSettingsHeard(NSDictionary *message) {
     _noticesOn = ![NSProcessInfo.processInfo.arguments containsObject:@"--notices-off"];
     _otherAppsOn = ![NSProcessInfo.processInfo.arguments containsObject:@"--other-apps-off"];
     NSString *last = MVPlaceIsBehind() ? nil : [MVDefaults() stringForKey:kLastPane];
-    _pane = last && [order() containsObject:last] ? last : MVSettingsGeneral;
+    _pane = last ?: MVSettingsGeneral;
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(chosen:) name:MVChoicesChanged object:nil];
   }
   return self;
@@ -189,7 +191,8 @@ BOOL MVSettingsHeard(NSDictionary *message) {
 
 - (void)show {
   if (!_window) [self make];
-  [self showPane:_pane];
+  // the pane kept may be one that only the hub's process has
+  [self showPane:[order() containsObject:_pane] ? _pane : MVSettingsGeneral];
   // what the parent keeps is asked of it each time: a terminal may have changed it meanwhile
   MVEmit(@{@"op": @"hub", @"action": @"notices"});
   MVEmit(@{@"op": @"hub", @"action": @"otherApps"});
@@ -202,7 +205,7 @@ BOOL MVSettingsHeard(NSDictionary *message) {
 - (id<MVSettingsPane>)paneNamed:(NSString *)name {
   id<MVSettingsPane> pane = _made[name];
   if (pane) return pane;
-  NSDictionary<NSString *, Class> *kinds = @{MVSettingsGeneral: MVGeneralSettings.class, MVSettingsWindow: MVWindowSettings.class, MVSettingsText: MVTextSettings.class, MVSettingsFigma: MVFigmaSettings.class};
+  NSDictionary<NSString *, Class> *kinds = @{MVSettingsGeneral: MVGeneralSettings.class, MVSettingsWindow: MVWindowSettings.class, MVSettingsText: MVTextSettings.class, MVSettingsFigma: MVFigmaSettings.class, MVSettingsMac: MVMacSettings.class};
   pane = [kinds[name] new];
   _made[name] = pane;
   return pane;
@@ -223,7 +226,10 @@ BOOL MVSettingsHeard(NSDictionary *message) {
   [self fit];
 }
 
-/// As tall as the pane shown, its top where it stood.
+- (void)heardRun:(NSDictionary *)run {
+  [(MVMacSettings *)_made[MVSettingsMac] heard:run];
+}
+
 - (void)fit {
   NSRect was = _window.frame;
   NSRect frame = [_window frameRectForContentRect:NSMakeRect(0, 0, kWide, _window.contentView.fittingSize.height)];

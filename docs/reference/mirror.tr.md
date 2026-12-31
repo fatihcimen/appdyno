@@ -165,23 +165,23 @@ Bir adım, adını verdiği şey gerçekten olunca işaretlenir: açık bir flow
 
 Araçlar, terminalin çalıştırdığı komutların aynısını çalıştırır. Her satır bir cümle ve sayfasıyla biter; Ayrıntıları Göster komutu ve bütün çıktısını verir.
 
-| hub'da                                                         | komut                                                 |
-| -------------------------------------------------------------- | ----------------------------------------------------- |
-| Baseline Olarak Kaydet, Baseline ile Karşılaştır, Nedenini Bul | `perf baseline`, `perf compare`, `perf why`           |
-| Her Şeyi Ölç                                                   | `perf survey`                                         |
-| Gösterge Paneli                                                | `perf dashboard`                                      |
-| Flow'ları Çalıştır, Flow'ları Lane'lerde Çalıştır              | `test`, `test --parallel`                             |
-| Pool'u Başlat, Pool'u Kapat, Pool'u Kaldır                     | `pool up`, `pool down`, `pool remove --yes`           |
-| Zaman Çizelgesi, Uçuş Kaydedici                                | `timeline`, `flight`                                  |
-| Ben Test Ederken Ölç, Durdur'a dek                             | `measure --until-stopped`                             |
-| bir çalıştırmanın sayfasında Yeniden Çalıştır, Paylaş…         | sayfanın gösterdiği komut, `test share --zip`         |
-| İz Araçlarını Al, adb'yi edinin                                | `tools install`, `tools install adb --accept-license` |
-| Telefon Bağla'da Wi-Fi için Eşleştir, Eşleştirmeyi Unut        | `pair`, `pair --forget`                               |
-| Telefon Bağla'da Bu Ekibi Kullan, Yardımcı Uygulamayı Derle    | `ios team`, `ios build`                               |
-| Tüm Yapay Zekâ İstemcilerine Ekle                              | `install --dry-run`, sonra `install --yes`            |
-| uygulamada PATH'e Ekle, PATH'ten Çıkar                         | `path`, `path --remove`                               |
-| Güncellemeleri Denetle, Güncelle                               | `update --check`, `update`                            |
-| Yardım'da Bir Sorun Bildir…                                    | `record-session bug write`                            |
+| hub'da                                                         | komut                                         |
+| -------------------------------------------------------------- | --------------------------------------------- |
+| Baseline Olarak Kaydet, Baseline ile Karşılaştır, Nedenini Bul | `perf baseline`, `perf compare`, `perf why`   |
+| Her Şeyi Ölç                                                   | `perf survey`                                 |
+| Gösterge Paneli                                                | `perf dashboard`                              |
+| Flow'ları Çalıştır, Flow'ları Lane'lerde Çalıştır              | `test`, `test --parallel`                     |
+| Pool'u Başlat, Pool'u Kapat, Pool'u Kaldır                     | `pool up`, `pool down`, `pool remove --yes`   |
+| Zaman Çizelgesi, Uçuş Kaydedici                                | `timeline`, `flight`                          |
+| Ben Test Ederken Ölç, Durdur'a dek                             | `measure --until-stopped`                     |
+| bir çalıştırmanın sayfasında Yeniden Çalıştır, Paylaş…         | sayfanın gösterdiği komut, `test share --zip` |
+| Telefon Bağla'da adb'yi edinin                                 | `tools install adb --accept-license`          |
+| Telefon Bağla'da Wi-Fi için Eşleştir, Eşleştirmeyi Unut        | `pair`, `pair --forget`                       |
+| Telefon Bağla'da Bu Ekibi Kullan, Yardımcı Uygulamayı Derle    | `ios team`, `ios build`                       |
+| Yapay Zekâ İstemcileri'nde Tüm Yapay Zekâ İstemcilerine Ekle   | `install --dry-run`, sonra `install --yes`    |
+| uygulamanın Ayarlar'ında PATH'e Ekle, PATH'ten Çıkar           | `path`, `path --remove`                       |
+| npm ile gelen kopyanın Ayarlar'ında İz Araçlarını Al, Güncelle | `tools install`, `update`                     |
+| Yardım'da Bir Sorun Bildir…                                    | `record-session bug write`                    |
 
 Araçlar açılınca cihazın canlı görüntüsü kapanır, böylece kendi arayüz testleriniz cihazı kullanabilir. Android'de testleri başlatmadan önce 3 s kadar bekleyin. Karşılaştırma gerilemede kırmızı, karar veremediğinde turuncu, yalnızca açık bir yanıtta yeşildir.
 
@@ -197,6 +197,7 @@ Araçlar açılınca cihazın canlı görüntüsü kapanır, böylece kendi aray
 | Pencere | cihazın çerçevesi, ekran görüntülerinin klasörü, her birinin panoya da kopyalanıp kopyalanmayacağı                                   |
 | Metin   | Loglar, Ağ ve Veri panellerinin yazı boyutu: Standart, Büyük ya da Daha Büyük                                                        |
 | Figma   | [bir ekranı tasarımla karşılaştırmak](inspector.tr.md#tasarım) için, oturum açma Anahtar Zinciri'nde saklanan kişisel erişim token'ı |
+| Bu Mac  | `appdyno` komutunun her terminalin `PATH`'inde olması                                                                                |
 
 ## İki cihaz
 

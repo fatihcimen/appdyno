@@ -107,7 +107,7 @@ void MVSweepSettings(NSAppearanceName appearance, NSSize size, NSString *variant
   [settings show];
   NSWindow *window = settings.window;
   window.appearance = [NSAppearance appearanceNamed:appearance];
-  for (NSString *pane in @[MVSettingsGeneral, MVSettingsWindow, MVSettingsText]) {
+  for (NSString *pane in @[MVSettingsGeneral, MVSettingsWindow, MVSettingsText, MVSettingsMac]) {
     [settings showPane:pane];
     MVSweepLook(window, [@"settings: " stringByAppendingString:pane]);
   }

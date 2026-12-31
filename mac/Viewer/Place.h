@@ -193,6 +193,8 @@ NSString *MVSaid(NSDictionary *said);
 @interface MVClientsPane : NSView
 /// All the parent says of clients, whole or a part at a time.
 - (void)show:(NSDictionary *)message;
+/// What it says of the run that adds every client at once.
+- (void)heard:(NSDictionary *)run;
 /// The device last chosen, which a client's Test names first as one whose screen can be read.
 - (void)fillDevice:(nullable NSDictionary *)device;
 /// The clients the parent says have a note on a kind of prompt, for Help.
@@ -257,10 +259,14 @@ NSString *MVSaid(NSDictionary *said);
 - (instancetype)initWithAbout:(NSArray<NSString *> *)about owner:(id)owner run:(SEL)run open:(SEL)open;
 @property(nonatomic, readonly) NSView *view;
 @property(nonatomic, readonly) MVAccentButton *button;
+/// The command it runs, by its name in the hub's table.
+@property(nonatomic, readonly, copy) NSString *name;
 @property(nonatomic, readonly, copy) NSString *needs, *verb;
 @property(nonatomic, copy, nullable) NSString *running, *file;
 /// All its command said, its last run's or this one's.
 @property(nonatomic, readonly, copy) NSString *said;
+/// Its details were shown or put away.
+@property(nonatomic, copy, nullable) dispatch_block_t onSize;
 /// Its button now does what its preview showed.
 @property(nonatomic) BOOL armed;
 /// What it lacks, in a word: it cannot run, and its button, dimmed, says why under the pointer and to VoiceOver.

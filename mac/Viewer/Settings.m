@@ -133,6 +133,10 @@ NSDictionary *MVAboutOptions(void) {
   return MVInTheApp() || _hub != nil;
 }
 
+- (BOOL)hasHub {
+  return _hub != nil;
+}
+
 - (void)about:(id)sender {
   [NSApp orderFrontStandardAboutPanelWithOptions:MVAboutOptions()];
 }

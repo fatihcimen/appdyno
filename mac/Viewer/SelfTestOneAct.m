@@ -145,6 +145,57 @@ static void checkNoClients(MVHub *hub) {
   MVCheck(@"acts: the server has a name", [found containsString:MVWord(@"HTTP Server")], found);
 }
 
+/// One press adds this server to every client that has it not: offered where there are several, and it shows the lines
+/// first. It stood on Tools, two pages from the clients it is about.
+static void checkAddAll(MVHub *hub) {
+  NSMutableArray<NSDictionary *> *asked = [NSMutableArray array];
+  MVTapAsks(^(NSDictionary *message) {
+    if ([message[@"do"] isEqual:@"run"]) [asked addObject:message];
+  });
+  NSDictionary * (^client)(NSString *, NSString *) = ^(NSString *name, NSString *state) {
+    return @{@"name": name,
+             @"state": state,
+             @"file": [@"/x/" stringByAppendingString:name]};
+  };
+  NSButton * (^button)(void) = ^NSButton * {
+    NSButton *found = MVFindControl(hub.placeShown, @"run:clients-preview");
+    return found.hiddenOrHasHiddenAncestor ? nil : found;
+  };
+  [hub goTo:@"AI Clients"];
+  [hub showClients:@{@"rows": @[client(@"One", @"open"), client(@"Two", @"connected")],
+                     @"browser": @[],
+                     @"server": @{}}];
+  BOOL one = button() == nil;
+  [hub showClients:@{@"rows": @[client(@"One", @"open"), client(@"Two", @"open")],
+                     @"browser": @[],
+                     @"server": @{}}];
+  MVPump(0.05);
+  [hub pokeClick:@"run:clients-preview"];
+  MVPump(0.05);
+  MVCheck(@"acts: Add to All stands under the clients where more than one waits to be added, and shows the lines first", one && button() && [asked.lastObject[@"name"] isEqual:@"clients-preview"], [asked.lastObject description]);
+  [hub showClients:@{@"run": @{@"name": @"clients-preview", @"started": @YES, @"command": @"appdyno install --dry-run"}}];
+  [hub showClients:@{@"run": @{@"name": @"clients-preview", @"text": @"+ a line\n", @"code": @0}}];
+  MVPump(0.05);
+  BOOL shows = [wordsIn(hub.placeShown) containsString:@"+ a line"] && [button().title isEqual:MVWord(@"Add to All")];
+  [hub pokeClick:@"run:clients-preview"];
+  MVPump(0.05);
+  MVCheck(@"acts: the same button then adds them", shows && [asked.lastObject[@"name"] isEqual:@"clients"], [asked.lastObject description]);
+  [hub showClients:@{@"run": @{@"name": @"clients", @"started": @YES, @"command": @"appdyno install --yes"}}];
+  [hub showClients:@{@"run": @{@"name": @"clients", @"code": @0}}];
+  [hub showClients:@{@"rows": @[client(@"One", @"added"), client(@"Two", @"added")],
+                     @"browser": @[],
+                     @"server": @{}}];
+  MVPump(0.05);
+  BOOL told = button() && [wordsIn(hub.placeShown) containsString:MVWord(@"Added to your clients.")];
+  [hub goTo:@"Help"];
+  [hub goTo:@"AI Clients"];
+  [hub showClients:@{@"rows": @[client(@"One", @"added"), client(@"Two", @"added")],
+                     @"browser": @[],
+                     @"server": @{}}];
+  MVCheck(@"acts: what came of it stands while the page does, and with none left to add the row goes", told && !button(), nil);
+  MVTapAsks(nil);
+}
+
 void MVCheckOneAct(void) {
   MVTapEmits(^(__unused NSDictionary *message){});
   MVHub *hub = MVOpenHub(NO);
@@ -156,6 +207,7 @@ void MVCheckOneAct(void) {
   checkHelp(hub);
   checkNames(hub);
   checkNoClients(hub);
+  checkAddAll(hub);
   MVResetFirstRun();
   MVTapEmits(nil);
   [hub.room.window orderOut:nil];

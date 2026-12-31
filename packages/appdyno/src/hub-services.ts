@@ -87,7 +87,6 @@ const serialOf = (given: unknown) => (typeof given === 'string' ? given : undefi
 async function connectPlace(
   o: ServicesOptions,
   known: Check[],
-  fromApp: boolean,
   teams: () => Promise<XcodeTeam[] | undefined>,
 ) {
   const adb = new Adb();
@@ -102,7 +101,6 @@ async function connectPlace(
     ...guide,
     ...signing,
     ...(guide.need && { needWords: needShown(guide.need) }),
-    fromApp,
     terms: PLATFORM_TOOLS.terms,
     runner: runnerChecks(known),
   };
@@ -120,8 +118,6 @@ export function hubServices(o: ServicesOptions): HubServices {
     return checks;
   };
   let looking = false;
-  /** Only an app has a command to put on the PATH. */
-  const fromApp = o.env.APPDYNO_HELPERS !== undefined;
   const undos = new Map<string, Undo>();
   const notes = [...CLIENTS, ...BROWSER_CLIENTS].flatMap((c) =>
     Object.entries(c.notes ?? {}).map(([kind, said]) => ({
@@ -147,7 +143,7 @@ export function hubServices(o: ServicesOptions): HubServices {
   let teams: Promise<XcodeTeam[] | undefined> | undefined;
   const look = async (fresh: boolean) => {
     if (fresh) teams = undefined;
-    return connectPlace(o, await found(fresh), fromApp, () => (teams ??= xcodeTeams(true)));
+    return connectPlace(o, await found(fresh), () => (teams ??= xcodeTeams(true)));
   };
 
   /** The pool, told while a window watches it, one read at a time: a read that fails is told at the next. */
@@ -202,7 +198,7 @@ export function hubServices(o: ServicesOptions): HubServices {
     },
     apps: async (_, say) => {
       const kept = o.measurements ? await runKeys(o.measurements).catch(() => []) : [];
-      say({ apps: [...new Set(kept.map((k) => k.app))], fromApp });
+      say({ apps: [...new Set(kept.map((k) => k.app))] });
     },
     preview: (m, say) => {
       const preview = previewOf(where, m.client, m.remove === true);

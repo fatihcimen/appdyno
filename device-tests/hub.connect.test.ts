@@ -233,29 +233,27 @@ describe.runIf(process.env.APPDYNO_HUB_CONNECT)('Connect a Phone and Tools', () 
   });
 
   it('runs what a person chooses as the very command, and says how it ended', async () => {
-    await clickRow('Tools');
-    await picture('tools');
-    // a client in this home alone: a real one is never near this
-    const client = CLIENTS.find((c) => c.format === 'json' && !c.ownFile);
-    assert(client);
-    const [own] = client.files;
-    assert(own);
-    const file = join(home, own);
-    mkdirSync(dirname(file), { recursive: true });
+    await clickRow('AI Clients');
+    // clients in this home alone, two of them, as one is added at its own row: a real one is never near this
+    const files = CLIENTS.filter((c) => c.format === 'json' && !c.ownFile)
+      .slice(0, 2)
+      .map((c) => join(home, c.files[0] ?? ''));
+    expect(files).toHaveLength(2);
+    for (const file of files) mkdirSync(dirname(file), { recursive: true });
     await click('run:clients-preview');
     expect((await ended('clients-preview')).code).toBe(0);
-    expect(existsSync(file)).toBe(false);
-    await picture('tools-preview');
+    expect(files.filter((file) => existsSync(file))).toEqual([]);
+    await picture('clients-all-preview');
     // one button: what showed the lines now adds them
     await click('run:clients-preview');
     expect((await ended('clients')).code).toBe(0);
-    expect(readFileSync(file, 'utf8')).toContain('appdyno');
+    for (const file of files) expect(readFileSync(file, 'utf8')).toContain('appdyno');
+    await clickRow('Tools');
+    await picture('tools');
     await click('run:dashboard');
     const page = await ended('dashboard');
     expect(page.code).toBe(0);
     expect(page.file).toMatch(/\.html$/);
     await picture('tools-dashboard');
-    await click('run:update-check');
-    expect(typeof (await ended('update-check')).code).toBe('number');
   });
 });

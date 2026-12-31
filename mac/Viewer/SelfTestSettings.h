@@ -9,6 +9,7 @@ void MVCheckUpdates(void);
 void MVCheckSettings(void);
 /// Its Figma pane, against what the parent would answer.
 void MVCheckSettingsFigma(void);
+void MVCheckSettingsMac(void);
 /// A view of the Settings pane shown, by its name; and a real click on it, which says whether it landed there.
 NSView *_Nullable MVSettingsShown(NSString *name);
 BOOL MVSettingsClick(NSString *name);

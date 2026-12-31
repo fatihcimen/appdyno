@@ -3,7 +3,8 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-/// Settings' window, a toolbar of panes, General, Window, Text and Figma: the app's choices, for every one of its windows.
+/// Settings' window, a toolbar of panes, General, Window, Text and Figma, and This Mac where the hub is: the app's choices,
+/// for every one of its windows.
 @interface MVSettings : NSObject
 @property(class, readonly) MVSettings *shared;
 @property(nonatomic, readonly, nullable) NSWindow *window;
@@ -16,6 +17,10 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)show;
 /// A pane by its identifier, as its toolbar item shows it: one not known shows nothing new.
 - (void)showPane:(NSString *)name;
+/// As tall as the pane shown, its top where it stood.
+- (void)fit;
+/// What the parent says of a run This Mac asked for.
+- (void)heardRun:(NSDictionary *)run;
 @end
 
 /// What the parent answered an ask of Settings with, from whichever stage asked: taken here, or no answer of Settings.
@@ -27,6 +32,8 @@ BOOL MVSettingsHeard(NSDictionary *message);
 @property(class, readonly) MVAppItems *shared;
 /// Here is something to ask: the app's process, or the hub's `appdyno update --check`.
 @property(nonatomic, readonly) BOOL canCheck;
+/// The hub is in this process, whose parent runs a command; a device's own window has none.
+@property(nonatomic, readonly) BOOL hasHub;
 - (void)serveHub:(MVHub *)hub;
 /// What the menu bar's item asks of the hub's window, by its note's name: Settings, or a device, `serial`, chosen.
 - (void)heardMenuBar:(NSString *)name info:(NSDictionary *)info;

@@ -5,7 +5,7 @@
 NS_ASSUME_NONNULL_BEGIN
 
 /// Settings' panes by their identifiers, in the toolbar's order.
-extern NSString *const MVSettingsGeneral, *const MVSettingsWindow, *const MVSettingsText, *const MVSettingsFigma;
+extern NSString *const MVSettingsGeneral, *const MVSettingsWindow, *const MVSettingsText, *const MVSettingsFigma, *const MVSettingsMac;
 
 /// Each row's name right-aligned before it, its controls in one column after, each group set apart from the one before,
 /// at the window's margins and width. A row whose first view is nil has no name: it is its group's next line.
@@ -40,6 +40,14 @@ void MVSettingsTick(NSButton *box, BOOL on);
 @interface MVFigmaSettings : NSObject <MVSettingsPane>
 /// What of its view is still to make, a part a step, for passes of their own ahead of its first show.
 - (NSArray<dispatch_block_t> *)partsAhead;
+@end
+/// What appdyno does for this Mac itself, from the hub: its command in every terminal, and for a copy run by npm its trace
+/// tools and its own update.
+NS_SWIFT_UI_ACTOR
+@interface MVMacSettings : NSObject <MVSettingsPane>
+- (void)heard:(NSDictionary *)run;
+/// For a test: where a terminal finds the command, in place of /usr/local/bin.
+@property(class, nonatomic, copy, nullable) NSString *link;
 @end
 
 NS_ASSUME_NONNULL_END

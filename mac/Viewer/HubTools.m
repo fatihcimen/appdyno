@@ -3,8 +3,8 @@
 #import "HubPage.h"
 #import "HubParts.h"
 #import "Inspector.h"
-#import "Recent.h"
 #import "RunPage.h"
+#import "ToolRows.h"
 #import "Updates.h"
 #import "Window.h"
 #import "Words.h"
@@ -13,19 +13,7 @@
 static const double kFieldWide = 300;
 
 /// A row: the command's name, its title, what it does, what it cannot run without, and the word on its button.
-static NSArray<NSDictionary *> *sections(BOOL fromApp) {
-  NSMutableArray *mac = [@[
-    @[@"tools", @"Get Trace Tools", @"Fetch Android's trace processor now, before a trace needs it.", @"", @"Get"],
-    @[@"clients-preview", @"Add to All AI Clients", @"Show the lines first, then add this server to each client.", @"", @"Show Lines"],
-    @[@"update-check", @"Check for Updates", @"Look for a newer release, and change nothing.", @"", @"Check"],
-    @[@"update", @"Update", @"Move to the latest release, verified before anything changes.", @"", @"Update"],
-  ] mutableCopy];
-  if (fromApp) {
-    // the app carries its own trace processor, so there is nothing to get
-    [mac removeObjectAtIndex:0];
-    [mac insertObject:@[@"path-on", @"Add to PATH", @"Put this appdyno on the PATH of every shell.", @"", @"Add"] atIndex:1];
-    [mac insertObject:@[@"path-off", @"Take off PATH", @"Take this appdyno off the PATH again.", @"", @"Remove"] atIndex:2];
-  }
+static NSArray<NSDictionary *> *sections(void) {
   return @[
     @{@"title": @"Performance Gate",
       @"rows": @[
@@ -53,10 +41,6 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
       ]},
     @{@"title": @"Reports",
       @"rows": @[@[@"dashboard", @"Dashboard", @"Write one page of what was measured, and open it.", @"", @"Create"]]},
-    // the one section whose rows differ from the app or not
-    @{@"title": @"This Mac",
-      @"mac": @YES,
-      @"rows": mac},
   ];
 }
 
@@ -64,20 +48,18 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
 @end
 
 @implementation MVToolsPane {
-  NSMutableDictionary<NSString *, MVToolRow *> *_rows;
+  MVToolRows *_rows;
   NSTextField *_app, *_folder, *_target;
   NSPopUpButton *_device;
   NSArray<NSString *> *_apps;
   NSStackView *_column;
   NSDictionary *_shownDevice;
-  BOOL _fromApp;
   MVPoolPane *_pool;
   MVRunSheet *_sheet;
   /// What the run in lanes last asked, for Run Anyway.
   NSDictionary *_lanesAsked;
-  /// The sections it adds once in a window, a pass at a time; This Mac's rows.
+  /// The sections it adds once in a window, a pass at a time.
   NSArray<dispatch_block_t> *_later;
-  NSStackView *_macRows;
 }
 
 - (instancetype)initWithFrame:(NSRect)frame {
@@ -98,7 +80,11 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
 }
 
 - (void)build {
-  _rows = [NSMutableDictionary dictionary];
+  _rows = [MVToolRows new];
+  __weak MVToolsPane *weak = self;
+  _rows.onRun = ^NSDictionary *(MVToolRow *row) {
+    return [weak askOf:row];
+  };
   NSView *head = MVPageHead(@"Tools", @"What a terminal would do, from here: measure, compare, record and report.");
   [_column addArrangedSubview:head];
   [_column addArrangedSubview:[self subject]];
@@ -106,8 +92,7 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
   // each section comes in a pass of its own once the page is first in a window, as it fades in, made as it comes: all
   // made at once, and the first shown with the page, held its first pass past 50 ms
   NSMutableArray<dispatch_block_t> *later = [NSMutableArray array];
-  __weak MVToolsPane *weak = self;
-  for (NSUInteger at = 0; at < sections(_fromApp).count; at++) [later addObject:^{
+  for (NSUInteger at = 0; at < sections().count; at++) [later addObject:^{
     [weak addSection:at];
   }];
   _later = later;
@@ -116,9 +101,8 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
 
 /// The section at `at` as the page lists them now, with its rows as they stand.
 - (void)addSection:(NSUInteger)at {
-  NSDictionary *section = sections(_fromApp)[at];
+  NSDictionary *section = sections()[at];
   NSStackView *rows = MVPageRows([self rowsOf:section], MVPageWords);
-  if (section[@"mac"]) _macRows = rows;
   NSStackView *whole = MVPageSection(section[@"title"], section[@"pool"] ? @[_pool.view, rows] : @[rows]);
   if (section[@"pool"]) [whole setCustomSpacing:16 afterView:_pool.view];
   [_column addArrangedSubview:whole];
@@ -127,7 +111,7 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
 
 - (NSArray<NSView *> *)rowsOf:(NSDictionary *)section {
   NSMutableArray<NSView *> *rows = [NSMutableArray array];
-  for (NSArray<NSString *> *about in section[@"rows"]) [rows addObject:[self rowFor:about]];
+  for (NSArray<NSString *> *about in section[@"rows"]) [rows addObject:[_rows add:about].view];
   return rows;
 }
 
@@ -161,13 +145,6 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
   // an app's id and a device's name are their own
   MVHoldContent(_target);
   return MVPlaceColumn(@[MVFormBox(@[MVFormRow(@"App", @[appPlate]), MVFormRow(@"Device", @[_device]), MVFormRow(@"Folder", @[folder])]), _target], 8);
-}
-
-- (NSView *)rowFor:(NSArray<NSString *> *)about {
-  MVToolRow *row = [[MVToolRow alloc] initWithAbout:about owner:self run:@selector(rowClicked:) open:@selector(openClicked:)];
-  _rows[about[0]] = row;
-  if ([about[0] isEqual:@"clients-preview"]) _rows[@"clients"] = row;
-  return row.view;
 }
 
 - (void)viewDidMoveToWindow {
@@ -225,14 +202,6 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
   _apps = message[@"apps"];
   if (!_app.stringValue.length && _apps.count) _app.stringValue = _apps.firstObject;
   [self refreshRows];
-  if ([message[@"fromApp"] boolValue] == _fromApp) return;
-  _fromApp = !_fromApp;
-  // This Mac's rows alone, made again: the whole page again held the window as long as its first show
-  // a section not made yet is made as the page lists it then
-  if (!_macRows) return;
-  for (NSArray<NSString *> *row in [sections(!_fromApp).lastObject[@"rows"] arrayByAddingObject:@[@"clients"]]) [_rows removeObjectForKey:row[0]];
-  MVFillPageRows(_macRows, [self rowsOf:sections(_fromApp).lastObject], MVPageWords);
-  [self refreshRows];
 }
 
 /// What a row lacks first, in a word.
@@ -246,7 +215,7 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
 
 /// What is still to choose is said once over the rows, and by each button that waits for it.
 - (void)refreshRows {
-  for (MVToolRow *row in _rows.allValues) [row needs:row.running ? nil : [self lackOf:row]];
+  for (MVToolRow *row in _rows.all) [row needs:row.running ? nil : [self lackOf:row]];
   _target.stringValue = MVToolTarget(_app.stringValue, _shownDevice ? MVDeviceRow(_shownDevice).title : nil, MVFrontAppId());
 }
 
@@ -267,22 +236,28 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
   [self refreshRows];
 }
 
-- (void)rowClicked:(NSButton *)sender {
-  NSString *name = [sender.identifier substringFromIndex:@"run:".length];
-  MVToolRow *row = _rows[name];
-  if (row.running) return MVAskClients(@"run", @{@"name": row.running, @"stop": @YES});
-  if ([self lackOf:row]) return;
-  if ([name isEqual:@"pool-remove"]) return [self askRemove];
-  // a run in lanes is asked in its sheet; past this Mac's room, the same again goes past it
-  if ([name isEqual:@"lanes"]) return row.armed ? [self runLanes:_lanesAsked forced:YES] : [self askLanes];
-  NSMutableDictionary *asked = [@{@"name": row.armed && [name isEqual:@"clients-preview"] ? @"clients" : name} mutableCopy];
+/// What a row's run asks with; nil where it lacks something, or a sheet asks first.
+- (nullable NSDictionary *)askOf:(MVToolRow *)row {
+  NSString *name = row.name;
+  if ([self lackOf:row]) return nil;
+  if ([name isEqual:@"pool-remove"]) {
+    [self askRemove];
+    return nil;
+  }
+  if ([name isEqual:@"lanes"]) {
+    // a run in lanes is asked in its sheet; past this Mac's room, the same again goes past it
+    if (row.armed) [self runLanes:_lanesAsked forced:YES];
+    else [self askLanes];
+    return nil;
+  }
+  NSMutableDictionary *asked = [@{@"name": name} mutableCopy];
   if (_app.stringValue.length) asked[@"app"] = _app.stringValue;
   if (_shownDevice) asked[@"device"] = _shownDevice[@"serial"] ?: _shownDevice[@"id"];
   if (_folder.stringValue.length) asked[@"folder"] = _folder.stringValue;
   if ([name isEqual:@"timeline"]) asked[@"seconds"] = @"30";
   if ([name isEqual:@"pool-up"]) [asked addEntriesFromDictionary:_pool.asked];
   if ([name isEqual:@"pool-up"] && row.armed) asked[@"force"] = @YES;
-  MVAskClients(@"run", asked);
+  return asked;
 }
 
 /// The pool's devices go only on the person's yes, in a sheet that says how many and what goes with them.
@@ -320,11 +295,6 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
   MVAskClients(@"run", run);
 }
 
-- (void)openClicked:(NSButton *)sender {
-  NSString *file = _rows[[sender.identifier substringFromIndex:@"open:".length]].file;
-  if (file) MVOpenPage(file);
-}
-
 - (void)chooseFolder:(id)sender {
   // a panel takes the keyboard, which a window kept behind never does
   if (MVPlaceIsBehind()) return MVOpenOutside(@"folder panel");
@@ -341,20 +311,13 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
 
 - (void)heard:(NSDictionary *)run {
   NSString *name = run[@"name"];
-  MVToolRow *row = _rows[name];
-  if (!row) return;
   // the pool's rows run on devices of their own, not on the one chosen
   BOOL pooled = [name hasPrefix:@"pool-"] || [name isEqual:@"lanes"];
   if ([name isEqual:@"lanes"]) [_pool heard:run];
-  if (run[@"started"]) [row began:run device:_shownDevice && !pooled ? MVDeviceRow(_shownDevice).title : nil];
-  if (run[@"text"]) [row heardText:run[@"text"]];
-  if (run[@"line"]) [row heardText:[run[@"line"] stringByAppendingString:@"\n"]];
-  if (!run[@"code"]) return;
-  [row ended:run];
-  if (row.file) [MVRecentFiles opened:row.file];
+  MVToolRow *row = [_rows heard:run on:_shownDevice && !pooled ? MVDeviceRow(_shownDevice).title : nil];
+  if (!row) return;
   [self refreshRows];
-  BOOL good = [run[@"code"] intValue] == 0, stopped = [run[@"stopped"] boolValue];
-  if (good && !stopped && [name isEqual:@"clients-preview"]) [row armAs:@"Add to All"];
+  BOOL good = [run[@"code"] intValue] == 0;
   // past this Mac's room the command said its numbers, which Show Details shows, and the same button goes past it
   if (!good && pooled && [row.said containsString:@"--force goes past it"]) [row armAs:[name isEqual:@"lanes"] ? @"Run Anyway" : @"Boot Anyway"];
   // the pool as a command left it, at once

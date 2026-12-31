@@ -3,6 +3,7 @@
 #import "Place.h"
 #import "RunPage.h"
 #import "SelfTest.h"
+#import "ToolRows.h"
 #import "Wait.h"
 #import "Words.h"
 
@@ -107,7 +108,7 @@ void MVCheckTools(MVHub *hub) {
   MVCheck(@"tools: nothing floats over the page", scrolls && tools.subviews.count == 1 && tools.subviews.firstObject == scrolls, tools.subviews.description);
   [tools chooseApp:@"com.example.app" folder:@"/flows"];
   [tools fillDevice:@{@"id": @"S", @"serial": @"S", @"name": @"A Simulator", @"kind": @"simulator"}];
-  for (NSString *name in @[@"baseline", @"compare", @"why", @"survey", @"flows", @"timeline", @"flight", @"measure", @"dashboard", @"tools", @"clients-preview", @"update-check", @"update"]) {
+  for (NSString *name in @[@"baseline", @"compare", @"why", @"survey", @"flows", @"timeline", @"flight", @"measure", @"dashboard"]) {
     NSDictionary *asked = clicked(hub, [@"run:" stringByAppendingString:name]);
     MVCheck([@"tools: a click runs " stringByAppendingString:name], [asked[@"do"] isEqual:@"run"] && [asked[@"name"] isEqual:name], asked.description);
   }
@@ -171,7 +172,7 @@ void MVCheckTools(MVHub *hub) {
   // the page is opened by one button and written anew by the other: both were Open
   NSButton *openPage = MVFindControl(hub.room.window.contentView, @"open:dashboard"), *create = MVFindControl(hub.room.window.contentView, @"run:dashboard");
   MVCheck(@"tools: with its page there, the dashboard's two buttons have two names", [openPage.title isEqual:MVWord(@"Open")] && !openPage.hiddenOrHasHiddenAncestor && [create.title isEqual:MVWord(@"Create")], [NSString stringWithFormat:@"%@, %@", openPage.title, create.title]);
-  NSTextField *meta = [[tools valueForKey:@"_rows"][@"dashboard"] valueForKey:@"_meta"];
+  NSTextField *meta = [[[tools valueForKey:@"_rows"] rowNamed:@"dashboard"] valueForKey:@"_meta"];
   MVCheck(@"tools: a run that took no second says no time", meta && ![meta.stringValue containsString:MVFormat(@"%@ s", @[@"0"])], meta.stringValue);
   [hub showClients:@{@"run": @{@"name": @"timeline", @"started": @YES, @"command": @"appdyno timeline"}}];
   [hub showClients:@{@"run": @{@"name": @"timeline", @"code": @0, @"file": @"/x/timeline.html", @"count": @{@"frames": @1800}}}];
@@ -203,18 +204,9 @@ void MVCheckTools(MVHub *hub) {
   MVPump(0.2);
   MVCheck(@"tools: Run Flows' Open shows a run's page on the run page", [MVRunPage.shown.file isEqual:page], MVRunPage.shown.file);
   [NSFileManager.defaultManager removeItemAtPath:runFolder.stringByDeletingLastPathComponent.stringByDeletingLastPathComponent error:NULL];
-  [hub showClients:@{@"run": @{@"name": @"clients-preview", @"started": @YES, @"command": @"appdyno install --dry-run"}}];
-  [hub showClients:@{@"run": @{@"name": @"clients-preview", @"text": @"+ a line\n"}}];
-  [hub showClients:@{@"run": @{@"name": @"clients-preview", @"code": @0}}];
-  MVPump(0.1);
-  MVCheck(@"tools: one button: it shows the lines, and then adds them", [wordsOf(hub) containsString:@"+ a line"] && [clicked(hub, @"run:clients-preview")[@"name"] isEqual:@"clients"], wordsOf(hub));
-  MVCheck(@"tools: PATH stands out of a run that is not the app's", MVFindControl(hub.room.window.contentView, @"run:path-on") == nil, nil);
-  [hub showClients:@{@"apps": @[@"com.kept.app"],
-                     @"fromApp": @YES}];
-  MVPump(0.1);
-  MVCheck(@"tools: PATH is offered only from the app", [clicked(hub, @"run:path-on")[@"name"] isEqual:@"path-on"], nil);
-  MVCheck(@"tools: and comes off the same way", [clicked(hub, @"run:path-off")[@"name"] isEqual:@"path-off"], nil);
-  MVCheck(@"tools: the app, which carries its own trace processor, offers none to get", MVFindControl(hub.room.window.contentView, @"run:tools") == nil, nil);
+  BOOL mac = NO;
+  for (NSString *name in @[@"tools", @"clients-preview", @"update", @"path-on", @"path-off"]) mac = mac || MVFindControl(hub.room.window.contentView, [@"run:" stringByAppendingString:name]);
+  MVCheck(@"tools: what appdyno does for this Mac itself is in Settings, and its clients are on their own page", !mac, nil);
   [hub pokeClick:@"chooseFolder"];
   MVPump(0.1);
   MVCheck(@"tools: Choose asks for a folder, and takes no keyboard from a test", [MVLastOpened() isEqual:@"folder panel"], MVLastOpened());
