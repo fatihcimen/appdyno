@@ -140,6 +140,14 @@ export const windowArgs = (o: Parameters<typeof hubArgs>[0]) => [
   nativeFile('viewer', 'welcome.mov'),
 ];
 
+/** The Mac sleeps and wakes for every device at once, and the window says it once: each stream ends and comes back. */
+function sleepHeard(m: ViewerMessage, stages: Map<string, Stage>, room: HubRoom) {
+  if (m.op !== 'sleep' && m.op !== 'wake') return;
+  for (const stage of stages.values()) stage.message(m);
+  noteDevice(undefined, m.op === 'sleep' ? 'asleep' : 'awake');
+  if (m.op === 'wake') for (const serial of stages.keys()) room.looked(serial);
+}
+
 /** How the hub's window is made: by the caller, or a viewer of its own. */
 async function windowMaker(o: HubRun) {
   if (o.viewer) return o.viewer;
@@ -282,11 +290,7 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
       return;
     }
     if (m.op === 'closed') leaving = true;
-    // the Mac sleeps and wakes for every device at once, and the window says it once: each stream ends and comes back
-    if (m.op === 'sleep' || m.op === 'wake') for (const stage of stages.values()) stage.message(m);
-    if (m.op === 'sleep' || m.op === 'wake')
-      noteDevice(undefined, m.op === 'sleep' ? 'asleep' : 'awake');
-    if (m.op === 'wake') for (const serial of stages.keys()) room.looked(serial);
+    sleepHeard(m, stages, room);
     if (m.op !== 'hub') return;
     Promise.resolve()
       // one table of every action, each of its own: a call by one name takes what that name gives
