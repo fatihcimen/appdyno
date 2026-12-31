@@ -146,6 +146,8 @@ static void checkSends(MVNetworkPane *pane) {
   MVTestTurkish(NO);
   MVCheck(@"rule form: a rule that sends to another host says under it that cookies and tokens go there too, in English and Turkish", !wrong.count, [wrong componentsJoinedByString:@" | "]);
   MVRuleDrop(pane);
+  // a form filled from outside the list leads back past it when it closes
+  if (pane.rules.hidden) [pane openRules];
 }
 
 /// In the narrowest window a long address takes more lines, all of it in sight over the buttons; one past any room is
