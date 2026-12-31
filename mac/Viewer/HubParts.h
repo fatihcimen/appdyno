@@ -264,6 +264,8 @@ NSString *MVProblemWords(NSDictionary *problem);
 /// The empty room's list of what there is to choose.
 @interface MVHub (Offers)
 - (NSStackView *)offersList;
+/// The device chosen by its name, how it stands and what its button does; with none, what to do next.
+- (void)sayRoomOf:(nullable NSDictionary *)device;
 /// As the list says it now, where no device is chosen.
 - (void)standOffers;
 @end

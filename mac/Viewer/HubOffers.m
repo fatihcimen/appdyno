@@ -1,6 +1,7 @@
-// The empty room's list, under what it says to do: what there is to choose, a row each, by the names the sidebar has. A
-// simulator or an emulator that runs is chosen by itself, so what stands here is a phone, which nothing touches before a
-// person chooses it, with who drives it, and what is shut down. It asks the parent for nothing: it is what the list said.
+// What the room says of the device chosen while it does not stand there, and the empty room's list, under what it says to
+// do: what there is to choose, a row each, by the names the sidebar has. A simulator or an emulator that runs is chosen by
+// itself, so what stands here is a phone, which nothing touches before a person chooses it, with who drives it, and what is
+// shut down. It asks the parent for nothing: it is what the list said.
 #import "HubPage.h"
 #import "HubParts.h"
 #import "List.h"
@@ -8,6 +9,11 @@
 
 static const NSUInteger kMost = 4;
 static const double kWide = 440;
+
+static NSString *stateWords(NSDictionary *device) {
+  if ([device[@"mirrored"] boolValue]) return @"Window open";
+  return [device[@"state"] isEqual:@"running"] ? @"Running" : @"Shut down";
+}
 
 /// A row a click anywhere chooses, its button aside.
 @interface MVOfferRow : NSView
@@ -66,6 +72,40 @@ static const double kWide = 440;
     [weak choose:key];
   };
   return row;
+}
+
+- (void)sayRoomOf:(nullable NSDictionary *)device {
+  BOOL running = [device[@"state"] isEqual:@"running"], elsewhere = [device[@"mirrored"] boolValue];
+  _again.hidden = YES;
+  BOOL starting = device && [_starting isEqual:device[@"id"]];
+  [_mark paint:device ? MVDeviceSymbol(device) : @"iphone.gen3" color:MVQuietColor()];
+  // with nothing chosen the room says what to do, and its button is the way to a phone; a list with nothing in it, once
+  // whole, is nothing to choose from
+  BOOL none = !device && !_devices.count && self.listWhole;
+  _name.stringValue = device ? MVNamedParts(device[@"name"] ?: @"")[0] : MVWord(none ? @"No Devices Yet" : @"Choose a Device");
+  NSString *next = none ? @"Make a simulator or an emulator, or connect a phone." : @"Start a simulator or an emulator in the list, or connect a phone.";
+  _about.stringValue = MVWord(!device ? next : elsewhere ? @"In a window of its own"
+                                                         : stateWords(device));
+  // one starting says so in the place of its words, as every wait does: its name, and how long once past 3 s
+  BOOL waits = starting && !elsewhere;
+  if (waits) {
+    _starts.words = MVFormat(@"Starting %@…", @[_name.stringValue]);
+    _starts.since = _startingSince;
+  }
+  _starts.hidden = !waits;
+  _about.hidden = waits;
+  _start.title = !device ? [self primaryTitle] : MVWord(elsewhere ? @"Close That Window" : @"Start");
+  _start.begins = !elsewhere;
+  [((MVRoomView *)_room).slot sayEmpty:elsewhere ? @"Its numbers are in its own window." : @"Choose a running device to see its numbers."];
+  MVRow *row = device ? MVDeviceRow(device) : nil;
+  NSString *title = row ? row.title : MVWord(@"Devices");
+  [_bare setName:title about:row.detail];
+  [self sayTitle:title];
+  // it opens a pane of nothing: one that stands open keeps the way to shut it
+  [_bare hideInspectorSwitch:none && ((MVRoomView *)_room).slot.item.collapsed];
+  _start.hidden = (running && !elsewhere) || starting || [device[@"kind"] isEqual:@"phone"];
+  _phone.hidden = device || self.primaryConnects;
+  [self standOffers];
 }
 
 - (void)standOffers {
