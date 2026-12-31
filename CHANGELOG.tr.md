@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md)
 
-## 1.7.1 - 2026-12-30
+## 1.7.1 - 2026-12-31
 
 appdyno 1.7.1, kayıtlı bir yakalamanın denetimlerini sıkılaştırıyor ve Ağ penceresini daha anlaşılır kılıyor. Bir HAR'ın denetimi, yeniden oynatılması ya da karşılaştırılması artık dosyadan anlaşılamayanı açıkça söylüyor ve bir isteği başkasıyla karıştırmıyor. Yakalamadaki gizli bilgilerin daha fazlası gizleniyor. Bir simulator'a yapılan ilk dokunuş yavaş bir Mac'te de uygulamaya ulaşıyor. Ağ penceresi yola daha çok yer bırakıyor, yarıda kesilen bir yanıtı işaretliyor ve bir kuralın ne yapacağını tek satırda söylüyor.
 
