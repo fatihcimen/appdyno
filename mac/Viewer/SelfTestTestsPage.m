@@ -199,7 +199,8 @@ static void checkRecord(MVHub *hub, MVTestsHeard *heard) {
                      @"file": @"/x/flows/a.flow",
                      @"steps": @[@{@"says": @[@"Open the app"]}]}];
   [heard forget];
-  [(NSButton *)MVFindControl(window.inspector.flow, @"flowRunTests") performClick:nil];
+  NSView *pane = window.inspector.flow;
+  if (pane) [(NSButton *)MVFindControl(pane, @"flowRunTests") performClick:nil];
   MVPump(0.1);
   MVCheck(@"tests: Run It opens Run My Tests with the folder the test is in", hub.placeShown == hub.testsPane && [hub.testsPane.page isEqual:@"run"] && [folderChosen(hub) isEqual:@"/x/flows"], hub.testsPane.page);
   [hub.testsPane goBack];
