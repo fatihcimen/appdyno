@@ -39,6 +39,8 @@ static const NSTimeInterval kDay = 24 * 60 * 60, kHour = 60 * 60;
   /// The hub's window has said it hears the app since its process started; and what was asked of it before it had.
   BOOL _windowUp;
   NSArray *_pending;
+  /// The hub was asked for while its process still ended, its window gone: another is opened once it has.
+  BOOL _openAgain;
 }
 
 - (void)applicationDidFinishLaunching:(NSNotification *)notification {
@@ -152,7 +154,7 @@ static const NSTimeInterval kDay = 24 * 60 * 60, kHour = 60 * 60;
 /// where it has not said so since its hub started here. Said twice, it is done once.
 - (void)tellHub:(NSString *)name info:(nullable NSDictionary *)info {
   [NSDistributedNotificationCenter.defaultCenter postNotificationName:name object:nil userInfo:info deliverImmediately:YES];
-  if (!_hub.running || !_windowUp) _pending = @[name, info ?: @{}];
+  if (!_windowUp || !self.window) _pending = @[name, info ?: @{}];
   [self openHub];
 }
 
@@ -222,30 +224,45 @@ static const NSTimeInterval kDay = 24 * 60 * 60, kHour = 60 * 60;
 }
 
 - (void)applicationWillTerminate:(NSNotification *)notification {
+  _openAgain = NO;
   if (_hub.running) [_hub terminate];
+}
+
+/// The hub's window, while there is one. The hub starts more than that: emulators, a window of one device, short calls to
+/// the tools.
+- (nullable NSRunningApplication *)window {
+  if (!_hub.running) return nil;
+  // slots it did not fill stay 0, whatever the call says it counted
+  pid_t children[256] = {0};
+  proc_listchildpids(_hub.processIdentifier, children, sizeof children);
+  for (size_t i = 0; i < sizeof children / sizeof children[0]; i++) {
+    NSRunningApplication *window = children[i] > 0 ? [NSRunningApplication runningApplicationWithProcessIdentifier:children[i]] : nil;
+    if ([window.bundleIdentifier isEqual:kWindowBundle]) return window;
+  }
+  return nil;
 }
 
 /// The hub's window is a process this one starts, not one a person opened: from macOS 14 it comes to the front only
 /// where the app in front lets it, and as this app was just opened, it is that app.
 - (void)openHub {
   if (_hub.running) {
-    // the hub starts more than its window: emulators, a window of one device, short calls to the tools. Slots it did
-    // not fill stay 0, whatever the call says it counted
-    pid_t children[256] = {0};
-    proc_listchildpids(_hub.processIdentifier, children, sizeof children);
-    for (size_t i = 0; i < sizeof children / sizeof children[0]; i++) {
-      NSRunningApplication *window = children[i] > 0 ? [NSRunningApplication runningApplicationWithProcessIdentifier:children[i]] : nil;
-      if (![window.bundleIdentifier isEqual:kWindowBundle]) continue;
-      if (@available(macOS 14, *)) [NSApp yieldActivationToApplication:window];
-      [window activateWithOptions:NSApplicationActivateAllWindows];
-      break;
-    }
+    NSRunningApplication *window = self.window;
+    // a window that was up and is gone was closed, and its hub ends; one that was not up yet is on its way
+    if (!window) return (void)(_openAgain = _windowUp);
+    if (@available(macOS 14, *)) [NSApp yieldActivationToApplication:window];
+    [window activateWithOptions:NSApplicationActivateAllWindows];
     return;
   }
   if (@available(macOS 14, *))
     if (!_behind) [NSApp yieldActivationToApplicationWithBundleIdentifier:kWindowBundle];
-  _windowUp = NO;
-  _hub = Start(@[@"hub", _behind ? @"--behind" : @"--focus"], NSFileHandle.fileHandleWithNullDevice, nil);
+  _windowUp = _openAgain = NO;
+  _hub = Start(@[@"hub", _behind ? @"--behind" : @"--focus"], NSFileHandle.fileHandleWithNullDevice, ^(NSTask *ended) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      if (ended != self->_hub) return;
+      self->_windowUp = NO;
+      if (self->_openAgain) [self openHub];
+    });
+  });
 }
 
 /// A device's window; one that never showed its device says why here, where its lines went nowhere and nothing showed.
