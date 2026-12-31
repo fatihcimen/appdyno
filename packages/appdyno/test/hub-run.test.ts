@@ -423,6 +423,24 @@ describe('a run under way', () => {
     expect(other.at(-1)?.run).not.toHaveProperty('file');
   });
 
+  it('puts the sample app on the device a person chose, and ends with the words to paste', async () => {
+    expect(HUB_RUNS.demo?.({ device: 'S' })).toEqual(['demo', '--device', 'S']);
+    // the window's choice, or no install at all: none reads as a flag, and none is left to the command
+    expect(HUB_RUNS.demo?.({})).toBeUndefined();
+    expect(HUB_RUNS.demo?.({ device: '--device' })).toBeUndefined();
+    const prompt = 'On iPhone 17, open dev.appdyno.shop, buy three bags, and tell me what breaks.';
+    const lines = `the sample shop is open on iPhone 17, paste this:\n\n${prompt}\n\nappdyno install`;
+    const good = await ran(script(`console.log(${JSON.stringify(lines)})`), 'demo', {
+      device: 'S',
+    });
+    expect(good.at(-1)?.run).toEqual({ name: 'demo', code: 0, prompt });
+    // what failed gives no words to paste
+    const bad = await ran(script(`console.log('no room'); process.exit(1)`), 'demo', {
+      device: 'S',
+    });
+    expect(bad.at(-1)?.run).toEqual({ name: 'demo', code: 1 });
+  });
+
   it('names the problem report it wrote and the issue its link opens, for Report a Problem', async () => {
     expect(HUB_RUNS.bug?.({})).toEqual(['record-session', 'bug', 'write']);
     const link = 'https://github.com/fatihcimen/appdyno/issues/new?template=bug_report.yml&title=x';

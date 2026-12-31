@@ -6,6 +6,7 @@ import { parseArgs } from 'node:util';
 import { endChild, must, safeName, stateDir, type ViewerHubAsk } from '@appdyno/core';
 import { readWhose, rerunWords } from '@appdyno/ops';
 import { gateVerdict } from '@appdyno/perf';
+import { PROMPT } from './demo-command.js';
 import { HELD_BY_HUB, HUB_STOP_MS } from './lifetime.js';
 import { COMMANDS } from './usage.js';
 
@@ -250,6 +251,8 @@ export const HUB_RUNS: Record<string, (a: Asked) => string[] | undefined> = {
   lanes,
   timeline: (a) =>
     needs(plain(a.app) && plain(a.device), ['timeline', ...app(a), ...device(a), ...seconds(a)]),
+  // the sample app of Welcome, whose end names what a person pastes into their client
+  demo: (a) => needs(plain(a.device), ['demo', ...device(a)]),
   flight: (a) => needs(plain(a.app) && plain(a.device), ['flight', ...app(a), ...device(a)]),
   // the person's own tests run wherever they like, and Stop ends it; its folder is the state folder's, as an agent's
   // measure keeps it, not the person's home a window's command stands in
@@ -388,6 +391,7 @@ export class HubRuns {
       // read whole, as a line may come in two pieces
       const file = lastOf(run.said, name === 'share' ? PACKED : name === 'bug' ? WROTE : MADE);
       const link = name === 'bug' ? lastOf(run.said, ISSUE) : undefined;
+      const prompt = name === 'demo' ? lastOf(run.said, [PROMPT]) : undefined;
       say({
         run: {
           name,
@@ -395,6 +399,7 @@ export class HubRuns {
           ...(run.stopped && { stopped: true }),
           ...(file && { file }),
           ...(link && { link }),
+          ...(prompt && { prompt }),
           ...(GATE.has(name) && { verdict: gateVerdict(run.said) }),
           ...(countOf(name, run.said) && { count: countOf(name, run.said) }),
         },
