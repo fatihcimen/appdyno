@@ -79,8 +79,7 @@ const PANES: readonly Pane[] = [
     tab: 'tabLogs',
     ms: 10_000,
     shows: (w) =>
-      w.some((t) => /^.+ · live$/.test(t)) &&
-      w.some((t) => /^\d\d:\d\d:\d\d\.\d{3} /.test(t)),
+      w.some((t) => /^.+ · live$/.test(t)) && w.some((t) => /^\d\d:\d\d:\d\d\.\d{3} /.test(t)),
   },
   {
     tab: 'tabScreen',
