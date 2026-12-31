@@ -102,10 +102,9 @@ static const double kRestSide = 14, kSymbolSide = 22, kEnd = 8, kButtonEnd = 6;
 - (void)standWhole {
   self.hasVerticalScroller = NO;
   self.verticalScrollElasticity = NSScrollElasticityNone;
-  // the style leaves as much under the last row as over the first
-  NSRect first = [_table rectOfRow:0], last = [_table rectOfRow:(NSInteger)_rows.count - 1];
+  // all the table takes, with what the style leaves under its last row: short of it, the last one chosen scrolled the rest
   if (!_whole) _whole = [self.heightAnchor constraintEqualToConstant:0];
-  _whole.constant = NSMaxY(last) + NSMinY(first);
+  _whole.constant = _table.intrinsicContentSize.height;
   _whole.active = YES;
 }
 

@@ -228,6 +228,31 @@ static void checkKeys(void) {
   [hub.room.window orderOut:nil];
 }
 
+/// The places are in sight at all times, so none of them moves: the last one chosen scrolled them all up by the room left
+/// over the first, and there they stayed.
+static void checkPlacesStand(void) {
+  MVHub *hub = MVOpenHub(NO);
+  MVList *list = MVHubListOf(hub, MVWord(@"Help"));
+  NSTableView *table = (NSTableView *)list.documentView;
+  double (^first)(void) = ^double {
+    [list layoutSubtreeIfNeeded];
+    return NSMinY([table convertRect:[table rectOfRow:0] toView:nil]);
+  };
+  double was = first();
+  NSMutableArray<NSString *> *moved = [NSMutableArray array];
+  for (NSString *place in @[@"Goals", @"AI Clients", @"Help", @"Goals"]) {
+    [hub goTo:place];
+    MVPump(0.1);
+    if (fabs(first() - was) > 0.1) [moved addObject:[NSString stringWithFormat:@"%@: by %.1f", place, first() - was]];
+  }
+  [hub.room.window makeFirstResponder:table];
+  for (int i = 0; i < 6; i++) press(table, NSDownArrowFunctionKey, 125);
+  if (fabs(first() - was) > 0.1) [moved addObject:[NSString stringWithFormat:@"the arrows: by %.1f", first() - was]];
+  MVCheck(@"sidebar: whichever place is chosen, the places stand where they stood", !moved.count, [moved componentsJoinedByString:@", "]);
+  MVCheck(@"sidebar: and the list has nothing to scroll", NSHeight(table.frame) <= NSHeight(list.contentView.bounds) + 0.1, [NSString stringWithFormat:@"%.1f in %.1f", NSHeight(table.frame), NSHeight(list.contentView.bounds)]);
+  [hub.room.window orderOut:nil];
+}
+
 /// The row menu opened on a device, as AppKit opens it.
 static NSMenu *menuOn(MVHub *hub, NSString *title) {
   MVList *list = listOf(hub);
@@ -286,6 +311,7 @@ static void checkRowMenu(void) {
 }
 
 void MVCheckHubSidebar(void) {
+  checkPlacesStand();
   checkOrder();
   checkMarks();
   checkRows();
