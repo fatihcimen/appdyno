@@ -5,6 +5,7 @@
 #import "Inspector.h"
 #import "Passes.h"
 #import "Paths.h"
+#import "RowButton.h"
 #import "SelfTest.h"
 #import "SelfTestHub.h"
 #import "SelfTestSweepRules.h"
@@ -102,6 +103,49 @@ static void checkWelcome(MVHub *hub) {
   [hub skipWelcome:nil];
   [window setFrame:was display:YES];
   MVCheck(@"pages: the welcome's steps stand with no box, one main button and the other ways to a device on one line, down to 520 points", !faults.count, [faults componentsJoinedByString:@"; "]);
+}
+
+/// A row that is one button takes a press anywhere on it and says all it shows to VoiceOver; one that folds shows what is
+/// under it, and is heard as open or closed.
+static void checkRowButtons(NSWindow *window) {
+  __block NSUInteger pressed = 0;
+  MVRowButton *leads = [[MVRowButton alloc] initWithName:@"leads" symbol:@"play" title:@"Reports" says:@"A sentence of what stands there."];
+  leads.onPress = ^{
+    pressed++;
+  };
+  MVRowButton *fold = [[MVRowButton alloc] initWithFold:@"fold" title:@"Reports" says:@""];
+  NSTextField *under = MVText(@"Off", MVStyleBody);
+  NSStackView *column = MVPlaceColumn(@[leads, [fold over:under]], 8);
+  NSView *ground = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 400, 300)];
+  column.translatesAutoresizingMaskIntoConstraints = NO;
+  [ground addSubview:column];
+  [NSLayoutConstraint activateConstraints:@[[column.topAnchor constraintEqualToAnchor:ground.topAnchor], [column.leadingAnchor constraintEqualToAnchor:ground.leadingAnchor], [column.widthAnchor constraintEqualToConstant:400]]];
+  [window.contentView addSubview:ground];
+  [ground layoutSubtreeIfNeeded];
+  NSMutableArray<NSString *> *faults = [NSMutableArray array];
+  // on its title, its sentence, its chevron and the empty ground between
+  for (NSNumber *part in @[@0.01, @0.12, @0.6, @0.99])
+    for (NSNumber *down in @[@0.1, @0.4, @0.7]) {
+      NSPoint at = [leads convertPoint:NSMakePoint(NSWidth(leads.bounds) * part.doubleValue, NSHeight(leads.bounds) * down.doubleValue) toView:ground.superview];
+      if ([ground hitTest:at] != leads) [faults addObject:[NSString stringWithFormat:@"%@ %@ is on %@", part, down, [ground hitTest:at].class]];
+    }
+  [leads performClick:nil];
+  leads.enabled = NO;
+  [leads performClick:nil];
+  leads.enabled = YES;
+  if (pressed != 1) [faults addObject:[NSString stringWithFormat:@"sent %lu", (unsigned long)pressed]];
+  leads.tells = @"Running…";
+  NSString *heard = [NSString stringWithFormat:@"%@, %@, %@", MVWord(@"Reports"), MVWord(@"A sentence of what stands there."), MVWord(@"Running…")];
+  if (![leads.accessibilityLabel isEqual:heard] || ![leads.accessibilityRole isEqual:NSAccessibilityButtonRole]) [faults addObject:[NSString stringWithFormat:@"heard as %@ %@", leads.accessibilityRole, leads.accessibilityLabel]];
+  if (NSWidth(leads.frame) != 400 || NSHeight(leads.frame) < 44) [faults addObject:NSStringFromRect(leads.frame)];
+  BOOL closed = under.hiddenOrHasHiddenAncestor && !fold.accessibilityExpanded && NSHeight(fold.frame) >= 28;
+  [fold accessibilityPerformPress];
+  [ground layoutSubtreeIfNeeded];
+  BOOL opened = !under.hiddenOrHasHiddenAncestor && fold.accessibilityExpanded && fold.open && NSMinX([under convertRect:under.bounds toView:ground]) > 0;
+  [fold performClick:nil];
+  if (!closed || !opened || !under.hiddenOrHasHiddenAncestor) [faults addObject:[NSString stringWithFormat:@"the fold: closed %d, opened %d, closed again %d", closed, opened, under.hiddenOrHasHiddenAncestor]];
+  [ground removeFromSuperview];
+  MVCheck(@"pages: a row that is one button is pressed anywhere on it, once, and heard whole; a fold shows what is under it", !faults.count, [faults componentsJoinedByString:@"; "]);
 }
 
 static NSDictionary *served(NSDictionary *server) {
@@ -210,6 +254,7 @@ void MVCheckHubPages(void) {
                                    @"teams": @[@{@"id": @"T1", @"name": @"One Team"}, @{@"id": @"T2", @"name": @"Another Team"}],
                                    @"wifi": @{@"way": @"code", @"paired": @NO}}}];
   checkPlain(hub);
+  checkRowButtons(hub.room.window);
   checkServer(hub);
   checkChoice(hub);
   checkFollow(hub);

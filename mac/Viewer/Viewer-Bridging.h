@@ -32,6 +32,7 @@
 #import "Place.h"
 #import "Readings.h"
 #import "Recent.h"
+#import "RowButton.h"
 #import "RowCopy.h"
 #import "RunPage.h"
 #import "Settings.h"
