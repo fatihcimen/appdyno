@@ -328,7 +328,7 @@ static void checkFits(MVHub *hub) {
       [sheet layoutSubtreeIfNeeded];
       MVCutWords(sheet, sheet, found);
       picture(window.attachedSheet, [NSString stringWithFormat:@"lanes-%@-%@", turkish.boolValue ? @"tr" : @"en", look]);
-      if (turkish.boolValue && ![[[MVWindowParts(window.attachedSheet) valueForKey:@"text"] componentsJoinedByString:@"|"] containsString:@"Flow'ları Lane'lerde Çalıştır"]) [found addObject:@"the sheet in English"];
+      if (turkish.boolValue && ![[[MVWindowParts(window.attachedSheet) valueForKey:@"text"] componentsJoinedByString:@"|"] containsString:@"Birkaç Cihazda Çalıştır"]) [found addObject:@"the sheet in English"];
       [hub pokeClick:@"runSheetCancel"];
       sheetOn(window, NO);
       [hub pokeClick:@"run:pool-remove"];

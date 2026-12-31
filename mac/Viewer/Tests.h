@@ -19,8 +19,6 @@ NS_SWIFT_UI_ACTOR
 @property(nonatomic, copy, nullable) dispatch_block_t onFree;
 /// The same is to be measured again, by `measure`: the device comes up with the pane that measures it.
 @property(nonatomic, copy, nullable) void (^onMeasure)(NSDictionary *device, NSString *measure);
-/// The page that has the goal of that name, with the goal in sight and pointed out: another page led to it.
-- (void)showGoal:(NSString *)path;
 /// Another goal is open on the device, by its name: said where this one was asked for, with the way to close that one.
 - (void)heardOther:(NSString *)path;
 /// What the parent says of a run, of the apps measured here, of the pool, and of what was done before.

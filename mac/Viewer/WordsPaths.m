@@ -16,7 +16,6 @@ const MVWordRow MVWordTablePaths[] = {
     {"No flow chosen", "Flow seçilmedi"},
     {"%@ is open on this device.", "Bu cihazda %@ açık."},
     {"Close It and Open This One", "Onu Kapat, Bunu Aç"},
-    {"Follow the Goal", "Hedefi İzle"},
     // a goal beside its device
     {"Show Folder", "Klasörü Göster"},
     {"Close Goal", "Hedefi Kapat"},

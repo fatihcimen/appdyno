@@ -15,7 +15,7 @@ private typealias TestsPass = @convention(block) () -> Void
     names: ["measure:launch", "measure:scroll", "measure:flow"], titles: ["Launch Time", "Scrolling", "A Flow…"])
   private let file = MVParagraph("", .sub), answer = MVPlaceColumn([], 0), next = MVText("Steps", .title)
   private let steps = MVNewStepper()
-  private var flow = NSView(), begin = NSView(), act: TestsGoalAct?, answered: TestsAnswer?
+  private var flow = NSView(), act: TestsGoalAct?, answered: TestsAnswer?
   private let fold = MVRowButton(fold: "testsMeasures", title: "Other measurements", says: "")
   private let others = MVPlaceColumn([], 0)
 
@@ -27,9 +27,8 @@ private typealias TestsPass = @convention(block) () -> Void
     // an app's id and a device's name are their own
     MVHoldContent(about)
     let head = testsHead("Did the App Get Slower?", about, back.0, back.1)
-    begin = comparison()
     let folded = fold.over(others)
-    for part in [head, choice(), answer, begin, folded] { column.addArrangedSubview(part) }
+    for part in [head, choice(), answer, comparison(), folded] { column.addArrangedSubview(part) }
     column.setCustomSpacing(16, after: head)
     MVPlaceLater(column, 4)
     measures.onChoose = { [weak self] at in self?.measure(at) }
@@ -141,9 +140,6 @@ private typealias TestsPass = @convention(block) () -> Void
     answered = compared.map { TestsAnswer($0, self, why: #selector(findWhy), again: #selector(again)) }
     if let answered { answer.addArrangedSubview(answered.view) }
   }
-
-  /// The goal's own part, in sight; nil till it has come.
-  func goal() -> NSView? { begin.window == nil ? nil : begin }
 
   // MARK: what is pressed
 

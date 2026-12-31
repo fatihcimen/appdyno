@@ -17,7 +17,6 @@ private let controlWide = 320.0
   private var record: NSButton?
   private var none = NSView(), one = NSView(), several = NSView()
   private let fold = MVRowButton(fold: "testsRegression", title: "Turn a flow into a regression test", says: "")
-  private var test = NSView()
 
   init(_ subject: TestsSubject, _ runs: TestsRuns, _ goals: TestsGoals, _ back: (NSObject, Selector)) {
     (self.subject, self.runs, self.goals) = (subject, runs, goals)
@@ -95,8 +94,7 @@ private let controlWide = 320.0
     // a file's path is a person's own
     MVHoldContent(file)
     file.lineBreakMode = .byTruncatingMiddle
-    test = MVPlaceColumn([quietParagraph(says), MVPageButtons([choose, act.button]), file, act.note], 8)
-    return fold.over(test)
+    return fold.over(MVPlaceColumn([quietParagraph(says), MVPageButtons([choose, act.button]), file, act.note], 8))
   }
 
   // MARK: what it shows
@@ -125,12 +123,6 @@ private let controlWide = 320.0
     isSeveral = several
     refresh()
     onSeveral?()
-  }
-
-  /// The fold's own goal, in sight; nil till it has come.
-  func unfold() -> NSView? {
-    if !fold.open { fold.performClick(nil) }
-    return fold.window == nil ? nil : test
   }
 
   // MARK: what is pressed

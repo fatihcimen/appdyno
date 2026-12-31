@@ -261,25 +261,6 @@ static void checkOthers(MVHub *hub, MVTestsHeard *heard) {
   MVCheck(@"tests: the device stays behind the page as a measure runs, but for a person's own tests, which it is let go for first", kept && !hub.chosen && [[heard asked:@"run"][@"device"] isEqual:@"SIM-A"] && [hub.testsPane.page isEqual:@"slower"], [NSString stringWithFormat:@"kept %d, now %@, %@", kept, hub.chosen, heard.asks]);
 }
 
-/// Another page led to a goal: the page that has it stands, with it in sight, and says which it is.
-static void checkShown(MVHub *hub) {
-  NSWindow *window = hub.room.window;
-  NSRect was = window.frame;
-  [window setContentSize:NSMakeSize(NSWidth(was), 420)];
-  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
-  for (NSArray<NSString *> *one in @[@[@"make_regression_test", @"run", @"Turn this flow into a regression test"], @[@"check_slowdown", @"slower", @"Did this change slow it down?"], @[@"reproduce_bug", @"front", @"Reproduce a bug"]]) {
-    // on a page never opened before too
-    MVTestsPane *tests = hub.testsPane;
-    [tests showGoal:one[0]];
-    settle();
-    NSView *button = control(hub, [@"goal:" stringByAppendingString:one[0]]);
-    BOOL seen = button && !button.hiddenOrHasHiddenAncestor && NSContainsRect(button.enclosingScrollView.documentVisibleRect, [button convertRect:button.bounds toView:button.enclosingScrollView.documentView]);
-    if (![tests.page isEqual:one[1]] || !seen || ![MVLastAnnounced() isEqual:MVWord(one[2])]) [wrong addObject:[NSString stringWithFormat:@"%@ on %@, in sight %d, heard “%@”", one[0], tests.page, seen, MVLastAnnounced()]];
-  }
-  MVCheck(@"tests: a goal another page leads to stands in sight on the page that has it, and is said", !wrong.count, [wrong componentsJoinedByString:@"; "]);
-  [window setFrame:was display:NO];
-}
-
 static NSView *filled(NSString *page) {
   MVTestsPane *pane = [MVTestsPane new];
   pane.devices = @[MVTestsDevice(@"SIM-A", @"iPhone 17 Pro Max (iOS 27.2)", @"running")];
@@ -308,7 +289,6 @@ void MVCheckTestsBehind(void) {
   checkSlower(hub, heard);
   checkAnswer(hub, heard);
   checkOthers(hub, heard);
-  checkShown(hub);
   for (NSString *page in @[@"run", @"slower"]) MVCheckTestsFits([page stringByAppendingString:@"'s page"], ^NSView * {
     return filled(page);
   });

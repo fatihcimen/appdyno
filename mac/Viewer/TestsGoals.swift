@@ -15,14 +15,6 @@ enum TestsGoal: String {
     case .test: "Turn this flow into a regression test"
     }
   }
-  /// The page that has it.
-  var page: TestsPageName {
-    switch self {
-    case .bug: .front
-    case .slower: .slower
-    case .test: .run
-    }
-  }
 }
 
 /// A goal on its page: what opens it, and under it what is said where another goal is open on the device.
@@ -59,8 +51,6 @@ enum TestsGoal: String {
     acts[goal] = act
     return act
   }
-
-  func button(of goal: TestsGoal) -> NSButton? { acts[goal]?.button }
 
   func refresh() {
     for (goal, act) in acts {

@@ -214,27 +214,6 @@ private let slides = 12.0
     return super.performKeyEquivalent(with: event)
   }
 
-  func showGoal(_ path: String) {
-    guard let goal = TestsGoal(rawValue: path) else { return }
-    show(goal.page)
-    let part =
-      switch goal {
-      case .bug: front.bug
-      case .slower: slower?.goal()
-      case .test: flows?.unfold()
-      }
-    // a page's last parts come a pass each after its first
-    guard let part, window != nil else {
-      if window != nil { MVInPasses([{ [weak self] in self?.showGoal(path) }]) }
-      return
-    }
-    layoutSubtreeIfNeeded()
-    part.scrollToVisible(part.bounds)
-    MVPointOut(part)
-    if let button = goals.button(of: goal), button.canBecomeKeyView { window?.makeFirstResponder(button) }
-    MVAnnounce(goal.title)
-  }
-
   // MARK: for a test
 
   func chooseApp(_ app: String, folder: String) {
