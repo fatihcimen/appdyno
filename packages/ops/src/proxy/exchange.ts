@@ -147,6 +147,18 @@ async function ruled(
 const capOf = (type: string | undefined, bodies: boolean) =>
   bodies && (isText(type) || isImage(type)) ? LONG_CAP : BODY_CAP;
 
+/** What a request is sent with, which its kept detail says: an answer held is asked for plain, to be changed. */
+function sentWith(
+  raw: ReturnType<typeof requestPairs>,
+  own: ReturnType<typeof headersOf>,
+  rule: NetworkRule | undefined,
+) {
+  if (rule?.set) return headersOf(requestSet(wireOf(raw), rule.set));
+  if (holds(rule, 'answer'))
+    return headersOf(setHeaders(wireOf(raw), { 'Accept-Encoding': 'identity' }));
+  return own;
+}
+
 /**
  * One request of the app, as the probe takes one: a line as it starts; its body read first where it is kept or a rule
  * asks what it holds, within the cap; the first rule that takes it, the throttle's wait and the rule's; then a failure,
@@ -193,12 +205,7 @@ export async function exchange(
   const kept: Buffer[] = [];
   let keptBytes = 0;
   let response: Side & { encoding?: string | undefined } = { headers: {}, size: 0 };
-  // what the request is sent with, which its kept detail says: an answer held is asked for plain, to be changed
-  let sentHeaders = rule?.set
-    ? headersOf(requestSet(wireOf(raw), rule.set))
-    : holds(rule, 'answer')
-      ? headersOf(setHeaders(wireOf(raw), { 'Accept-Encoding': 'identity' }))
-      : requestHeaders;
+  let sentHeaders = sentWith(raw, requestHeaders, rule);
   const request: Side = {
     headers: sentHeaders,
     type: valueOf(requestHeaders, 'content-type'),
