@@ -12,7 +12,7 @@ const AHEAD =
  * Goes ahead, or once a person said yes under `--ask`; else refuses, with nothing done. A phone is left as it is where
  * the flag names simulators and emulators alone and nobody is asked: who gave it meant that.
  *
- * What is said below to be asked of a person is so under `--ask`; without it each goes ahead, by `settle`.
+ * What is said below to be asked of a person is so under `--ask`, or the Mac app's switch for it; without either each goes ahead, by `settle`.
  */
 export async function approve(policy: Policy, s: Session, action: DataLoss, app = '', also = '') {
   checkLocked(policy, action);
@@ -281,7 +281,8 @@ export const powerAllowed = (policy: Policy, s: Session) =>
   allows(policy.allowPower ?? (asksOf(policy) ? undefined : 'virtual'), s);
 
 /** Who is asked; a locked server asks nobody, however its policy was made. */
-export const asksOf = ({ asks, locked }: Policy) => (locked ? 'nobody' : asks);
+export const asksOf = ({ asks, locked }: Policy) =>
+  locked ? 'nobody' : typeof asks === 'function' ? asks() : asks;
 
 /** `name`, by the policy: ahead at once with what it costs in the answer, on the person's yes, or refused. */
 async function settle(policy: Policy, s: Session, name: string, parts: Question, ahead: string) {

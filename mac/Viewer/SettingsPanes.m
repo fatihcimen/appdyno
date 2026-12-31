@@ -14,7 +14,7 @@ static const NSInteger kDesktop = 0;
 
 @implementation MVGeneralSettings {
   NSView *_view;
-  NSButton *_byItself, *_checkNow, *_notices, *_otherApps;
+  NSButton *_byItself, *_checkNow, *_notices, *_otherApps, *_askFirst;
   NSPopUpButton *_opensIn;
 }
 
@@ -28,6 +28,8 @@ static const NSInteger kDesktop = 0;
   NSTextField *notices = MVSettingsNote(@"A phone to unlock or trust, or an app's question to answer, is said in a notification even with Appdyno behind other windows.");
   _otherApps = MVSettingsBox(@"Use other apps", @"otherAppsOn", self, @selector(otherApps:));
   NSTextField *apps = MVSettingsNote(@"An AI may touch any app and the home screen. Turned off, it touches only the app it opened. If a client's entry lists the apps it may touch, that list decides instead. It can read every screen either way.");
+  _askFirst = MVSettingsBox(@"Ask me before data is lost or a build runs", @"askFirstOn", self, @selector(askFirst:));
+  NSTextField *asks = MVSettingsNote(@"Turned off, your agent goes ahead and says what it did.");
   _opensIn = MVSettingsPopUp(@[@"In the Hub", @"In Their Own Windows"], @"menuBarOpens", self, @selector(opensIn:));
   // a choice that cannot be made says why, where it said what it would do
   NSTextField *opens = MVSettingsNote(MVInTheApp() ? @"Where a device chosen from Appdyno's item in the menu bar opens." : @"This copy has no item in the menu bar. The Mac app has one.");
@@ -35,6 +37,7 @@ static const NSInteger kDesktop = 0;
   _view = MVSettingsPage(@[@[MVSettingsName(@"Updates:"), _byItself], @[NSNull.null, updates], @[NSNull.null, _checkNow],
                            @[MVSettingsName(@"Notifications:"), _notices], @[NSNull.null, notices],
                            @[MVSettingsName(@"AI clients:"), _otherApps], @[NSNull.null, apps],
+                           @[NSNull.null, _askFirst], @[NSNull.null, asks],
                            @[MVSettingsName(@"Open devices:"), _opensIn], @[NSNull.null, opens],
                            @[MVSettingsName(@"Appearance:"), follows]]);
   return _view;
@@ -46,6 +49,7 @@ static const NSInteger kDesktop = 0;
   _checkNow.enabled = MVAppItems.shared.canCheck;
   MVSettingsTick(_notices, MVSettings.shared.noticesOn);
   MVSettingsTick(_otherApps, MVSettings.shared.otherAppsOn);
+  MVSettingsTick(_askFirst, MVSettings.shared.askFirstOn);
   // the menu bar's item is the app's: a copy run by npm has none
   _opensIn.enabled = MVInTheApp();
   [_opensIn selectItemAtIndex:[MVChoice(MVMenuOpensIn) isEqual:kOpensInWindow] ? 1 : 0];
@@ -67,6 +71,11 @@ static const NSInteger kDesktop = 0;
 /// As the notices' box: every server on this Mac reads it where the parent keeps it, one that runs already too.
 - (void)otherApps:(NSButton *)sender {
   MVEmit(@{@"op": @"hub", @"action": @"otherApps", @"on": @(sender.state == NSControlStateValueOn)});
+}
+
+/// As the two above it.
+- (void)askFirst:(NSButton *)sender {
+  MVEmit(@{@"op": @"hub", @"action": @"askFirst", @"on": @(sender.state == NSControlStateValueOn)});
 }
 
 - (void)opensIn:(NSPopUpButton *)sender {

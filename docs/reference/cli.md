@@ -240,6 +240,7 @@ How it behaves:
 - With no `--takeover`, the tool that holds a device is never stopped. The error names it, and gives the command that stops it.
 - `--pool-max` makes nothing under `--locked` or `--allow-devices`.
 - `--no-other-apps` is also a switch in the Mac app: **Settings › General › Use other apps**. It is on until you turn it off, and holds every server on this Mac. A server started with `--allow-apps` goes by that list instead.
+- `--ask` is one too: **Settings › General › Ask me before data is lost or a build runs**. It is off until you turn it on, and `--ask` on a server asks whatever it says.
 - `--no-home` does not see where a touch by x and y goes. `--allow-apps` does, and refuses one that would leave the app.
 - With no `--allow-urls`, every deep link opens without asking. One that places a call is refused on a phone, and with `--ask` one that acts by itself asks: see [Links that ask](approvals.md#links-that-ask).
 

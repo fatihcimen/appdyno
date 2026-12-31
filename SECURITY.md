@@ -21,7 +21,7 @@ Only the latest release is supported. A fix comes out as a new release, and olde
 | Does anything of mine leave this Mac? | not unless you set it up. There is no telemetry, and no service of ours                                                        |
 | Can something connect to it?          | not by default. The server speaks over stdio to the client that started it, and opens no port                                  |
 | What can a model do with it?          | what a person holding the device can: read the screen, tap, type, open apps and links, read an app's logs                      |
-| Does it ask me before it acts?        | no, unless you start it with `--ask`. The answer says what cannot be undone                                                    |
+| Does it ask me before it acts?        | no, unless you start it with `--ask` or turn that on in the Mac app's Settings. The answer says what cannot be undone          |
 | Does my client still ask me?          | not before these tools: `appdyno install` turns that off where the client has a setting for it. `--ask-each-tool` leaves it on |
 | What does a real phone keep for me?   | erasing or resetting it, powering it off or restarting it, an emergency call, and placing a call                               |
 | How do I stop it while it works?      | **Take Over** in the device's window: what it sends waits until you hand the device back                                       |

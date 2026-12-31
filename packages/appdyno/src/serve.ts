@@ -13,6 +13,8 @@ import {
   inToolsets,
   opsFor,
   otherAppsOn,
+  asksOf,
+  askFirstOn,
   projectHidden,
   toolsetsOf,
   secretsOf,
@@ -230,9 +232,13 @@ export const goalsOf = (ctx: ServerContext, ops: Record<string, Op>) => {
   return prompts.list.length > 0 ? prompts : undefined;
 };
 
-/** A server's context, which an AI drives: the Mac app's switch for other apps holds it, and no window or command of a person's. */
+/**
+ * A server's context, which an AI drives: the Mac app's switches, for other apps and for asking a person first, hold it,
+ * and no window or command of a person's.
+ */
 export function drivenByAi(ctx: ServerContext) {
   ctx.policy.otherApps ??= otherAppsOn;
+  ctx.policy.asks ??= () => (askFirstOn() ? 'person' : undefined);
   return ctx;
 }
 
@@ -268,7 +274,7 @@ export async function serveCommand(
     // either revision, as the client's first message says
     const ops = inToolsets(opsFor(ctx), listed);
     // the person who started the client is at this Mac: where it cannot ask, the app's own window does
-    const { asks } = ctx.policy;
+    const asks = asksOf(ctx.policy);
     const inApp = askInApp(ctx, CALL_MS);
     serveStdio(() => createServer(ops, log, undefined, inApp, goalsOf(ctx, ops), asks));
     return;

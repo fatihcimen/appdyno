@@ -64,6 +64,8 @@ Test Et, Dock'tan açılan bir istemciyi Dock'un ona verdiği kısa `PATH` ile d
 
 Yapay zekâ cihazdaki her uygulamaya ve ana ekrana dokunabilir. Onu yalnızca açtığı uygulamayla sınırlamak için **Ayarlar › Genel**'deki **Diğer uygulamaları kullan**'ı kapatın. İstemcinin kaydında `--allow-apps` varsa o liste geçerlidir, anahtarın bir etkisi olmaz. Yapay zekâ her ekranı yine okuyabilir, sizin pencereniz de sınırlanmaz.
 
+Bir ajan, istediğiniz işi sormadan yapar ve ne yaptığını söyler. Veri kaybettirmeden ya da bir derleme çalıştırmadan önce size sorsun isterseniz, aynı yerde **Veri silmeden ya da derlemeden önce bana sor**'u açın: bkz. [Önce size sorulsun](../reference/approvals.tr.md#önce-size-sorulsun).
+
 ## Terminalden kullanın
 
 Menü çubuğundaki PATH'e Ekle, `appdyno` komutunu her terminalde çalışır hale getirir. `/usr/local/bin/appdyno` konumuna bir bağlantı koyar; macOS parolanızı sorabilir.

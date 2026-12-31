@@ -6,7 +6,7 @@
 
 ### Değişenler
 
-- **appdyno artık bir şey yapmadan önce sormuyor.** Bir uygulamanın verisini silmeden, bir projeyi derlemeden, bir iPhone'u proxy'ye bağlamadan, bir isteği yeniden göndermeden, kendi başına iş yapan bir bağlantıyı açmadan ya da hata ayıklayıcının bir ifadesini çalıştırmadan önce bir kişiye sorardı. Artık ajanınızın istediğini yapar, yanıtı da neyin geri alınamayacağını söyler. `--ask` ya da `APPDYNO_ASK=1` bütün soruları geri getirir.
+- **appdyno artık bir şey yapmadan önce sormuyor.** Bir uygulamanın verisini silmeden, bir projeyi derlemeden, bir iPhone'u proxy'ye bağlamadan, bir isteği yeniden göndermeden, kendi başına iş yapan bir bağlantıyı açmadan ya da hata ayıklayıcının bir ifadesini çalıştırmadan önce bir kişiye sorardı. Artık ajanınızın istediğini yapar, yanıtı da neyin geri alınamayacağını söyler. `--ask` ya da `APPDYNO_ASK=1` bütün soruları geri getirir; Mac uygulamasında **Ayarlar › Genel**'deki **Veri silmeden ya da derlemeden önce bana sor** da öyle.
 - Gerçek telefonda silme ya da sıfırlama, kapatma ya da yeniden başlatma, acil arama ve arama yapma sorulmadan reddedilir ve size kalır. `--allow-power all` bunlara izin verir. Simulator'larda ve emulator'larda yapılırlar; oradaki bir dokunuş, hangisinin telefon uygulaması olduğuna bakılmasını da artık beklemez.
 - Telefonun kişiler ve mesajlar uygulamalarında yalnızca arama yapan şeyler durdurulur. Oradaki her dokunuş soruyordu.
 - `--allow-data-loss virtual` telefonun verisini yine korur: onu kaybettirecek işlem sorulmadan reddedilir. `--http` üzerinden ve `--locked` ile, hiçbir seçeneğin izin vermediği her şey eskisi gibi reddedilir; `--locked` artık sorduğu güç denetimlerini de reddeder.

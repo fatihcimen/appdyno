@@ -6,7 +6,7 @@
 
 ### Changed
 
-- **appdyno no longer asks before it acts.** It asked a person before it cleared an app's data, built a project, connected an iPhone to the proxy, sent a request again, opened a link that acts by itself or ran a debugger's expression. Now it does what your agent asked, and the answer says what cannot be undone. `--ask`, or `APPDYNO_ASK=1`, brings every question back.
+- **appdyno no longer asks before it acts.** It asked a person before it cleared an app's data, built a project, connected an iPhone to the proxy, sent a request again, opened a link that acts by itself or ran a debugger's expression. Now it does what your agent asked, and the answer says what cannot be undone. `--ask`, or `APPDYNO_ASK=1`, brings every question back, and so does **Ask me before data is lost or a build runs** in the Mac app's **Settings › General**.
 - On a real phone, erasing or resetting it, powering it off or restarting it, an emergency call and placing a call are refused with no question, and left to you. `--allow-power all` lets them. On simulators and emulators they go ahead, and a tap there no longer waits for a look at which app is the dialer.
 - In a phone's contacts and messages apps only what places a call is held back. Every touch there asked.
 - `--allow-data-loss virtual` still keeps a phone's data: what would lose it is refused, with no question. Over `--http` and with `--locked` everything no flag allows is refused, as before, and `--locked` now refuses the power controls too, where it asked.

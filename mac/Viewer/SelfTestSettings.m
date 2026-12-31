@@ -95,6 +95,25 @@ static NSString *wordsUnder(NSView *view) {
   return [words componentsJoinedByString:@"|"];
 }
 
+/// The question before what cannot be brought back: off, asked of the parent by a real click, and as the parent answers.
+static void checkAskFirst(void) {
+  MVSettings *settings = MVSettings.shared;
+  NSButton *box = (NSButton *)MVSettingsShown(@"askFirstOn");
+  BOOL off = box && box.state == NSControlStateValueOff && !settings.askFirstOn;
+  NSMutableArray<NSNumber *> *turned = [NSMutableArray array];
+  MVTapEmits(^(NSDictionary *message) {
+    if ([message[@"action"] isEqual:@"askFirst"]) [turned addObject:message[@"on"] ?: @2];
+  });
+  BOOL turns = MVSettingsClick(@"askFirstOn");
+  MVSettingsHeard(@{@"op": @"hub",
+                    @"askFirst": @YES});
+  BOOL kept = settings.askFirstOn && box.state == NSControlStateValueOn && settings.otherAppsOn;
+  MVSettingsClick(@"askFirstOn");
+  MVSettingsHeard(@{@"op": @"hub",
+                    @"askFirst": @NO});
+  MVCheck(@"general: an agent asks first only once a real click turns that on, which asks the parent and stands as it answers", off && turns && kept && [turned isEqual:@[@YES, @NO]] && box.state == NSControlStateValueOff, turned.description);
+}
+
 /// General: updates, notices, and where the menu bar's item opens a device, which the hub's window takes from it.
 static void checkGeneral(void) {
   MVSettings *settings = MVSettings.shared;
@@ -117,6 +136,7 @@ static void checkGeneral(void) {
   MVSettingsHeard(@{@"op": @"hub",
                     @"otherApps": @YES});
   MVCheck(@"general: Use other apps is on until a real click turns it off, asks the parent, and stands as it answers", free && turns && kept && [turned isEqual:@[@NO, @YES]] && apps.state == NSControlStateValueOn, turned.description);
+  checkAskFirst();
   NSMutableArray<NSDictionary *> *said = [NSMutableArray array];
   MVTapEmits(^(NSDictionary *message) {
     if ([message[@"action"] isEqual:@"notices"]) [said addObject:message];
@@ -279,6 +299,28 @@ static void checkText(void) {
   MVCheck(@"text: Larger doubles the dense panes' text, said to them, and Standard is their own size again, kept as no choice", chosen && fabs(large - 2 * small) < 0.01 && told == 2 && !MVChoice(MVPaneTextKey), [NSString stringWithFormat:@"%.1f to %.1f, told %lu", small, large, (unsigned long)told]);
 }
 
+/// The panes in Turkish, whose words are the longer: each made anew, as the language is one a window opens in.
+static void checkFitsTurkish(void) {
+  MVSettings *settings = MVSettings.shared;
+  NSString *last = settings.pane;
+  NSMutableArray<NSString *> *cut = [NSMutableArray array];
+  MVTestTurkish(YES);
+  [settings.window close];
+  [settings setValue:nil forKey:@"window"];
+  [settings show];
+  for (NSString *pane in @[MVSettingsWindow, MVSettingsText, MVSettingsFigma, MVSettingsGeneral]) {
+    [settings showPane:pane];
+    MVPump(0.1);
+    MVCutWords(settings.window.contentView, settings.window.contentView, cut);
+  }
+  MVTestTurkish(NO);
+  [settings.window close];
+  [settings setValue:nil forKey:@"window"];
+  [settings showPane:last];
+  [settings show];
+  MVCheck(@"settings: no word of a pane is cut in Turkish", !cut.count, [cut componentsJoinedByString:@" | "]);
+}
+
 /// What the hub says of a screenshot and of Figma's token, in Turkish as the window's table finds it: each by its own row,
 /// none by a shorter one tried before it.
 static void checkTurkish(void) {
@@ -304,6 +346,7 @@ void MVCheckSettings(void) {
   // as a device's own window has it: with the hub's comes one pane more, SelfTestSettingsMac.m's
   [MVAppItems.shared setValue:nil forKey:@"hub"];
   checkPanes();
+  checkFitsTurkish();
   checkGeneral();
   checkNotes();
   checkWindow();

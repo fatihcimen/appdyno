@@ -134,12 +134,14 @@ void MVSettingsAddRows(NSView *page, NSArray<NSArray *> *rows) {
 @interface MVSettings () <NSToolbarDelegate>
 @property(nonatomic, readwrite) BOOL noticesOn;
 @property(nonatomic, readwrite) BOOL otherAppsOn;
+@property(nonatomic, readwrite) BOOL askFirstOn;
 @end
 
 BOOL MVSettingsHeard(NSDictionary *message) {
   if ([message[@"figma"] isKindOfClass:NSDictionary.class]) [MVFigma.shared heard:message[@"figma"]];
   else if ([message[@"notices"] isKindOfClass:NSNumber.class]) MVSettings.shared.noticesOn = [message[@"notices"] boolValue];
   else if ([message[@"otherApps"] isKindOfClass:NSNumber.class]) MVSettings.shared.otherAppsOn = [message[@"otherApps"] boolValue];
+  else if ([message[@"askFirst"] isKindOfClass:NSNumber.class]) MVSettings.shared.askFirstOn = [message[@"askFirst"] boolValue];
   else return NO;
   return YES;
 }
@@ -161,9 +163,10 @@ BOOL MVSettingsHeard(NSDictionary *message) {
 
 - (instancetype)init {
   if ((self = [super init])) {
-    // a hub started with them off says so as it starts; any window asks its parent as Settings shows
+    // a hub started with them turned says so as it starts; any window asks its parent as Settings shows
     _noticesOn = ![NSProcessInfo.processInfo.arguments containsObject:@"--notices-off"];
     _otherAppsOn = ![NSProcessInfo.processInfo.arguments containsObject:@"--other-apps-off"];
+    _askFirstOn = [NSProcessInfo.processInfo.arguments containsObject:@"--ask-first-on"];
     NSString *last = MVPlaceIsBehind() ? nil : [MVDefaults() stringForKey:kLastPane];
     _pane = last ?: MVSettingsGeneral;
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(chosen:) name:MVChoicesChanged object:nil];
@@ -189,6 +192,11 @@ BOOL MVSettingsHeard(NSDictionary *message) {
   [NSNotificationCenter.defaultCenter postNotificationName:MVChoicesChanged object:@"otherApps"];
 }
 
+- (void)setAskFirstOn:(BOOL)on {
+  _askFirstOn = on;
+  [NSNotificationCenter.defaultCenter postNotificationName:MVChoicesChanged object:@"askFirst"];
+}
+
 - (void)show {
   if (!_window) [self make];
   // the pane kept may be one that only the hub's process has
@@ -196,6 +204,7 @@ BOOL MVSettingsHeard(NSDictionary *message) {
   // what the parent keeps is asked of it each time: a terminal may have changed it meanwhile
   MVEmit(@{@"op": @"hub", @"action": @"notices"});
   MVEmit(@{@"op": @"hub", @"action": @"otherApps"});
+  MVEmit(@{@"op": @"hub", @"action": @"askFirst"});
   MVFigmaAsk(@"status", nil);
   MVPresent(_window, MVPlaceIsBehind() ? MVShowBehind : MVShowFocused);
   // Figma's pane made as Settings stands open, a part a pass, ahead of its first click: made at it, it held 42 to 44 ms

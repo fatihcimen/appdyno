@@ -191,13 +191,13 @@ Commands for a CI or a script, such as `perf comment` and `perf budget`, are lef
 
 ### Settings
 
-| pane     | what it holds                                                                                                    |
-| -------- | ---------------------------------------------------------------------------------------------------------------- |
-| General  | check for updates by itself, notify you when a device waits, and where a device chosen in the menu bar opens     |
-| Window   | the device's frame, the folder for screenshots, and whether each also goes to the clipboard                      |
-| Text     | the text size of the Logs, Network and Data panes: Standard, Large or Larger                                     |
-| Figma    | a personal access token, kept in the login Keychain, for [comparing a screen with a design](inspector.md#design) |
-| This Mac | the `appdyno` command on the `PATH` of every terminal                                                            |
+| pane     | what it holds                                                                                                                              |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| General  | check for updates by itself, notify you when a device waits, what an agent may do unasked, and where a device chosen in the menu bar opens |
+| Window   | the device's frame, the folder for screenshots, and whether each also goes to the clipboard                                                |
+| Text     | the text size of the Logs, Network and Data panes: Standard, Large or Larger                                                               |
+| Figma    | a personal access token, kept in the login Keychain, for [comparing a screen with a design](inspector.md#design)                           |
+| This Mac | the `appdyno` command on the `PATH` of every terminal                                                                                      |
 
 ## Two devices
 

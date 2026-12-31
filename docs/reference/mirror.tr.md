@@ -191,13 +191,13 @@ Araçlar açılınca cihazın canlı görüntüsü kapanır, böylece kendi aray
 
 ### Ayarlar
 
-| bölüm   | içinde ne var                                                                                                                        |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Genel   | güncellemeleri kendiliğinden denetlemek, bir cihaz beklediğinde bildirmek, menü çubuğundan seçilen cihazın nerede açılacağı          |
-| Pencere | cihazın çerçevesi, ekran görüntülerinin klasörü, her birinin panoya da kopyalanıp kopyalanmayacağı                                   |
-| Metin   | Loglar, Ağ ve Veri panellerinin yazı boyutu: Standart, Büyük ya da Daha Büyük                                                        |
-| Figma   | [bir ekranı tasarımla karşılaştırmak](inspector.tr.md#tasarım) için, oturum açma Anahtar Zinciri'nde saklanan kişisel erişim token'ı |
-| Bu Mac  | `appdyno` komutunun her terminalin `PATH`'inde olması                                                                                |
+| bölüm   | içinde ne var                                                                                                                                                   |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Genel   | güncellemeleri kendiliğinden denetlemek, bir cihaz beklediğinde bildirmek, bir ajanın sormadan yapabildikleri, menü çubuğundan seçilen cihazın nerede açılacağı |
+| Pencere | cihazın çerçevesi, ekran görüntülerinin klasörü, her birinin panoya da kopyalanıp kopyalanmayacağı                                                              |
+| Metin   | Loglar, Ağ ve Veri panellerinin yazı boyutu: Standart, Büyük ya da Daha Büyük                                                                                   |
+| Figma   | [bir ekranı tasarımla karşılaştırmak](inspector.tr.md#tasarım) için, oturum açma Anahtar Zinciri'nde saklanan kişisel erişim token'ı                            |
+| Bu Mac  | `appdyno` komutunun her terminalin `PATH`'inde olması                                                                                                           |
 
 ## İki cihaz
 

@@ -13,8 +13,9 @@ export type Policy = {
    * What becomes of a call that loses data, runs the project's own scripts, sends a request again or changes whom the
    * device trusts: with none it goes ahead, and its answer says what it cost. `person`, `--ask`: a person is asked first.
    * `nobody`: refused where no flag allows it, as over HTTP, whose caller would answer its own question, and `--locked`.
+   * A function is read at each call, as the Mac app's switch may be turned while the server runs. Read by `asksOf`.
    */
-  asks?: 'person' | 'nobody';
+  asks?: 'person' | 'nobody' | (() => 'person' | undefined);
   /** Device serials this server may drive (a pattern); others are listed but refused. */
   devices?: RegExp;
   /** Apps that may be launched and stopped; empty: any. */

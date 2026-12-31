@@ -21,7 +21,7 @@ Yalnızca son sürüm desteklenir. Bir düzeltme yeni bir sürüm olarak çıkar
 | Bana ait bir şey bu Mac'ten çıkar mı? | siz kurmadıkça hayır. Telemetri yoktur, bize ait bir servis de yoktur                                                           |
 | Ona dışarıdan bağlanılabilir mi?      | varsayılan olarak hayır. Sunucu, onu başlatan istemciyle stdio üzerinden konuşur ve port açmaz                                  |
 | Bir model onunla ne yapabilir?        | cihazı elinde tutan kişi ne yapabilirse: ekranı okur, dokunur, yazar, uygulama ve bağlantı açar, bir uygulamanın loglarını okur |
-| Bir şey yapmadan önce bana sorar mı?  | `--ask` ile başlatmadıkça hayır. Yanıt neyin geri alınamayacağını söyler                                                        |
+| Bir şey yapmadan önce bana sorar mı?  | `--ask` ile başlatmadıkça ya da Mac uygulamasının Ayarlar'ında açmadıkça hayır. Yanıt neyin geri alınamayacağını söyler         |
 | İstemcim yine sorar mı?               | bu araçlardan önce sormaz: `appdyno install`, istemcinin bir ayarı varsa bunu kapatır. `--ask-each-tool` açık bırakır           |
 | Gerçek bir telefonda bana ne kalır?   | onu silmek ya da sıfırlamak, kapatmak ya da yeniden başlatmak, acil arama ve arama yapmak                                       |
 | Çalışırken onu nasıl durdururum?      | cihazın penceresinde **Devral** ile: siz cihazı geri verene kadar gönderdikleri bekler                                          |

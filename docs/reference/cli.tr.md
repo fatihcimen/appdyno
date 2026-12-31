@@ -240,6 +240,7 @@ Nasıl davranır:
 - `--takeover` olmadan, cihazı tutan araç asla durdurulmaz. Hata onun adını ve onu durduracak komutu verir.
 - `--pool-max`, `--locked` ya da `--allow-devices` altında hiçbir şey yapmaz.
 - `--no-other-apps`'in Mac uygulamasında bir anahtarı da var: **Ayarlar › Genel › Diğer uygulamaları kullan**. Siz kapatana kadar açıktır ve bu Mac'teki her sunucu için geçerlidir. `--allow-apps` ile başlatılan bir sunucuda onun yerine o liste geçerlidir.
+- `--ask`'ın da bir anahtarı var: **Ayarlar › Genel › Veri silmeden ya da derlemeden önce bana sor**. Siz açana kadar kapalıdır; `--ask` ile başlatılan bir sunucu, anahtar ne derse desin sorar.
 - `--no-home`, x ve y ile verilen bir dokunuşun nereye gittiğini görmez. `--allow-apps` görür ve uygulamadan çıkaracak olanı reddeder.
 - `--allow-urls` olmadan her deep link sorulmadan açılır. Arama yapan bir bağlantı telefonda reddedilir, `--ask` ile de kendisi iş yapan bir bağlantı sorar: bkz. [Soran bağlantılar](approvals.tr.md#soran-bağlantılar).
 

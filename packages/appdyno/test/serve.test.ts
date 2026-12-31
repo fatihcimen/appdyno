@@ -6,10 +6,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { paths } from '@appdyno/hub';
 import { GOALS, INSTRUCTIONS, instructionsFor } from '@appdyno/mcp';
 import {
+  asksOf,
   DEFAULT_POLICY,
   inToolsets,
   opsFor,
   ServerContext,
+  setAskFirst,
   setOtherApps,
   TOOLSET_NAMES,
   TOOLSETS,
@@ -117,6 +119,20 @@ it('lets other apps be used until a person turns that off, by a flag, a variable
   // the flag holds whatever the app says
   expect(uses(serverOf(policyOf({ 'no-other-apps': true }, {})))).toBe(false);
   expect(policyOf({}, { APPDYNO_NO_OTHER_APPS: '1' }).otherApps).toBe(false);
+});
+
+it('asks a person first once they turn that on in the Mac app, in a server that runs already too', () => {
+  vi.stubEnv('APPDYNO_STATE_DIR', mkdtempSync(join(tmpdir(), 'appdyno-serve-')));
+  const asksIn = (policy: Policy) => asksOf(drivenByAi(new ServerContext(policy, [])).policy);
+  const running = drivenByAi(new ServerContext(policyOf({}, {}), [])).policy;
+  expect(asksOf(running)).toBeUndefined();
+  setAskFirst(true);
+  // a person's own window or command asks nothing of them for it
+  expect([asksOf(running), asksOf(policyOf({}, {}))]).toEqual(['person', undefined]);
+  // where nobody can be asked, or a flag has them asked, the switch changes nothing
+  expect(asksIn(policyOf({ http: '127.0.0.1:0' }, {}))).toBe('nobody');
+  setAskFirst(false);
+  expect([asksOf(running), asksIn(policyOf({ ask: true }, {}))]).toEqual([undefined, 'person']);
 });
 
 it('refuses an allow list given empty, by flag or variable, as it would let in every one', () => {

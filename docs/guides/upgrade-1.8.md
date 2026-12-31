@@ -6,7 +6,7 @@ From 1.8.0 appdyno does what your agent asks without asking you first. This page
 
 **appdyno no longer asks before it acts.** Until 1.7 it asked you before it cleared an app's data, built a project, connected an iPhone to the proxy or sent a request again. From 1.8.0 it does what your agent asked, and the answer says what was lost or changed.
 
-- **To have the questions back,** start the server with `--ask`, or set `APPDYNO_ASK=1`.
+- **To have the questions back,** turn on **Ask me before data is lost or a build runs** in the Mac app's **Settings › General**, for every server on that Mac. Or start one server with `--ask`, or set `APPDYNO_ASK=1`.
 - **On a real phone four things are still left to you,** and refused with no question: erasing or resetting it, powering it off or restarting it, an emergency call, and placing a call. `--allow-power all` lets them.
 - **Your flags mean what they meant.** With `--allow-data-loss virtual`, a phone's data is still not touched.
 - **On CI,** what was refused because nobody could be asked is now done. Start the server with `--locked`, or with `--allow-data-loss virtual`.

@@ -16,7 +16,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { asHost } from '@appdyno/testing/fake-host.js';
 import { fakeSecretTool } from '@appdyno/testing/fake-secrets.js';
-import { DEFAULT_POLICY, noticesOn, otherAppsOn, ServerContext } from '@appdyno/ops';
+import { askFirstOn, DEFAULT_POLICY, noticesOn, otherAppsOn, ServerContext } from '@appdyno/ops';
 import { hubArgs, runHub, windowArgs } from '../src/hub.js';
 import { SETTINGS_SAY, settingsAsked, windowSettings } from '../src/settings.js';
 import { UNDO_GONE } from '../src/window-undo.js';
@@ -257,6 +257,18 @@ describe("Settings' switch for notices", () => {
     expect(hubArgs({ focus: false })).toContain('--other-apps-off');
     await ask({ op: 'hub', action: 'otherApps', on: true });
     expect([otherAppsOn(), hubArgs({ focus: false })]).toEqual([true, ['--hub']]);
+  });
+
+  it('is one of three: an agent asks first only once a person turns that on, for every server on this Mac', async () => {
+    expect(await ask({ op: 'hub', action: 'askFirst' })).toEqual({ op: 'hub', askFirst: false });
+    expect(await ask({ op: 'hub', action: 'askFirst', on: true })).toEqual({
+      op: 'hub',
+      askFirst: true,
+    });
+    expect([askFirstOn(), otherAppsOn(), noticesOn()]).toEqual([true, true, true]);
+    expect(hubArgs({ focus: false })).toContain('--ask-first-on');
+    await ask({ op: 'hub', action: 'askFirst', on: false });
+    expect([askFirstOn(), hubArgs({ focus: false })]).toEqual([false, ['--hub']]);
   });
 
   it('is what its window starts with, beside the tile the Dock shows and its welcome', () => {

@@ -64,6 +64,8 @@ Test tries a client from the Dock with the short `PATH` the Dock gives it. An en
 
 An AI may touch every app on a device and its home screen. To hold it to the app it opened, turn off **Use other apps** in **Settings › General**. If a client's entry has `--allow-apps`, that list decides and the switch does nothing. The AI can still read every screen, and your own window is not held.
 
+An agent goes ahead with what you asked it for, and says what it did. To be asked before it loses data or runs a build, turn on **Ask me before data is lost or a build runs** there: see [Be asked first](../reference/approvals.md#be-asked-first).
+
 ## Use it from the terminal
 
 Add to PATH, in the menu bar, makes `appdyno` work in every terminal. It puts a link at `/usr/local/bin/appdyno`, and macOS may ask for your password.

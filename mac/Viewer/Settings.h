@@ -14,6 +14,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, readonly) BOOL noticesOn;
 /// Whether an AI may touch other apps than the one it selected, and the home screen, as the parent last said.
 @property(nonatomic, readonly) BOOL otherAppsOn;
+/// Whether a person is asked before an AI's call loses data or runs a build, as the parent last said: not until it says.
+@property(nonatomic, readonly) BOOL askFirstOn;
 - (void)show;
 /// A pane by its identifier, as its toolbar item shows it: one not known shows nothing new.
 - (void)showPane:(NSString *)name;

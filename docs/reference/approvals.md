@@ -72,7 +72,7 @@ These flags are given by a person, where the server is registered. No argument, 
 appdyno mcp --ask
 ```
 
-`APPDYNO_ASK=1` does the same, for a command at a terminal too. A person is then asked before each of these:
+`APPDYNO_ASK=1` does the same, for a command at a terminal too. In the Mac app, **Settings › General › Ask me before data is lost or a build runs** does it for every server an AI client starts on this Mac, one that already runs too. It is off until you turn it on, and it changes nothing for your own window, a command or `appdyno test`. A person is then asked before each of these:
 
 | the call                                                                                          | why it asks                                                                          | the flag that allows it ahead  |
 | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------ |

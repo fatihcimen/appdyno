@@ -21,6 +21,7 @@ import {
   FOCUS_SIGNAL,
   noteDevice,
   noticesOn,
+  askFirstOn,
   otherAppsOn,
   type ServerContext,
 } from '@appdyno/ops';
@@ -122,6 +123,7 @@ export const hubArgs = (o: Pick<HubRun, 'focus' | 'behind' | 'appearance'>) => [
   ...(o.focus ? ['--focus'] : []),
   ...(noticesOn() ? [] : ['--notices-off']),
   ...(otherAppsOn() ? [] : ['--other-apps-off']),
+  ...(askFirstOn() ? ['--ask-first-on'] : []),
   ...(o.behind ? ['--behind'] : []),
   ...(o.appearance ? ['--appearance', o.appearance] : []),
 ];
@@ -261,6 +263,7 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
     // Settings' asks, each answered with how things stand after it
     notices: (m) => settingsAsked(m, (told) => link.send(told)),
     otherApps: (m) => settingsAsked(m, (told) => link.send(told)),
+    askFirst: (m) => settingsAsked(m, (told) => link.send(told)),
     figma: (m) => settingsAsked(m, (told) => link.send(told)),
     path: (m) => paths.ask(m),
   };

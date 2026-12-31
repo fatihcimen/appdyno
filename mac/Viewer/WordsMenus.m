@@ -72,6 +72,8 @@ const MVWordRow MVWordTableMenus[] = {
     {"AI clients:", "Yapay zekâ istemcileri:"},
     {"Use other apps", "Diğer uygulamaları kullan"},
     {"An AI may touch any app and the home screen. Turned off, it touches only the app it opened. If a client's entry lists the apps it may touch, that list decides instead. It can read every screen either way.", "Yapay zekâ her uygulamaya ve ana ekrana dokunabilir. Kapatırsanız yalnızca açtığı uygulamaya dokunur. İstemcinin kaydında dokunabileceği uygulamaların listesi varsa bu anahtar değil, o liste geçerlidir. Her durumda her ekranı okuyabilir."},
+    {"Ask me before data is lost or a build runs", "Veri silmeden ya da derlemeden önce bana sor"},
+    {"Turned off, your agent goes ahead and says what it did.", "Kapalıyken ajanınız sormadan yapar ve ne yaptığını söyler."},
     {"Open devices:", "Cihazları aç:"},
     {"Appearance:", "Görünüm:"},
     {"In the Hub", "Hub'da"},

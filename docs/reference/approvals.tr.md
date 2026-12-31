@@ -72,7 +72,7 @@ Bu bayrakları bir kişi, sunucunun kaydedildiği yerde verir. Bir aracın hiçb
 appdyno mcp --ask
 ```
 
-`APPDYNO_ASK=1` aynısını yapar, terminaldeki bir komut için de. O zaman bunların her birinden önce bir kişiye sorulur:
+`APPDYNO_ASK=1` aynısını yapar, terminaldeki bir komut için de. Mac uygulamasında **Ayarlar › Genel › Veri silmeden ya da derlemeden önce bana sor** bunu bu Mac'te bir yapay zekâ istemcisinin başlattığı her sunucu için yapar, zaten çalışan biri için de. Siz açana kadar kapalıdır; kendi pencerenizde, bir komutta ya da `appdyno test`'te hiçbir şeyi değiştirmez. O zaman bunların her birinden önce bir kişiye sorulur:
 
 | çağrı                                                                                                         | neden sorar                                                                     | önceden izin veren bayrak    |
 | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ---------------------------- |

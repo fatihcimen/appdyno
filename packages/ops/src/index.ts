@@ -84,6 +84,8 @@ export {
 } from './mirror/takeover.js';
 export { approvalAnswer, approvalQuestion, askInApp } from './mirror/approval-window.js';
 export { deviceNotice, noticesOn, setNotices } from './mirror/notice.js';
+export { askFirstOn, setAskFirst } from './ask-first.js';
+export { asksOf } from './approval.js';
 export { otherAppsOn, setOtherApps } from './other-apps.js';
 export {
   bringForward,
