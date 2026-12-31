@@ -242,7 +242,7 @@ describe.runIf(hostCan('window'))('the viewer, compiled by its first-use path', 
     // what only a click does: a goal's steps stand behind Tests, which keeps its device, and read without one
     for (const check of [
       'clicks: every button of a bar does what its name says',
-      'goals: a slowdown opens on the device chosen, measured as chosen',
+      'goals: a slowdown begins on the device chosen, measured as chosen',
       'steps: the goal just opened stands its device up, with its steps beside it',
     ])
       expect(skipped(check), check).toMatch(/post no events .*Accessibility/);
