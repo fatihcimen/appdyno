@@ -247,6 +247,16 @@ describe('the table of words', () => {
     expect(said.filter((w) => !known(w))).toEqual([]);
   });
 
+  it("has what an iPhone's window says of letters typed with no helper app, in the capsule's few words and whole", () => {
+    const phone = readFileSync(
+      join(import.meta.dirname, '../../driver-apple/src/mirror-phone.ts'),
+      'utf8',
+    );
+    const note = must(/const NOT_TRUE =\s*"([^"]+)"/.exec(phone)?.[1], 'the note');
+    // the capsule says a note up to its first comma
+    expect([note, must(note.split(',')[0], 'its head')].filter((w) => !english.has(w))).toEqual([]);
+  });
+
   it('has each feature a light device may have off, what does not work then, and what that saves', () => {
     const said = [...LEAN_FEATURES, ...AVD_FEATURES].flatMap((f) => [
       f.name,

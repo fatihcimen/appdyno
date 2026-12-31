@@ -112,7 +112,7 @@ function windowTurns(
   let last: Promise<unknown> = Promise.resolve();
   const turn = async (by: 1 | 3) => {
     // a simulator's orientation has no way in but its runner, which a first turn may have to build
-    note(opened() ? 'Rotating' : 'Rotating: the first turn starts the device agent');
+    note(opened() ? 'Rotating' : 'Rotating: the first time takes longer');
     await ready();
     const [was, shape] = [rotation, sideways()];
     rotation = ((rotation + by) % 4) as 0 | 1 | 2 | 3;

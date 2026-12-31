@@ -195,7 +195,7 @@ export function windowPerf(parts: WindowParts, measures: WindowMeasures) {
     measuring = true;
     const stoppably = stops.begin();
     try {
-      saying('Starting the device agent');
+      saying("Starting Appdyno's helper on the device");
       await turnReadings();
       return await stoppably(async () => {
         // a device agent's start takes no Stop: one that came meanwhile measures nothing

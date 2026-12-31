@@ -100,7 +100,7 @@ const LOOK_AFTER_MS = 3_000;
 /** This close to the last tap, as a share of the screen, is the same field: closer than two fields stand. */
 const SAME_FIELD = 0.03;
 const NOT_TRUE =
-  "These letters went by key position, so the phone's keyboard layout decides what they become: the device agent types them true.";
+  "These letters went by key position, so the phone's keyboard layout decides what they become. Appdyno's helper app, once built, types them as they are.";
 
 type Spot = { x: number; y: number };
 type Tap = Spot & { at: number };

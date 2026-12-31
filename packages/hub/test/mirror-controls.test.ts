@@ -393,7 +393,10 @@ describe("a window's measures", () => {
     controls.onWindow({ op: 'control', name: 'measureScroll' });
     await vi.waitFor(() => expect(answer(told)).toBeDefined(), WAIT);
     expect(told).toContainEqual({ op: 'measuring', line: 'connecting to Test Phone' });
-    expect(told).toContainEqual({ op: 'measuring', line: 'Starting the device agent' });
+    expect(told).toContainEqual({
+      op: 'measuring',
+      line: "Starting Appdyno's helper on the device",
+    });
   });
 
   it("say what a refusal says to do next in the person's words, and a tool's hint they have none for not at all", async () => {

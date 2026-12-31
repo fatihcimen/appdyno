@@ -11,14 +11,14 @@ const ROW = /\{\s*"((?:[^"\\]|\\.)*)"\s*,\s*"((?:[^"\\]|\\.)*)"\s*\}/g;
 /**
  * What a person reads in the Mac app is never what an agent or a terminal is given (WR6): no tool's id, no command
  * line's flag, no process id, and none of the words the glossary in docs/reference/mirror-details.md retired for a person's:
- * probe, runner, Let Go, Held, Put Back, Read Again, Check Again, Measure Around. Every word a window shows is a row
- * here, as `words.test.ts` holds it, so a row is where one comes back.
+ * probe, runner, Let Go, Held, Put Back, Read Again, Check Again, Measure Around, device agent. Every word a window shows is
+ * a row here, as `words.test.ts` holds it, so a row is where one comes back.
  */
 const RULES = {
   snake: /\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/,
   flag: /(?:^|[\s(`])--[a-z]/,
   banned:
-    /\b(?:probes?|runners?|let(?:s|ting)? go|put(?:s|ting)? back|read(?:ing)? again|check(?:ing)? again|measur(?:e|ing) around|held|pid)\b/i,
+    /\b(?:probes?|runners?|let(?:s|ting)? go|put(?:s|ting)? back|read(?:ing)? again|check(?:ing)? again|measur(?:e|ing) around|held|pid|device agents?)\b/i,
 };
 
 type Rule = keyof typeof RULES;
@@ -46,10 +46,11 @@ function side(at: 1 | 2): string[] {
 /**
  * A second Turkish word for a thing that has one: a device is a "cihaz", but in the name of Apple's own page, VPN ve
  * Aygıt Yönetimi, a log a "log", a pane a "panel", a port a "port", a token a "token", and an answer that a rule gives
- * is "kuralla yanıtlanan", as nothing here is "sahte". An ending goes by how "simulator" is said, with an ı.
+ * is "kuralla yanıtlanan", as nothing here is "sahte". An ending goes by how "simulator" is said, with an ı. An agent is a
+ * client's: what appdyno runs on the device is its "yardımcı".
  */
 const SECOND =
-  /aygıt(?! Yönetimi)|günlük|günlüğ|bölme|sahte|simulator'[üu]|bağlantı noktası|\bkapı|belirte[çc]/iu;
+  /aygıt(?! Yönetimi)|günlük|günlüğ|bölme|sahte|simulator'[üu]|bağlantı noktası|\bkapı|belirte[çc]|cihaz ajan/iu;
 
 /** A row's English as the app holds it, its C escapes read. */
 const unescaped = (s: string) => s.replace(/\\(.)/g, (_, c: string) => (c === 'n' ? '\n' : c));
@@ -158,6 +159,8 @@ describe("the Mac app's words", () => {
     expect(RULES.banned.test('Put Back Settings')).toBe(true);
     expect(RULES.banned.test('Held by pid 4121')).toBe(true);
     expect(RULES.banned.test('Build Runner')).toBe(true);
+    expect(RULES.banned.test('Starting the device agent')).toBe(true);
+    expect(RULES.banned.test('Agent on this device')).toBe(false);
     expect(RULES.banned.test('Putting back what changed, 3 of 3')).toBe(true);
     expect(RULES.banned.test('Holds the device')).toBe(false);
     expect(RULES.flag.test('Run it, or use --share.')).toBe(true);

@@ -197,7 +197,7 @@ static NSString *_Nullable lineIn(NSString *said) {
 - (NSString *)moreOf:(NSDictionary *)m run:(nullable NSDictionary *)run {
   NSArray *why = [run[@"state"] isEqual:@"failed"] && [run[@"why"] isKindOfClass:NSArray.class] ? run[@"why"] : nil;
   if (run) return why.count ? MVCapitalized(MVStepWords(why)) : @"";
-  if (_starting) return MVWord(@"Reading the screen. The first time, this starts the device agent.");
+  if (_starting) return MVWord(@"Reading the screen. The first time takes longer.");
   NSString *saves = _on && [m[@"saves"] isKindOfClass:NSString.class] ? m[@"saves"] : @"";
   if (saves.length) return MVFormat(@"Stop saves it %@ as a flow file", @[MVWord(saves)]);
   // what it wrote and where, a person's own folder said short
