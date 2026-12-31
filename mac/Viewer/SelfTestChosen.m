@@ -83,7 +83,7 @@ static MVRow *rowOf(NSString *title, NSString *detail) {
 /// Each kind of row the app's lists have, by the list it stands in: a sidebar's that runs, one that starts and may be
 /// stopped, and one of one line; a pane's with a mark, a dot and a button; a line of a log or a capture; and one that wraps.
 static NSDictionary<NSString *, NSArray *> *kinds(void) {
-  MVRow *runs = rowOf(@"iPhone 17 Pro", @"iOS 27.2 · Claude Code");
+  MVRow *runs = rowOf(@"iPhone 17 Pro", @"iOS 27.2 · Acme Agent");
   runs.symbol = @"iphone";
   runs.dot = MVGreen();
   runs.dotShape = @"play.fill";
