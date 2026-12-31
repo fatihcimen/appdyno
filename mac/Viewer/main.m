@@ -18,6 +18,7 @@
 #import "Settings.h"
 #import "Viewer.h"
 #import "Window.h"
+#import "Words.h"
 #import <CoreGraphics/CoreGraphics.h>
 #include <dlfcn.h>
 
