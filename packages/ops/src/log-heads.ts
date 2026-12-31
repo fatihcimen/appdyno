@@ -59,6 +59,14 @@ function counted(line: string, times: number, first?: Read, last?: Read) {
   return `${head.slice(0, COUNTED_CHARS)} ×${times}${when}${rest}`;
 }
 
+/** A message and how often it says itself: what was written several times in one moment comes as one of as many lines. */
+function writes(message: string) {
+  const [line = '', ...more] = message.split('\n');
+  return more.every((l) => l === line)
+    ? { words: line, times: more.length + 1 }
+    : { words: message, times: 1 };
+}
+
 /**
  * A log's lines, each that comes again from one process with the same rank, tag and words said once, where it came
  * first: an emulator's graphics library alone can write one line a hundred times. A stack trace is left as it is, and
@@ -87,7 +95,7 @@ export function foldRepeats(lines: string[]): Shown[] {
     const key = traced.has(i)
       ? i
       : r
-        ? [r.process, r.tag, r.words]
+        ? [r.process, r.tag, writes(r.words).words]
         : // a run is told from the next of the same line by where it began
           [run];
     const said = JSON.stringify(key);
@@ -98,9 +106,18 @@ export function foldRepeats(lines: string[]): Shown[] {
   return [...groups.values()].map((at) => {
     const [first = 0] = at;
     const last = at.at(-1) ?? first;
+    const line = lines[first] ?? '';
+    if (traced.has(first)) return { text: line, times: 1, last };
+    const own = (i: number) => writes(reads[i]?.words ?? '').times;
+    const times = at.reduce((n, i) => n + own(i), 0);
     return {
-      text: counted(lines[first] ?? '', at.length, reads[first], reads[last]),
-      times: at.length,
+      text: counted(
+        own(first) > 1 ? line.slice(0, line.indexOf('\n')) : line,
+        times,
+        reads[first],
+        reads[last],
+      ),
+      times,
       last,
     };
   });

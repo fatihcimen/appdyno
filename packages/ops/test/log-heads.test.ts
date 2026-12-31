@@ -56,6 +56,24 @@ describe("what a log's lines repeat", () => {
     expect(cut.length).toBeLessThan(2_000);
   });
 
+  it('counts what was written several times in one moment, which a log hands over as one message', () => {
+    const at = (time: string) => `12-31 13:28:03.${time} 21046 21092 E MESA    : `;
+    const said = 'Failed to open rendernode: No such file or directory';
+    const lines = [
+      `${at('345')}${said}`,
+      `${at('349')}${said}\n${said}`,
+      `${at('352')}${said}\n${said}\n${said}`,
+      // two that differ are one message, as far as a log can tell
+      `${at('360')}${said}\nno driver\n${said}`,
+      `${at('388')}${said}`,
+    ];
+    expect(foldRepeats(lines)).toEqual([
+      { text: `${lines[0] ?? ''} ×7, last 13:28:03.388`, times: 7, last: 4 },
+      { text: lines[3], times: 1, last: 3 },
+    ]);
+    expect(foldRepeats(lines.slice(1, 2)).map((l) => l.text)).toEqual([`${at('349')}${said} ×2`]);
+  });
+
   it('never folds a line of a stack trace, nor the one a trace stands under', () => {
     const at = (ms: number, words: string) =>
       `12-31 12:00:0${Math.floor(ms / 1000)}.${String(ms % 1000).padStart(3, '0')}  1  7 W System.err: ${words}`;
