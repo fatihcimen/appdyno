@@ -29,6 +29,7 @@ static void checkOfAdded(MVHub *hub) {
                                                @"state": state,
                                                @"file": @"/x/new",
                                                @"last": last ?: NSNull.null,
+                                               @"check": @{@"en": @"See its log.", @"tr": @"Log'una bakın."},
                                                @"undo": @YES},
                                              @{@"name": @"Regular", @"state": @"connected", @"file": @"/x/regular", @"lastSaid": @"1 hour ago"}],
                                   @"browser": @[],
@@ -45,9 +46,11 @@ static void checkOfAdded(MVHub *hub) {
     MVPump(0.3);
     [hub showClients:told(@"open", @{})];
     if (MVFindControl(hub.placeShown, @"prompts:Newcomer")) [wrong addObject:@"offered before it was added"];
-    [hub showClients:told(@"added", @{@"done": @{@"client": @"Newcomer", @"did": @"added"}})];
+    // whether it asks before a tool now is the parent's to say, in either language
+    NSDictionary *allows = @{@"en": @"It runs the tools unasked.", @"tr": @"Araçları sormadan çalıştırır."};
+    [hub showClients:told(@"added", @{@"done": @{@"client": @"Newcomer", @"did": @"added", @"allows": allows}})];
     NSString *words = clientsSaid(hub);
-    if (![words containsString:MVWord(@"Added. Restart it to see the change.")] || ![words containsString:MVWord(@"Then ask it for something: Help has prompts to copy.")]) [wrong addObject:words];
+    if (![words containsString:MVWord(@"Added. Restart it to see the change.")] || ![words containsString:MVWord(@"Then ask it for something: Help has prompts to copy.")] || ![words containsString:MVSaid(allows)]) [wrong addObject:words];
     [hub pokeClick:@"prompts:Newcomer"];
     MVPump(0.3);
     if (![hub.placeShown isKindOfClass:MVHelpPane.class] || !MVFindControl(hub.placeShown, @"copyPrompt:0")) [wrong addObject:[NSString stringWithFormat:@"led to %@", hub.placeShown.class]];

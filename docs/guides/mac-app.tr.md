@@ -47,7 +47,7 @@ Yapay Zekâ İstemcileri bu Mac'teki her istemciyi listeler:
 | Bu Mac'te kurulu değil                           | istemcinin burada dosyası ya da klasörü yok: bir kez açın              |
 | Tarayıcıda çalışır: burada eklenecek bir şey yok | bkz. [Tarayıcıdaki istemciler](clients.tr.md#tarayıcıdaki-istemciler)  |
 
-Kaldır girdiyi çıkarır, Geri Al az önce değiştirdiğiniz girdiyi eski haline döndürür. Yalnızca appdyno'nun kendi girdisi değişir ve dosyanın yanında bir yedek kalır.
+Kaldır girdiyi çıkarır, Geri Al az önce değiştirdiğiniz girdiyi eski haline döndürür. Yalnızca appdyno'nun kendi girdisi ve Ekle'nin onunla birlikte yazdığı, [istemcinin araçları size sormadan çalıştırmasını sağlayan ayar](clients.tr.md#i̇stemci-her-araçtan-önce-sormasın) değişir. Her dosyanın yanında bir yedek kalır.
 
 Test Et bağlantının nerede koptuğunu bulur. Dört şeyi sırayla denetler; hangisinin başarısız olduğunu ve sırada ne yapılacağını söyler:
 

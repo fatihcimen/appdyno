@@ -47,7 +47,7 @@ AI Clients lists every client on this Mac:
 | Not installed on this Mac              | no file or folder of the client is here: open it once                 |
 | Runs in a browser: nothing to add here | see [Clients in a browser](clients.md#clients-in-a-browser)           |
 
-Remove takes the entry out, and Undo puts back the entry you just changed. Only appdyno's own entry is ever changed, and a backup stays beside the file.
+Remove takes the entry out, and Undo puts back the entry you just changed. Only appdyno's own entry is ever changed, and [the setting that has the client run its tools without asking you](clients.md#stop-the-client-asking-before-each-tool), which Add writes with it. A backup stays beside each file.
 
 Test finds where a connection breaks. It checks four things in turn, and says which one fails and what to do next:
 

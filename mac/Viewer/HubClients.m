@@ -146,7 +146,7 @@ static NSString *readOf(NSDictionary *told) {
   for (NSDictionary *row in _rows) {
     NSDictionary *told = _told[row[@"name"]];
     BOOL waits = ![row[@"state"] isEqual:@"open"] && [row[@"last"] ?: NSNull.null isEqual:told[@"last"]];
-    if (told[@"prompts"] && !waits) _told[row[@"name"]] = @{@"line": @"Added.", @"backup": told[@"backup"], @"ok": @YES};
+    if (told[@"prompts"] && !waits) _told[row[@"name"]] = @{@"line": @"Added.", @"backup": told[@"backup"], @"ok": @YES, @"allows": told[@"allows"]};
   }
 }
 
@@ -160,7 +160,7 @@ static NSString *readOf(NSDictionary *told) {
   _preview = nil;
   _fresh = done[@"client"];
   if ([_trying containsObject:done[@"client"]]) [_passed addObject:done[@"client"]];
-  NSMutableDictionary *told = [@{@"line": changeLine(done), @"backup": done[@"backup"] ?: NSNull.null, @"ok": @YES} mutableCopy];
+  NSMutableDictionary *told = [@{@"line": changeLine(done), @"backup": done[@"backup"] ?: NSNull.null, @"ok": @YES, @"allows": done[@"allows"] ?: @{}} mutableCopy];
   // a restart is not all there is to know of a client just added; a call on record by now is of the time before
   NSDictionary *row = [_rows filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"name == %@", done[@"client"]]].firstObject;
   if ([done[@"did"] isEqual:@"added"]) [told addEntriesFromDictionary:@{@"next": @"Then ask it for something: Help has prompts to copy.", @"prompts": @YES, @"last": row[@"last"] ?: NSNull.null}];
@@ -286,7 +286,7 @@ static NSString *readOf(NSDictionary *told) {
                                                               : @"Adds this to %@:";
   NSTextField *where = line([NSString stringWithFormat:lead, [preview[@"file"] stringByAbbreviatingWithTildeInPath]], MVStyleSub);
   NSView *lines = MVCard(MVCodeText([preview[@"lines"] componentsJoinedByString:@"\n"]), 8);
-  NSTextField *promise = line([preview[@"backup"] boolValue] ? @"Only this entry changes, and a backup stays beside the file." : @"Only this entry changes.", MVStyleSub);
+  NSTextField *promise = line([preview[@"backup"] boolValue] ? @"Nothing else changes, and a changed file keeps a backup beside it." : @"Nothing else changes.", MVStyleSub);
   NSStackView *buttons = [NSStackView stackViewWithViews:@[]];
   [buttons addView:[NSView new] inGravity:NSStackViewGravityLeading];
   NSButton *cancel = [self button:@"Cancel" do:@"cancel" for:name];
@@ -301,7 +301,7 @@ static NSString *readOf(NSDictionary *told) {
   return MVPlaceColumn(@[where, lines, promise, buttons], 6);
 }
 
-/// What came of a change or a test: what it found and, where that is not the end of it, what to do next.
+/// What came of a change or a test: what it found, whether the client asks before a tool now, and what to do next.
 - (NSView *)toldOf:(NSDictionary *)told row:(NSDictionary *)row {
   NSMutableArray<NSView *> *parts = [NSMutableArray array];
   NSString *said = told[@"said"] ?: told[@"line"];
@@ -321,7 +321,7 @@ static NSString *readOf(NSDictionary *told) {
   if (next) [parts addObject:told[@"prompts"] ? MVPlaceRow(next, @[MVSaidOf([self button:@"Open Help" do:@"prompts" for:row[@"name"]], shownName(row))]) : next];
   if ([told[@"tail"] length]) [parts addObject:MVCard(MVCodeText(told[@"tail"]), 8)];
   if ([told[@"backup"] isKindOfClass:NSString.class]) [parts addObject:line([NSString stringWithFormat:@"Backup: %@", [told[@"backup"] stringByAbbreviatingWithTildeInPath]], MVStyleSub)];
-  if (ok && ![told[@"going"] boolValue] && row[@"check"] && ![row[@"state"] isEqual:@"open"]) [parts addObject:MVNoteText([NSString stringWithFormat:@"%@ %@", MVWord(@"To check:"), MVSaid(row[@"check"])])];
+  if (ok && ![told[@"going"] boolValue] && row[@"check"] && ![row[@"state"] isEqual:@"open"]) [parts addObject:MVNoteText([[NSString stringWithFormat:@"%@ %@ %@", MVSaid(told[@"allows"] ?: @{}), MVWord(@"To check:"), MVSaid(row[@"check"])] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet])];
   return MVPlaceColumn(parts, 4);
 }
 
