@@ -60,13 +60,12 @@ static void checkPanes(void) {
   [settings show];
   NSWindow *window = settings.window;
   NSArray *items = [window.toolbar.items valueForKey:@"itemIdentifier"];
-  MVCheck(@"settings: a toolbar of its panes, General, Window, Text and Figma, as a Mac's own settings have", [items isEqual:@[MVSettingsGeneral, MVSettingsWindow, MVSettingsText, MVSettingsFigma]] && window.toolbarStyle == NSWindowToolbarStylePreference && !(window.styleMask & NSWindowStyleMaskResizable), [items componentsJoinedByString:@", "]);
+  MVCheck(@"settings: a toolbar of its panes, General, Window and Figma, as a Mac's own settings have", [items isEqual:@[MVSettingsGeneral, MVSettingsWindow, MVSettingsFigma]] && window.toolbarStyle == NSWindowToolbarStylePreference && !(window.styleMask & NSWindowStyleMaskResizable), [items componentsJoinedByString:@", "]);
   NSDictionary<NSString *, NSArray<NSString *> *> *panes = @{MVSettingsGeneral: @[@"General", @"updatesByItself"],
                                                              MVSettingsWindow: @[@"Window", @"deviceFrame"],
-                                                             MVSettingsText: @[@"Text", @"paneTextSize"],
                                                              MVSettingsFigma: @[@"Figma", @"figmaToken"]};
   NSMutableArray<NSString *> *wrong = [NSMutableArray array], *uneven = [NSMutableArray array];
-  for (NSString *pane in @[MVSettingsWindow, MVSettingsText, MVSettingsFigma, MVSettingsGeneral]) {
+  for (NSString *pane in @[MVSettingsWindow, MVSettingsFigma, MVSettingsGeneral]) {
     double top = NSMaxY(window.frame);
     NSView *drawn = drawnItem(window.contentView.superview, pane);
     NSDictionary *answer = MVClickControl(window, drawn, pane);
@@ -79,12 +78,12 @@ static void checkPanes(void) {
   }
   MVCheck(@"settings: a box's name stands on the line of the box's own words", !uneven.count, [uneven componentsJoinedByString:@", "]);
   MVCheck(@"settings: each pane by a real click on its item, the window titled by it and as tall as it, its top where it stood, no word cut", !wrong.count, [wrong componentsJoinedByString:@" | "]);
-  [settings showPane:MVSettingsText];
+  [settings showPane:MVSettingsWindow];
   [window close];
   [settings show];
-  MVCheck(@"settings: it opens again on the pane shown last", [settings.pane isEqual:MVSettingsText] && [window.title isEqual:MVWord(@"Text")] && window.isVisible, settings.pane);
+  MVCheck(@"settings: it opens again on the pane shown last", [settings.pane isEqual:MVSettingsWindow] && [window.title isEqual:MVWord(@"Window")] && window.isVisible, settings.pane);
   [settings showPane:@"none"];
-  MVCheck(@"settings: a pane it has not stays as it was", [settings.pane isEqual:MVSettingsText], settings.pane);
+  MVCheck(@"settings: a pane it has not stays as it was", [settings.pane isEqual:MVSettingsWindow], settings.pane);
 }
 
 /// The words a view and those in it show.
@@ -266,9 +265,9 @@ static void checkNotes(void) {
   MVCheck(@"general: says that language and light or dark are the Mac's", [said[0] containsString:follows] && [said[1] containsString:follows], said[0]);
 }
 
-/// Text: the size chosen grows the dense panes' fonts, and is said to them.
+/// The text size, in the Window pane: the size chosen grows the dense panes' fonts, and is said to them.
 static void checkText(void) {
-  [MVSettings.shared showPane:MVSettingsText];
+  [MVSettings.shared showPane:MVSettingsWindow];
   __block NSUInteger told = 0;
   id heard = [NSNotificationCenter.defaultCenter addObserverForName:MVPaneFontsChanged
                                                              object:nil
@@ -297,7 +296,7 @@ static void checkFitsTurkish(void) {
   [settings.window close];
   [settings setValue:nil forKey:@"window"];
   [settings show];
-  for (NSString *pane in @[MVSettingsWindow, MVSettingsText, MVSettingsFigma, MVSettingsGeneral]) {
+  for (NSString *pane in @[MVSettingsWindow, MVSettingsFigma, MVSettingsGeneral]) {
     [settings showPane:pane];
     MVPump(0.1);
     MVCutWords(settings.window.contentView, settings.window.contentView, cut);

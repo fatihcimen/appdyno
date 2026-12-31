@@ -75,7 +75,8 @@ static void checkComes(MVStage *stage, MVWindow *window, NSString *in) {
   NSArray<NSString *> *words = [MVWindowParts(window.nsWindow) valueForKey:@"text"];
   MVCheck([@"agent: what is told of the window's words has these two, drawn by a button with no title" stringByAppendingString:in], [words containsObject:[NSString stringWithFormat:@"%@\n%@", strip.title, strip.line]], [words componentsJoinedByString:@"|"]);
   MVCheck([@"agent: it covers no part of the device, which makes room for it" stringByAppendingString:in], NSMinY(device) >= NSMaxY(at) && NSMinY(at) >= 8 && NSHeight(device) < NSHeight(alone) && fabs(NSMidX(at) - NSMidX(device)) <= 1, [NSString stringWithFormat:@"%@ over %@, alone %@", NSStringFromRect(device), NSStringFromRect(at), NSStringFromRect(alone)]);
-  MVCheck([@"agent: Take Over and Tell the Agent are at hand, and no Hand Back" stringByAppendingString:in], seen(strip, @"agentTake") && seen(strip, @"agentTell") && !seen(strip, @"agentBack") && !seen(strip, @"agentNoteDrop"), nil);
+  NSButton *leave = (NSButton *)MVFindControl(strip, @"agentTell");
+  MVCheck([@"agent: Take Over and Leave Note are at hand by their words, and no Hand Back" stringByAppendingString:in], seen(strip, @"agentTake") && seen(strip, @"agentTell") && !seen(strip, @"agentTellMark") && [leave.title isEqual:MVWord(@"Leave Note…")] && !seen(strip, @"agentBack") && !seen(strip, @"agentNoteDrop"), nil);
   // the strip is as wide whatever it says: what does not fit goes, when it was first and why after that
   BOOL turkish = MVTurkish();
   NSString *when = [@" · " stringByAppendingString:[NSDateFormatter localizedStringFromDate:[NSDate dateWithTimeIntervalSince1970:kCalledAt / 1000] dateStyle:NSDateFormatterNoStyle timeStyle:NSDateFormatterMediumStyle]];
@@ -141,7 +142,7 @@ static void checkBody(MVStage *stage, MVWindow *window, NSString *in) {
   [stage handle:@"taken" message:@{@"on": @NO}];
   MVPump(0.05);
   NSSize size = strip.frame.size;
-  MVCheck([@"agent: the strip is 440 wide and 48 high, 10 from the foot" stringByAppendingString:in], size.width == 440 && size.height == 48 && NSMinY(strip.frame) == 10 && NSWidth(tile.frame) == 28 && NSHeight(tile.frame) == 28, NSStringFromRect(strip.frame));
+  MVCheck([@"agent: the strip is 520 wide and 48 high, 10 from the foot" stringByAppendingString:in], size.width == 520 && size.height == 48 && NSMinY(strip.frame) == 10 && NSWidth(tile.frame) == 28 && NSHeight(tile.frame) == 28, NSStringFromRect(strip.frame));
   NSString *finder = @"/System/Library/CoreServices/Finder.app";
   NSMutableDictionary *app = [driving mutableCopy];
   app[@"app"] = finder;
@@ -195,7 +196,7 @@ static void checkTaken(MVStage *stage, MVWindow *window, NSMutableArray<NSDictio
 /// A word for the agent: typed at its button or by the menu, taken back while it waits, and read.
 static void checkNote(MVStage *stage, MVWindow *window, NSMutableArray<NSDictionary *> *sent, NSString *in) {
   NSMenuItem *item = itemNamed(window, @"tellAgent");
-  MVCheck([@"agent: the Device menu has Tell the Agent, on a key of its own" stringByAppendingString:in], item.enabled && [item.title isEqual:MVWord(@"Tell the Agent…")] && [item.keyEquivalent isEqual:@"m"] && item.keyEquivalentModifierMask == (NSEventModifierFlagCommand | NSEventModifierFlagControl), item.title);
+  MVCheck([@"agent: the Device menu has Leave the Agent a Note, on a key of its own" stringByAppendingString:in], item.enabled && [item.title isEqual:MVWord(@"Leave the Agent a Note…")] && [item.keyEquivalent isEqual:@"m"] && item.keyEquivalentModifierMask == (NSEventModifierFlagCommand | NSEventModifierFlagControl), item.title);
   [window control:item];
   MVAgentStrip *strip = window.agentStrip;
   MVPump(0.05);
@@ -239,7 +240,9 @@ static void checkRoom(MVStage *stage, MVWindow *window, NSString *in) {
     MVPump(0.05);
     [strip layoutSubtreeIfNeeded];
     MVWordsCut(strip, strip, cut);
-    for (NSString *name in @[@"agentTell", taken.boolValue ? @"agentBack" : @"agentTake", @"agentWords"])
+    // where its words would take the room of who is there, the note's button is its mark
+    if (seen(strip, @"agentTell") || ![MVFindControl(strip, @"agentTellMark").accessibilityLabel isEqual:MVWord(@"Leave Note…")]) [cut addObject:@"Leave Note…"];
+    for (NSString *name in @[@"agentTellMark", taken.boolValue ? @"agentBack" : @"agentTake", @"agentWords"])
       if (!seen(strip, name)) [cut addObject:name];
     if ([(id<MVFitsWords>)MVFindControl(strip, @"agentWords") cut]) [cut addObject:strip.title];
   }

@@ -98,7 +98,7 @@ static void checkOthers(NSMutableArray<NSString *> *wrong) {
   [window.inspector closeSend];
   MVSettings *settings = MVSettings.shared;
   [settings show];
-  for (NSArray<NSString *> *pane in @[@[MVSettingsText, @"Text"], @[MVSettingsWindow, @"Window"]]) {
+  for (NSArray<NSString *> *pane in @[@[MVSettingsGeneral, @"General"], @[MVSettingsWindow, @"Window"]]) {
     [settings showPane:pane[0]];
     [wrong addObject:wrongWith(settings.window, MVWord(pane[1])) ?: @""];
   }

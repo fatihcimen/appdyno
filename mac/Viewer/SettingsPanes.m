@@ -1,4 +1,4 @@
-// Settings' General, Window and Text panes: each control a choice kept for every window of the app, or, for notices and other
+// Settings' General and Window panes: each control a choice kept for every window of the app, or, for notices and other
 // apps, the switch the parent keeps where every server on this Mac reads it.
 #import "Choices.h"
 #import "LogText.h"
@@ -87,7 +87,8 @@ static const NSInteger kDesktop = 0;
 @implementation MVWindowSettings {
   NSView *_view;
   NSButton *_frame, *_copies;
-  NSPopUpButton *_folder;
+  NSPopUpButton *_folder, *_size;
+  NSTextField *_sample;
 }
 
 - (NSView *)view {
@@ -97,7 +98,15 @@ static const NSInteger kDesktop = 0;
   _folder = MVSettingsPopUp(@[], @"screenshotFolder", self, @selector(folderChosen:));
   _copies = MVSettingsBox(@"Copy each one to the clipboard too", @"screenshotCopies", self, @selector(copies:));
   NSTextField *saves = MVSettingsNote(@"Save Screenshot, ⌘S, saves the device's screen to this folder.");
+  _size = MVSettingsPopUp(@[@"Standard", @"Large", @"Larger"], @"paneTextSize", self, @selector(sizeChosen:));
+  NSTextField *grows = MVSettingsNote(@"For Logs, Network and Data, which macOS gives no text size of its own. Their rows grow with it, and long lines wrap to the pane.");
+  _sample = [NSTextField wrappingLabelWithString:MVWord(@"10:42:07.318  Info  Loaded 24 items")];
+  _sample.identifier = @"textSample";
+  _sample.textColor = MVQuietColor();
+  _sample.preferredMaxLayoutWidth = 320;
+  [_sample.widthAnchor constraintEqualToConstant:320].active = YES;
   _view = MVSettingsPage(@[@[MVSettingsName(@"Device frame:"), _frame], @[NSNull.null, frame],
+                           @[MVSettingsName(@"Text size:"), _size], @[NSNull.null, grows], @[NSNull.null, _sample],
                            @[MVSettingsName(@"Screenshots:"), _folder], @[NSNull.null, _copies], @[NSNull.null, saves]]);
   return _view;
 }
@@ -131,6 +140,13 @@ static const NSInteger kDesktop = 0;
   MVSettingsTick(_frame, MVFrameShown());
   MVSettingsTick(_copies, MVScreenshotCopies());
   [self fillFolders];
+  [_size selectItemAtIndex:MVPaneTextChosen()];
+  // the Logs pane's own size, as the size chosen grows it
+  _sample.font = MVPaneMono(MVLogFontSize, NSFontWeightRegular);
+}
+
+- (void)sizeChosen:(NSPopUpButton *)sender {
+  MVSetPaneText((MVPaneText)sender.indexOfSelectedItem);
 }
 
 - (void)frameShown:(NSButton *)sender {
@@ -156,38 +172,6 @@ static const NSInteger kDesktop = 0;
                   if (answer == NSModalResponseOK && panel.URL.path) MVSetChoice(MVScreenshotFolderKey, panel.URL.path);
                   [self fillFolders];
                 }];
-}
-
-@end
-
-@implementation MVTextSettings {
-  NSView *_view;
-  NSPopUpButton *_size;
-  NSTextField *_sample;
-}
-
-- (NSView *)view {
-  if (_view) return _view;
-  _size = MVSettingsPopUp(@[@"Standard", @"Large", @"Larger"], @"paneTextSize", self, @selector(sizeChosen:));
-  NSTextField *note = MVSettingsNote(@"For Logs, Network and Data, which macOS gives no text size of its own. Their rows grow with it, and long lines wrap to the pane.");
-  _sample = [NSTextField wrappingLabelWithString:MVWord(@"10:42:07.318  Info  Loaded 24 items in 180 ms")];
-  _sample.identifier = @"textSample";
-  _sample.textColor = MVQuietColor();
-  _sample.preferredMaxLayoutWidth = 320;
-  [_sample.widthAnchor constraintEqualToConstant:320].active = YES;
-  _view = MVSettingsPage(@[@[MVSettingsName(@"Text size:"), _size], @[NSNull.null, note], @[NSNull.null, _sample]]);
-  return _view;
-}
-
-- (void)refresh {
-  [self view];
-  [_size selectItemAtIndex:MVPaneTextChosen()];
-  // the Logs pane's own size, as the size chosen grows it
-  _sample.font = MVPaneMono(MVLogFontSize, NSFontWeightRegular);
-}
-
-- (void)sizeChosen:(NSPopUpButton *)sender {
-  MVSetPaneText((MVPaneText)sender.indexOfSelectedItem);
 }
 
 @end

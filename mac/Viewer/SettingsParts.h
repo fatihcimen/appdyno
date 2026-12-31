@@ -5,7 +5,7 @@
 NS_ASSUME_NONNULL_BEGIN
 
 /// Settings' panes by their identifiers, in the toolbar's order.
-extern NSString *const MVSettingsGeneral, *const MVSettingsWindow, *const MVSettingsText, *const MVSettingsFigma, *const MVSettingsMac;
+extern NSString *const MVSettingsGeneral, *const MVSettingsWindow, *const MVSettingsFigma, *const MVSettingsMac;
 
 /// Each row's name right-aligned before it, its controls in one column after, each group set apart from the one before,
 /// at the window's margins and width. A row whose first view is nil has no name: it is its group's next line.
@@ -33,8 +33,6 @@ void MVSettingsTick(NSButton *box, BOOL on);
 @interface MVGeneralSettings : NSObject <MVSettingsPane>
 @end
 @interface MVWindowSettings : NSObject <MVSettingsPane>
-@end
-@interface MVTextSettings : NSObject <MVSettingsPane>
 @end
 /// Figma's token, saved, tested and forgotten, its scopes and the frames kept, as the parent says they stand.
 @interface MVFigmaSettings : NSObject <MVSettingsPane>

@@ -9,7 +9,7 @@
 #import "WindowTitle.h"
 #import "Words.h"
 
-NSString *const MVSettingsGeneral = @"general", *const MVSettingsWindow = @"window", *const MVSettingsText = @"text", *const MVSettingsFigma = @"figma", *const MVSettingsMac = @"mac";
+NSString *const MVSettingsGeneral = @"general", *const MVSettingsWindow = @"window", *const MVSettingsFigma = @"figma", *const MVSettingsMac = @"mac";
 /// Settings' width, its margins, the column its controls stand in, and the room before a group and under a box's title.
 static const double kWide = 540, kMargin = 20, kColumn = 340, kGroupRoom = 14, kBoxIndent = 20;
 /// The pane shown last, kept by the window's own process.
@@ -21,13 +21,12 @@ static const NSInteger kBoxTag = 0x626f78;
 static NSDictionary<NSString *, NSArray<NSString *> *> *panes(void) {
   return @{MVSettingsGeneral: @[@"General", @"gearshape"],
            MVSettingsWindow: @[@"Window", @"macwindow"],
-           MVSettingsText: @[@"Text", @"textformat.size"],
            MVSettingsFigma: @[@"Figma", @"paintpalette"],
            MVSettingsMac: @[@"This Mac", @"desktopcomputer"]};
 }
 
 static NSArray<NSString *> *order(void) {
-  NSArray<NSString *> *all = @[MVSettingsGeneral, MVSettingsWindow, MVSettingsText, MVSettingsFigma];
+  NSArray<NSString *> *all = @[MVSettingsGeneral, MVSettingsWindow, MVSettingsFigma];
   return MVAppItems.shared.hasHub ? [all arrayByAddingObject:MVSettingsMac] : all;
 }
 
@@ -214,7 +213,7 @@ BOOL MVSettingsHeard(NSDictionary *message) {
 - (id<MVSettingsPane>)paneNamed:(NSString *)name {
   id<MVSettingsPane> pane = _made[name];
   if (pane) return pane;
-  NSDictionary<NSString *, Class> *kinds = @{MVSettingsGeneral: MVGeneralSettings.class, MVSettingsWindow: MVWindowSettings.class, MVSettingsText: MVTextSettings.class, MVSettingsFigma: MVFigmaSettings.class, MVSettingsMac: MVMacSettings.class};
+  NSDictionary<NSString *, Class> *kinds = @{MVSettingsGeneral: MVGeneralSettings.class, MVSettingsWindow: MVWindowSettings.class, MVSettingsFigma: MVFigmaSettings.class, MVSettingsMac: MVMacSettings.class};
   pane = [kinds[name] new];
   _made[name] = pane;
   return pane;

@@ -107,7 +107,7 @@ void MVSweepSettings(NSAppearanceName appearance, NSSize size, NSString *variant
   [settings show];
   NSWindow *window = settings.window;
   window.appearance = [NSAppearance appearanceNamed:appearance];
-  for (NSString *pane in @[MVSettingsGeneral, MVSettingsWindow, MVSettingsText, MVSettingsMac]) {
+  for (NSString *pane in @[MVSettingsGeneral, MVSettingsWindow, MVSettingsMac]) {
     [settings showPane:pane];
     MVSweepLook(window, [@"settings: " stringByAppendingString:pane]);
   }
@@ -179,7 +179,7 @@ void MVCheckSettingsSpeed(void) {
   NSMutableArray<NSString *> *said = [NSMutableArray array];
   double first = 0, again = 0;
   for (int round = 0; round < 2; round++)
-    for (NSString *pane in @[MVSettingsWindow, MVSettingsText, MVSettingsFigma, MVSettingsGeneral]) {
+    for (NSString *pane in @[MVSettingsWindow, MVSettingsFigma, MVSettingsGeneral]) {
       double ms = MVShownMs(window, ^{
         [settings showPane:pane];
       });

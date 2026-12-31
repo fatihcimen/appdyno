@@ -53,7 +53,7 @@ void MVCheckSelect(void) {
                                                                                                                           @"on": @YES}]] &&
                                                                                                             screen.inspects && [screen.clickDoes isEqual:@"copy"] && window.inspector.chosen == MVPaneLogs && window.nsWindow.firstResponder == screen,
           sent.description);
-  MVCheck(@"select: the capsule says what a click does, and the menu that it is on", [window.line.stringValue hasSuffix:MVWord(@"Click copies an element")] && selectItem(window).state == NSControlStateValueOn, window.line.stringValue);
+  MVCheck(@"select: the capsule says what a click does, and the menu that it is on", [window.line.stringValue hasSuffix:MVWord(@"A click copies how to find it")] && selectItem(window).state == NSControlStateValueOn, window.line.stringValue);
   [stage handle:@"element"
         message:@{@"role": @"button",
                   @"label": @"Send",

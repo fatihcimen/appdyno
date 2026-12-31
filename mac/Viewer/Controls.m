@@ -58,7 +58,7 @@ static const MVControlRow kControls[] = {
     {"compareDesign", "Compare with Design…", "square.on.square.dashed", 0, 0, "None"},
     // the strip's at the device's foot, for a device no agent is on yet too; the first reads Hand Back while it is taken
     {"takeOver", "Take Over", "person", 't', kCmd | kCtl, "None"},
-    {"tellAgent", "Tell the Agent…", "text.bubble", 'm', kCmd | kCtl, "None"},
+    {"tellAgent", "Leave the Agent a Note…", "text.bubble", 'm', kCmd | kCtl, "None"},
     {"reconnect", "Reconnect", "arrow.clockwise", 'r', kCmd | kShift, "View"},
     {"back", "Back", "chevron.backward", '[', kCmd, "Device"},
     {"home", "Home", "house", 'h', kCmd | kShift, "Device"},

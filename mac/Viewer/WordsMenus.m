@@ -86,7 +86,7 @@ const MVWordRow MVWordTableMenus[] = {
     {"Large", "Büyük"},
     {"Larger", "Daha Büyük"},
     {"For Logs, Network and Data, which macOS gives no text size of its own. Their rows grow with it, and long lines wrap to the pane.", "macOS'un kendi metin boyutu vermediği Loglar, Ağ ve Veri için. Satırları onunla büyür, uzun satırlar panele sığacak biçimde alta geçer."},
-    {"10:42:07.318  Info  Loaded 24 items in 180 ms", "10:42:07.318  Bilgi  24 öğe 180 ms'de yüklendi"},
+    {"10:42:07.318  Info  Loaded 24 items", "10:42:07.318  Bilgi  24 öğe yüklendi"},
     {"Token:", "Token:"},
     {"Paste a personal access token", "Kişisel erişim token'ı yapıştırın"},
     {"Figma token", "Figma token'ı"},

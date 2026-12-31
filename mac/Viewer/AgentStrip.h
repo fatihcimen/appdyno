@@ -30,7 +30,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)finish;
 /// Take Over, or Hand Back while a person has the device.
 - (void)turn:(nullable id)sender;
-/// Tell the Agent…: a field over the strip, or over the stage's foot while it is away.
+/// Leave Note…: a field over the strip, or over the stage's foot while it is away.
 - (void)tell:(nullable id)sender;
 /// Under the device, whose frame in the stage this is.
 - (void)sitUnder:(NSRect)device;

@@ -30,7 +30,7 @@ static NSMutableArray<MVToolbar *> *keptIn(NSView *room) {
 /// Mission Control, and the bar says it, as the system's own title fades to 2:1 in a window behind others.
 - (void)showState {
   // how a click reaches the device where it does not yet, beside the state: a dimmed picture alone said nothing
-  NSString *picks = [_view.clickDoes isEqual:@"assert"] ? @"Click asserts an element" : @"Click copies an element";
+  NSString *picks = [_view.clickDoes isEqual:@"assert"] ? @"A click checks it is there" : @"A click copies how to find it";
   _line.input = _view.clickDoes ? picks : !_view.inputOn ? @"View only"
                                       : _view.armed      ? nil
                                                          : @"Click to control";

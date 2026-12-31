@@ -2,7 +2,7 @@
 // as wide whatever it says, so that no button moves under the pointer as the agent's calls go by.
 import AppKit
 
-private let high = 48.0, foot = 10.0, widest = 440.0, leastWords = 104.0, gap = 8.0
+private let high = 48.0, foot = 10.0, widest = 520.0, leastWords = 104.0, gap = 8.0
 /// As far from the ends as from above and below.
 private let inset = 10.0
 /// How long it stands past an agent's last call: gone between two of its turns, the device changed its size each time.
@@ -141,8 +141,10 @@ private struct Asked: Equatable {
   private lazy final var drop = MVSymbolButton(
     named: "agentNoteDrop", symbol: "xmark.circle.fill", size: 14, label: "Delete Note", target: self,
     action: #selector(dropNote))
-  private lazy final var say = MVSymbolButton(
-    named: "agentTell", symbol: MVControlSymbol("tellAgent"), size: 15, label: "Tell the Agent…", target: self,
+  private lazy final var say = MVPlaceButton("Leave Note…", "agentTell", self, #selector(tell(_:)))
+  /// The same where its words would take the room of who is there and what it did.
+  private lazy final var sayMark = MVSymbolButton(
+    named: "agentTellMark", symbol: MVControlSymbol("tellAgent"), size: 15, label: "Leave Note…", target: self,
     action: #selector(tell(_:)))
   private lazy final var take = MVPlaceButton("Take Over", "agentTake", self, #selector(pressed(_:)))
   private lazy final var back = MVPlacePrimary("Hand Back", "agentBack", self, #selector(pressed(_:)))
@@ -177,16 +179,17 @@ private struct Asked: Equatable {
     let least = words.widthAnchor.constraint(greaterThanOrEqualToConstant: leastWords)
     least.priority = .init(950)
     least.isActive = true
+    say.toolTip = MVWord("The agent reads it with its next call on this device.")
     take.toolTip = MVWord("What the agent does here waits until you hand the device back")
     back.toolTip = MVWord("The agent reads the screen again, then goes on")
     done.keyEquivalent = "\r"
     drop.paint("xmark.circle.fill", color: MVQuietColor())
-    let row = NSStackView(views: [tile, words, drop, say, take, back, cannot, done])
+    let row = NSStackView(views: [tile, words, drop, say, sayMark, take, back, cannot, done])
     row.spacing = gap
     row.setCustomSpacing(inset, after: tile)
     row.edgeInsets = NSEdgeInsets(top: 0, left: inset, bottom: 0, right: inset)
     // where the stage is narrower than all of it, the menu still has this one
-    row.setVisibilityPriority(.detachOnlyIfNecessary, for: say)
+    row.setVisibilityPriority(.detachOnlyIfNecessary, for: sayMark)
     MVPinEdges(row, card)
     MVPinEdges(card, self)
     show()
@@ -268,7 +271,7 @@ private struct Asked: Equatable {
     }
     let isAsked = asked != nil
     // what is asked has the room of the note's two buttons, and takes a word back itself
-    (drop.isHidden, say.isHidden) = (isAsked || left?.isRead != false, isAsked)
+    drop.isHidden = isAsked || left?.isRead != false
     (take.isHidden, back.isHidden) = (isAsked || isTaken, isAsked || !isTaken)
     (cannot.isHidden, done.isHidden) = (!isAsked, !isAsked)
     isHidden = !(isAsked || isHere || isTaken || left != nil || going != nil)
@@ -280,6 +283,7 @@ private struct Asked: Equatable {
   /// Made to fit the stage as wide as it is now, and how tall it then stands: a line taller where what is asked needs
   /// one. Its tile makes way for who asks and for what, where there is no room for both.
   private final func fitted() -> Double {
+    (say.isHidden, sayMark.isHidden) = (asked != nil || wide < widest, asked != nil || wide >= widest)
     let free = wide - 2 * inset - cannot.fittingSize.width - done.fittingSize.width - 2 * gap
     let beside = free - AgentTile.side - inset
     tile.isHidden = asked != nil && beside < words.named
@@ -319,7 +323,7 @@ private struct Asked: Equatable {
 
   func tell(_: Any?) {
     guard let stage = superview else { return }
-    note.ask(at: say, in: stage, foot: foot)
+    note.ask(at: say.isHidden ? sayMark : say, in: stage, foot: foot)
   }
 
   // MARK: - What the agent asks of the person

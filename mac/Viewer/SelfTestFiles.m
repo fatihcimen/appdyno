@@ -368,7 +368,7 @@ void MVCheckKeyboard(void) {
   MVCheck(@"input: a click or a right click that asserts reaches no device", [did isEqual:(@[@"pick", @"pick"])] && [[sent valueForKey:@"as"] isEqual:(@[@"assert", @"assert"])], [did componentsJoinedByString:@", "]);
   screen.clickDoes = nil;
   screen.inputOn = NO;
-  MVCheck(@"input: a click that asserts an element says so beside the state, and the pointer is a crosshair, then not allowed where a window takes no input", [picks hasSuffix:@" · Click asserts an element"] && picking == NSCursor.crosshairCursor && screen.shownCursor == NSCursor.operationNotAllowedCursor && [opened.line.stringValue hasSuffix:@" · View only"], picks);
+  MVCheck(@"input: a click that asserts an element says so beside the state, and the pointer is a crosshair, then not allowed where a window takes no input", [picks hasSuffix:@" · A click checks it is there"] && picking == NSCursor.crosshairCursor && screen.shownCursor == NSCursor.operationNotAllowedCursor && [opened.line.stringValue hasSuffix:@" · View only"], picks);
   [opened.nsWindow orderOut:nil];
   [waits.nsWindow orderOut:nil];
 }
