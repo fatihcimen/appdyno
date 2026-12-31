@@ -271,9 +271,9 @@ static void fill(MVWindow *window, NSInteger pane) {
                                       @{@"at": @2000,
                                         @"ok": @NO,
                                         @"ms": @2001,
-                                        @"said": @"Tap",
+                                        @"said": @"Could not tap “%@”",
                                         @"on": @"Continue",
-                                        @"failure": @"Not found on the screen"}]}];
+                                        @"failure": @"Not on the screen"}]}];
     // listed on a later pass: an empty pane looked at has no words to cut
     MVPumpUntilLines(window.inspector.activity, 1);
   }

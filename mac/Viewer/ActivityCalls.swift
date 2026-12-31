@@ -38,25 +38,31 @@ struct ActivityCall {
   let isFailed: Bool
   let client: String
   private(set) var title: String
+  /// Why it failed, where the parent says.
+  let why: String?
   /// Its row's second line, and all of it as a screen reader reads it.
   let line: String
   private(set) var says: String
 
-  /// What it did, in its words or the tool's, at what, and why it failed.
+  /// What it did, in its words or the tool's, or could not do, at what, and why it failed.
   init(_ told: Told) {
     let long = told.number("ms") ?? 0
     start = told.number("at") ?? 0
     end = start + long
     isFailed = told.flag("ok") != true
     client = told.words("client") ?? ""
-    // what it did names what it touched as the app does: `Tapped Settings` keeps its Settings
-    var did = MVSentence(told.words("said") ?? "")
-    if let what = told.words("on") { did += " “\(what)”" }
-    // a mark is drawn, and a person who cannot see it hears the word
-    title = isFailed ? MVFormat("Failed: %@", [did]) : did
-    let when = clockWords(start), took = took(long), failure = told.words("failure").map(MVWord)
-    line = failure.map { "\($0) · \(when)" } ?? "\(when) · \(took)"
-    says = [title, failure, when, MVFormat("Took %@", [took])].compactMap { $0 }.joined(separator: ", ")
+    let said = told.words("said") ?? "", what = told.words("on")
+    if isFailed {
+      // a sentence with a place for what it was aimed at, whose words stay as they are
+      title = what.map { MVFormat(said, [$0]) } ?? MVWord(said)
+    } else {
+      // what it did names what it touched as the app does: `Tapped Settings` keeps its Settings
+      title = MVSentence(said) + (what.map { " “\($0)”" } ?? "")
+    }
+    let when = clockWords(start), took = took(long)
+    why = told.words("failure").map(MVWord)
+    line = why.map { "\($0) · \(when)" } ?? "\(when) · \(took)"
+    says = [title, why, when, MVFormat("Took %@", [took])].compactMap { $0 }.joined(separator: ", ")
   }
 
   /// Its words with each app the device lists by its name: `Launched dev.appdyno.fixture` reads Launched appdyno
@@ -72,6 +78,22 @@ struct ActivityCall {
     if named == title { return }
     says = says.replacingOccurrences(of: title, with: named)
     title = named
+  }
+
+  /// On one line, from all of it to the least that is said where there is no room: when goes first, then why, then the
+  /// end of what it was aimed at, so that what became of it stands whole.
+  var oneLine: [String] {
+    let whole = why.map { "\(title): \(MVWithin($0))" } ?? title
+    return ["\(whole) · \(clockWords(start))", whole, title] + [24, 16, 8].compactMap(aimed(within:))
+  }
+
+  /// Its words with no more than `most` characters of what stands in quotes; none where that is no longer.
+  private func aimed(within most: Int) -> String? {
+    guard let from = title.firstIndex(of: "“"), let to = title.lastIndex(of: "”"), from < to else { return nil }
+    let what = title[title.index(after: from)..<to]
+    if what.count <= most { return nil }
+    let cut = what.prefix(most).trimmingCharacters(in: .whitespaces)
+    return "\(title[...from])\(cut)…\(title[to...])"
   }
 
   /// As Copy puts it on the pasteboard: its row's two lines on one.

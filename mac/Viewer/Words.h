@@ -13,6 +13,9 @@ extern const size_t MVWordCount, MVWordCountClients, MVWordCountHelp, MVWordCoun
 /// The Network window's rules, and their form.
 extern const MVWordRow MVWordTableRules[];
 extern const size_t MVWordCountRules;
+/// What a call could not do.
+extern const MVWordRow MVWordTableCalls[];
+extern const size_t MVWordCountCalls;
 /// The Network window where no list stands.
 extern const MVWordRow MVWordTableNetworkRoom[];
 extern const size_t MVWordCountNetworkRoom;
@@ -52,6 +55,8 @@ void MVTestTurkish(BOOL on);
 BOOL MVTurkish(void);
 /// Words begun as a sentence, where the first is no name that keeps its own case, as iOS does.
 NSString *MVCapitalized(NSString *words);
+/// A sentence said after a colon in another: its first letter small, in the Mac's language.
+NSString *MVWithin(NSString *sentence);
 /// A number with the Mac's decimal mark, and `%` on the side its language puts it.
 NSString *MVPercent(double value);
 /// The same for a number with one decimal.

@@ -11,8 +11,10 @@ import {
 import { LEAN_FEATURES, NO_RUNTIME, NOT_READY, PHONE_PREFS } from '@appdyno/driver-apple';
 import { ASKED, DATA_LOSS, shareLines, type RunRecord } from '@appdyno/ops';
 import {
+  CALL_UNNAMED,
   CALL_WORDS,
   DONE_WORDS,
+  NOT_ON_SCREEN,
   CAPABILITY_WORDS,
   capturedNote,
   CREATE_REFUSED,
@@ -72,6 +74,7 @@ const rows = [
   'WordsRules.m',
   'WordsAccessibility.m',
   'WordsActivity.m',
+  'WordsCalls.m',
   'WordsPerf.m',
   'WordsFlow.m',
   'WordsDesign.m',
@@ -170,10 +173,15 @@ describe('the table of words', () => {
   });
 
   it('has what the Activity pane says a call did and why one failed, as the parent names each', () => {
-    const said = [CALL_WORDS, DONE_WORDS, OWN_WORDS, REFUSAL_WORDS].flatMap((words) =>
-      Object.values(words),
-    );
+    const said = [DONE_WORDS, OWN_WORDS, REFUSAL_WORDS].flatMap((words) => Object.values(words));
     expect(said.filter((w) => !known(w))).toEqual([]);
+    // filled by name, so each is a row as it stands
+    const failed = [
+      CALL_UNNAMED,
+      NOT_ON_SCREEN,
+      ...Object.values(CALL_WORDS).flatMap((w) => Object.values(w)),
+    ];
+    expect(failed.filter((w) => !english.has(w))).toEqual([]);
     // what a tool says it did, once the parent has made it a person's line
     const done = [
       'Tapped Sign in',

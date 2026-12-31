@@ -221,7 +221,7 @@ Pencere cihazı kimsenin elinden almaz: ajan çalışırken de açılır ve doku
 
 Ajan pencereleri `show_mirror` ile açar ve kapatır. Bu yoldan ona görüntü gitmez; ekrana `take_screenshot` ile bakar. İlk pencerenin açılması 45 s'den uzun sürebilir; çağrı o zaman `TIMEOUT` yanıtlar ve aynı çağrı yinelenince o pencereyi bekler.
 
-Cihazın altındaki şerit ajanın adını ve en son ne yaptığını söyler. Tüm liste için ona tıklayın. Ajanın son çağrısından 10 dakika sonra gider.
+Cihazın altındaki şerit ajanın adını ve en son ne yaptığını ya da neyi neden yapamadığını söyler. Tüm liste için ona tıklayın. Ajanın son çağrısından 10 dakika sonra gider.
 
 ### Devralmak ve geri vermek
 

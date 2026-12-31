@@ -27,11 +27,13 @@ static NSLocale *locale(void) {
 }
 
 /// The tables whose rows with a `%@` are filled by name and never guessed from a label: Help's, the rules', whose
-/// "%@ waits %@" would take a part of another's sentence, and those of a request's card, as `%@ of %@` and `%@ before`.
+/// "%@ waits %@" would take a part of another's sentence, those of a request's card, as `%@ of %@` and `%@ before`, and
+/// what a call could not do.
 static void eachNamed(void (^take)(const MVWordRow *, size_t)) {
   take(MVWordTableHelp, MVWordCountHelp);
   take(MVWordTableRules, MVWordCountRules);
   take(MVWordTableNetworkCard, MVWordCountNetworkCard);
+  take(MVWordTableCalls, MVWordCountCalls);
 }
 
 /// Each other table in its order.
@@ -308,6 +310,12 @@ NSString *MVCount(NSUInteger count) {
 NSString *MVPercent(double value) {
   NSString *number = value == round(value) ? [NSString stringWithFormat:@"%.0f", value] : MVDecimal(value);
   return MVTurkish() ? [@"%" stringByAppendingString:number] : [number stringByAppendingString:@"%"];
+}
+
+NSString *MVWithin(NSString *sentence) {
+  if (!sentence.length) return sentence;
+  NSString *first = [[sentence substringToIndex:1] lowercaseStringWithLocale:locale()];
+  return [first stringByAppendingString:[sentence substringFromIndex:1]];
 }
 
 NSString *MVCapitalized(NSString *words) {

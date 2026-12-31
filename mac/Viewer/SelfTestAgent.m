@@ -6,14 +6,25 @@
 #import "WindowParts.h"
 #import "Words.h"
 
-static NSDictionary *call(NSString *said, BOOL ok) {
-  NSMutableDictionary *call = [@{@"at": @(MVNowMs()),
-                                 @"ms": @120,
-                                 @"ok": @(ok),
-                                 @"said": said,
-                                 @"client": @"Acme Agent"} mutableCopy];
-  if (!ok) call[@"failure"] = @"Not found";
-  return @{@"calls": @[call]};
+static const double kCalledAt = 1700000000000;
+
+static NSDictionary *call(NSString *said) {
+  return @{@"calls": @[@{@"at": @(kCalledAt),
+                         @"ms": @120,
+                         @"ok": @YES,
+                         @"said": said,
+                         @"client": @"Acme Agent"}]};
+}
+
+/// A tap that failed, `why`, at the element `on`.
+static NSDictionary *failed(NSString *on, NSString *why) {
+  return @{@"calls": @[@{@"at": @(kCalledAt),
+                         @"ms": @120,
+                         @"ok": @NO,
+                         @"said": @"Could not tap “%@”",
+                         @"on": on,
+                         @"failure": why,
+                         @"client": @"Acme Agent"}]};
 }
 
 static NSDictionary *note(NSString *text, BOOL read) {
@@ -48,7 +59,7 @@ static NSRect inStage(MVWindow *window, NSString *key) {
 /// It comes with an agent's first call, under the device, and goes some minutes past its last.
 static void checkComes(MVStage *stage, MVWindow *window, NSString *in) {
   NSRect alone = inStage(window, @"_frame");
-  [stage handle:@"activity" message:call(@"Tapped Old", YES)];
+  [stage handle:@"activity" message:call(@"Tapped Old")];
   MVCheck([@"agent: what a device kept from before brings no agent to its foot" stringByAppendingString:in], !window.agentStrip || window.agentStrip.hidden, nil);
   [stage handle:@"agent"
         message:@{@"driving": @YES,
@@ -57,7 +68,7 @@ static void checkComes(MVStage *stage, MVWindow *window, NSString *in) {
   MVAgentStrip *strip = window.agentStrip;
   NSString *first = strip.line;
   [stage handle:@"apps" message:@{@"apps": @[@{@"id": @"dev.acme.shop", @"name": @"Shop"}]}];
-  [stage handle:@"activity" message:call(@"Launched dev.acme.shop", YES)];
+  [stage handle:@"activity" message:call(@"Launched dev.acme.shop")];
   MVPump(0.05);
   NSRect at = strip.frame, device = inStage(window, @"_frame");
   MVCheck([@"agent: who is on the device and what it did last stand under it, an app by its name" stringByAppendingString:in], !strip.hidden && [strip.title isEqual:@"Acme Agent"] && [first isEqual:MVWord(@"Working on this device")] && [strip.line containsString:@"Shop"] && ![strip.line containsString:@"dev."], [NSString stringWithFormat:@"%@ | %@ | %@", strip.title, first, strip.line]);
@@ -65,14 +76,27 @@ static void checkComes(MVStage *stage, MVWindow *window, NSString *in) {
   MVCheck([@"agent: what is told of the window's words has these two, drawn by a button with no title" stringByAppendingString:in], [words containsObject:[NSString stringWithFormat:@"%@\n%@", strip.title, strip.line]], [words componentsJoinedByString:@"|"]);
   MVCheck([@"agent: it covers no part of the device, which makes room for it" stringByAppendingString:in], NSMinY(device) >= NSMaxY(at) && NSMinY(at) >= 8 && NSHeight(device) < NSHeight(alone) && fabs(NSMidX(at) - NSMidX(device)) <= 1, [NSString stringWithFormat:@"%@ over %@, alone %@", NSStringFromRect(device), NSStringFromRect(at), NSStringFromRect(alone)]);
   MVCheck([@"agent: Take Over and Tell the Agent are at hand, and no Hand Back" stringByAppendingString:in], seen(strip, @"agentTake") && seen(strip, @"agentTell") && !seen(strip, @"agentBack") && !seen(strip, @"agentNoteDrop"), nil);
-  [stage handle:@"activity" message:call(@"Tapped Pay", NO)];
-  MVCheck([@"agent: a call that failed says so" stringByAppendingString:in], [strip.line isEqual:MVFormat(@"Failed: %@", @[MVSentence(@"Tapped Pay")])], strip.line);
+  // the strip is as wide whatever it says: what does not fit goes, when it was first and why after that
+  BOOL turkish = MVTurkish();
+  NSString *when = [@" · " stringByAppendingString:[NSDateFormatter localizedStringFromDate:[NSDate dateWithTimeIntervalSince1970:kCalledAt / 1000] dateStyle:NSDateFormatterNoStyle timeStyle:NSDateFormatterMediumStyle]];
+  NSString *why = turkish ? @": ekranda yok" : @": not on the screen";
+  NSString *pressed = turkish ? @"“Continue” öğesine dokunamadı" : @"Could not tap “Continue”";
+  NSString *cut = turkish ? @"“the details of the deliv…” öğesine dokunamadı" : @"Could not tap “the details of the deliv…”";
+  NSString *element = @"the details of the delivery to the office on the third floor";
+  NSMutableArray<NSString *> *lines = [NSMutableArray arrayWithObject:strip.line];
+  for (NSString *on in @[@"Continue", element]) {
+    [stage handle:@"activity" message:failed(on, @"Not on the screen")];
+    [lines addObject:strip.line];
+  }
+  NSString *whole = MVFindControl(strip, @"agentWords").toolTip;
+  MVCheck([@"agent: a call says when where that fits, one that failed what it could not do and why, and an element of many words is cut, never what became of it" stringByAppendingString:in], [lines[0] hasSuffix:when] && [lines[1] isEqual:[pressed stringByAppendingString:why]] && [lines[2] isEqual:cut], [lines componentsJoinedByString:@" | "]);
+  MVCheck([@"agent: all of it stands under the pointer" stringByAppendingString:in], [whole containsString:element] && [whole containsString:why] && [whole hasSuffix:when], whole);
   [window showPane:MVPaneLogs];
   [MVFindControl(strip, @"agentWords") performClick:nil];
   MVCheck([@"agent: a click on what it did opens all it did" stringByAppendingString:in], window.inspector.chosen == MVPaneActivity, nil);
   NSRect stood = inStage(window, @"_frame");
   [stage handle:@"agent" message:@{@"driving": @NO}];
-  MVCheck([@"agent: between two of its turns it stays, with what it did last, and the device keeps its size" stringByAppendingString:in], !strip.hidden && [strip.title isEqual:@"Acme Agent"] && [strip.line hasPrefix:MVFormat(@"Failed: %@", @[MVSentence(@"Tapped Pay")])] && NSEqualRects(stood, inStage(window, @"_frame")), strip.line);
+  MVCheck([@"agent: between two of its turns it stays, with what it did last, and the device keeps its size" stringByAppendingString:in], !strip.hidden && [strip.title isEqual:@"Acme Agent"] && [strip.line isEqual:lines[2]] && NSEqualRects(stood, inStage(window, @"_frame")), strip.line);
   [strip forget];
   MVCheck([@"agent: minutes after its last call it goes, and the device has its room again" stringByAppendingString:in], strip.hidden && strip.room == 0 && NSHeight(inStage(window, @"_frame")) == NSHeight(alone), NSStringFromRect(inStage(window, @"_frame")));
 }

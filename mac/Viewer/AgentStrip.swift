@@ -11,16 +11,20 @@ private let fieldWide = 268.0
 
 /// Who over what, on two lines it draws itself; a click opens all the agent did.
 private final class AgentWords: MVBarButton, MVFitsWords {
-  private(set) var who = "", what = ""
+  private(set) var who = ""
+  /// All it has to say under who, then the same in fewer words, to the least: the first that fits its width stands.
+  private var ways = [""]
+  var what: String { ways.first { wide($0, fonts.what) <= bounds.width } ?? ways.last ?? "" }
   /// Which of the two are the window's own words, and not an agent's name or its call: those are never cut.
   private var own = (who: false, what: false)
   private let fonts = (who: NSFont.systemFont(ofSize: 13, weight: .semibold), what: NSFont.systemFont(ofSize: 12))
 
-  func say(_ who: String, _ what: String, own: (who: Bool, what: Bool)) {
-    if (who, what) == (self.who, self.what) { return }
-    (self.who, self.what, self.own) = (who, what, own)
-    toolTip = what
-    setAccessibilityLabel("\(who), \(what)")
+  func say(_ who: String, _ ways: [String], own: (who: Bool, what: Bool)) {
+    if (who, ways) == (self.who, self.ways) { return }
+    (self.who, self.ways, self.own) = (who, ways, own)
+    // whole under the pointer and to a screen reader, whatever stands
+    toolTip = ways.first
+    setAccessibilityLabel("\(who), \(ways.first ?? "")")
     needsDisplay = true
   }
 
@@ -35,7 +39,8 @@ private final class AgentWords: MVBarButton, MVFitsWords {
 
   private func write(_ words: String, _ font: NSFont, _ ink: NSColor, _ box: NSRect) {
     let style = NSMutableParagraphStyle()
-    style.lineBreakMode = .byTruncatingTail
+    // in its middle, where an element's long words stand: what was done to them is said at the end in Turkish
+    style.lineBreakMode = .byTruncatingMiddle
     (words as NSString).draw(in: box, withAttributes: [.font: font, .foregroundColor: ink, .paragraphStyle: style])
   }
 
@@ -43,11 +48,11 @@ private final class AgentWords: MVBarButton, MVFitsWords {
   override var focusRingMaskBounds: NSRect { bounds }
 
   var shownWords: String { "\(who)\n\(what)" }
+  private func wide(_ words: String, _ font: NSFont) -> CGFloat {
+    ceil((words as NSString).size(withAttributes: [.font: font]).width)
+  }
   var needs: CGFloat {
-    func wide(_ words: String, _ font: NSFont) -> CGFloat {
-      ceil((words as NSString).size(withAttributes: [.font: font]).width)
-    }
-    return max(own.who ? wide(who, fonts.who) : 0, own.what ? wide(what, fonts.what) : 0)
+    max(own.who ? wide(who, fonts.who) : 0, own.what ? wide(what, fonts.what) : 0)
   }
   var cut: Bool { needs > bounds.width }
 }
@@ -189,8 +194,8 @@ private struct Left {
 
   private final func show() {
     let named = client.isEmpty ? MVWord("An AI client") : client
-    let (what, isOwn) = saying()
-    words.say(isTaken ? MVWord("You have the device") : named, what, own: (isTaken || client.isEmpty, isOwn))
+    let (ways, isOwn) = saying()
+    words.say(isTaken ? MVWord("You have the device") : named, ways, own: (isTaken || client.isEmpty, isOwn))
     tile.who = isTaken ? .person : .agent(name: named, app: app, isHere: isHere)
     card.ring = isTaken ? MVAccent() : isHere ? MVAgent() : nil
     drop.isHidden = left?.isRead != false
@@ -201,16 +206,17 @@ private struct Left {
     onMove?()
   }
 
-  /// Its second line, and whether that is the window's own words: a word left for the agent first, as a person waits to
-  /// see it read; then who waits for the device; then what the agent did last, and when where it is no longer at it.
-  private final func saying() -> (String, Bool) {
+  /// Its second line, from all of it to its least, and whether that is the window's own words: a word left for the
+  /// agent first, as a person waits to see it read; then who waits for the device; then what the agent did last, or
+  /// could not do and why, and when.
+  private final func saying() -> ([String], Bool) {
     if let left {
-      return (MVFormat(left.isRead ? "Read: “%@”" : "Reads with its next call: “%@”", [left.text]), false)
+      return ([MVFormat(left.isRead ? "Read: “%@”" : "Reads with its next call: “%@”", [left.text])], false)
     }
-    if isTaken, client.isEmpty { return (MVWord("Agents wait meanwhile"), true) }
-    if isTaken { return (MVFormat("%@ waits meanwhile", [client]), false) }
-    guard let last else { return (MVWord("Working on this device"), true) }
-    return (isHere ? last.title : "\(last.title) · \(clockWords(last.start))", false)
+    if isTaken, client.isEmpty { return ([MVWord("Agents wait meanwhile")], true) }
+    if isTaken { return ([MVFormat("%@ waits meanwhile", [client])], false) }
+    guard let last else { return ([MVWord("Working on this device")], true) }
+    return (last.oneLine, false)
   }
 
   @objc(sitUnder:) func sitUnder(_ device: NSRect) {

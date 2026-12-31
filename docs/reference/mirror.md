@@ -221,7 +221,7 @@ A window does not take the device from anyone: it opens while an agent works, an
 
 An agent opens and closes windows with `show_mirror`. No picture passes to it that way; it looks with `take_screenshot`. A first window can take longer than 45 s to open, and the call then answers `TIMEOUT`: the same call again waits for that window.
 
-A strip under the device names the agent and says what it did last. Click it for the whole list. It goes 10 minutes after the agent's last call.
+A strip under the device names the agent and says what it did last, or what it could not do and why. Click it for the whole list. It goes 10 minutes after the agent's last call.
 
 ### Take over and hand back
 

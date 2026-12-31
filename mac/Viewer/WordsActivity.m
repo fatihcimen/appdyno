@@ -1,5 +1,6 @@
 // The words of the Activity pane: what an agent did on a device, why a call failed, and the pane's own. The same table as
-// `WordsTable.m`, in a file of its own; the parent's words for a call and a failure are `CALL_WORDS` and `REFUSAL_WORDS`.
+// `WordsTable.m`, in a file of its own; the parent's words for a failure are `REFUSAL_WORDS`, and those for a call that
+// failed are in `WordsCalls.m`.
 #import "Words.h"
 
 const MVWordRow MVWordTableActivity[] = {
@@ -72,32 +73,6 @@ const MVWordRow MVWordTableActivity[] = {
     {"Compared performance", "Performans karşılaştırıldı"},
     {"Ran a flow", "Bir flow çalıştırıldı"},
     {"Used the debugger", "Hata ayıklayıcı kullanıldı"},
-    // a tool, for a call that failed
-    {"Choose the device", "Cihazı seç"},
-    {"Manage a simulator", "Bir simulator'ı yönet"},
-    {"Change a setting", "Bir ayarı değiştir"},
-    {"Reading the screen", "Ekranı okuma"},
-    {"Take a screenshot", "Ekran görüntüsü al"},
-    {"Check an element", "Bir öğeyi denetle"},
-    {"Check the screen", "Ekranı denetle"},
-    {"Tap", "Dokun"},
-    {"Swipe", "Kaydır"},
-    {"Type text", "Metin yaz"},
-    {"Press a key", "Bir tuşa bas"},
-    {"Run steps", "Adımları çalıştır"},
-    {"Answer an alert", "Bir uyarıyı yanıtla"},
-    {"Launch an app", "Bir uygulamayı başlat"},
-    {"Manage an app", "Bir uygulamayı yönet"},
-    {"Move files", "Dosyaları taşı"},
-    {"Send a push", "Bildirim gönder"},
-    {"Reading the logs", "Logları okuma"},
-    {"Capture network traffic", "Ağ trafiğini yakala"},
-    {"Inspect the app", "Uygulamayı incele"},
-    {"Record the session", "Oturumu kaydet"},
-    {"Measure performance", "Performansı ölç"},
-    {"Compare performance", "Performansı karşılaştır"},
-    {"Run a flow", "Bir flow çalıştır"},
-    {"Debug the app", "Uygulamada hata ayıkla"},
     // why a call failed, by its code
     {"Took too long", "Çok uzun sürdü"},
     {"Stopped before it ended", "Bitmeden durduruldu"},
@@ -107,7 +82,6 @@ const MVWordRow MVWordTableActivity[] = {
     {"The device agent was of another version", "Cihaz ajanı başka bir sürümdeydi"},
     {"Not possible on this device", "Bu cihazda yapılamıyor"},
     {"A permission was needed", "Bir izin gerekiyordu"},
-    {"Not found on the screen", "Ekranda bulunamadı"},
     {"No field had the keyboard", "Klavye hiçbir alanda değildi"},
     {"The app was not running", "Uygulama çalışmıyordu"},
     {"Not allowed by the server's settings", "Sunucunun ayarları izin vermedi"},

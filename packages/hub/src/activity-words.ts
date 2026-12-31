@@ -4,38 +4,55 @@ import type { ErrorCode } from '@appdyno/protocol';
 /** The calls the Activity pane never lists, as `NOT_ACTIVITY` keeps them out of the file it reads. */
 type Listed = Exclude<OpName, 'show_mirror' | 'ask_person' | 'list_devices'>;
 
+/** What a call can be aimed at, by the argument that says so. */
+type Aim = 'element' | 'key' | 'app';
+
 /**
- * Each tool that acts on a device, named as a person would ask for it, for a call that failed and so did not do it: a
- * tool added has no line here and fails the build.
+ * What a call was to do, for one that failed and so did not do it: by itself (`plain`), and at what it was aimed at,
+ * whose name the window puts in the `%@`. "Failed: Tap" left a person to guess what became of it, and in Turkish read
+ * as an order to tap. A tool added has no line here and fails the build.
  */
-export const CALL_WORDS: Record<Listed, string> = {
-  use_device: 'Choose the device',
-  manage_simulator: 'Manage a simulator',
-  set_device: 'Change a setting',
-  read_screen: 'Reading the screen',
-  take_screenshot: 'Take a screenshot',
-  check_element: 'Check an element',
-  check_screen: 'Check the screen',
-  tap_screen: 'Tap',
-  swipe_screen: 'Swipe',
-  type_text: 'Type text',
-  press_key: 'Press a key',
-  run_steps: 'Run steps',
-  answer_alert: 'Answer an alert',
-  launch_app: 'Launch an app',
-  manage_app: 'Manage an app',
-  transfer_files: 'Move files',
-  open_link: 'Open a link',
-  send_push: 'Send a push',
-  read_logs: 'Reading the logs',
-  capture_network: 'Capture network traffic',
-  inspect_app: 'Inspect the app',
-  record_session: 'Record the session',
-  measure_performance: 'Measure performance',
-  compare_performance: 'Compare performance',
-  run_flow: 'Run a flow',
-  debug_app: 'Debug the app',
+export const CALL_WORDS: Record<Listed, { plain: string } & Partial<Record<Aim, string>>> = {
+  use_device: { plain: 'Could not choose the device' },
+  manage_simulator: { plain: 'Could not manage a simulator' },
+  set_device: { plain: 'Could not change a setting', app: 'Could not change a setting of %@' },
+  read_screen: { plain: 'Could not read the screen', element: 'Could not read “%@”' },
+  take_screenshot: { plain: 'Could not take a screenshot' },
+  check_element: { plain: 'Could not check an element', element: 'Could not check “%@”' },
+  check_screen: { plain: 'Could not check the screen' },
+  tap_screen: { plain: 'Could not tap', element: 'Could not tap “%@”' },
+  swipe_screen: { plain: 'Could not swipe', element: 'Could not swipe “%@”' },
+  type_text: { plain: 'Could not type', element: 'Could not type into “%@”' },
+  press_key: { plain: 'Could not press a key', key: 'Could not press %@' },
+  run_steps: { plain: 'Could not finish the steps' },
+  answer_alert: { plain: 'Could not answer an alert' },
+  launch_app: { plain: 'Could not open the app', app: 'Could not open %@' },
+  manage_app: { plain: 'Could not manage the app', app: 'Could not manage %@' },
+  transfer_files: { plain: 'Could not move files', app: 'Could not move files of %@' },
+  open_link: { plain: 'Could not open a link' },
+  send_push: { plain: 'Could not send a push', app: 'Could not send a push to %@' },
+  read_logs: { plain: 'Could not read the logs', app: 'Could not read the logs of %@' },
+  capture_network: {
+    plain: 'Could not use the network capture',
+    app: 'Could not use the network capture of %@',
+  },
+  inspect_app: {
+    plain: 'Could not inspect the app',
+    element: 'Could not inspect “%@”',
+    app: 'Could not inspect %@',
+  },
+  record_session: { plain: 'Could not use the session recording', app: 'Could not record %@' },
+  measure_performance: { plain: 'Could not measure performance', app: 'Could not measure %@' },
+  compare_performance: {
+    plain: 'Could not compare performance',
+    app: 'Could not compare the performance of %@',
+  },
+  run_flow: { plain: 'Could not finish the flow' },
+  debug_app: { plain: 'Could not debug the app', app: 'Could not debug %@' },
 };
+
+/** The same of a tool this version does not have, by its name: an appdyno of another version drives the device too. */
+export const CALL_UNNAMED = 'Could not run “%@”';
 
 /** What a call that worked did, where the tool's answer says it in no words of a person's. */
 export const DONE_WORDS: Record<Listed, string> = {
@@ -85,7 +102,7 @@ export const REFUSAL_WORDS: Record<ErrorCode, string> = {
   AGENT_VERSION_MISMATCH: 'The device agent was of another version',
   UNSUPPORTED: 'Not possible on this device',
   PERMISSION_REQUIRED: 'A permission was needed',
-  NOT_FOUND: 'Not found on the screen',
+  NOT_FOUND: 'Not found',
   NO_FOCUS: 'No field had the keyboard',
   APP_NOT_RUNNING: 'The app was not running',
   POLICY_DENIED: "Not allowed by the server's settings",
@@ -101,6 +118,9 @@ export const REFUSAL_WORDS: Record<ErrorCode, string> = {
   OFFLINE: 'The network could not be reached',
   APP_STOPPED: 'The app was stopped in a debugger',
 };
+
+/** The same of an element: a file, an app and a request are not looked for on the screen. */
+export const NOT_ON_SCREEN = 'Not on the screen';
 
 /** What a tool says it did that reads as a person's line, each with its row in the window's words. */
 const SPOKEN =
@@ -145,37 +165,55 @@ export const spokenDone = (done: string | undefined) => {
   return plain.charAt(0).toUpperCase() + plain.slice(1);
 };
 
-/** What the target of a call was, where a person named it: an element's words, an app, a key. Never typed text. */
-function aimedAt(args: unknown) {
+/** A call in a person's words. */
+type Said = { said: string; on?: string; failure?: string };
+
+/** What a call was aimed at, where a person named it: an element's words, an app, a key. Never typed text. */
+function aimsOf(args: unknown): Partial<Record<Aim, string>> {
   const a = (args ?? {}) as {
     selector?: { text?: unknown; id?: unknown };
     app?: unknown;
     key?: unknown;
   };
-  const on = a.selector?.text ?? a.selector?.id ?? a.app ?? a.key;
-  return typeof on === 'string' && on ? on : undefined;
+  const named = (one: unknown) => (typeof one === 'string' && one ? one : undefined);
+  const [element, key, app] = [a.selector?.text ?? a.selector?.id, a.key, a.app].map(named);
+  return { ...(element && { element }), ...(key && { key }), ...(app && { app }) };
+}
+
+/** What a call that failed could not do, at what where its words have a place for it, and why. */
+function couldNot(tool: string, args: unknown, code = ''): Said {
+  const why = (REFUSAL_WORDS as Record<string, string | undefined>)[code];
+  const failure = why && { failure: why };
+  const words = (CALL_WORDS as Record<string, (typeof CALL_WORDS)[Listed] | undefined>)[tool];
+  if (!words) return { said: CALL_UNNAMED, on: tool, ...failure };
+  const aims = aimsOf(args);
+  const aim = (['element', 'key', 'app'] as const).find((a) => aims[a] && words[a]);
+  const [said, on] = aim ? [words[aim], aims[aim]] : [];
+  if (!said || !on) return { said: words.plain, ...failure };
+  if (aim === 'element' && code === 'NOT_FOUND') return { said, on, failure: NOT_ON_SCREEN };
+  return { said, on, ...failure };
+}
+
+/** What a call that worked did, in the tool's own words where they read as a person's, and at what where they do not. */
+function did(tool: string, args: unknown, done: string | undefined): Said {
+  // a call's line is its first: what follows is said to the agent
+  const spoken = spokenDone(done?.split('\n')[0]);
+  if (spoken && SPOKEN.test(spoken)) return { said: spoken };
+  const said =
+    (DONE_WORDS as Record<string, string | undefined>)[tool] ?? tool.replaceAll('_', ' ');
+  const { element, app, key } = aimsOf(args);
+  const on = element ?? app ?? key;
+  return { said, ...(on && { on }) };
 }
 
 /**
- * One call as the Activity pane reads it: what it did, in the tool's own words where they read as a person's and in the
- * tool's name for it where not, what it aimed at, and why it failed (`failure`) by its code alone. No args, which hold what was typed.
+ * One call as the Activity pane reads it: what it did or could not do, at what (`on`), and why it failed (`failure`) by
+ * its code alone. No args, which hold what was typed.
  */
-export const callOf = ({ at, tool, ms, ok, args, done, client, code }: ActivityLine) => {
-  // a call's line is its first: what follows is said to the agent
-  const spoken = spokenDone(done?.split('\n')[0]);
-  const said = spoken && SPOKEN.test(spoken) ? spoken : undefined;
-  const on = said ? undefined : aimedAt(args);
-  const names: Record<string, string | undefined> = ok ? DONE_WORDS : CALL_WORDS;
-  const failure = ok
-    ? undefined
-    : (REFUSAL_WORDS as Record<string, string | undefined>)[code ?? ''];
-  return {
-    at,
-    ms,
-    ok,
-    said: said ?? names[tool] ?? tool.replaceAll('_', ' '),
-    ...(on && { on }),
-    ...(failure && { failure }),
-    ...(client && { client }),
-  };
-};
+export const callOf = ({ at, tool, ms, ok, args, done, client, code }: ActivityLine) => ({
+  at,
+  ms,
+  ok,
+  ...(ok ? did(tool, args, done) : couldNot(tool, args, code)),
+  ...(client && { client }),
+});

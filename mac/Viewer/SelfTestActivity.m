@@ -72,7 +72,7 @@ static void checkWords(void) {
   // a screenshot of 30 s, then a call 25 s after it began: 5 s after it ended, one run
   [calls addObject:call(at, 30000, YES, @"Take a screenshot", @{})];
   [calls addObject:call(at + 25000, 1322, YES, @"Tapped List", @{})];
-  [calls addObject:call(at + 27000, 2001, NO, @"Tap", @{@"on": @"Nothing here", @"failure": @"Not found on the screen"})];
+  [calls addObject:call(at + 27000, 2001, NO, @"Could not tap “%@”", @{@"on": @"Nothing here", @"failure": @"Not on the screen"})];
   // a pause of 20 s from the end of the one before begins a run, as another client does
   [calls addObject:call(at + 60000, 40, YES, @"Read the screen", @{@"client": @"Test Client"})];
   [calls addObject:call(at + 61000, 30, YES, @"Swiped up", @{})];
@@ -94,7 +94,7 @@ static void checkWords(void) {
   NSString *failed = rows.count == 7 ? rows[4] : @"";
   NSString *clock = [NSDateFormatter localizedStringFromDate:[NSDate dateWithTimeIntervalSince1970:(at + 27000) / 1000] dateStyle:NSDateFormatterNoStyle timeStyle:NSDateFormatterMediumStyle];
   MVCheck(@"activity: a screen reader opens a run, a heading being a button, and the run of a long call holds the calls after it", pressed && rows.count == 7 && [heading.accessibilityLabel containsString:@"3 calls"] && [table isItemExpanded:[table itemAtRow:3]], all);
-  MVCheck(@"activity: a failed call says what it tried, at what and why, at the Mac's time", [failed isEqual:[NSString stringWithFormat:@"Failed: Tap “Nothing here”\nNot found on the screen · %@", clock]], failed);
+  MVCheck(@"activity: a failed call says what it tried, at what and why, at the Mac's time", [failed isEqual:[NSString stringWithFormat:@"Could not tap “Nothing here”\nNot on the screen · %@", clock]], failed);
   MVCheck(@"activity: no ref, tool name or args stands in a row", ![all containsString:@"@"] && ![all containsString:@"_"] && ![all containsString:@"{"], all);
   MVActivityCell *row = [table viewAtColumn:0 row:5 makeIfNecessary:YES];
   MVCheck(@"activity: a screen reader hears a call whole, with how long it took", row.accessibilityRole == NSAccessibilityStaticTextRole && [row.accessibilityLabel hasPrefix:@"Tapped List, "] && [row.accessibilityLabel hasSuffix:MVFormat(@"Took %@", @[MVFormat(@"%@ s", @[MVFigure(1.322, 1)])])], row.accessibilityLabel);
@@ -108,10 +108,10 @@ static void checkWords(void) {
   MVCheck(@"activity: ← on a chosen heading closes its run and → opens it, the row chosen still", closed == 4 && pane.lines == 7 && table.selectedRow == 3, [NSString stringWithFormat:@"%lu then %lu rows, row %ld", (unsigned long)closed, (unsigned long)pane.lines, (long)table.selectedRow]);
   // a search finds a call by its words, in any case and with no marks, and opens the run it is in
   NSSearchField *search = [pane valueForKey:@"_search"];
-  search.stringValue = @"NOT FOUND";
+  search.stringValue = @"NOT ON THE";
   [search sendAction:search.action to:search.target];
   rows = pane.rowsSeen;
-  MVCheck(@"activity: a search keeps the calls whose words hold it, under their run", rows.count == 2 && [rows[1] hasPrefix:@"Failed: Tap"], [rows componentsJoinedByString:@" | "]);
+  MVCheck(@"activity: a search keeps the calls whose words hold it, under their run", rows.count == 2 && [rows[1] hasPrefix:@"Could not tap"], [rows componentsJoinedByString:@" | "]);
   search.stringValue = @"test client";
   [search sendAction:search.action to:search.target];
   rows = pane.rowsSeen;
@@ -124,7 +124,7 @@ static void checkWords(void) {
   [search sendAction:search.action to:search.target];
   // in Turkish: the call's words, the failure's, a client's name kept
   MVTestTurkish(YES);
-  [pane add:@{@"calls": @[call(at + 90000, 12, NO, @"Type text", @{@"failure": @"No field had the keyboard"}), call(at + 90100, 5, YES, @"Tapped Settings", @{})]}];
+  [pane add:@{@"calls": @[call(at + 90000, 12, NO, @"Could not type", @{@"failure": @"No field had the keyboard"}), call(at + 90100, 5, YES, @"Tapped Settings", @{})]}];
   // the run the pane opened as the newest closes as this one comes; the one a person opened stays open
   MVPumpUntil(1, ^BOOL {
     return pane.lines == 9;
@@ -132,7 +132,7 @@ static void checkWords(void) {
   rows = pane.rowsSeen;
   MVTestTurkish(NO);
   all = [rows componentsJoinedByString:@" | "];
-  MVCheck(@"activity: in Turkish a call, why it failed and a run's heading are said, and what it touched kept", [all containsString:@"Settings öğesine dokunuldu"] && [all containsString:@"Başarısız: Metin yaz\nKlavye hiçbir alanda değildi"] && [all containsString:@"Test Client\n"], all);
+  MVCheck(@"activity: in Turkish a call, why it failed and a run's heading are said, and what it touched kept", [all containsString:@"Settings öğesine dokunuldu"] && [all containsString:@"Metni yazamadı\nKlavye hiçbir alanda değildi"] && [all containsString:@"Test Client\n"], all);
   // an app by the name the device lists it under, in a call listed before the list came and in one after
   [pane add:@{@"calls": @[call(at + 120000, 900, YES, @"Launched dev.appdyno.fixture", @{})]}];
   MVPumpUntil(1, ^BOOL {
@@ -140,10 +140,10 @@ static void checkWords(void) {
   });
   [pane showApps:@{@"apps": @[@{@"id": @"dev.appdyno.fixture", @"name": @"appdyno fixture"}, @{@"id": @"com.apple.Preferences"}]}];
   NSUInteger listed = pane.lines;
-  [pane add:@{@"calls": @[call(at + 121000, 900, YES, @"Launch an app", @{@"on": @"dev.appdyno.fixture"})]}];
+  [pane add:@{@"calls": @[call(at + 121000, 900, NO, @"Could not open %@", @{@"on": @"dev.appdyno.fixture"})]}];
   MVPumpUntilLines(pane, listed + 1);
   all = [pane.rowsSeen componentsJoinedByString:@" | "];
-  MVCheck(@"activity: an app is named by the name the device lists it under, in the calls before the list came and after", [all containsString:@"Launched appdyno fixture\n"] && [all containsString:@"Launch an app “appdyno fixture”\n"] && ![all containsString:@"dev.appdyno.fixture"], all);
+  MVCheck(@"activity: an app is named by the name the device lists it under, in the calls before the list came and after", [all containsString:@"Launched appdyno fixture\n"] && [all containsString:@"Could not open appdyno fixture\n"] && ![all containsString:@"dev.appdyno.fixture"], all);
   [window close];
 }
 
@@ -285,18 +285,18 @@ static void checkCopy(void) {
   NSWindow *window;
   MVActivityPane *pane = paneShown(&window);
   double at = 1700000000000;
-  [pane add:@{@"calls": @[call(at, 12, YES, @"Tapped Sign in", @{@"client": @"Test Client"}), call(at + 2000, 30, NO, @"Tap", @{@"client": @"Test Client", @"on": @"Pay", @"failure": @"Not found on the screen"})]}];
+  [pane add:@{@"calls": @[call(at, 12, YES, @"Tapped Sign in", @{@"client": @"Test Client"}), call(at + 2000, 30, NO, @"Could not tap “%@”", @{@"client": @"Test Client", @"on": @"Pay", @"failure": @"Not on the screen"})]}];
   MVPumpUntilLines(pane, 3);
   NSOutlineView *table = outlineOf(pane);
   NSMenuItem *item;
   NSString *run = copiedByMenu(window, table, 0, &item);
   NSArray<NSString *> *lines = [run componentsSeparatedByString:@"\n"];
-  BOOL whole = lines.count == 3 && [lines[0] hasPrefix:@"Test Client · 2 calls · "] && [lines[0] hasSuffix:@" · 1 failed"] && [lines[1] hasPrefix:@"Tapped Sign in · "] && [lines[2] hasPrefix:@"Failed: Tap “Pay” · Not found on the screen · "];
+  BOOL whole = lines.count == 3 && [lines[0] hasPrefix:@"Test Client · 2 calls · "] && [lines[0] hasSuffix:@" · 1 failed"] && [lines[1] hasPrefix:@"Tapped Sign in · "] && [lines[2] hasPrefix:@"Could not tap “Pay” · Not on the screen · "];
   MVCheck(@"activity: Copy Run on a heading's menu copies the run, its heading then its calls oldest first", [item.title isEqual:@"Copy Run"] && whole, run);
   NSMenuItem *edit = barItem(MVMainMenu(nil), @selector(copy:));
   MVCheck(@"activity: a row's Copy is Edit › Copy's twin, by action and key", item.action == @selector(copy:) && [item.keyEquivalent isEqual:edit.keyEquivalent] && item.keyEquivalentModifierMask == edit.keyEquivalentModifierMask && [edit.keyEquivalent isEqual:@"c"], [NSString stringWithFormat:@"%@ %lu, the bar's %@ %lu", item.keyEquivalent, (unsigned long)item.keyEquivalentModifierMask, edit.keyEquivalent, (unsigned long)edit.keyEquivalentModifierMask]);
   NSString *one = copiedByMenu(window, table, 1, &item);
-  MVCheck(@"activity: Copy Call on a call's menu copies its two lines as one", [item.title isEqual:@"Copy Call"] && [one hasPrefix:@"Failed: Tap “Pay” · Not found on the screen · "] && ![one containsString:@"\n"], one);
+  MVCheck(@"activity: Copy Call on a call's menu copies its two lines as one", [item.title isEqual:@"Copy Call"] && [one hasPrefix:@"Could not tap “Pay” · Not on the screen · "] && ![one containsString:@"\n"], one);
   // Edit › Copy, as ⌘C sends it up from the list: the row chosen, and nothing where none is
   [table deselectAll:nil];
   BOOL none = ![(id<NSMenuItemValidation>)pane validateMenuItem:edit];
