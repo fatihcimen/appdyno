@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { must } from '@appdyno/core';
+import { DeviceError } from '@appdyno/protocol';
 import {
   addToBaseline,
   loadBaseline,
@@ -26,6 +27,8 @@ beforeEach(() => void vi.spyOn(process, 'cwd').mockReturnValue(home));
 afterAll(() => rmSync(home, { recursive: true, force: true }));
 
 const BUSY = 'This Mac was busy while it measured. Measure again when it is quiet.';
+const HELD =
+  'An agent or another run is using this device. Measure once it is done, or choose another device.';
 let apps = 0;
 let last: string | undefined;
 afterEach(() => {
@@ -212,6 +215,11 @@ describe('two builds compared by the button of Did the App Get Slower?', () => {
     t.window.onMeasure = () => Promise.reject(new Error('the device went'));
     await t.begin();
     expect(t.view().failed).toEqual({ step: 'measure-before', said: 'the device went' });
+    // an agent holds the device: said as a person reads it, with no id of a device or a process
+    const held = 'emulator-1 is held by pid 41 (appdyno mcp) since 10:02';
+    t.window.onMeasure = () => Promise.reject(new DeviceError('DEVICE_CLAIMED', held));
+    await t.begin();
+    expect(t.view().failed).toEqual({ step: 'measure-before', said: HELD });
     // it came to an end with too few runs a quiet Mac made
     t.window.onMeasure = () => Promise.resolve({ busy: true });
     await t.begin();

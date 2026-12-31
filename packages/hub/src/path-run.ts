@@ -86,6 +86,9 @@ const NEEDS_APP = (id: string, s: PathState) =>
 /** Measured, and no number of it can be held to: what a person reads where it says why two builds cannot be told apart. */
 const BUSY = 'This Mac was busy while it measured. Measure again when it is quiet.';
 const MEASURE_ENDED = 'Measure stopped';
+/** A measure needs the device to itself, and taking over from an agent leaves it held. */
+const HELD =
+  'An agent or another run is using this device. Measure once it is done, or choose another device.';
 const RECORDS = 'A measure restarts the app: stop the recording first';
 /** A step whose answer is what came of it, kept for the line under it. */
 const ANSWERED: ReadonlySet<string> = new Set(['verdict']);
@@ -134,7 +137,10 @@ export async function runStep(
   const calls = step.calls?.(open, s) ?? [];
   if (MEASURES.has(id)) {
     if (w.recording()) throw new StepRefused(RECORDS);
-    const measured = await w.measure(calls, open.app, at).catch(refused);
+    const measured = await w.measure(calls, open.app, at).catch((e: unknown) => {
+      if ((e as { code?: string }).code === 'DEVICE_CLAIMED') throw new StepRefused(HELD);
+      return refused(e);
+    });
     if (!measured) throw new StepRefused(MEASURE_ENDED);
     if (measured.busy) throw new StepRefused(BUSY);
     return;

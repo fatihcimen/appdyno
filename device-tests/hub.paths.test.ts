@@ -286,10 +286,16 @@ describe.runIf(serial)('a goal on a device, followed in the hub and by an agent'
       }),
     );
     link.send({ op: 'poke', fill: APP });
+    // an agent that has the device is said as a person reads it, and nothing is measured under it
+    await called('open_link', { url: 'appdyno-fixture://open/form' });
     await click('testsSlower');
+    await click('goal:check_slowdown');
+    await until('what holds the device', () => view()?.failed?.said.startsWith('An agent or'));
+    expect(step('measure-before')?.done).toBe(false);
+    await agent.close();
     const from = sent.length;
     await click('goal:check_slowdown');
-    await until('the step under way', () => Boolean(view()?.doing ?? view()?.failed));
+    await until('the step under way', () => view()?.doing === 'measure-before');
     const measured = async (id: string) => {
       await until(
         `${id} over`,
