@@ -119,8 +119,6 @@ export function handOff(devices: string[], argv = process.argv): string[] {
  * the server left there, and the device's settings are let reach its disk.
  */
 export async function putBackAfter(pid: number, ctx: ServerContext, log: (line: object) => void) {
-  // the client's pipe, its stderr, may have gone with the server
-  process.stderr.on('error', () => undefined);
   // the server's own end takes up to END_MS
   const end = Date.now() + 2 * END_MS;
   while (processAlive(pid) && Date.now() < end) await sleep(100);

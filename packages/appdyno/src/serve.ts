@@ -251,6 +251,9 @@ export async function serveCommand(
   args: string[],
   context: (values: ServerFlags) => ServerContext,
 ) {
+  // a client that dies closes the pipe this writes its log to: with nobody listening for that, the next line ended the
+  // server before anything it had changed on a device went back
+  process.stderr.on('error', () => undefined);
   const values = flags(args);
   // a group it does not know is said now, not found missing by the first client
   const listed = toolsetsOf(
