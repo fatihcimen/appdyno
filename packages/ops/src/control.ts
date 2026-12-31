@@ -26,7 +26,7 @@ import { billed, giveBack } from './cloud.js';
 import type { ServerContext } from './context.js';
 import { refuseOwnInside } from './data-inside.js';
 import { checkVirtual, namedVirtual, RanAs, ranAsFile, virtuals } from './device-names.js';
-import { emptyFolder } from './pulled.js';
+import { emptyFolder, refusePulled } from './pulled.js';
 import { byPerson, checkApp, checkCreate, checkLocked, noApp, type Policy } from './policy.js';
 import { AppOut, VirtualOut } from './schemas.js';
 import type { Session } from './session.js';
@@ -145,6 +145,7 @@ function appOp(ctx: ServerContext, { changing, afterChange }: Answers) {
               byPerson('by starting it without --allow-apps'),
             );
           const project = inside(policy, path, true);
+          refusePulled(project, 'appdyno builds nothing of it');
           await approveBuild(policy, s, project);
           // what it builds is offered again by an install with no path
           keepProject(project);

@@ -10,6 +10,7 @@
 - Gerçek telefonda silme ya da sıfırlama, kapatma ya da yeniden başlatma, acil arama ve arama yapma sorulmadan reddedilir ve size kalır. `--allow-power all` bunlara izin verir. Simulator'larda ve emulator'larda yapılırlar; oradaki bir dokunuş, hangisinin telefon uygulaması olduğuna bakılmasını da artık beklemez.
 - Telefonun kişiler ve mesajlar uygulamalarında yalnızca arama yapan şeyler durdurulur. Oradaki her dokunuş soruyordu.
 - `--allow-data-loss virtual` telefonun verisini yine korur: onu kaybettirecek işlem sorulmadan reddedilir. `--http` üzerinden ve `--locked` ile, hiçbir seçeneğin izin vermediği her şey eskisi gibi reddedilir; `--locked` artık sorduğu güç denetimlerini de reddeder.
+- Derlemeden önce soru kalmadığı için `manage_app` `build_and_run`, `transfer_files` `pull` ile doldurulmuş bir klasörden ve appdyno'nun araçlarının ürettiklerini koyduğu kendi klasörlerinden proje almaz; `set_device` `certificate` da oradaki bir dosyaya güvenmez. Bir pull, `scripts` ya da `Pods` gibi derlemenin çalıştırdığı bir klasöre yazılmaz.
 - Bir Android sistem görüntüsü ajan için indirilmez, çünkü koşullarını kabul etmek size düşer: bunu Mac uygulamasındaki **Yeni Emulator** yapar. Koşulu olmayan bir iOS çalışma ortamı indirilir.
 
 ### Düzeltilenler

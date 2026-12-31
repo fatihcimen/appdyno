@@ -10,6 +10,7 @@
 - On a real phone, erasing or resetting it, powering it off or restarting it, an emergency call and placing a call are refused with no question, and left to you. `--allow-power all` lets them. On simulators and emulators they go ahead, and a tap there no longer waits for a look at which app is the dialer.
 - In a phone's contacts and messages apps only what places a call is held back. Every touch there asked.
 - `--allow-data-loss virtual` still keeps a phone's data: what would lose it is refused, with no question. Over `--http` and with `--locked` everything no flag allows is refused, as before, and `--locked` now refuses the power controls too, where it asked.
+- With nothing asked before a build, `manage_app` `build_and_run` takes no project from a folder that `transfer_files` `pull` filled, nor from appdyno's own folders for what its tools make, and `set_device` `certificate` trusts no file from there. A pull goes in no folder that a build runs from, as `scripts` or `Pods`.
 - An Android system image is not downloaded for an agent, since its terms are yours to accept: the Mac app's **New Emulator** does that. An iOS runtime, which has none, is.
 
 ### Fixed

@@ -18,6 +18,7 @@ import { captures, proxyCa } from './network-capture.js';
 import { tellConnecting } from './network-pair.js';
 import { fileInside } from './network-rules.js';
 import { checkInSettings, checkLocked, type Policy } from './policy.js';
+import { refusePulled } from './pulled.js';
 import type { Session } from './session.js';
 import { INSTALLED, restoreCondition, whenBack } from './conditions-change.js';
 import { reply, ToolError } from './tool.js';
@@ -138,6 +139,7 @@ async function trust(policy: Policy, s: Session, value: string) {
   if (certs.inSettings) checkInSettings(policy, s.device.platform);
   const { file, url } =
     value === 'appdyno' ? captureCa(serial) : { file: fileInside(policy, value, keptCaDir()) };
+  if (value !== 'appdyno') refusePulled(file, 'appdyno trusts no certificate of it');
   const ca = readCa(file);
   const cannot = await certs.cannot(file, url);
   if (cannot)
