@@ -25,7 +25,7 @@ struct RuleTold {
 /// A form a person closed with changes in it, as it stood.
 private struct LeftRule {
   let id, line: String?
-  let by: String
+  let maker: String
   let form: RuleForm
   let opened: NSDictionary
   /// Its text where it stood as text.
@@ -252,10 +252,10 @@ final class RuleEditor: NSStackView {
 
   @objc func leaveNow() { leave {} }
 
-  /// Closed at once, `then` done after; what a person had changed in it is kept for as long as the window offers it back.
+  /// Closed at once, `then` done after; what a person had changed in it is kept while the window offers it back.
   func leave(_ then: () -> Void) {
     let left = isChanged ? LeftRule(
-      id: id, line: line, by: maker.stringValue, form: fields.form, opened: opened,
+      id: id, line: line, maker: maker.stringValue, form: fields.form, opened: opened,
       text: isAsText ? text.string : nil, openedText: openedText, isInFields: isInFields, isFromRequest: isFromRequest
     ) : nil, window = window
     close()
@@ -272,7 +272,7 @@ final class RuleEditor: NSStackView {
     (id, isOpen, isFromRequest, isMoved, isWaiting) = (left.id, true, left.isFromRequest, false, false)
     (line, wrong, takes, hiddenBy, read) = (left.line, nil, nil, nil, nil)
     unsure = 0
-    maker.stringValue = left.by
+    maker.stringValue = left.maker
     (fields.form, opened, isInFields) = (left.form, left.opened, left.isInFields)
     turnText(left.text != nil)
     if let words = left.text { (text.string, openedText) = (words, left.openedText) }

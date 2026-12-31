@@ -271,7 +271,10 @@ static void checkStart(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent
   NSString *said = toast.words, *title = toast.action.title;
   BOOL undoes = pane.home.undoManager.canUndo && [pane.home.undoManager.undoActionName isEqual:MVWord(@"Save…")];
   [toast.action performClick:nil];
-  MVCheck(@"keep: a new capture starts at once, and what is said of it still saves the requests kept of the last one", starts && [said isEqual:MVFormat(@"Capture started. The %@ requests you pinned are no longer in the list.", @[@"2"])] && [title isEqual:MVWord(@"Save…")] && !undoes && [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"undo", @"id": @8})], [NSString stringWithFormat:@"%@ | “%@” [%@] | %@", namesIn(sent), said, title, sent.lastObject]);
+  MVCheck(@"keep: a new capture starts at once, and what is said of it still saves the requests kept of the last one", starts && [said isEqual:MVFormat(@"Capture started. The %@ requests you pinned are no longer in the list.", @[@"2"])] && [title isEqual:MVWord(@"Save…")] && !undoes && [sent.lastObject isEqual:(@{@"op": @"control",
+                                                                                                                                                                                                                                                                                                                           @"name": @"undo",
+                                                                                                                                                                                                                                                                                                                           @"id": @8})],
+          [NSString stringWithFormat:@"%@ | “%@” [%@] | %@", namesIn(sent), said, title, sent.lastObject]);
   [stopped removeObjectsForKeys:@[@"pins", @"past"]];
   [pane show:stopped];
   [sent removeAllObjects];

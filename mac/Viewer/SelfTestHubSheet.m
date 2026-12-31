@@ -176,12 +176,12 @@ void MVCheckHubDownload(void) {
   // one here, which the sheet makes in itself, and the newest to download, chosen as the sheet opens
   NSDictionary * (^offering)(NSDictionary *) = ^(NSDictionary *part) {
     return @{@"choices": @{@"emulator": @{@"models": @[@{@"id": @"pixel_7", @"name": @"Pixel 7"}], @"systems": @[@{@"id": @"h",
-                                                                                                                                  @"name": @"API 35, google apis",
-                                                                                                                                  @"models": @[@"pixel_7"]},
-                                                                                                                                @{@"id": @"i",
-                                                                                                                                  @"name": @"API 36, google apis",
-                                                                                                                                  @"models": @[@"pixel_7"],
-                                                                                                                                  @"fetch": part}]}}};
+                                                                                                                   @"name": @"API 35, google apis",
+                                                                                                                   @"models": @[@"pixel_7"]},
+                                                                                                                 @{@"id": @"i",
+                                                                                                                   @"name": @"API 36, google apis",
+                                                                                                                   @"models": @[@"pixel_7"],
+                                                                                                                   @"fetch": part}]}}};
   };
   NSDictionary *choices = offering(fetch);
   NSView *_Nullable (^openSheet)(void) = ^NSView * {

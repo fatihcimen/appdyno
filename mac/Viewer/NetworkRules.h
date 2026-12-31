@@ -38,7 +38,7 @@ NSString *MVNetworkFailWord(NSString *fail);
 /// The project's scenarios, its `appdyno-network/*.rules` by name, and the one whose rules hold, to choose from.
 - (void)showScenarios:(NSArray<NSString *> *)names chosen:(nullable NSString *)chosen;
 /// The form closed, where one is open, and `then` done; what a person had changed in it the window offers back.
-- (void)leave:(void (NS_NOESCAPE ^)(void))then;
+- (void)leave:(void(NS_NOESCAPE ^)(void))then;
 /// The first of it takes the keyboard.
 - (void)focus;
 @property(nonatomic, readonly) NSArray<NSString *> *scenarios;

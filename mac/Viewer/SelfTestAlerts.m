@@ -85,7 +85,8 @@ static void checkAll(NSString *language) {
   MVCheck([NSString stringWithFormat:@"alerts: neither key removes the app, in %@", language], !removed, acted.description);
   // on a simulator, whose apps are put on again, it goes at the click
   [acted removeAllObjects];
-  [window.inspector showApps:@{@"apps": @[@{@"id": @"dev.app", @"name": @"Shop"}], @"virtual": @YES}];
+  [window.inspector showApps:@{@"apps": @[@{@"id": @"dev.app", @"name": @"Shop"}],
+                               @"virtual": @YES}];
   NSButton *remove = MVFindControl(window.inspector.apps, @"appRemove");
   NSString *title = remove.toolTip;
   [remove performClick:nil];

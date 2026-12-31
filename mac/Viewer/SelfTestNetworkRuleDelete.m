@@ -35,12 +35,19 @@ void MVCheckNetworkRuleDeletes(void) {
   key();
   BOOL byRow = gone() == 1 && [MVRuleSent(sent, @"networkRuleRemove")[@"id"] isEqual:@"aa1111"] && !pane.home.attachedSheet;
   list(@[two]);
-  NSDictionary *deleted = @{@"op": @"answer", @"name": @"network", @"ok": @YES, @"text": @"Rule deleted", @"undo": @41, @"undoes": @"networkRuleRemove"};
+  NSDictionary *deleted = @{@"op": @"answer",
+                            @"name": @"network",
+                            @"ok": @YES,
+                            @"text": @"Rule deleted",
+                            @"undo": @41,
+                            @"undoes": @"networkRuleRemove"};
   [pane show:deleted];
   MVToastView *toast = MVToastOf(pane.home);
   NSString *said = toast.words, *foot = [[pane valueForKey:@"_answer"] said];
   [toast.action performClick:nil];
-  NSDictionary *back = @{@"op": @"control", @"name": @"undo", @"id": @41};
+  NSDictionary *back = @{@"op": @"control",
+                         @"name": @"undo",
+                         @"id": @41};
   MVCheck(@"rule form: Delete on a row takes that rule out at once, and what is said of it has Undo, which asks the parent for it back", byRow && [said isEqual:MVWord(@"Rule deleted")] && !foot.length && [sent.lastObject isEqual:back] && toast.gone, [NSString stringWithFormat:@"%d, “%@”, foot “%@”, %@", byRow, said, foot, sent.lastObject]);
   // and by ⌘Z, for as long as the window stands, once: the toast gone by its own time
   [pane show:deleted];

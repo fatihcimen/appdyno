@@ -71,7 +71,11 @@ static void checkUpdate(MVWindow *window, MVAuditPane *pane, NSMutableArray<NSDi
   MVToastView *toast = MVToastOf(window.nsWindow);
   NSString *said = toast.words;
   [toast.action performClick:nil];
-  MVCheck(@"audit: what it wrote is said with Undo, which puts the file back as it was", [said isEqual:MVCapitalized(MVSentence(written))] && [toast.action.title isEqual:MVWord(@"Undo")] && [sent.lastObject isEqual:@{@"op": @"control", @"name": @"undo", @"id": @7}] && pane.head.band.hidden && update.enabled, [NSString stringWithFormat:@"%@ / %@", said, sent.lastObject]);
+  MVCheck(@"audit: what it wrote is said with Undo, which puts the file back as it was", [said isEqual:MVCapitalized(MVSentence(written))] && [toast.action.title isEqual:MVWord(@"Undo")] && [sent.lastObject isEqual:@{@"op": @"control",
+                                                                                                                                                                                                                         @"name": @"undo",
+                                                                                                                                                                                                                         @"id": @7}] &&
+                                                                                             pane.head.band.hidden && update.enabled,
+          [NSString stringWithFormat:@"%@ / %@", said, sent.lastObject]);
 }
 
 void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
@@ -228,9 +232,9 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
   NSButton *settings = (NSButton *)MVFindControl(pane, @"auditSweep");
   chooseMore(pane, @"auditSweep:text");
   MVCheck(@"audit: a setting chosen under ⋯ is checked with at once, by the standard shown", !window.nsWindow.attachedSheet && [sent.lastObject isEqual:@{@"op": @"control",
-                                                                                                                                                             @"name": @"auditSweep",
-                                                                                                                                                             @"settings": @[@"text"],
-                                                                                                                                                             @"standard": @"wcag22-aa"}],
+                                                                                                                                                          @"name": @"auditSweep",
+                                                                                                                                                          @"settings": @[@"text"],
+                                                                                                                                                          @"standard": @"wcag22-aa"}],
           sent.description);
   [sent removeAllObjects];
   [window pokeClick:@"auditSweep"];

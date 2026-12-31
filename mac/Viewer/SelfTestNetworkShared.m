@@ -266,14 +266,26 @@ static void checkStop(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
     [window pokeClick:@"networkGo"];
     MVPump(0.2);
     BOOL atOnce = [sent.lastObject isEqual:stop] && !window.nsWindow.attachedSheet && !on.attachedSheet;
-    [pane show:@{@"op": @"network", @"capturing": @NO, @"was": @"probe", @"kept": @YES, @"ways": @[@"probe"], @"rules": @[]}];
-    [pane show:@{@"op": @"answer", @"ok": @YES, @"text": @"Capture stopped", @"undo": @3, @"undoes": @"networkStop"}];
+    [pane show:@{@"op": @"network",
+                 @"capturing": @NO,
+                 @"was": @"probe",
+                 @"kept": @YES,
+                 @"ways": @[@"probe"],
+                 @"rules": @[]}];
+    [pane show:@{@"op": @"answer",
+                 @"ok": @YES,
+                 @"text": @"Capture stopped",
+                 @"undo": @3,
+                 @"undoes": @"networkStop"}];
     looks(window, turkish.boolValue ? @"stop-tr" : @"stop");
     MVToastView *toast = MVToastOf(on);
     NSString *said = toast.words, *title = toast.action.title, *foot = [[pane valueForKey:@"_answer"] said];
     NSString *ends = turkish.boolValue ? @"Yakalama durdu. Onunla biten: 2 kural ve 3G." : @"Capture stopped. 2 rules and 3G ended with it.";
     [toast.action performClick:nil];
-    MVCheck([NSString stringWithFormat:@"stop: an agent's capture with its two rules and 3G on stops at once, and what ended with it is said with a way to start it so again, in %@", turkish.boolValue ? @"Turkish" : @"English"], atOnce && [said isEqual:ends] && [title isEqual:MVWord(@"Start Again")] && !foot.length && [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"undo", @"id": @3})], [NSString stringWithFormat:@"%d “%@” [%@] foot “%@” %@", atOnce, said, title, foot, sent.lastObject]);
+    MVCheck([NSString stringWithFormat:@"stop: an agent's capture with its two rules and 3G on stops at once, and what ended with it is said with a way to start it so again, in %@", turkish.boolValue ? @"Turkish" : @"English"], atOnce && [said isEqual:ends] && [title isEqual:MVWord(@"Start Again")] && !foot.length && [sent.lastObject isEqual:(@{@"op": @"control",
+                                                                                                                                                                                                                                                                                                                                                           @"name": @"undo",
+                                                                                                                                                                                                                                                                                                                                                           @"id": @3})],
+            [NSString stringWithFormat:@"%d “%@” [%@] foot “%@” %@", atOnce, said, title, foot, sent.lastObject]);
   }
   MVTestTurkish(NO);
   [pane show:held];

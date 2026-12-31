@@ -50,9 +50,10 @@ static void checkComes(MVStage *stage, MVWindow *window, NSString *in) {
   NSRect alone = inStage(window, @"_frame");
   [stage handle:@"activity" message:call(@"Tapped Old", YES)];
   MVCheck([@"agent: what a device kept from before brings no agent to its foot" stringByAppendingString:in], !window.agentStrip || window.agentStrip.hidden, nil);
-  [stage handle:@"agent" message:@{@"driving": @YES,
-                                   @"tool": @"tap",
-                                   @"client": @"Acme Agent"}];
+  [stage handle:@"agent"
+        message:@{@"driving": @YES,
+                  @"tool": @"tap",
+                  @"client": @"Acme Agent"}];
   MVAgentStrip *strip = window.agentStrip;
   NSString *first = strip.line;
   [stage handle:@"apps" message:@{@"apps": @[@{@"id": @"dev.acme.shop", @"name": @"Shop"}]}];
@@ -78,9 +79,10 @@ static void checkComes(MVStage *stage, MVWindow *window, NSString *in) {
 static void checkTaken(MVStage *stage, MVWindow *window, NSMutableArray<NSDictionary *> *sent, NSString *in) {
   NSMenuItem *item = itemNamed(window, @"takeOver");
   MVCheck([@"agent: the Device menu has Take Over, on a key of its own, with no agent there too" stringByAppendingString:in], item.enabled && [item.title isEqual:MVWord(@"Take Over")] && [item.keyEquivalent isEqual:@"t"] && item.keyEquivalentModifierMask == (NSEventModifierFlagCommand | NSEventModifierFlagControl), item.title);
-  [stage handle:@"agent" message:@{@"driving": @YES,
-                                   @"tool": @"tap",
-                                   @"client": @"Acme Agent"}];
+  [stage handle:@"agent"
+        message:@{@"driving": @YES,
+                  @"tool": @"tap",
+                  @"client": @"Acme Agent"}];
   MVAgentStrip *strip = window.agentStrip;
   [sent removeAllObjects];
   [MVFindControl(strip, @"agentTake") performClick:nil];
@@ -132,9 +134,10 @@ static void checkNote(MVStage *stage, MVWindow *window, NSMutableArray<NSDiction
   [sent removeAllObjects];
   [MVFindControl(strip, @"agentNoteDrop") performClick:nil];
   MVCheck([@"agent: deleting them asks the parent by their id" stringByAppendingString:in], [sent isEqual:@[@{@"op": @"control", @"name": @"untellAgent", @"note": @"n1"}]], sent.description);
-  [stage handle:@"agent" message:@{@"driving": @YES,
-                                   @"tool": @"tap",
-                                   @"client": @"Acme Agent"}];
+  [stage handle:@"agent"
+        message:@{@"driving": @YES,
+                  @"tool": @"tap",
+                  @"client": @"Acme Agent"}];
   [stage handle:@"notes" message:note(@"Use the other account, please", YES)];
   MVPump(0.05);
   MVCheck([@"agent: read, they say so, to a screen reader too, and are no longer to delete" stringByAppendingString:in], [strip.line isEqual:MVFormat(@"Read: “%@”", @[@"Use the other account, please"])] && !seen(strip, @"agentNoteDrop") && [MVLastAnnounced() isEqual:MVFormat(@"Read by %@", @[@"Acme Agent"])], [NSString stringWithFormat:@"%@ | %@", strip.line, MVLastAnnounced()]);

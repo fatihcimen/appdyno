@@ -271,10 +271,10 @@ static NSPopUpButton *popUp(NSString *name) {
   BOOL apple = [_kind isEqual:@"simulator"];
   NSString *size = MVDecimal([fetch[@"bytes"] doubleValue] / 1e9);
   _fetch.hidden = !fetch;
-  NSString *said = !fetch  ? @""
-                   : apple ? MVFormat(@"Making it downloads %@ GB from Apple first, as Xcode does in Settings, Components.", @[size])
+  NSString *said = !fetch                      ? @""
+                   : apple                     ? MVFormat(@"Making it downloads %@ GB from Apple first, as Xcode does in Settings, Components.", @[size])
                    : ![fetch[@"terms"] length] ? MVFormat(@"Making it downloads %@ GB from Google first, and needs %@ GB free while it unpacks.", @[size, MVDecimal([fetch[@"disk"] doubleValue] / 1e9)])
-                           : MVFormat(@"Making it downloads %@ GB from Google first, and needs %@ GB free while it unpacks. Download and Create accepts Google's Android SDK License Agreement, with its clause on Arm's instruction set for the system image: https://developer.android.com/studio/terms", @[size, MVDecimal([fetch[@"disk"] doubleValue] / 1e9)]);
+                                               : MVFormat(@"Making it downloads %@ GB from Google first, and needs %@ GB free while it unpacks. Download and Create accepts Google's Android SDK License Agreement, with its clause on Arm's instruction set for the system image: https://developer.android.com/studio/terms", @[size, MVDecimal([fetch[@"disk"] doubleValue] / 1e9)]);
   NSMutableAttributedString *linked = [[NSMutableAttributedString alloc] initWithString:said attributes:@{NSFontAttributeName: _fetch.font, NSForegroundColorAttributeName: _fetch.textColor}];
   NSRange address = [said rangeOfString:@"https://\\S+[^.\\s]" options:NSRegularExpressionSearch];
   if (address.location != NSNotFound) [linked addAttribute:NSLinkAttributeName value:[NSURL URLWithString:[said substringWithRange:address]] range:address];

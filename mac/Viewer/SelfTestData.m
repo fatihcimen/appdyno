@@ -274,7 +274,11 @@ static void checkBack(MVWindow *window, MVDataPane *pane, NSMutableArray<NSDicti
   MVToastView *toast = MVToastOf(window.nsWindow);
   NSString *said = toast.words;
   [toast.action performClick:nil];
-  MVCheck(@"data: a file pushed over one of the app's goes at once, and is said with Undo, which asks for the app's own back", pushed && [said isEqual:MVFormat(@"Replaced %@ in %@", @[@"Documents/notes.json", @"Dev App"])] && [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"undo", @"id": @9})] && pane.head.band.hidden, [NSString stringWithFormat:@"%d “%@” %@", pushed, said, sent.lastObject]);
+  MVCheck(@"data: a file pushed over one of the app's goes at once, and is said with Undo, which asks for the app's own back", pushed && [said isEqual:MVFormat(@"Replaced %@ in %@", @[@"Documents/notes.json", @"Dev App"])] && [sent.lastObject isEqual:(@{@"op": @"control",
+                                                                                                                                                                                                                                                              @"name": @"undo",
+                                                                                                                                                                                                                                                              @"id": @9})] &&
+                                                                                                                                   pane.head.band.hidden,
+          [NSString stringWithFormat:@"%d “%@” %@", pushed, said, sent.lastObject]);
 }
 
 /// The words a person sees in the pane: each label and button that shows, a list's rows with them.
