@@ -121,6 +121,11 @@ static void sweepHub(NSAppearanceName appearance, NSSize size) {
   [hub show:@{@"devices": devices,
               @"kinds": @[@{@"kind": @"simulator"}, @{@"kind": @"emulator"}]}];
   MVTapEmits(^(__unused NSDictionary *message){});
+  // before a device stands in the room: with one there it is that device's window
+  [window setContentSize:size];
+  [hub goTo:@"Network"];
+  MVPump(0.05);
+  look(window, @"hub: Network");
   MVWindow *room = [[MVWindow alloc] initInRoom:hub.room];
   room.behind = YES;
   [room configure:@{@"title": @"sim",

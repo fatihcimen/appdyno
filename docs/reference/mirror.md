@@ -133,7 +133,7 @@ The sidebar lists what needs you first, then phones, simulators and emulators. W
 - A phone's screen opens only when you choose the phone.
 - A device you leave for another stays connected. For a while its picture goes on too, so coming back is instant: up to six simulators for 30 minutes, three emulators for 10 and two phones for 2. After that only the picture stops, and it starts again as you come back.
 - A purple sparkle and **In use by an agent** mark a device an agent holds. Window › **Side by Side** opens up to 4 such devices in windows beside the hub.
-- **Workspace**, under the devices, holds Goals, Tools, AI Clients and Help.
+- **Workspace**, under the devices, holds Network, Goals, Tools, AI Clients and Help, and stays in sight however long the list is.
 
 The first time, with nothing running, the hub shows a welcome of three steps that tick as you do them. Help → Welcome shows it again.
 

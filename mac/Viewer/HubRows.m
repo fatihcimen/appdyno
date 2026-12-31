@@ -1,4 +1,4 @@
-// The sidebar's rows: what a device is called and how it stands, in one name everywhere, and the places under the devices.
+// The sidebar's devices: what each is called and how it stands, in one name everywhere.
 #import "HubParts.h"
 #import "List.h"
 #import "Window.h"
@@ -246,7 +246,7 @@ static MVRow *searchRow(NSString *title, NSString *detail, NSString *symbol) {
   if (![words stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet].length) return;
   BOOL none = YES;
   for (MVRow *row in rows)
-    if (!row.header && ![row.key hasPrefix:MVPlaceKey] && ![row.key hasPrefix:MVKindKey] && ![row.key isEqual:_left[@"id"]]) none = NO;
+    if (!row.header && ![row.key hasPrefix:MVKindKey] && ![row.key isEqual:_left[@"id"]]) none = NO;
   if (none) {
     MVRow *row = searchRow(@"No matches", @"", @"magnifyingglass");
     row.button = @"Clear";
@@ -278,9 +278,7 @@ static MVRow *searchRow(NSString *title, NSString *detail, NSString *symbol) {
   return nil;
 }
 
-/// What needs a person first, then phones, and a section for each kind of virtual device; the places last, under a heading
-/// of their own. A long list of devices pushes them out of sight, which is why they once stood first: a kind of more than
-/// eight folds, and the View menu goes to each.
+/// What needs a person first, then phones, and a section for each kind of virtual device.
 - (void)listDevices {
   NSString *words = _search.stringValue;
   NSMutableArray<MVRow *> *rows = [NSMutableArray array];
@@ -306,17 +304,6 @@ static MVRow *searchRow(NSString *title, NSString *detail, NSString *symbol) {
   [rows addObjectsFromArray:phones];
   for (NSDictionary *kind in [self kindsListed]) [self listKind:kind[@"kind"] about:kind into:rows words:words];
   [self listSearch:words into:rows];
-  [rows addObject:[MVRow headerNamed:MVWord(@"Workspace")]];
-  [_places enumerateObjectsUsingBlock:^(MVPlace *place, NSUInteger at, __unused BOOL *stop) {
-    MVRow *row = [MVRow new];
-    row.title = place.title;
-    row.detail = @"";
-    row.symbol = place.symbol;
-    row.tint = NSColor.controlAccentColor;
-    row.key = [NSString stringWithFormat:@"%@%lu", MVPlaceKey, (unsigned long)at];
-    row.low = YES;
-    [rows addObject:row];
-  }];
   _list.rows = rows;
   [self markChosen];
   [self sayDevices];
@@ -327,7 +314,7 @@ static MVRow *searchRow(NSString *title, NSString *detail, NSString *symbol) {
 }
 
 - (NSArray<NSString *> *)rowTitles {
-  return [_list.rows valueForKey:@"title"];
+  return [[_list.rows valueForKey:@"title"] arrayByAddingObjectsFromArray:[_placeList.rows valueForKey:@"title"] ?: @[]];
 }
 
 /// What the sidebar says of a device, for the bar over it.

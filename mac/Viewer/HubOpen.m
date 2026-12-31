@@ -101,6 +101,7 @@ static const double kBelowLights = 46;
   _list.onSelect = ^(MVRow *row) {
     [weak chose:row];
   };
+  [self makePlaceList];
   _list.onButton = ^(MVRow *row) {
     [weak rowPressed:row];
   };
@@ -119,7 +120,8 @@ static const double kBelowLights = 46;
   top.spacing = 6;
   // a tip stands under the search, while one does
   _sideHead = MVPlaceColumn(@[top], 8);
-  for (NSView *part in @[_sideHead, _list]) {
+  NSView *line = MVSeparator();
+  for (NSView *part in @[_sideHead, _list, line, _placeList]) {
     part.translatesAutoresizingMaskIntoConstraints = NO;
     [view addSubview:part];
   }
@@ -134,7 +136,16 @@ static const double kBelowLights = 46;
                                     constant:8],
     [_list.leadingAnchor constraintEqualToAnchor:view.leadingAnchor],
     [_list.trailingAnchor constraintEqualToAnchor:view.trailingAnchor],
-    [_list.bottomAnchor constraintEqualToAnchor:view.bottomAnchor],
+    [_list.bottomAnchor constraintEqualToAnchor:line.topAnchor],
+    [line.leadingAnchor constraintEqualToAnchor:view.leadingAnchor
+                                       constant:12],
+    [line.trailingAnchor constraintEqualToAnchor:view.trailingAnchor
+                                        constant:-12],
+    [_placeList.topAnchor constraintEqualToAnchor:line.bottomAnchor],
+    [_placeList.leadingAnchor constraintEqualToAnchor:view.leadingAnchor],
+    [_placeList.trailingAnchor constraintEqualToAnchor:view.trailingAnchor],
+    [_placeList.bottomAnchor constraintEqualToAnchor:view.bottomAnchor
+                                            constant:-8],
   ]];
 }
 

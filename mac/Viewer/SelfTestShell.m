@@ -209,29 +209,32 @@ static void checkPlaces(void) {
   MVCheck(@"hub: wide again, both come back", !inspector.collapsed && !hub.sidebarClosed, nil);
 }
 
-/// Help's row stands under the fold of a long list, and a menu goes there: the list comes to it in a pass after the page's.
-/// Its rows made in the pass that makes way for the page held that one half as long again, past a hitch.
+/// The line that connects a phone stands over a long list, and + goes there from its end: the list comes to it in a pass
+/// after the page's. Its rows made in the pass that makes way for the page held that one half as long again, past a hitch.
 static void checkPlaceUnderFold(void) {
   MVHub *hub = MVOpenHub(NO);
   NSMutableArray<NSDictionary *> *devices = [NSMutableArray array];
   for (int i = 0; i < 30; i++) {
     NSString *serial = [NSString stringWithFormat:@"fold-%d", i];
-    [devices addObject:@{@"id": serial, @"serial": serial, @"kind": @"phone", @"state": @"running", @"name": serial}];
+    [devices addObject:@{@"id": serial, @"serial": serial, @"kind": @"simulator", @"state": @"stopped", @"name": serial}];
   }
   [hub.room.window setContentSize:NSMakeSize(1240, 700)];
   [hub show:@{@"devices": devices}];
   MVPump(0.4);
   MVList *list = [hub valueForKey:@"_list"];
   NSTableView *table = list.documentView;
+  [list scrollToEnd];
   CGFloat was = NSMinY(table.visibleRect);
-  [hub goTo:@"Help"];
+  [hub goTo:@"Connect a Phone"];
   CGFloat went = NSMinY(table.visibleRect);
-  BOOL marked = [list.selected.title isEqual:MVWord(@"Help")];
+  NSString *phone = MVWord(@"No phone yet");
+  BOOL marked = [list.selected.title isEqual:phone];
   MVPumpUntil(3, ^BOOL {
     return !MVPassesDue();
   });
   BOOL seen = table.selectedRow >= 0 && NSContainsRect(table.visibleRect, [table rectOfRow:table.selectedRow]);
-  MVCheck(@"hub: a place under the list's fold is marked at once, and the list comes to its row a pass after its page", marked && went == was && NSMinY(table.visibleRect) > was && seen && [list.selected.title isEqual:MVWord(@"Help")], [NSString stringWithFormat:@"list at %.0f, %.0f as it is chosen, then %.0f, on %@", was, went, NSMinY(table.visibleRect), list.selected.title]);
+  MVCheck(@"hub: a place whose row is out of a long list's sight is marked at once, and the list comes to it a pass after its page", marked && went == was && NSMinY(table.visibleRect) < was && seen && [list.selected.title isEqual:phone], [NSString stringWithFormat:@"list at %.0f, %.0f as it is chosen, then %.0f, on %@", was, went, NSMinY(table.visibleRect), list.selected.title]);
+  [hub.room.window orderOut:nil];
 }
 
 /// A phone off its cable that runs by Wi-Fi is one phone, and needs nothing of a person; gone every way, it does.

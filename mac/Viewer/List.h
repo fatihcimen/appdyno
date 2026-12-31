@@ -10,6 +10,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, copy, nullable) NSNumber *waitsPart;
 /// A sidebar's row of one line, as high as the Mac's own: a place's, and one that says a kind of device has none.
 @property(nonatomic) BOOL low;
+/// It opens a window of its own: the arrows pass it, and a click or Return opens it.
+@property(nonatomic) BOOL opens;
 /// Its state is told by a shape whatever a person asked for: an agent's hand, or a need of a person.
 @property(nonatomic) BOOL shaped;
 @end
@@ -44,6 +46,14 @@ extern const CGFloat MVRowInset;
 /// The table of a list: a key pressed while it has the keyboard is the list's to act on, and reaches nothing else.
 @interface MVKeyTable : NSTableView
 @property(nonatomic, copy, nullable) BOOL (^onKey)(NSString *key);
+/// An arrow, down or up, that no row of it takes on is past its last row or its first.
+@property(nonatomic, copy, nullable) void (^onPast)(BOOL down);
+/// The one the arrows go on to or come from: the two are one stop of Tab's, at the one with a row chosen. `after` is the
+/// lower, which is none with no row chosen in either.
+@property(nonatomic, weak, nullable) MVKeyTable *joined;
+@property(nonatomic) BOOL after;
+/// A row chosen as an arrow key chooses it.
+- (void)chooseByKey:(NSInteger)row;
 /// The row chosen as the last click began, before it chose any.
 @property(nonatomic, readonly) NSInteger chosenBefore;
 /// A key it was handed is moving its choice: what is chosen as it does was chosen by a key, not a click.
@@ -63,6 +73,8 @@ extern const CGFloat MVRowInset;
   BOOL _measuring;
   /// Whether the heights are being told: a fit asks them, which can measure a row and tell again within it.
   BOOL _telling;
+  /// How tall a list that never scrolls stands.
+  NSLayoutConstraint *_whole;
   /// What is done to the row chosen, which stands at its end.
   NSView *_acts;
   /// What a row does as it is opened, where a list's rows open.
@@ -125,6 +137,11 @@ NSString *MVRowLooks(MVRow *row);
 @interface MVList (Sidebar)
 /// Its rows as a Mac's sidebar has them, and what comes or goes opens or closes, as `letRowsArrive` says.
 - (void)useSidebarStyle;
+/// The two as one list to the arrow keys: down from the last row of this one is the first of `under`, and up from there
+/// back.
+- (void)goOnTo:(MVList *)under;
+/// As tall as its rows, which then never scroll.
+- (void)standWhole;
 /// A row that does not wrap: its height, and its cell.
 - (CGFloat)sidebarHeight:(MVRow *)row;
 - (MVRowCell *)sidebarCell:(MVRow *)row;

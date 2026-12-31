@@ -1,4 +1,5 @@
 // The hub's parts, for the files it is split across.
+#import "HubNetwork.h"
 #import "Lighter.h"
 #import "Paths.h"
 #import "Peers.h"
@@ -125,6 +126,8 @@ NSString *MVProblemWords(NSDictionary *problem);
 @interface MVHub () {
   MVOffscreenWindow *_window;
   MVList *_list;
+  /// The places, in a list of their own under the devices': however many devices there are, each stays in sight.
+  MVList *_placeList;
   NSSearchField *_search;
   /// The rows were last listed for words in it.
   BOOL _searches;
@@ -177,6 +180,10 @@ NSString *MVProblemWords(NSDictionary *problem);
   NSString *_pathOpening;
   /// Connect a Phone, a page of its own no row of the workspace names.
   MVPlace *_connectPlace;
+  /// Network, first of the places, its page, and the device it was chosen on, whose window comes once that one stands.
+  MVPlace *_networkPlace;
+  MVNetworkPlace *_network;
+  NSDictionary *_networkWaits;
   BOOL _placeByItself;
   NSString *_opening;
   NSView *_note;
@@ -220,6 +227,24 @@ NSString *MVProblemWords(NSDictionary *problem);
 /// The room, the sidebar and the bar, made off the window; and put in it, at the size they were laid out for.
 - (NSSplitViewController *)makeParts;
 - (void)holdParts:(NSSplitViewController *)split;
+@end
+
+/// The places' own list, and Network, the one of them that opens a window.
+@interface MVHub (PlaceList)
+/// Made once, under the devices' list, which the arrow keys go on from.
+- (void)makePlaceList;
+- (void)listPlaces;
+/// The row of that key chosen, and none in the other list.
+- (void)markKey:(nullable NSString *)key scrolls:(BOOL)scrolls;
+/// Whether a row of it opens a window as things stand: Network with a device in the room.
+- (BOOL)opensWindow:(MVRow *)row;
+/// The Network window of the device in the room; NO with none there.
+- (BOOL)openNetworkHere;
+/// The same for the device chosen on Network's page, once it stands in the room.
+- (void)openNetworkWaiting;
+- (MVNetworkPlace *)networkPane;
+/// Its page told the list again, where it was made.
+- (void)fillNetwork;
 @end
 
 /// The hub's own keys: its sidebar's search, and its first eight devices by number.

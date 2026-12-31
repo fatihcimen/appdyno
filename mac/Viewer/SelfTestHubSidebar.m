@@ -37,9 +37,10 @@ static NSTableView *tableOf(MVHub *hub) {
 }
 
 static MVRowCell *_Nullable cellTitled(MVHub *hub, NSString *title) {
-  NSUInteger at = [hub.rowTitles indexOfObject:MVWord(title)];
+  MVList *list = MVHubListOf(hub, MVWord(title));
+  NSUInteger at = [[list.rows valueForKey:@"title"] indexOfObject:MVWord(title)];
   if (at == NSNotFound) return nil;
-  MVRowCell *cell = [tableOf(hub) viewAtColumn:0 row:(NSInteger)at makeIfNecessary:YES];
+  MVRowCell *cell = [(NSTableView *)list.documentView viewAtColumn:0 row:(NSInteger)at makeIfNecessary:YES];
   [cell layoutSubtreeIfNeeded];
   return cell;
 }
@@ -59,7 +60,7 @@ static void checkOrder(void) {
     [hub show:@{@"devices": someOfEach(),
                 @"kinds": bothKinds()}];
     NSMutableArray<NSString *> *want = [NSMutableArray array];
-    for (NSString *one in @[@"Needs You", @"iPhone 15", @"Phones", @"Galaxy S25", @"Simulators", @"iPhone 17 Pro", @"iPhone 16e", @"Emulators", @"Pixel 9 Pro XL", @"Workspace", @"Goals", @"Tools", @"AI Clients", @"Help"]) [want addObject:MVWord(one)];
+    for (NSString *one in @[@"Needs You", @"iPhone 15", @"Phones", @"Galaxy S25", @"Simulators", @"iPhone 17 Pro", @"iPhone 16e", @"Emulators", @"Pixel 9 Pro XL", @"Workspace", @"Network", @"Goals", @"Tools", @"AI Clients", @"Help"]) [want addObject:MVWord(one)];
     if (![hub.rowTitles isEqual:want]) [wrong addObject:[hub.rowTitles componentsJoinedByString:@"|"]];
     [hub.room.window orderOut:nil];
   }
@@ -78,7 +79,7 @@ static void checkMarks(void) {
   MVCheck(@"sidebar: no row has a coloured tile", !tiled.count, [tiled componentsJoinedByString:@"|"]);
   NSColor *accent = NSColor.controlAccentColor;
   NSMutableArray<NSString *> *off = [NSMutableArray array];
-  for (NSString *title in @[@"Goals", @"Tools", @"AI Clients", @"Help", @"Galaxy S25", @"iPhone 17 Pro"])
+  for (NSString *title in @[@"Network", @"Goals", @"Tools", @"AI Clients", @"Help", @"Galaxy S25", @"iPhone 17 Pro"])
     if (!same(MVHubRowTitled(hub, title).tint, accent)) [off addObject:title];
   for (NSString *title in @[@"iPhone 16e", @"Pixel 9 Pro XL", @"iPhone 15"])
     if (!same(MVHubRowTitled(hub, title).tint, MVQuietColor())) [off addObject:title];
@@ -99,10 +100,12 @@ static void checkRows(void) {
   NSMutableArray<NSString *> *said = [NSMutableArray array];
   NSMutableSet<NSNumber *> *names = [NSMutableSet set], *marks = [NSMutableSet set];
   BOOL high = YES, lined = YES;
-  for (MVRow *row in listOf(hub).rows) {
+  MVList *places = MVHubListOf(hub, MVWord(@"Help"));
+  for (MVRow *row in [listOf(hub).rows arrayByAddingObjectsFromArray:places.rows]) {
     if (row.header) continue;
     MVRowCell *cell = cellTitled(hub, row.title);
-    double tall = NSHeight([tableOf(hub) rectOfRow:(NSInteger)[listOf(hub).rows indexOfObject:row]]);
+    MVList *list = [places.rows containsObject:row] ? places : listOf(hub);
+    double tall = NSHeight([(NSTableView *)list.documentView rectOfRow:(NSInteger)[list.rows indexOfObject:row]]);
     BOOL place = [row.key hasPrefix:MVPlaceKey];
     high = high && fabs(tall - (place ? 28 : 40)) < 0.5;
     lined = lined && (place ? cell.subtitle.hidden : !cell.subtitle.hidden && cell.subtitle.stringValue.length > 0 && ![cell.subtitle.stringValue containsString:@"\n"]);
@@ -204,9 +207,11 @@ static void checkKeys(void) {
   NSTableView *table = tableOf(hub);
   NSMutableArray<NSString *> *through = [NSMutableArray array];
   NSUInteger before = hub.rowTitles.count;
+  NSWindow *window = hub.room.window;
+  [window makeFirstResponder:table];
   for (int i = 0; i < 24 && ![through.lastObject isEqual:MVWord(@"Help")]; i++) {
-    press(table, NSDownArrowFunctionKey, 125);
-    [through addObject:listOf(hub).selected.title ?: @"none"];
+    press((NSTableView *)window.firstResponder, NSDownArrowFunctionKey, 125);
+    [through addObject:(listOf(hub).selected ?: MVHubListOf(hub, MVWord(@"Help")).selected).title ?: @"none"];
     if (![through.lastObject isEqual:MVWord(@"No emulator yet")]) continue;
     press(table, '\r', 36);
     MVPump(0.3);
@@ -216,7 +221,7 @@ static void checkKeys(void) {
   MVCheck(@"sidebar: the down arrow goes from the first device to Help, past a heading it does not fold and a line that is no device", [through.lastObject isEqual:MVWord(@"Help")] && hub.rowTitles.count == before && [through containsObject:MVWord(@"Goals")], way);
   MVCheck(@"sidebar: Return on the line that says a kind has none makes one, as its button does", [through containsObject:@"emulator"], [NSString stringWithFormat:@"%@; %@", way, kept]);
   // back up to the heading, by the keys as well: a click on it would fold it
-  for (int i = 0; i < 24 && !listOf(hub).selected.header; i++) press(table, NSUpArrowFunctionKey, 126);
+  for (int i = 0; i < 24 && !listOf(hub).selected.header; i++) press((NSTableView *)window.firstResponder, NSUpArrowFunctionKey, 126);
   press(table, '\r', 36);
   MVCheck(@"sidebar: Return on a heading that folds folds it", MVHubRowTitled(hub, MVWord(@"Simulators")).closed && hub.rowTitles.count == before - 10, [hub.rowTitles componentsJoinedByString:@"|"]);
   MVTapEmits(nil);

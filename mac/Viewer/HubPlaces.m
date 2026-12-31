@@ -29,7 +29,10 @@ static const double kRowClickSeconds = 3;
   _connectPlace = made(@[@"Connect a Phone", @"cable.connector", ^NSView * {
                            return weak.connectPane;
                          }]);
-  NSArray *own = @[@[@"Goals", @"flag.checkered", ^NSView * {
+  NSArray *own = @[@[@"Network", @"network", ^NSView * {
+                       return weak.networkPane;
+                     }],
+                   @[@"Goals", @"flag.checkered", ^NSView * {
                        return weak.goalsPane;
                      }],
                    @[@"Tools", @"wrench.and.screwdriver", ^NSView * {
@@ -43,6 +46,8 @@ static const double kRowClickSeconds = 3;
                      }]];
   if (!_places) _places = [NSMutableArray array];
   for (NSArray *one in own) [_places addObject:made(one)];
+  _networkPlace = _places[0];
+  [self listPlaces];
 }
 
 - (MVConnectPane *)connectPane {
@@ -195,6 +200,7 @@ static const double kRowClickSeconds = 3;
   if (_placeShown && _shown) _shown = _lastDevice;
   _tools.devices = _devices;
   _goals.devices = _devices;
+  [self fillNetwork];
 }
 
 - (void)openPlace:(NSMenuItem *)item {
@@ -275,10 +281,11 @@ static void answerRow(MVList *_Nullable list, NSString *identity, NSString *titl
 /// A row of the sidebar by what it says, scrolled to and clicked the same way. The answer says whether the click chose
 /// it: a click the window took no part of answered found all the same, and a test went on as if it had chosen.
 - (void)pokeRow:(NSString *)title {
-  NSUInteger at = [[_list.rows valueForKey:@"title"] indexOfObject:MVWord(title)];
+  MVList *list = [[_placeList.rows valueForKey:@"title"] containsObject:MVWord(title)] ? _placeList : _list;
+  NSUInteger at = [[list.rows valueForKey:@"title"] indexOfObject:MVWord(title)];
   if (at == NSNotFound) return MVEmit(@{@"op": @"clicked", @"name": title, @"found": @NO});
   // a row below the sidebar's end is clicked where it stands in sight, not on whatever is drawn at its place
-  [_list showRow:at];
+  [list showRow:at];
   // a person's click makes the window key before its table sees it, and a table chooses no row on a click in a window
   // that is not: a test's window, which is never key, poses as key until its row's click is answered
   // shortcut: a row chosen already is answered before its click comes through, which then lands with no pose; wait for
@@ -286,8 +293,8 @@ static void answerRow(MVList *_Nullable list, NSString *identity, NSString *titl
   MVOffscreenWindow *window = _window;
   BOOL pose = !window.poses;
   window.poses = YES;
-  MVRealClick(window, [_list pointOfRow:at]);
-  answerRow(_list, _list.rows[at].identity, title, [NSDate dateWithTimeIntervalSinceNow:kRowClickSeconds], ^{
+  MVRealClick(window, [list pointOfRow:at]);
+  answerRow(list, list.rows[at].identity, title, [NSDate dateWithTimeIntervalSinceNow:kRowClickSeconds], ^{
     if (pose) window.poses = NO;
   });
 }

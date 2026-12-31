@@ -208,8 +208,7 @@ static NSString *stateWords(NSDictionary *device) {
 }
 
 - (void)markChosenScrolling:(BOOL)scrolls {
-  NSString *key = _placeKey ?: _shown[@"id"];
-  [_list selectKey:[[_list.rows valueForKey:@"key"] containsObject:key ?: @""] ? key : nil scrolls:scrolls];
+  [self markKey:_placeKey ?: _shown[@"id"] scrolls:scrolls];
 }
 
 - (void)chose:(nullable MVRow *)row {
@@ -218,8 +217,10 @@ static NSString *stateWords(NSDictionary *device) {
   // the arrows pass a heading and a line that is no device on their way: Return folds the one and presses the other
   BOOL line = [row.key hasPrefix:MVKindKey] || [row.key hasPrefix:MVSearchKey] || [row.key hasPrefix:MVMakingKey];
   BOOL phone = [row.key isEqual:MVPhoneKey];
-  if (_list.choosingByKey && !phone && (line || [row.key hasPrefix:MVFoldKey])) return;
+  if (_list.choosingByKey && !phone && (line || [row.key hasPrefix:MVFoldKey])) return [_placeList selectKey:nil];
+  if (_placeList.choosingByKey && [self opensWindow:row]) return [_list selectKey:nil];
   _opening = nil;
+  _networkWaits = nil;
   _placeByItself = NO;
   [self leaveNote];
   if ([row.key hasPrefix:MVPlaceKey]) return [self choosePlace:_places[[row.key substringFromIndex:MVPlaceKey.length].integerValue]];
@@ -249,7 +250,7 @@ static NSString *stateWords(NSDictionary *device) {
   [self leavePlaceFor:device];
   _shown = device;
   if (device) _lastDevice = device;
-  [_list selectKey:device[@"id"]];
+  [self markKey:device[@"id"] scrolls:YES];
   BOOL running = [device[@"state"] isEqual:@"running"], elsewhere = [device[@"mirrored"] boolValue];
   [self tellChosen:running && !elsewhere ? device[@"serial"] ?: device[@"id"] : nil];
   _again.hidden = YES;
@@ -329,8 +330,9 @@ static NSString *stateWords(NSDictionary *device) {
     if ([(device[@"serial"] ?: device[@"id"]) isEqual:serial]) {
       _shown = device;
       _chosen = serial;
-      [_list selectKey:device[@"id"]];
+      [self markChosen];
     }
+  [self openNetworkWaiting];
 }
 
 - (void)poke:(NSDictionary *)message {

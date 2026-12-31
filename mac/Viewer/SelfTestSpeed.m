@@ -7,6 +7,7 @@
 #import "FirstRun.h"
 #import "HubParts.h"
 #import "SelfTest.h"
+#import "SelfTestHub.h"
 #import "SendPanel.h"
 #import "Words.h"
 
@@ -298,10 +299,11 @@ static void checkHub(void) {
   Twice places = twice(titles, said, ^double(NSString *title) {
     // the page for a phone is opened by + and by a group's heading, and stands in no row where phones are listed
     if ([title isEqual:titles[4]]) return longestPass(window, NULL, ^{ [hub connectPhone:nil]; });
-    NSUInteger at = [list.rows indexOfObjectPassingTest:^BOOL(MVRow *one, __unused NSUInteger i, __unused BOOL *stop) {
+    MVList *has = MVHubListOf(hub, MVWord(title));
+    NSUInteger at = [has.rows indexOfObjectPassingTest:^BOOL(MVRow *one, __unused NSUInteger i, __unused BOOL *stop) {
       return [one.title isEqual:MVWord(title)] || [one.title isEqual:title];
     }];
-    return at == NSNotFound ? INFINITY : longestPass(window, NULL, ^{ list.onSelect(list.rows[at]); });
+    return at == NSNotFound ? INFINITY : longestPass(window, NULL, ^{ has.onSelect(has.rows[at]); });
   });
   double others = 0;
   for (NSString *title in [titles subarrayWithRange:NSMakeRange(1, titles.count - 1)]) others = MAX(others, firstOf(said, title));

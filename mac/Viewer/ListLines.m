@@ -165,9 +165,23 @@ static BOOL actedOn(NSView *view) {
                                                                          : c == NSDeleteCharacter || c == NSDeleteFunctionKey ? @"delete"
                                                                                                                               : nil;
   if (key && _onKey && _onKey(key)) return;
+  NSInteger was = self.selectedRow;
   _keying = YES;
   [super keyDown:event];
   _keying = NO;
+  if (_onPast && was == self.selectedRow && (c == NSDownArrowFunctionKey || c == NSUpArrowFunctionKey)) _onPast(c == NSDownArrowFunctionKey);
+}
+
+- (BOOL)canBecomeKeyView {
+  if (_joined && self.selectedRow < 0 && (_after || _joined.selectedRow >= 0)) return NO;
+  return super.canBecomeKeyView;
+}
+
+- (void)chooseByKey:(NSInteger)row {
+  _keying = YES;
+  [self selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)row] byExtendingSelection:NO];
+  _keying = NO;
+  [self scrollRowToVisible:row];
 }
 
 - (void)cancelOperation:(id)sender {

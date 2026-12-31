@@ -6,6 +6,7 @@
 #import "ProblemReport.h"
 #import "RunPage.h"
 #import "SelfTest.h"
+#import "SelfTestHub.h"
 #import "Settings.h"
 #import "WindowParts.h"
 #import "Words.h"
@@ -235,7 +236,7 @@ BOOL MVPokeListRow(id list, NSString *title) {
 }
 
 BOOL MVPokeRow(MVHub *hub, NSString *title) {
-  return MVPokeListRow([hub valueForKey:@"_list"], title);
+  return MVPokeListRow(MVHubListOf(hub, MVWord(title)), title);
 }
 
 void MVChooseRowForSetUp(id list, NSString *title) {
@@ -252,7 +253,7 @@ void MVChooseRowForSetUp(id list, NSString *title) {
 }
 
 void MVChooseHubRowForSetUp(MVHub *hub, NSString *title) {
-  MVChooseRowForSetUp([hub valueForKey:@"_list"], title);
+  MVChooseRowForSetUp(MVHubListOf(hub, MVWord(title)), title);
 }
 
 void MVCheckRowClick(NSString *name, BOOL ok, NSString *_Nullable detail) {

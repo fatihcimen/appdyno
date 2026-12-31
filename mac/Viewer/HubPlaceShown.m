@@ -10,12 +10,14 @@ static const double kPlaceSeconds = 0.18;
 - (void)addPlace:(MVPlace *)place {
   if (!_places) _places = [NSMutableArray array];
   [_places addObject:place];
-  [self listDevices];
+  [self listPlaces];
 }
 
 /// A place stands where a device would, so what stood there ends as it would for another device. It has no use for an
 /// Inspector, which comes back with the next device.
 - (void)choosePlace:(MVPlace *)place {
+  if (place == _networkPlace && [self openNetworkHere]) return [self markChosen];
+  _networkWaits = nil;
   if (place.view == _placeShown) return;
   _placeByItself = NO;
   NSSplitViewItem *inspector = ((MVRoomView *)_room).slot.item;
@@ -24,10 +26,10 @@ static const double kPlaceSeconds = 0.18;
   if (!_placeShown) _inspectorWasOpen = !inspector.collapsed;
   // a page no row names, as the welcome
   NSUInteger listed = [_places indexOfObject:place];
-  // Goals and Help act on the device chosen: it stays, its picture and its pair behind the page, and behind the welcome.
+  // Goals, Help and Network act on the device chosen: it stays, its picture and its pair behind the page, and behind the welcome.
   // Tools and the rest let it go, and another tool's UI test may drive it then. Each page stands under the hub's own bar,
   // however it was reached: the bar follows what the sidebar has chosen, and a device's comes back with the device
-  if (place.view == _goals || place.view == _help || (listed == NSNotFound && place != _connectPlace)) [self leavePlaceFor:nil];
+  if (place.view == _goals || place.view == _help || place == _networkPlace || (listed == NSNotFound && place != _connectPlace)) [self leavePlaceFor:nil];
   else [self showDevice:nil];
   _window.toolbar = ((MVRoomView *)_room).bare;
   [self sayTitle:place.title];

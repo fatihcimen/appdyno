@@ -10,6 +10,8 @@ NSArray<NSDictionary *> *MVHubKeepSaid(void);
 NSArray<NSDictionary *> *MVHubAsked(NSString *action);
 /// The hub's row titled so, if it lists one.
 MVRow *_Nullable MVHubRowTitled(MVHub *hub, NSString *title);
+/// The list of the sidebar that has that row: the devices' or the places'; the devices' where neither has.
+MVList *MVHubListOf(MVHub *hub, NSString *title);
 /// A device as the parent says one.
 NSDictionary *MVHubDevice(NSString *id, NSString *kind, NSString *state);
 /// The first wait that shows under a view, as a row's.
@@ -25,6 +27,8 @@ void MVCheckHubHeld(void);
 void MVCheckHubRoom(void);
 /// The hub's sidebar: its order, its marks, its rows, its Phones section, and the way through it by the keys.
 void MVCheckHubSidebar(void);
+/// SelfTestHubPlaceList.m's: the sidebar's places in a list of their own, and what Network opens.
+void MVCheckHubPlaceList(void);
 /// SelfTestHubBar.m's: the hub's bar over its columns, at each width they come and go.
 void MVCheckHubBar(void);
 /// Each alert's buttons: their order, and what Return and Escape do.

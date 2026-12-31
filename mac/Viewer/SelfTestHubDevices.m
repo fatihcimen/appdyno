@@ -13,7 +13,7 @@ static NSArray<NSDictionary *> *hubAsked(NSString *action) {
 }
 
 static MVRow *_Nullable rowTitled(MVHub *hub, NSString *title) {
-  for (MVRow *row in ((MVList *)[hub valueForKey:@"_list"]).rows)
+  for (MVRow *row in MVHubListOf(hub, title).rows)
     if ([row.title isEqual:title]) return row;
   return nil;
 }
@@ -209,7 +209,7 @@ static void checkStartAtRest(void) {
   start = MVFindControl(window.contentView, @"Start:off");
   MVCheck(@"devices: and where the row is chosen", start && !start.hidden, MVFoundAs(start, window.contentView));
   NSMutableArray<NSString *> *unsaid = [NSMutableArray array];
-  [hub.rowTitles enumerateObjectsUsingBlock:^(NSString *title, NSUInteger row, __unused BOOL *stop) {
+  [[((MVList *)[hub valueForKey:@"_list"]).rows valueForKey:@"title"] enumerateObjectsUsingBlock:^(NSString *title, NSUInteger row, __unused BOOL *stop) {
     NSString *button = rowTitled(hub, title).button;
     NSArray *actions = [[table rowViewAtRow:(NSInteger)row makeIfNecessary:NO] accessibilityCustomActions];
     if (button && ![[actions valueForKey:@"name"] containsObject:MVWord(button)]) [unsaid addObject:title];
@@ -387,7 +387,7 @@ static void checkOpensWhole(void) {
     if (cameIn || !window.isVisible) continue;
     [window layoutIfNeeded];
     cameIn = partsAt(hub, window);
-    rows = ((MVList *)[hub valueForKey:@"_list"]).rows.count;
+    rows = hub.rowTitles.count;
   }
   [window layoutIfNeeded];
   NSString *after = partsAt(hub, window);
@@ -402,6 +402,7 @@ void MVCheckHubDevices(void) {
   MVCheckHubHeld();
   MVCheckHubRoom();
   MVCheckHubSidebar();
+  MVCheckHubPlaceList();
   MVCheckHubSearch();
   checkStartAtRest();
   checkStarting();
@@ -421,6 +422,11 @@ NSArray<NSDictionary *> *MVHubKeepSaid(void) {
 
 NSArray<NSDictionary *> *MVHubAsked(NSString *action) {
   return hubAsked(action);
+}
+
+MVList *MVHubListOf(MVHub *hub, NSString *title) {
+  MVList *places = [hub valueForKey:@"_placeList"];
+  return [[places.rows valueForKey:@"title"] containsObject:title] ? places : [hub valueForKey:@"_list"];
 }
 
 MVRow *_Nullable MVHubRowTitled(MVHub *hub, NSString *title) {

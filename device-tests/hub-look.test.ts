@@ -208,7 +208,7 @@ describe.runIf(shots)('the hub, looked at', () => {
     // a page no row of the sidebar names while a phone is there
     poke({ place: 'Connect a Phone' });
     await looked('place-connect-a-phone');
-    for (const title of ['Goals', 'Tools', 'AI Clients', 'Help']) {
+    for (const title of ['Network', 'Goals', 'Tools', 'AI Clients', 'Help']) {
       expect(await clicked({ clickRow: title }), title).toBe(true);
       await looked(`place-${title.replaceAll(' ', '-').toLowerCase()}`);
     }

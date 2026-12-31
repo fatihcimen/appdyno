@@ -264,6 +264,8 @@ const MVWordRow MVWordTableDevice[] = {
     {"New…", "Yeni…"},
     {"Connect…", "Bağla…"},
     {"Workspace", "Çalışma Alanı"},
+    {"See what an app sends and receives, and answer, delay or change it.", "Bir uygulamanın ne gönderip ne aldığını görün; yanıtlayın, geciktirin ya da değiştirin."},
+    {"A HAR file or a test's report", "Bir HAR dosyası ya da test raporu"},
     {"Asking for them…", "Liste isteniyor…"},
     {"On Screen", "Ekrandaki Cihaz"},
     {"%@, left out by the search", "%@, aramaya uymuyor"},

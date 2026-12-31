@@ -133,7 +133,7 @@ Kenar çubuğunda önce sizi bekleyenler, sonra telefonlar, simulator'lar ve emu
 - Bir telefonun ekranı yalnızca siz o telefonu seçince açılır.
 - Başkasına geçtiğinizde bıraktığınız cihaz bağlı kalır. Bir süre görüntüsü de sürer, dönünce anında gelir: en çok altı simulator 30 dakika, üç emulator 10 dakika, iki telefon 2 dakika. Sonrasında yalnızca görüntü durur, geri döndüğünüzde yeniden başlar.
 - Mor bir parıltı ve **Bir ajan kullanıyor**, bir ajanın tuttuğu cihazı gösterir. Pencere › **Yan Yana** böyle en çok 4 cihazı hub'ın yanında pencerelerde açar.
-- Cihazların altındaki **Çalışma Alanı**'nda Hedefler, Araçlar, Yapay Zekâ İstemcileri ve Yardım vardır.
+- Cihazların altındaki **Çalışma Alanı**'nda Ağ, Hedefler, Araçlar, Yapay Zekâ İstemcileri ve Yardım vardır; liste ne kadar uzun olursa olsun görünür.
 
 İlk seferde, çalışan bir şey yoksa hub üç adımlı bir karşılama gösterir; adımlar siz yaptıkça işaretlenir. Yardım → Hoş geldiniz onu yeniden gösterir.
 

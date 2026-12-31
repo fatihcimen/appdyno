@@ -6,6 +6,7 @@
 // for a core a person's app would have. Judged as the other times are (MVJudgeTime), said everywhere else.
 #import "HubParts.h"
 #import "SelfTest.h"
+#import "SelfTestHub.h"
 #import "Words.h"
 
 /// A display's frame at 60 Hz: a pass longer than this is a frame the glass shows late.
@@ -296,7 +297,7 @@ static void checkMotion(MVHub *hub, MVWindow *room) {
   MVJudgeTime(@"smooth: a sheet and a popover come and go a frame a pass", status && at(all.cpu, 0.95) < kFrame && at(all.cpu, 1) < kHitch, [NSString stringWithFormat:@"%@; all %@; budget %.0f ms", [said componentsJoinedByString:@"; "], spread(all), kHitch]);
   clear(all);
   [said removeAllObjects];
-  MVList *list = [hub valueForKey:@"_list"];
+  MVList *list = MVHubListOf(hub, MVWord(@"Help"));
   for (NSString *title in @[@"Help", @"Goals", @"AI Clients"])
     for (MVRow *row in list.rows)
       if ([row.title isEqual:MVWord(title)]) [said addObject:animated(title, 0.4, all, ^{

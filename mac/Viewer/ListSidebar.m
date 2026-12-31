@@ -67,11 +67,46 @@ static const double kRestSide = 14, kSymbolSide = 22, kEnd = 8, kButtonEnd = 6;
     MVList *list = weak;
     MVRow *row = list.selected;
     if (![key isEqual:@"open"]) return NO;
-    if (row.header && list.onSelect) list.onSelect(row);
+    if ((row.header || row.opens) && list.onSelect) list.onSelect(row);
     else if (row.button && list.onButton) list.onButton(row);
     else return NO;
     return YES;
   };
+}
+
+/// The first row the arrows stop at from an end of the list, chosen as they choose one, with the keyboard on it.
+- (void)enterFrom:(BOOL)top {
+  NSInteger at = -1;
+  for (NSUInteger i = 0; i < _rows.count && at < 0; i++) {
+    NSInteger row = (NSInteger)(top ? i : _rows.count - 1 - i);
+    if ([self tableView:_table shouldSelectRow:row]) at = row;
+  }
+  if (at < 0) return;
+  [_table.window makeFirstResponder:_table];
+  [_table chooseByKey:at];
+}
+
+- (void)goOnTo:(MVList *)under {
+  __weak MVList *above = self, *below = under;
+  _table.joined = under->_table;
+  under->_table.joined = _table;
+  under->_table.after = YES;
+  _table.onPast = ^(BOOL down) {
+    if (down) [below enterFrom:YES];
+  };
+  under->_table.onPast = ^(BOOL down) {
+    if (!down) [above enterFrom:NO];
+  };
+}
+
+- (void)standWhole {
+  self.hasVerticalScroller = NO;
+  self.verticalScrollElasticity = NSScrollElasticityNone;
+  // the style leaves as much under the last row as over the first
+  NSRect first = [_table rectOfRow:0], last = [_table rectOfRow:(NSInteger)_rows.count - 1];
+  if (!_whole) _whole = [self.heightAnchor constraintEqualToConstant:0];
+  _whole.constant = NSMaxY(last) + NSMinY(first);
+  _whole.active = YES;
 }
 
 - (CGFloat)sidebarHeight:(MVRow *)row {
