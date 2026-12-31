@@ -42,7 +42,7 @@ Gün ve süreç gibi her satırın yinelediği, ilk satırın altında bir kez s
 
 ### Crash'ler
 
-`source: crashes`, uygulamanın crash kayıtlarının bir özetini ve bütün raporun yolunu verir.
+`source: crashes` uygulamanın crash'lerini listeler: en yenisini yığınının başı ve bütün raporunun yoluyla, daha eskilerin her birini de dosyasıyla birlikte bir satırda. Bir raporun dosyası yalnızca o crash'i tutar. Android'deki bir crash için onu appdyno bir kez yapar ve bir uygulamanın her cihazdan en yeni 20'sini saklar.
 
 | cihaz     | ne okur                                                                                                         |
 | --------- | --------------------------------------------------------------------------------------------------------------- |

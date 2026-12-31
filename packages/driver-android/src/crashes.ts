@@ -1,9 +1,6 @@
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import {
   LINE_END,
   must,
-  stateDir,
   type CrashesAnswer,
   type CrashesQuery,
   type CrashReport,
@@ -11,7 +8,10 @@ import {
 } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { type Adb, assertPkg, literal, shq, wholeAnswer } from './adb.js';
+import { crashFiles, SAME_MS, stampTime, type CrashRecord } from './crash-files.js';
 import { namedTombstone, shortFrame } from './tombstone.js';
+
+export { stampTime };
 
 /** Reasons that are the app's end as nobody asked for it; the rest (a user's stop, a new install) are left out. */
 const DEATHS = /CRASH|ANR|LOW.?MEMORY|SIGNALED|EXCESSIVE|INITIALIZATION|FREEZER/i;
@@ -41,9 +41,6 @@ type Exit = {
   memory?: string;
 };
 
-/** A stamp of the system's, its local time read in this Mac's zone: `stampsAhead` says how far off that puts it. */
-export const stampTime = (at: string) => new Date(at.replace(' ', 'T')).getTime();
-
 /**
  * A dump's numbers in the digits a pattern here reads: the system prints them in the phone's language, as `٢٠٢٦-١١-٢٦`
  * on one in ar-EG. A script's ten digits stand in a row from its zero, and where several rows touch each is ten long.
@@ -71,15 +68,16 @@ export function descriptionIn(block: string) {
 }
 
 /**
- * Every exit in `dumpsys activity exit-info <pkg>`, newest first as printed. Shortcut: its times are the
- * device's local time read in the host's zone; a phone in another zone needs its offset. Most exits read
- * `pss=0.00`, so what memory it died with is given only where the system kept it.
+ * Every exit in `dumpsys activity exit-info <pkg>`, newest first as printed, each with its own lines of it. Shortcut:
+ * its times are the device's local time read in the host's zone; a phone in another zone needs its offset. Most exits
+ * read `pss=0.00`, so what memory it died with is given only where the system kept it.
  */
-export function allExits(text: string): Exit[] {
-  return plainDigits(text)
-    .split(/ApplicationExitInfo #\d+:/)
+function exitBlocks(text: string): { exit: Exit; text: string }[] {
+  return text
+    .split(/ApplicationExitInfo #\p{Nd}+:/u)
     .slice(1)
-    .flatMap((block) => {
+    .flatMap((printed) => {
+      const block = plainDigits(printed);
       const at = /timestamp=(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(?:\.\d+)?)/.exec(block)?.[1];
       const reason = /\breason=\d+ \((.*?)\) subreason=/.exec(block)?.[1];
       if (!at || !reason) return [];
@@ -88,24 +86,29 @@ export function allExits(text: string): Exit[] {
       const status = /\bstatus=(\d+)/.exec(block)?.[1];
       const pid = /\bpid=(\d+)/.exec(block)?.[1];
       const [pss, rss] = [/\bpss=(\S+)/, /\brss=(\S+)/].map((re) => re.exec(block)?.[1]);
-      return [
-        {
-          at,
-          time: stampTime(at),
-          ...(pid && { pid }),
-          reason,
-          ...(description && description !== 'null' && { detail: description }),
-          ...(subreason && subreason !== 'UNKNOWN' && { subreason }),
-          ...(status && status !== '0' && { status }),
-          // in the phone's language: `0,00` on one in Turkish, `٠٫٠٠` on one in Arabic
-          ...(pss && !/^0[.,٫]0+$/.test(pss) && { memory: `pss ${pss}, rss ${String(rss)}` }),
-        },
-      ];
+      const exit = {
+        at,
+        time: stampTime(at),
+        ...(pid && { pid }),
+        reason,
+        ...(description && description !== 'null' && { detail: description }),
+        ...(subreason && subreason !== 'UNKNOWN' && { subreason }),
+        ...(status && status !== '0' && { status }),
+        // in the phone's language: `0,00` on one in Turkish, `٠٫٠٠` on one in Arabic
+        ...(pss && !/^0[.,٫]0+$/.test(pss) && { memory: `pss ${pss}, rss ${String(rss)}` }),
+      };
+      // with no number, which another exit after it changes; the last is followed by the next package's or user's
+      const own = printed.split(/^\s*(?:package:|Historical Process Exit)/m)[0] ?? '';
+      return [{ exit, text: `ApplicationExitInfo:${own.trimEnd()}` }];
     });
 }
 
+export const allExits = (text: string): Exit[] => exitBlocks(text).map((b) => b.exit);
+
+const isDeath = (e: Exit) => DEATHS.test(e.reason);
+
 /** The exits that are an app's end as nobody asked for it. */
-export const parseExitInfo = (text: string) => allExits(text).filter((e) => DEATHS.test(e.reason));
+export const parseExitInfo = (text: string) => allExits(text).filter(isDeath);
 
 /** Exits by their reason in full, most frequent first: `SIGNALED status 9` is another end than an app's own. */
 export function exitCounts(exits: Exit[]): ExitCount[] {
@@ -121,7 +124,7 @@ export function exitCounts(exits: Exit[]): ExitCount[] {
   return [...by.values()].sort((a, b) => b.count - a.count);
 }
 
-type Drop = { at: string; time: number; tag: string; text: string };
+type Drop = CrashRecord & { tag: string };
 
 /** The entries of `dumpsys dropbox --print <tags>` that are about `app`: its processes (`app:push`), not `app.other`'s. */
 export function parseDropbox(text: string, app: string): Drop[] {
@@ -131,7 +134,17 @@ export function parseDropbox(text: string, app: string): Drop[] {
     const about = new RegExp(`^(Process|Package): ${literal(app)}(?=[:\\s]|$)`, 'm');
     if (!h || !about.test(block)) return [];
     const at = must(h[1], 'a time');
-    return [{ at, time: stampTime(at), tag: must(h[2], 'a tag'), text: block.trim() }];
+    // under the headers of a Java crash and an ANR, in the tombstone of a native one
+    const pid = /^(?:PID: |pid: )(\d+)/m.exec(block)?.[1];
+    return [
+      {
+        at,
+        time: stampTime(at),
+        ...(pid && { pid }),
+        tag: must(h[2], 'a tag'),
+        text: block.trim(),
+      },
+    ];
   });
 }
 
@@ -160,21 +173,32 @@ const NOT_NATIVE = 'nothing to name: only a native crash leaves a tombstone';
 const NO_REPORT =
   'a crash here has no stack: the system kept no report of it, as it keeps few of an app, 6 in 10 minutes and then one in 20';
 
-/** A report and the tombstone it came with: what `symbols` can name. `bare`: a Java crash's exit with no report. */
-type Found = CrashReport & { tombstone?: string; bare?: true };
+/**
+ * A report with all the system kept of its crash, and the tombstone it came with: what `symbols` can name. `bare`: a
+ * Java crash's exit with no report.
+ */
+type Found = CrashReport & CrashRecord & { tombstone?: string; bare?: true };
 const NATIVE = 'data_app_native_crash';
 
-/** Exits with the stack of the dropbox entry written within seconds of each; dropbox-only entries too. */
+/** Whether an entry of the dropbox is of an exit's crash: written within seconds of it, and of no other process. */
+const isOf = (d: Drop, e: Pick<CrashRecord, 'time' | 'pid'>) =>
+  Math.abs(d.time - e.time) < SAME_MS && (!d.pid || !e.pid || d.pid === e.pid);
+
+/** Exits with the stack of each one's own dropbox entry; dropbox-only entries too. */
 export function crashReports(exitInfo: string, dropbox: string, q: CrashesQuery): Found[] {
   const drops = parseDropbox(dropbox, q.app);
-  const near = (t: number) => drops.find((d) => Math.abs(d.time - t) < 5_000);
-  const fromExits = parseExitInfo(exitInfo).map((e) => {
-    const stack = near(e.time);
+  const deaths = exitBlocks(exitInfo).filter((b) => isDeath(b.exit));
+  const fromExits = deaths.map(({ exit: e, text }) => {
+    // an app that crashes at each start has several within seconds: the one that names the exit's process, else the nearest
+    const rank = (d: Drop) => (d.pid ? 0 : SAME_MS) + Math.abs(d.time - e.time);
+    const [stack] = drops.filter((d) => isOf(d, e)).sort((a, b) => rank(a) - rank(b));
     const detail = stack ? stackOf(stack.text) : e.detail;
     return {
       time: e.time,
       at: e.at,
+      ...(e.pid && { pid: e.pid }),
       reason: e.reason,
+      text: `${[text, ...(stack ? [stack.text] : [])].join('\n\n')}\n`,
       ...(detail && { detail }),
       ...(stack?.tag === NATIVE && { tombstone: stack.text }),
       ...(!stack &&
@@ -183,19 +207,20 @@ export function crashReports(exitInfo: string, dropbox: string, q: CrashesQuery)
     };
   });
   const orphans = drops
-    .filter((d) => !fromExits.some((e) => Math.abs(e.time - d.time) < 5_000))
+    .filter((d) => !fromExits.some((e) => isOf(d, e)))
     .map((d) => ({
       time: d.time,
       at: d.at,
+      ...(d.pid && { pid: d.pid }),
       reason: d.tag,
+      text: `${d.text}\n`,
       detail: stackOf(d.text),
       ...(d.tag === NATIVE && { tombstone: d.text }),
     }));
   return [...fromExits, ...orphans]
     .filter((r) => !q.since || r.time >= q.since)
     .sort((a, b) => b.time - a.time)
-    .slice(0, q.limit)
-    .map(({ time: _time, ...r }) => r);
+    .slice(0, q.limit);
 }
 
 /**
@@ -206,24 +231,6 @@ async function stampsAheadOf(adb: Adb, serial: string) {
   const said = (await adb.exec(serial, `date '+%Y-%m-%d %H:%M:%S.%N'`)).trim();
   const at = stampTime(said.replace(/(\.\d{3})\d*$/, '$1'));
   return Number.isNaN(at) ? 0 : at - Date.now();
-}
-
-/** One app's crash reads kept on this Mac: each copy holds the device's whole exit record, megabytes where it crashed often. */
-export const COPIES_KEPT = 20;
-
-/** Past the newest `COPIES_KEPT` reads of `app` in `dir`, their copies go, symbolicated ones with them. */
-export async function keepNewestCopies(dir: string, app: string) {
-  const of = new RegExp(`^${literal(app)}-(\\d+)(?:-\\d+\\.symbolicated)?\\.txt$`);
-  const copies = (await readdir(dir)).flatMap((name) => {
-    const m = of.exec(name);
-    return m ? [{ name, ms: Number(m[1]) }] : [];
-  });
-  const old = new Set(
-    [...new Set(copies.map((c) => c.ms))].sort((a, b) => b - a).slice(COPIES_KEPT),
-  );
-  await Promise.all(
-    copies.filter((c) => old.has(c.ms)).map((c) => rm(join(dir, c.name), { force: true })),
-  );
 }
 
 export async function androidCrashes(
@@ -252,26 +259,20 @@ export async function androidCrashes(
   const exits = exitCounts(allExits(exitInfo).filter((e) => !q.since || e.time >= q.since));
   if (reports.length === 0)
     return { reports, source: 'dumpsys activity exit-info, dumpsys dropbox', exits };
-  const dir = join(stateDir(), 'crashes');
-  await mkdir(dir, { recursive: true, mode: 0o700 });
-  const file = join(dir, `${q.app}-${Date.now()}.txt`);
-  const about = parseDropbox(dropbox, q.app)
-    .map((d) => d.text)
-    .join('\n\n');
-  await writeFile(file, `${exitInfo}\n\n${about}\n`, { mode: 0o600 });
-  // a copy that cannot go leaves the read as it was
-  await keepNewestCopies(dir, q.app).catch(() => undefined);
+  const files = await crashFiles({ app: q.app, serial }, reports);
   const otherBuilds = new Set<string>();
   const named: CrashReport[] = [];
-  for (const [i, { tombstone, bare: _bare, ...r }] of reports.entries()) {
+  for (const [i, { at, reason, detail: head, tombstone }] of reports.entries()) {
+    const file = must(files[i], 'the file of a crash');
+    const r = { at, reason, ...(head && { detail: head }), file };
     if (!tombstone || !q.symbols) {
-      named.push({ ...r, file });
+      named.push(r);
       continue;
     }
-    const symbolicated = file.replace(/\.txt$/, `-${i}.symbolicated.txt`);
+    const symbolicated = file.replace(/\.txt$/, '.symbolicated.txt');
     const { detail, otherBuilds: other } = await namedTombstone(tombstone, q.symbols, symbolicated);
     other.forEach((b) => otherBuilds.add(b));
-    named.push({ ...r, file, detail, symbolicated });
+    named.push({ ...r, detail, symbolicated });
   }
   const notes = [
     ...otherBuilds,

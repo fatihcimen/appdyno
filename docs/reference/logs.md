@@ -42,7 +42,7 @@ What every line repeats, as the day and the process, is said once under the firs
 
 ### Crashes
 
-`source: crashes` gives a summary of the app's crash records, and the path of the whole report.
+`source: crashes` lists the app's crashes: the newest with the head of its stack and the path of its whole report, and each older one in a line, with its file. A report's file holds that crash alone. For an Android crash appdyno makes it once, and keeps an app's 20 newest from each device.
 
 | device    | what it reads                                                                                              |
 | --------- | ---------------------------------------------------------------------------------------------------------- |

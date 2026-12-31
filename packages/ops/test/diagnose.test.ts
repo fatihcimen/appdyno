@@ -309,6 +309,47 @@ describe('crashes', () => {
     expect(CrashesOut.parse(r.structuredContent).reports).toHaveLength(1);
   });
 
+  it('gives the newest crash whole and each older one in a line, with the name of its file', async () => {
+    const device = new FakeDevice();
+    const report = (n: number, dir = '/state/crashes') => ({
+      at: `2026-11-02 23:59:3${n}`,
+      reason: 'APP CRASH(EXCEPTION)',
+      detail: `java.lang.Boom: no ${n}\nat Main.kt:${n}`,
+      file: `${dir}/${n}.txt`,
+    });
+    device.crashReports = [
+      report(3),
+      { ...report(2), symbolicated: '/state/crashes/2.symbolicated.txt' },
+      report(1, '/elsewhere'),
+      { at: '2026-11-02 23:59:30', reason: 'SIGNALED' },
+    ];
+    const { call } = await connect(device);
+    const r = await call('read_logs', { source: 'crashes' });
+    expect(r.text.split('\n').slice(1, 9)).toEqual([
+      '2026-11-02 23:59:33 APP CRASH(EXCEPTION)',
+      '  file: /state/crashes/3.txt',
+      '  java.lang.Boom: no 3',
+      '  at Main.kt:3',
+      '3 older, the files beside that one:',
+      '  2026-11-02 23:59:32 APP CRASH(EXCEPTION): java.lang.Boom: no 2 (2.txt, named: 2.symbolicated.txt)',
+      '  2026-11-02 23:59:31 APP CRASH(EXCEPTION): java.lang.Boom: no 1 (/elsewhere/1.txt)',
+      '  2026-11-02 23:59:30 SIGNALED',
+    ]);
+    const { reports } = CrashesOut.parse(r.structuredContent);
+    expect(reports.map((c) => c.detail)).toEqual([
+      'java.lang.Boom: no 3\nat Main.kt:3',
+      'java.lang.Boom: no 2',
+      'java.lang.Boom: no 1',
+      undefined,
+    ]);
+    expect(reports.map((c) => c.file)).toEqual([
+      '/state/crashes/3.txt',
+      '/state/crashes/2.txt',
+      '/elsewhere/1.txt',
+      undefined,
+    ]);
+  });
+
   it('says so when an action killed the app, with the reason', async () => {
     const device = new FakeDevice();
     const { call } = await connect(device);

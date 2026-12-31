@@ -5,6 +5,7 @@ import type { Answers } from './answers.js';
 import type { ServerContext } from './context.js';
 import { checkApp, noApp, redactLog } from './policy.js';
 import { AuditOut, CrashesOut, LogsOut, NotificationsOut } from './diagnose-schemas.js';
+import { crashList } from './crash-list.js';
 import { foldRepeats, sharedHead } from './log-heads.js';
 import type { Session } from './session.js';
 import { definePart, READ, refuseGiven, reply, SAVES, ToolError } from './tool.js';
@@ -342,19 +343,18 @@ export function diagnoseOps(ctx: ServerContext, { clean }: Answers) {
           ...(from !== undefined && { since: from }),
           ...(symbols && { symbols }),
         });
-        const shown = reports.map((r) => ({
-          ...r,
-          reason: clean(r.reason),
-          ...(r.detail && { detail: redactLog(ctx.policy, r.detail).slice(0, 1_000) }),
-        }));
-        const head = `${shown.length} crash report${shown.length === 1 ? '' : 's'} of ${pkg} from ${source}${note ? `\n${note}` : ''}`;
+        const shown = crashList(
+          reports.map((r) => ({
+            ...r,
+            reason: clean(r.reason),
+            ...(r.detail && { detail: redactLog(ctx.policy, r.detail).slice(0, 1_000) }),
+          })),
+        );
+        const head = `${reports.length} crash report${reports.length === 1 ? '' : 's'} of ${pkg} from ${source}${note ? `\n${note}` : ''}`;
         return reply(
           [
             head,
-            ...shown.map(
-              (r) =>
-                `${r.at} ${r.reason}${r.file ? `\n  file: ${r.file}` : ''}${r.symbolicated ? `\n  named: ${r.symbolicated}` : ''}${r.detail ? `\n  ${r.detail.split('\n').join('\n  ')}` : ''}`,
-            ),
+            ...shown.lines,
             ...(exits?.length
               ? [
                   `every exit kept: ${exits
@@ -366,7 +366,7 @@ export function diagnoseOps(ctx: ServerContext, { clean }: Answers) {
                 ]
               : []),
           ].join('\n'),
-          { reports: shown, source, ...(note && { note }), ...(exits && { exits }) },
+          { reports: shown.reports, source, ...(note && { note }), ...(exits && { exits }) },
         );
       },
     }),
