@@ -304,10 +304,27 @@ describe('the network probe through its tool and a flow', () => {
     expect(probe.told?.rules[0]?.to).toEqual({ host: 'staging.example.com' });
   });
 
+  it('says of rules and of a throttle what the probe reaches on the device it is on', async () => {
+    const said = async (platform: 'android' | 'ios') => {
+      Object.assign(device, { platform });
+      const call = callerOf(context());
+      const rules = await call('capture_network', { action: 'mock', rules: ['a.test status=500'] });
+      const slow = await call('capture_network', { action: 'throttle', throttle: 'slow' });
+      await call('capture_network', { action: 'stop' });
+      return [rules, slow].map((r) => /^(?:rules set|throttle slow): for (.*)$/m.exec(r.text)?.[1]);
+    };
+    const android =
+      "only this app's requests by HttpURLConnection and OkHttp, which ask the system for a proxy: other apps are not touched; ended by capture_network stop";
+    expect(await said('android')).toEqual([android, android]);
+    const ios =
+      "only the app's URLSession requests: the system still reads the Mac's network as it is; ended by capture_network stop";
+    expect(await said('ios')).toEqual([ios, ios]);
+  });
+
   it('slows by a name, a number or its parts, and stop ends it', async () => {
     const call = callerOf(context());
     const slow = await call('capture_network', { action: 'throttle', throttle: 'slow' });
-    expect(slow.text).toMatch(/throttle slow: for only the app's URLSession requests/);
+    expect(slow.text).toMatch(/throttle slow: for only this app's requests/);
     expect(probe.told?.throttle).toEqual({ delayMs: [40, 100], down: 29_600, up: 14_800, loss: 0 });
     await call('capture_network', {
       action: 'throttle',

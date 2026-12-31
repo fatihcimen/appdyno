@@ -1,4 +1,5 @@
 import { must } from '@appdyno/core';
+import type { Platform } from '@appdyno/protocol';
 import type { ServerContext } from './context.js';
 import type { Asked, networkAnswers } from './network-answer.js';
 import {
@@ -15,9 +16,12 @@ import { checkApp } from './policy.js';
 import type { Session } from './session.js';
 import { ToolError } from './tool.js';
 
-/** What a rule that fails a request, or a throttle, does not reach: said with each. */
-const APP_ONLY =
-  "only the app's URLSession requests: the system still reads the Mac's network as it is";
+/** What a rule or a throttle of the probe's reaches, and what it leaves, on the device it is on: said with each. */
+const PROBED: Record<Platform, string> = {
+  android:
+    "only this app's requests by HttpURLConnection and OkHttp, which ask the system for a proxy: other apps are not touched",
+  ios: "only the app's URLSession requests: the system still reads the Mac's network as it is",
+};
 /** What appdyno's proxy reaches of a device. */
 const PROXIED =
   "every app's requests through appdyno's proxy, which an app that names its own proxy or none skips";
@@ -114,7 +118,7 @@ export function networkSetting(
         : []),
       ...(set
         ? [
-            `${action === 'mock' ? 'rules set' : `throttle ${capture.throttle ?? 'full'}`}: for ${byOwnProxy(capture) ? PROXIED : APP_ONLY}; ended by capture_network stop`,
+            `${action === 'mock' ? 'rules set' : `throttle ${capture.throttle ?? 'full'}`}: for ${byOwnProxy(capture) ? PROXIED : PROBED[s.device.platform]}; ended by capture_network stop`,
           ]
         : []),
       ...(made?.notes ?? []),
