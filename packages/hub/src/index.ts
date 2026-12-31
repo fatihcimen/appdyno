@@ -27,6 +27,8 @@ export { paths, pathOf } from './paths.js';
 export { goalPrompts, goalText, type GoalAsk } from './goal.js';
 export { pathState, viewOf } from './path-state.js';
 export { runPageOf } from './window-run.js';
+export { resultsOf, type Result, type Results } from './results.js';
+export type { Compared } from './compared.js';
 export { hubPool } from './hub-pool.js';
 export {
   PATH_IDS,

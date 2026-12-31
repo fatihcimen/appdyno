@@ -1,5 +1,7 @@
 import {
+  checkSteps,
   compareMetric,
+  JOURNEY_TOTAL,
   latestRuns,
   loud,
   MIN_SAMPLES,
@@ -8,6 +10,8 @@ import {
   type Comparison,
   type Noise,
   type PerfRecord,
+  type RunKey,
+  type StepKey,
 } from '@appdyno/perf';
 
 /** Said of a number measured on a simulator or an emulator, which measures this Mac. */
@@ -51,10 +55,14 @@ export const roundsOf = (ran: number, asked = ran) =>
 const RUNS_READ = 30;
 const SHOWN = 20;
 
-/** The number a run is for, by its scenario: the rest of its records say why, on the dashboard. */
+/** The number a run is for: the rest of its records say why, on the dashboard. */
+export type Main = { measure: 'launch' | 'scroll' | 'flow'; kind: RegExp };
+
+/** The same by its scenario, as a device's own Results shows it. */
 const MAINS = [
   {
     // a goal's launch is kept under its own scenario, `launch`
+    measure: 'launch' as const,
     scenario: /^launch(-cold)?$/,
     title: 'Cold launch',
     kind: /^launch\.(ttid|first_frame|until)_ms$/,
@@ -62,6 +70,7 @@ const MAINS = [
     runs: (n: number) => `median of ${n}`,
   },
   {
+    measure: 'scroll' as const,
     scenario: /^scroll-/,
     title: 'Scroll',
     kind: /^frames\.jank_percent$/,
@@ -69,6 +78,14 @@ const MAINS = [
     runs: (n: number) => roundsOf(n),
   },
 ];
+
+/** A flow measured is kept under its own name, by the time it took whole. */
+const FLOW: Main = { measure: 'flow', kind: new RegExp(`^${JOURNEY_TOTAL.replace('.', '\\.')}$`) };
+
+/** What a run of this scenario is for: a launch, a scroll, or a flow by its own name. */
+export const mainOf = (scenario: string): Main =>
+  // a goal's scroll is kept under its own scenario too, `scroll`
+  MAINS.find((m) => m.scenario.test(scenario) || m.measure === scenario) ?? FLOW;
 
 const signed = (c: Comparison) => {
   const by = Math.round(c.shift ?? 0);
@@ -125,28 +142,42 @@ const lineOf = (main: PerfRecord, shape: (typeof MAINS)[number], c: Comparison):
 };
 
 /**
- * What was measured on this device, for this app, newest first, each judged by the gate's method against what the gate
- * would hold as a reference for it: the clean runs before it, of its own kind of build. It reads files only: nothing is
- * asked of a device, so a phone is not touched for it.
+ * A key's newest runs, oldest first, each by its main number and, as `judge` is called, judged by the gate's method
+ * against what the gate would hold as a reference for it: the clean runs before it, of its own kind of build and, for a
+ * flow, of its own steps.
+ */
+export async function judgedRuns(dir: string, key: RunKey, { kind }: Main) {
+  const out: { main: PerfRecord; judge: () => Comparison }[] = [];
+  const before: (BaselineMetric['runs'][number] & { steps: StepKey[] | undefined })[] = [];
+  for (const records of (await latestRuns(dir, key, RUNS_READ)).reverse()) {
+    const main = records.find((r) => kind.test(r.kind));
+    if (!main) continue;
+    const { samples, build, compile, noise, at, unit, better, steps } = main;
+    const alike = before.filter(
+      (r) =>
+        r.build === build && r.compile === compile && checkSteps(r.steps, steps)?.same !== false,
+    );
+    const base = alike.length ? { unit, better, runs: alike } : undefined;
+    const now = { samples, build, compile, noise };
+    out.push({ main, judge: () => compareMetric(main.kind, now, base, unit, better) });
+    if (loud(noise).length === 0)
+      before.push({ at, samples, build, ...(compile && { compile }), noise, steps });
+  }
+  return out;
+}
+
+/**
+ * What was measured on this device, for this app, newest first, each judged against the runs before it. It reads files
+ * only: nothing is asked of a device, so a phone is not touched for it.
  */
 export async function measureHistory(dir: string, app: string, serial: string) {
   const lines: { at: string; line: PastMeasure }[] = [];
   for (const key of await runKeys(dir, { app })) {
     const shape = MAINS.find((m) => m.scenario.test(key.scenario));
     if (!shape) continue;
-    const runs = (await latestRuns(dir, key, RUNS_READ)).reverse();
-    const before: BaselineMetric['runs'] = [];
-    for (const records of runs) {
-      const main = records.find((r) => shape.kind.test(r.kind));
-      if (!main) continue;
-      const { samples, build, compile, noise, at, kind, unit, better } = main;
-      const alike = before.filter((r) => r.build === build && r.compile === compile);
-      const base = alike.length ? { unit, better, runs: alike } : undefined;
-      const compared = compareMetric(kind, { samples, build, compile, noise }, base, unit, better);
-      if (main.device.serial === serial) lines.push({ at, line: lineOf(main, shape, compared) });
-      if (loud(noise).length === 0)
-        before.push({ at, samples, build, ...(compile && { compile }), noise });
-    }
+    for (const { main, judge } of await judgedRuns(dir, key, shape))
+      if (main.device.serial === serial)
+        lines.push({ at: main.at, line: lineOf(main, shape, judge()) });
   }
   return lines
     .sort((a, b) => b.at.localeCompare(a.at))

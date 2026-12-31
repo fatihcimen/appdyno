@@ -97,7 +97,7 @@ describe("a run's file again, of a record this Mac made", () => {
     expect(why(valued)).toContain('is outside the project of');
   });
 
-  it("notes a run's digest for this user alone, the newest 500, and takes no broken file for a yes", () => {
+  it("notes a run's digest and where it lies for this user alone, the newest 500, and takes no broken file for a yes", () => {
     const { folder } = own();
     const file = join(state, 'runs.json');
     note(folder);
@@ -105,7 +105,7 @@ describe("a run's file again, of a record this Mac made", () => {
     const digest = createHash('sha256')
       .update(readFileSync(join(folder, 'run.json')))
       .digest('hex');
-    const noted = { sha256: digest, from: realpathSync(tmpdir()) };
+    const noted = { sha256: digest, from: realpathSync(tmpdir()), dir: folder };
     expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual([noted]);
     expect(statSync(file).mode & 0o777).toBe(0o600);
 

@@ -2,7 +2,7 @@ export { opsFor, flowsFor, type OpData, type OpFields, type OpName } from './reg
 export { DevicesOut } from './schemas.js';
 export { paramsOf } from './flow/ops.js';
 export type { ReplayOptions } from './flow/runner.js';
-export { envValues } from './flow/shared.js';
+export { envValues, isShared } from './flow/shared.js';
 export { importFlows } from './flow/import.js';
 export { flowFiles, flowsTagged } from './flow/test-plan.js';
 export { testExit, type TestOptions } from './flow/test-run.js';
@@ -22,7 +22,8 @@ export {
   shareLines,
   zipRun,
 } from './flow/share.js';
-export { noteRun } from './flow/own-runs.js';
+export { noteRun, type Bug } from './flow/own-runs.js';
+export { keptRuns, type KeptRun } from './kept-runs.js';
 export { ciLineOf, repoPaths, rerunWords } from './flow/test-record.js';
 export { JOURNEY_ITERATIONS } from './flow/journey.js';
 export { keepRun } from './perf/keep-run.js';

@@ -330,6 +330,8 @@ What it says:
 | `watched`   | The answer to `watch`.                                  |
 | `zoom`      | The window's scale changed.                             |
 
+Of what the hub's window asks its parent's services with `clients`, `results` is answered from files alone, with no device asked. It gives the page of tests three things. `rows` are the five newest results: a `run` of flows, a `bug` a person caught, or a `measure`, each with when it was (`at`), its device and what it came to. `flows` says how many flows the `folder` asked about holds. `compared` says how far a comparison of two builds is, by the measure asked about (`by`) or by the goal open on the device: the old one measured, or what the new one makes of it. The runs are those this Mac noted as it made them, in `runs.json` of the state folder, each read only while its folder still holds what was noted; a measure is judged by the runs before it, as a device's own Results judges it. What is older than the fifth is neither read nor judged.
+
 ## Limits, and what has not been run
 
 - A hub closed as an iPhone connects: the window goes at once, and the process about 5 s after its runner's start began, as that start runs to its end and a runner outlives its host. A hub opened meanwhile comes up and is live.

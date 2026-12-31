@@ -184,6 +184,7 @@ const servicesOfHub = (ctx: ServerContext, ready?: Promise<unknown>) => {
     self: [process.execPath, fileURLToPath(import.meta.url)],
     providers: providers(),
     measurements: ctx.measurementsDir,
+    perf: ctx.perfDir,
     allowed: (serial) => ctx.allowed(serial),
     pool: () => hubPool(ctx),
   });

@@ -343,13 +343,9 @@ export async function writeReport(
     logs: log.n > 0 ? 1 : 0,
     crashes: crashes.n,
   };
+  const told = repro?.told(crashes.first, await crashSince(s, repro.replayed));
   const out = [
-    ...headSection(
-      s,
-      since,
-      contents,
-      repro?.head(crashes.first, await crashSince(s, repro.replayed)),
-    ),
+    ...headSection(s, since, contents, told?.head),
     ...stepsSection(
       steps,
       since,
@@ -364,7 +360,8 @@ export async function writeReport(
     ...measured.map((m) => pre(clean(JSON.stringify(m, null, 1)))),
   ];
   const file = join(dir, 'index.html');
-  writeFileSync(file, page(`appdyno report ${basename(dir)}`, out.join('\n')));
-  repro?.save();
+  const text = page(`appdyno report ${basename(dir)}`, out.join('\n'));
+  writeFileSync(file, text);
+  told?.save(text);
   return { file, steps: steps.length, measurements: measured.length, contents };
 }

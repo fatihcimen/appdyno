@@ -330,6 +330,8 @@ Söyledikleri:
 | `watched`   | `watch`'a yanıt.                                            |
 | `zoom`      | Pencerenin ölçeği değişti.                                  |
 
+Hub penceresinin üst sürecinin hizmetlerine `clients` ile sorduklarından `results`, yalnızca dosyalardan yanıtlanır, hiçbir cihaza sorulmaz. Testler sayfasına üç şey verir. `rows`, en yeni beş sonuçtur: bir flow çalıştırması (`run`), bir kişinin yakaladığı hata (`bug`) ya da bir ölçüm (`measure`); her birinin zamanı (`at`), cihazı ve sonucu vardır. `flows`, sorulan `folder` içinde kaç flow olduğunu söyler. `compared`, iki derlemenin karşılaştırmasının nereye geldiğini söyler; sorulan ölçüme (`by`) ya da cihazda açık olan hedefe göre: eskisi ölçüldü ya da yenisi ona göre ne çıkardı. Çalıştırmalar, bu Mac'in yaparken durum klasöründeki `runs.json` dosyasına not ettikleridir; her biri ancak klasörü not edileni hâlâ tutuyorsa okunur. Bir ölçüm, bir cihazın kendi Sonuçlar'ının yaptığı gibi, kendinden önceki çalıştırmalara göre değerlendirilir. Beşinciden eskisi ne okunur ne değerlendirilir.
+
 ## Sınırlar ve çalıştırılmamış olanlar
 
 - Bir iPhone bağlanırken kapatılan bir hub: pencere hemen gider, süreç ise runner'ının başlatılması başladıktan yaklaşık 5 s sonra; çünkü o başlatma sonuna kadar sürer ve bir runner kendi host'undan uzun yaşar. Bu arada açılan bir hub ayağa kalkar ve canlıdır.

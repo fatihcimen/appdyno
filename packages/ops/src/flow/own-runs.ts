@@ -1,21 +1,37 @@
 import { createHash } from 'node:crypto';
 import { realpathSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { readState, stateDir, updateState } from '@appdyno/core';
 import { z } from 'zod';
 
+/** What a reproduction's page says of its bug: what was kept of it the first time, and whether it came `again`. */
+const Bug = z.object({
+  happened: z.enum(['crash', 'moment', 'steps']),
+  again: z.boolean().optional(),
+});
+export type Bug = z.infer<typeof Bug>;
+
 /**
  * The records of the runs made on this Mac, newest first: each by the SHA-256 of its `run.json`, with the real folder the
- * run was started in, where its paths begin. One merged of runs started in several has none.
+ * run was started in, where its paths begin, and the one it was kept in. One merged of runs started in several has no
+ * `from`, and one noted before 1.8.0 no `dir`. A reproduction says its bug too, by its page's SHA-256 while it has no
+ * record.
  */
 const Runs = z.array(
-  z.object({ sha256: z.string().regex(/^[0-9a-f]{64}$/), from: z.string().optional() }),
+  z.object({
+    sha256: z.string().regex(/^[0-9a-f]{64}$/),
+    from: z.string().optional(),
+    dir: z.string().optional(),
+    bug: Bug.optional(),
+  }),
 );
-type Made = { from?: string | undefined };
+type Noted = z.infer<typeof Runs>[number];
+type Made = { from?: string | undefined; bug?: Bug };
 const runsFile = () => join(stateDir(), 'runs.json');
 const KEPT = 500;
 
-const digestOf = (text: string) => createHash('sha256').update(text).digest('hex');
+/** What a record or a page is noted by. */
+export const digestOf = (text: string) => createHash('sha256').update(text).digest('hex');
 
 /** What this process noted last of each folder: a run writes its record after each file, and one note is enough. */
 const last = new Map<string, string>();
@@ -33,7 +49,12 @@ export function noteRun(dir: string, text: string, made?: Made) {
   try {
     const sha256 = digestOf(text);
     const from = made ? made.from : process.cwd();
-    const run = { sha256, ...(from !== undefined && { from: realpathSync(from) }) };
+    const run = {
+      sha256,
+      ...(from !== undefined && { from: realpathSync(from) }),
+      dir: resolve(dir),
+      ...(made?.bug && { bug: made.bug }),
+    };
     const before = last.get(dir);
     updateState(file, Runs, (now = []) =>
       [run, ...now.filter((r) => r.sha256 !== sha256 && r.sha256 !== before)].slice(0, KEPT),
@@ -50,10 +71,15 @@ export function noteRun(dir: string, text: string, made?: Made) {
  * is not, or where the list cannot be read.
  */
 export function ownRun(text: string): Made | undefined {
+  const sha256 = digestOf(text);
+  return ownRuns().find((r) => r.sha256 === sha256);
+}
+
+/** All that is noted of the runs made here, newest first: nothing where the list cannot be read. */
+export function ownRuns(): Noted[] {
   try {
-    const sha256 = digestOf(text);
-    return readState(runsFile(), Runs)?.find((r) => r.sha256 === sha256);
+    return readState(runsFile(), Runs) ?? [];
   } catch {
-    return undefined;
+    return [];
   }
 }

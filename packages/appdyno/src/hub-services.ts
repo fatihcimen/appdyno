@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import {
   ago,
   clientCalls,
@@ -14,7 +15,7 @@ import { Adb, ownSwitches, PLATFORM_TOOLS } from '@appdyno/driver-android';
 import { keptTeam, xcodeTeams, type XcodeTeam } from '@appdyno/driver-apple';
 import type { Policy } from '@appdyno/ops';
 import { runKeys } from '@appdyno/perf';
-import { runPageOf, type HubServices } from '@appdyno/hub';
+import { resultsOf, runPageOf, type HubServices } from '@appdyno/hub';
 import {
   changeOf,
   clientNamed,
@@ -67,8 +68,10 @@ export type ServicesOptions = {
   providers?: DeviceProvider[];
   /** Which devices this hub may drive: one its allow list leaves out is asked nothing. */
   allowed?: (serial: string) => boolean;
-  /** Where kept runs are, for the apps they were made of. */
+  /** Where measured runs are, for the apps they were made of and what came of the newest. */
   measurements?: string;
+  /** Where the baselines a new build is held to are. */
+  perf?: string;
   /** The pool as Tools shows it: `pool status`, with what this Mac can copy and what runs. */
   pool?(): Promise<unknown>;
   /** Settled once `env` holds the PATH a person's commands are found by: each ask waits for it, the window does not. */
@@ -81,6 +84,8 @@ const POOL_MS = 2_000;
 type Message = Record<string, unknown>;
 type Say = (said: Message) => void;
 const serialOf = (given: unknown) => (typeof given === 'string' ? given : undefined);
+/** A word a window gave; none for an empty field. */
+const wordOf = (given: unknown) => serialOf(given) || undefined;
 
 /** The phone in a person's hand, and how far along they are, as the Connect place shows it. */
 async function connectPlace(
@@ -194,6 +199,19 @@ export function hubServices(o: ServicesOptions): HubServices {
     },
     runPage: (m, say) => {
       say({ runPage: runPageOf(String(m.folder)) });
+    },
+    // what was done before, read from files as a page that shows it asks, and as a run ends
+    results: async (m, say) => {
+      const folder = wordOf(m.folder);
+      const [app, device, measure] = [wordOf(m.app), wordOf(m.device), wordOf(m.by)];
+      const asked = {
+        ...(app && { app }),
+        ...(device && { device }),
+        ...(measure && { measure }),
+        // where a command would read it from: the window's runs start in the home folder
+        ...(folder && { folder: resolve(o.home, folder) }),
+      };
+      say({ results: await resultsOf(o, asked) });
     },
     apps: async (_, say) => {
       const kept = o.measurements ? await runKeys(o.measurements).catch(() => []) : [];

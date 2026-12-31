@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { esc } from '@appdyno/core';
 import { refusedRun, type Evidence, type RunRecord } from '@appdyno/flows';
-import { noteRun } from './flow/own-runs.js';
+import { noteRun, type Bug } from './flow/own-runs.js';
 import { REPRO_FLOW, sharedFlow } from './flow/repro-flow.js';
 import { readWhose } from './flow/share.js';
 import { contentsOf, saveRecord } from './flow/test-record.js';
@@ -39,18 +39,26 @@ function reproRecord(dir: string, secretsListed: number) {
 }
 
 /**
- * What the replay showed, in a line: a crash the device reported since it began is the bug again, as an app that dies
- * after the step that killed it leaves the run passed; a page the flight recorder kept meanwhile is said, not judged.
+ * What the replay showed, in a line, and whether it was the bug `again`, where that can be said: a crash the device
+ * reported since it began is, as an app that dies after the step that killed it leaves the run passed; a page the flight
+ * recorder kept meanwhile is said, not judged.
  */
-function replayLine(r: RunRecord | undefined, again: string | undefined, flights: number[]) {
-  if (!r) return 'Not replayed yet: the folder holds the first time only.';
+function replayed(
+  r: RunRecord | undefined,
+  crash: string | undefined,
+  flights: number[],
+): { line: string; again?: boolean } {
+  if (!r) return { line: 'Not replayed yet: the folder holds the first time only.' };
   const failure = r.cases.flatMap((c) => c.attempts.at(-1)?.failure ?? [])[0];
+  const step = failure?.n === undefined ? '' : ` at step ${failure.n}`;
   if (failure)
-    return `Reproduced on replay: it failed${failure.n === undefined ? '' : ` at step ${failure.n}`}: ${failure.message}`;
-  if (again) return `Reproduced on replay: the app crashed again: ${again}`;
+    return { line: `Reproduced on replay: it failed${step}: ${failure.message}`, again: true };
+  if (crash) return { line: `Reproduced on replay: the app crashed again: ${crash}`, again: true };
   if (flights.some((at) => at >= Date.parse(r.began)))
-    return 'The replay passed, and the flight recorder kept a page while it ran: see what it shows.';
-  return 'Did not reproduce on replay: it happened 1 time of 2.';
+    return {
+      line: 'The replay passed, and the flight recorder kept a page while it ran: see what it shows.',
+    };
+  return { line: 'Did not reproduce on replay: it happened 1 time of 2.', again: false };
 }
 
 /**
@@ -75,7 +83,7 @@ export function reproOf(dir: string, clean: (s: string) => string, secretsListed
       `commit ${record.repo.commit.slice(0, 12)}${record.repo.dirty ? ', changed' : ''}`,
   ].filter(Boolean);
   /** The first line, by the first crash since the folder began; `again`, a crash since the replay began. */
-  const head = (crash: string | undefined, again: string | undefined) => [
+  const headOf = (crash: string | undefined, line: string) => [
     `<p class="who">${esc(
       crash
         ? `The app crashed: ${clean(crash)}`
@@ -83,7 +91,7 @@ export function reproOf(dir: string, clean: (s: string) => string, secretsListed
           ? `The flight recorder kept ${flights.length} page${flights.length > 1 ? 's' : ''} of the moment.`
           : 'Saved by hand: no crash, and no page of the moment.',
     )}</p>`,
-    `<p class="facts">${esc(replayLine(record, again && clean(again), flights.map(at)))}</p>`,
+    `<p class="facts">${esc(line)}</p>`,
     ...(facts.length > 0 ? [`<p class="facts">${esc(facts.join(' · '))}</p>`] : []),
     '<h2>Run it again</h2>',
     pre(c?.rerun ?? `appdyno test ${REPRO_FLOW} --retries 0`),
@@ -110,12 +118,23 @@ export function reproOf(dir: string, clean: (s: string) => string, secretsListed
     since: born > 0 ? born : Math.min(...files.map(at)),
     /** When the replay began, where it passed: a crash since then is the bug again. */
     replayed: record?.verdict === 'PASS' ? Date.parse(record.began) : undefined,
-    head,
-    /** Its record beside the page, which `test share` and `test comment` read as a run's: this Mac's where the replay is. */
-    save: () => {
-      if (!record) return;
-      const text = saveRecord(dir, record);
-      if (own) noteRun(dir, text, { from });
+    /** The page's head by the first crash since the folder began and one `since` the replay did, and what keeps it. */
+    told: (crash: string | undefined, since: string | undefined) => {
+      const { line, again } = replayed(record, since && clean(since), flights.map(at));
+      const happened = crash ? 'crash' : flights.length > 0 ? 'moment' : 'steps';
+      const bug: Bug = { happened, ...(again !== undefined && { again }) };
+      return {
+        head: headOf(crash, line),
+        /**
+         * Its record beside the `page`, which `test share` and `test comment` read as a run's, this Mac's where the replay
+         * is; with none, the page is what this Mac notes it by.
+         */
+        save: (page: string) => {
+          if (!record) noteRun(dir, page, { from: undefined, bug });
+          else if (own) noteRun(dir, saveRecord(dir, record), { from, bug });
+          else saveRecord(dir, record);
+        },
+      };
     },
   };
 }
