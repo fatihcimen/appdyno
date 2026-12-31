@@ -8,9 +8,9 @@ appdyno, 1.8.0'dan itibaren ajanınızın istediğini size sormadan yapar. Bu sa
 
 - **Soruları geri istiyorsanız** sunucuyu `--ask` ile başlatın ya da `APPDYNO_ASK=1` ayarlayın.
 - **Gerçek telefonda dört şey hâlâ size kalır** ve sorulmadan reddedilir: silme ya da sıfırlama, kapatma ya da yeniden başlatma, acil arama ve arama yapma. `--allow-power all` bunlara izin verir.
-- **Seçeneklerinizin anlamı aynı.** `--allow-data-loss virtual` ile telefonun verisine yine dokunulmaz.
+- **Bayraklarınızın anlamı aynı.** `--allow-data-loss virtual` ile telefonun verisine yine dokunulmaz.
 - **CI'da** soracak kimse olmadığı için reddedilenler artık yapılır. Sunucuyu `--locked` ya da `--allow-data-loss virtual` ile başlatın.
-- **`--http` için hiçbir şey değişmez.** Bir seçeneğin izin vermediği reddedilir.
+- **`--http` için hiçbir şey değişmez.** Bir bayrağın izin vermediği reddedilir.
 
 <!-- install: other branch -->
 
@@ -26,7 +26,7 @@ Test telefonu ve test hesapları kullanın. Bir uygulamanın ya da sayfanın gö
 - Uygulama kuran ya da kısayol çalıştıran bir bağlantı.
 - Bir iOS runtime'ını ve ilk `.aab` ya da `.apks`'te bundletool'u indirmek.
 - Telefonun kişiler ve mesajlar uygulamalarında, arama yapan bir düğmeye olanlar dışında her dokunuş.
-- Bir simulator'ın ve bir emulator'ın güç denetimleri.
+- Bir simulator'ın ve bir emulator'ın güç denetimleri ve oradaki aramalar.
 
 ## 1.7'nin sorduğu, şimdi reddedilenler
 
@@ -35,7 +35,7 @@ Test telefonu ve test hesapları kullanın. Bir uygulamanın ya da sayfanın gö
 - **Bir Android emulator'ı ya da system image'ı indirmek,** çünkü Google'ın koşullarını kabul etmek size düşer. İlkini Mac uygulamasında [**Yeni Emulator**](../reference/mirror.tr.md#yeni-simulator-yeni-emulator) ile yapın.
 - **`--locked` altında güç denetimleri,** simulator'da ve emulator'da da.
 
-Her işlem ve onu değiştiren seçenekler [Hemen yapılanlar](../reference/approvals.tr.md) sayfasındadır.
+Her işlem ve onu değiştiren bayraklar [Hemen yapılanlar](../reference/approvals.tr.md) sayfasındadır.
 
 ## Terminalde ve koddan
 

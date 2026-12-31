@@ -26,7 +26,7 @@ Use a test phone and test accounts. An agent can be misled by what an app or a p
 - A link that installs an app or runs a shortcut.
 - The download of an iOS runtime, and of bundletool at the first `.aab` or `.apks`.
 - Any touch in a phone's contacts and messages apps, but on a button that calls.
-- The power controls of a simulator and an emulator.
+- The power controls of a simulator and an emulator, and calls there.
 
 ## What is refused now, where 1.7 asked
 
