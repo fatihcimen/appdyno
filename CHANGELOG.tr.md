@@ -79,7 +79,8 @@
 - `compare_performance` `baseline`, birkaç senaryonun paylaştığı bir satırı bir kez söyler.
 - Hub, hiçbir şey değişmezken daha az iş yapar: bir simulator'ın canlı sayıları bu Mac'e saniyede iki değil bir `ps`'e mal olur ve CPU'su bütün saniyenindir. Bir pencerenin diskteki dosyası, sayıları için her saniye değil, 10 s'de bir yazılır.
 - **Cihazın altındaki şerit kendi başına bir karttır**: üzerinde yapay zekâ istemcisinin uygulamasının simgesi, o uygulama bu Mac'te değilse istemcinin adının ilk harfi durur; kenarı ekranın çevresindeki halkanın rengindedir. Araç çubuğu yalnızca cihazın nasıl olduğunu söyler: eskiden cihazı yöneten istemcinin adını da "yönetiyor" diye söylerdi.
-- Bir ajanın başarısız olan çağrısı neyi neden yapamadığını söyler: **“Pay” öğesine dokunamadı: ekranda yok**; hem cihazın altında hem **Yapay Zekâ İstemcisi**'nde. Eskiden **Başarısız: Dokun “Pay”** derdi, dokunun diye bir emir gibi okunurdu ve neden yalnızca listede dururdu.
+- Bir ajanın başarısız olan çağrısı neyi neden yapamadığını söyler: **“Pay” öğesine dokunamadı: ekranda yok**; hem cihazın altında hem **İstemcinin Adımları**'nda. Eskiden **Başarısız: Dokun “Pay”** derdi, dokunun diye bir emir gibi okunurdu ve neden yalnızca listede dururdu.
+- Pencereden başlattığınız bir çalıştırma, örneğin flow'larınızdan biri, artık bir yapay zekâ istemcisininmiş gibi gösterilmez: ne cihazın altında, ne ekranının çevresinde, ne de **İstemcinin Adımları**'nda. Eskiden kendi çalıştırmanız sürerken "Yapay zekâ yönetiyor" yazardı.
 - Orada olmayan bir uygulama, dosya ya da istek için yapılan başarısız bir çağrı "Bulunamadı" der. Ne aranırsa aransın "Ekranda bulunamadı" derdi.
 - Bir ajanın `ask_person` ile sizden istediği, cihazın altındaki şeritte durur: sizi kimin beklediği, ne için beklediği ve imlecin altında ne zamana kadar beklediği. Eskiden cihazın ekranının üstünde koyu bir kartta dururdu ve dokunmanız istenen yeri örterdi.
 - **Yapamıyorum…**, bir ajanın isteğini nedeniyle ya da hiçbir söz yazmadan yanıtlar. Ajan "a person said they cannot" yanıtını okur ve başka bir yoldan devam eder. Tek yanıt **Bitti** idi; deneme hesabınız yoksa ya bekler ya da doğru olmayanı söylerdiniz.
@@ -99,6 +100,16 @@
 - **Seçilen satır Ağ penceresinin her listesinde aynı görünür**: gri, klavye o listedeyken ise beyaz yazıyla uygulamanın mavisi. Eskiden kenar çubuğu, istekler, kurallar ve bir gövdenin ağacı ayrı ayrı görünürdü. **Ağaç**, **Metin** ve **Yapı** artık uygulamanın başka yerlerindeki gibi tek bir denetimdir, ok tuşları aralarında gezer.
 - **Bir isteği kendiniz yanıtlamanın tek adı var.** Bir istekte ve Ağ menüsünde **Yanıt Kuralı…**, **Yanıt Kuralı Oluştur…** ve **#31 Gibi Yanıtla…** yerine **Kendiniz Yanıtlayın…** (⇧⌘M) durur; Kurallar listesindeki **Yeni Kural…** boş bir kural açar. Ters giden bir istekte kuralın **O zaman** bölümünde **Yanıtla**'nın yanında **#31 Gibi Yanıtla** da vardır: onun gibi olup çalışan son isteğin aldığı yanıt. Bir kuralın yanıtladığı istek **Yanıt kuralı** değil, **Kural yanıtladı** der. Menü çubuğundaki Yardım'a yazılan "mock" sözcüğü bu konunun sayfasını bulur.
 - Türkçede port her sayfada **port**, token **token**'dır; Ağ penceresinde saniye her yerde **sn** diye yazılır. Port'un üç adı vardı, bir süre bir yerde "s", başka yerde "sn" ile biterdi.
+- **Denetçi'nin her paneli, parçaları aynı yüksekliklerde duran tek bir sütundur**: parçalar, durumu söyleyen tek satır, listeyi daraltan, liste ve solunda ekleyenin, sağında panelin asıl işinin durduğu ayak. Bir ad ya da bir sayı geldikçe hiçbir şey yerinden oynamaz; gösterecek bir şeyi olmayan panel bunu hepsinde aynı yükseklikte söyler. Önceden paneller farklı yüksekliklerde başlıyor, bir ile üç satır arasında değişen bir yazı altındakileri aşağı itiyordu.
+- Cihaz ve Uygulamalar panellerinde **Yenile** vardır ve ⌘R ona basar. Önceden yalnızca panel açılınca yeniden okunuyorlardı.
+- **Denetçi'nin yedi simgesinin üstündeki ad, onları sunan bir menü açar**: her biri adı ve tuşlarıyla. Önceden yalnızca bir başlıktı.
+- **Performans yalnızca uygulamanızdan söz eder.** İlk satırı uygulamayı ve ne harcadığını "Shop: işlemci %12, 214 MB" gibi söyler; kartlar CPU'su, belleği ve kendi kare hızıdır. Önceden yansıtılan görüntünün hızıyla, "12 saniyedir 60 fps'de sabit" gibi başlıyordu; bu, uygulamanın nasıl çizdiği hakkında bir şey söylemez. Bir simulator'da olduğu gibi uygulamanın karelerini sayan bir şey yoksa o satırda **Kaydırmayı Ölç** durur; görüntünün hızı da cihazın yanında, **Görüntü** adıyla yazar.
+- **Açılışı Ölç ve Kaydırmayı Ölç, satırlarının sonundaki Ölç düğmesiyle başlar.** Önceden satırın herhangi bir yerine basmak uygulamayı yeniden başlatıyordu.
+- **Veri panelinin ayağı tek satırdır**: Dosya Ekle…, içinde Gerçek Değerleri Göster ile Finder'da Göster olan bir **…** menüsü ve Kaydet. Gerçek değerler görünürken **…** üstündeki işaret turuncudur. Bir dosyayı gösteren kart, seçtiğiniz ilk dosyayla gelir; önceden orada boş bir kart duruyordu.
+- **Denetçi'nin son sekmesi Flow'dur**; altında **Flow Kaydı** ve **İstemcinin Adımları** vardır. Önceden adı Adımlar, ikinci parçanınki Yapay Zekâ İstemcisi'ydi.
+- **Kaydederken bir tıklamanın ne yapacağı tam sözlerle söylenir**; "Tıklayınca" yazısından sonra: **Dokun**, **Bulma Yolunu Kopyala** ya da **Var mı Denetle**. Önceden Dokun, Kopyala ve Doğrula'ydı.
+- **Başarısız olan bir yeniden oynatmada, flow'un dosyasını açan Dosyada Göster vardır**; imlecin altında adımın satırını söyler. Önceden panel satırı söylüyor, dosyaya bir yol vermiyordu.
+- **Gönder paneli alanlarını adlandırır, Bağlantı ve Uygulama, ve tuttuğu kadar yüksektir.** Bağlantılar saklandıkça büyür. Önceden yarısı boş açılıyordu.
 
 ### Düzeltilenler
 
@@ -133,6 +144,7 @@
 - Mac uygulaması, penceresi kapatılan hub'ı hemen yeniden açar. Eskiden 3 s'ye kadar menü çubuğundaki Open Hub, Settings… ve seçilen bir cihaz hiçbir şey yapmıyordu.
 - **Bir ret, sonra ne yapılacağını söyler.** Yanlış adla verilen bir argümana, işlemin aldığı adlarla yanıt verilir: `break takes at, when, hits, app, device`. Eksik olan ise ne olduğuyla söylenir. Uygulamada olmayan bir veritabanına yapılan sorgu olanları sayar, simulator'daki hiçbir uygulamanın açmadığı şemalı bir bağlantı bunu söyler, `manage_app` `stop` uygulamanın çalışmadığını ya da kurulu olmadığını söyler ve bir `INTERNAL` hatası hatanın ne olduğunu söyler.
 - Çok geride kalan bir cihazda, penceredeki bir tıklama ya da tuş artık basılı kalamaz: 64 girdi beklerken en eskisi atılıyordu, bir parmağın ya da tuşun kalkışı da bunların arasındaydı.
+- Sözlerine yeri yetmeyen bir düğme onları kısaltır. Veri panelinde, uzun adlı bir dosyayı adıyla söyleyen Kaydet yanındaki düğmenin üstüne taşıyordu.
 
 ## 1.7.1 - 2026-12-31
 

@@ -79,7 +79,8 @@
 - `compare_performance` `baseline` says a line that several scenarios share once.
 - The hub does less while nothing changes: a simulator's live numbers cost this Mac one `ps` a second, not two, and its CPU is that of the whole second. A window's file on disk is written every 10 s for its numbers, not each second.
 - **The strip under a device is a card of its own**, with the icon of the AI client's app, or the first letter of its name where that app is not on this Mac, and an edge in the colour of the ring round the screen. The toolbar says only how the device is: it named the client that drives too, as "driving".
-- A call of an agent's that failed says what it could not do and why, **Could not tap “Pay”: not on the screen**, under the device and in **AI Client**. It said **Failed: Tap “Pay”**, which in Turkish read as an order to tap, and the reason stood in the list alone.
+- A call of an agent's that failed says what it could not do and why, **Could not tap “Pay”: not on the screen**, under the device and in **AI Client's Steps**. It said **Failed: Tap “Pay”**, which in Turkish read as an order to tap, and the reason stood in the list alone.
+- A run you start from the window, as one of your flows, is no longer said to be an AI client's: under the device, round its screen and in **AI Client's Steps**. It read "AI client driving" while your own run went on.
 - A failed call for an app, a file or a request that is not there says "Not found". It said "Not found on the screen" whatever was looked for.
 - What an agent asks of you with `ask_person` stands in the strip under the device: who needs you, for what, and until when under the pointer. It stood on a dark card over the device's screen, which hid what you were asked to tap.
 - **I Can't…** answers an agent's request with why, or with no word. The agent reads "a person said they cannot" and goes on another way. **I'm Done** was the only answer, so without the test account you could wait or say what was not true.
@@ -99,6 +100,16 @@
 - **A chosen row looks the same in every list of the Network window**: grey, or the app's blue with white words while the keyboard is in that list. The sidebar, the requests, the rules and a body's tree each had a look of their own. **Tree**, **Text** and **Shape** are one control now, as the parts of a pane are elsewhere in the app, and the arrow keys move between them.
 - **One name for answering a request yourself.** **Answer It Yourself…** (⇧⌘M) stands on a request and in the Network menu, in place of **Mock…**, **Mock This Answer…** and **Answer Like #31…**, and **New Rule…** in the Rules list starts an empty rule. For a request that went wrong, the rule's **Then** has **Answer Like #31** beside **Answer**: what the last one like it that worked got. A request a rule answered says **Answered by a rule**, not **Mocked**. The word "mock" typed in the menu bar's Help finds the page about it.
 - In Turkish, a port is **port** and a token **token** on every page, and seconds are written **sn** everywhere in the Network window. A port had three names, and a time ended in "s" in one place and "sn" in another.
+- **Every pane of the Inspector is one column with its parts at the same heights**: the segments, one line that says how things stand, what narrows the list, the list, and a foot with what adds at its left and what the pane is for at its right. Nothing moves as a name or a count comes, and a pane with nothing to show says so at the same height in each. The panes began at different heights, and a line of one to three lines pushed what stood under it down.
+- The Device and Apps panes have **Refresh**, and ⌘R presses it. They were read again only as the pane was shown.
+- **The name over the Inspector's seven symbols opens a menu of them**, each by name with its keys. It was only a title.
+- **Performance speaks of your app alone.** Its first line names the app and what it takes, as "Shop: CPU 12%, 214 MB", and the cards are its CPU, its memory and its own frame rate. It began with the rate of the mirrored picture, as "Steady at 60 fps for 12 s", which says nothing of how the app draws. Where nothing counts the app's frames, as on a simulator, **Measure Scroll** stands in that row, and the picture's rate is said beside the device, as **Picture**.
+- **Measure Launch and Measure Scroll begin by a button, Measure Now**, at the end of their row. A press anywhere on the row restarted the app.
+- **The Data pane's foot is one row**: Add File…, a **…** menu with Show Real Values and Reveal in Finder, and Save. The mark on **…** is orange while real values show. The card that shows a file comes with the first one you choose; an empty one stood there before.
+- **The Inspector's last tab is Flow**, with **Flow Recording** and **AI Client's Steps** under it. It was Steps, and the second part AI Client.
+- **What a click does while you record is said in whole words**, after "A click will": **Tap**, **Copy How to Find It** or **Check It Is There**. They were Touch, Copy and Assert.
+- **A replay that failed has Show in File**, which opens the flow's file; under the pointer it says the line of the step. The pane named the line with no way to the file.
+- **The Send panel names its fields, Link and App, and is as tall as what it holds.** It grows as links are kept. It opened with half of it empty.
 
 ### Fixed
 
@@ -133,6 +144,7 @@
 - The Mac app opens the hub again at once after its window was closed. For up to 3 s Open Hub, Settings… and a device chosen in the menu bar did nothing.
 - **A refusal says what to do next.** An argument by a wrong name is answered with the names the action takes, as `break takes at, when, hits, app, device`, and a missing one with what it is. A query on a database the app does not have names those it has, a link whose scheme no app of the simulator holds says that, `manage_app` `stop` says where the app was not running or is not installed, and an `INTERNAL` failure says what the error was.
 - A click or a key in the window can no longer stay held down on a device that fell far behind: with 64 inputs waiting, the oldest was left out, a finger's or a key's way up among them.
+- A button with less room than its words cuts them. In the Data pane, Save with a file of a long name ran over the button beside it.
 
 ## 1.7.1 - 2026-12-31
 
