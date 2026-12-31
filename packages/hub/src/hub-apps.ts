@@ -1,5 +1,7 @@
-import type { Device } from '@appdyno/core';
+import type { Device, ViewerOrder, ViewerSaid } from '@appdyno/core';
+import type { ServerContext } from '@appdyno/ops';
 import { frontApp, testRunner } from './controls.js';
+import type { HubServices } from './hub.js';
 
 /**
  * The apps of a device as the App menu of Tests lists them, read as its page asks: the one in front, where it is a
@@ -46,4 +48,18 @@ export function hubApps(
     reading.set(serial, now);
     return now;
   };
+}
+
+/** What a place of the window asks: a device's apps are the hub's own to read, and all else is its services'. */
+export function hubPlaces(
+  ctx: ServerContext,
+  services: HubServices | undefined,
+  send: (m: ViewerOrder) => void,
+) {
+  const say = (said: Record<string, unknown>) => {
+    send({ op: 'clients', ...said });
+  };
+  const apps = hubApps((serial) => ctx.deviceFor(serial), say);
+  return (m: Extract<ViewerSaid<'hub'>, { action: 'clients' }>) =>
+    m.do === 'apps' ? apps(m.device ?? '') : services?.act(m, say);
 }

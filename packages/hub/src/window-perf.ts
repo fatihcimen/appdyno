@@ -83,6 +83,38 @@ async function unlessStopped<T>(device: Device, app: string | undefined, measure
 }
 
 /**
+ * What was measured here before, with the app's own name: a person never reads its id. What is not an app of theirs has
+ * no name, and the pane goes back to asking for one; its id goes as `notYours`, where the list of their apps came, so
+ * that the pane shows the home screen's numbers as no app's of theirs.
+ */
+async function historyTold(device: Device, measures: WindowMeasures, app: string | undefined) {
+  const known = app ? await device.apps.listApps(false).catch(() => undefined) : [];
+  const name = known?.find((a) => a.id === app)?.name;
+  return {
+    op: 'results' as const,
+    results: app ? await measures.history(app) : [],
+    ...(name && { app: name, appId: app }),
+    ...(app && known && !known.some((a) => a.id === app) && { notYours: app }),
+  };
+}
+
+/** A refusal says what to do next, which is the person's to do here, in their words. */
+function refusedTold(e: unknown): ViewerTold<'measured'> {
+  const { message, hint } = e as Error & { hint?: string };
+  const said = hint && PERSON_HINTS.get(hint);
+  return { title: 'No measure', detail: refusalSaid(message), ...(said && { hint: said }) };
+}
+
+/** A tool's progress names the device by its id, as `connecting to <udid>`: a person reads its name. */
+function byName(device: Device, name: string | undefined) {
+  const id = new RegExp(
+    `(?<![\\w-])${device.serial.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`,
+    'g',
+  );
+  return (line: string) => (name ? line.replace(id, name) : line);
+}
+
+/**
  * A window's Perf pane: live numbers while it shows, what was measured here before, and a measure at a time, which has
  * the device to itself.
  */
@@ -167,40 +199,11 @@ export function windowPerf(parts: WindowParts, measures: WindowMeasures) {
   const tellMeasured = (m: ViewerTold<'measured'>) => session().tell({ op: 'measured', ...m });
   const stops = measureStops(tellMeasured);
 
-  /**
-   * What was measured here before, with the app's own name: a person never reads its id. What is not an app of theirs
-   * has no name, and the pane goes back to asking for one; its id goes as `notYours`, where the list of their apps came,
-   * so that the pane shows the home screen's numbers as no app's of theirs.
-   */
   const tellHistory = async (app: string | undefined) => {
-    const known = app ? await device.apps.listApps(false).catch(() => undefined) : [];
-    const name = known?.find((a) => a.id === app)?.name;
-    session().tell({
-      op: 'results',
-      results: app ? await measures.history(app) : [],
-      ...(name && { app: name, appId: app }),
-      ...(app && known && !known.some((a) => a.id === app) && { notYours: app }),
-    });
+    session().tell(await historyTold(device, measures, app));
   };
-  // a tool's progress names the device by its id, as `connecting to <udid>`: a person reads its name
-  const person = hardware?.name ?? hardware?.model;
-  const id = new RegExp(
-    `(?<![\\w-])${device.serial.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`,
-    'g',
-  );
-  const saying = (line: string) =>
-    session().tell({ op: 'measuring', line: person ? line.replace(id, person) : line });
-
-  /** A refusal says what to do next, which is the person's to do here, in their words. */
-  const sayRefused = (e: unknown) => {
-    const { message, hint } = e as Error & { hint?: string };
-    const said = hint && PERSON_HINTS.get(hint);
-    tellMeasured({
-      title: 'No measure',
-      detail: refusalSaid(message),
-      ...(said && { hint: said }),
-    });
-  };
+  const named = byName(device, hardware?.name ?? hardware?.model);
+  const saying = (line: string) => session().tell({ op: 'measuring', line: named(line) });
 
   /** A measure has the device to itself: nothing reads over what it counts, and no second one starts. */
   const apart = async <T>(work: () => Promise<T>) => {
@@ -216,7 +219,7 @@ export function windowPerf(parts: WindowParts, measures: WindowMeasures) {
         return await work();
       });
     } catch (e) {
-      sayRefused(e);
+      tellMeasured(refusedTold(e));
       throw e;
     } finally {
       measuring = false;

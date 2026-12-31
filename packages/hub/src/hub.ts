@@ -11,7 +11,7 @@ import {
   type ViewerSaid,
 } from '@appdyno/core';
 import { deviceStarts, ownerOf } from './device-starts.js';
-import { hubApps } from './hub-apps.js';
+import { hubPlaces } from './hub-apps.js';
 import { hubFeatures } from './hub-features.js';
 import { hubChoices, HubList, NOTHING_MADE, problemOf } from './hub-list.js';
 import { handedBack } from './hub-marks.js';
@@ -215,10 +215,6 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
     (m) => link.send(m),
     (serial) => parent.paths.get(serial),
   );
-  const places = (said: Record<string, unknown>) => {
-    link.send({ op: 'clients', ...said });
-  };
-  const apps = hubApps((serial) => ctx.deviceFor(serial), places);
   /** What is being made now, to stop, by the window's name for each, or its kind where it gave none. */
   const makings = new Map<string, AbortController>();
   const starts = deviceStarts();
@@ -280,8 +276,7 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
       });
     },
     cancel: (m) => makings.get(m.ask ?? m.kind)?.abort(),
-    // a device's apps are the hub's to read; all else a place asks is its services'
-    clients: (m) => (m.do === 'apps' ? apps(m.device ?? '') : o.services?.act(m, places)),
+    clients: hubPlaces(ctx, o.services, (m) => link.send(m)),
     // Settings' asks, each answered with how things stand after it
     notices: (m) => settingsAsked(m, (told) => link.send(told)),
     otherApps: (m) => settingsAsked(m, (told) => link.send(told)),

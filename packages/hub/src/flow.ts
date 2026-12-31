@@ -13,6 +13,7 @@ import {
   type WindowControl,
 } from '@appdyno/core';
 import { type Flow, type FlowStep, type Recording, stepLine } from '@appdyno/flows';
+import { windowReads, windowShows } from './window-reads.js';
 import { windowSteps } from './window-steps.js';
 import { endNote, recordedSteps, SAVED_WHERE } from './flow-words.js';
 import { REPLAY_RUNS, windowReplay } from './window-replay.js';
@@ -110,6 +111,22 @@ const flowShown = (
   steps: r ? known.rows(r.flow(), true) : [],
 });
 
+const whyOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+/** A recording begun, of a person's app from its start: on another device, the way to where this one is. */
+function begunRecording(
+  own: ServerContext,
+  serial: string,
+  app: string | undefined,
+  owner: Session['owner'],
+  first: Screen,
+) {
+  startRecording(own, serial, app, owner, undefined, first);
+  const r = must(loadRecording(own, serial), 'the recording');
+  if (app) addSteps(r, stepOf('launch', {}));
+  return r;
+}
+
 /**
  * A recording stopped, kept, and saved where the window saves: what is said of it and what the pane shows of it; none
  * where nothing but the app's start was recorded, unless a goal takes it: a bug may be there as the app starts.
@@ -167,38 +184,6 @@ function windowFollower(
 }
 
 /**
- * What of a window wants its screen read. A covered or minimised window shows no one what it reads, but a recording
- * takes what an agent does under it.
- */
-function windowReads(want: (on: boolean) => void) {
-  const shown = new Set<string>();
-  let recording = false;
-  let inSight = true;
-  const tell = () => want(recording || (inSight && shown.size > 0));
-  return {
-    recording(on: boolean) {
-      recording = on;
-      tell();
-    },
-    sight(on: boolean) {
-      inSight = on;
-      tell();
-    },
-    /** A pane that shows the screen's elements, or the pointer's: each wants it read while it shows. */
-    pane(name: string, on: boolean) {
-      if (on) shown.add(name);
-      else shown.delete(name);
-      tell();
-    },
-    end() {
-      shown.clear();
-      recording = false;
-      tell();
-    },
-  };
-}
-
-/**
  * A window's flow: what a person does on it, written as a flow's steps, and what is under the pointer. It reads the
  * screen only while one of them is in use, as a read costs the device. The recording is the one `run_flow` keeps, on disk,
  * so that an agent's `run_flow record` takes a person's clicks too, and a window's takes an agent's calls.
@@ -215,7 +200,6 @@ export function windowFlow(
   let recording = false;
   let starting = false;
   let stopping = false;
-  let auditing = false;
   let ours = false;
   /** The folder of a person's tests, where the recording was begun for it. */
   let tests: string | undefined;
@@ -290,11 +274,8 @@ export function windowFlow(
       if (mine) s.select(app);
       const first = await follow.first();
       known.begin(first.list);
-      startRecording(own, device.serial, mine ? app : undefined, s.owner, undefined, first);
-      const r = must(loadRecording(own, device.serial), 'the recording');
-      // to the front if it runs: on another device, the way to where this one is
-      if (mine) addSteps(r, stepOf('launch', {}));
-      else say(frontNote(app));
+      const r = begunRecording(own, device.serial, mine ? app : undefined, s.owner, first);
+      if (!mine) say(frontNote(app));
       recording = ours = true;
       if (into) tests = into;
       reads.recording(true);
@@ -305,9 +286,7 @@ export function windowFlow(
     }
   };
   const start = (folder?: string) =>
-    begin(folder).catch((e: unknown) =>
-      say(`No recording: ${e instanceof Error ? e.message : String(e)}`),
-    );
+    begin(folder).catch((e: unknown) => say(`No recording: ${whyOf(e)}`));
 
   const stop = async (ending = false) => {
     stopping = true;
@@ -322,8 +301,9 @@ export function windowFlow(
     tests = undefined;
   };
 
-  const trying = (work: () => Promise<void>) =>
-    void work().catch((e: unknown) => say(e instanceof Error ? e.message : String(e)));
+  const trying = (work: () => Promise<void>) => void work().catch((e: unknown) => say(whyOf(e)));
+  const wake = () => trying(() => readerSession().then(() => undefined));
+  const shows = windowShows(reads, inspector, wake);
 
   return {
     /** A person's input, gone to the device already. */
@@ -363,24 +343,8 @@ export function windowFlow(
 
     /** What is the flow's of what the window says; false: it is another's. */
     onWindow(m: WindowControl): boolean {
-      if (m.op === 'sight') {
-        reads.sight(m.on);
-        return false;
-      }
-      const accessibility = m.op === 'paneWatch' && m.pane === 'accessibility';
-      if (m.op === 'inspect' || accessibility) {
-        if (accessibility) auditing = m.on;
-        else inspector.pointing(m.on);
-        inspector.audits(auditing);
-        if (m.on) trying(() => readerSession().then(() => undefined));
-        reads.pane(accessibility ? 'accessibility' : 'inspect', m.on);
-        return true;
-      }
-      // the Views and Data panes read again as each screen settles, which the follower reads while one shows
-      if (m.op === 'paneWatch' && (m.pane === 'views' || m.pane === 'data')) {
-        reads.pane(m.pane, m.on);
-        return false;
-      }
+      const shown = shows.onWindow(m);
+      if (shown !== undefined) return shown;
       if (inspector.control(m)) return true;
       if (m.op === 'hover') inspector.hover({ x: m.x, y: m.y });
       else if (m.op === 'pick') inspector.pick(m);
@@ -418,8 +382,8 @@ export function windowFlow(
       replays.stop();
       inspector.end();
       if (ours) await stop(true).catch(() => undefined);
-      recording = auditing = false;
-      reads.end();
+      recording = false;
+      shows.end();
     },
   };
 }
