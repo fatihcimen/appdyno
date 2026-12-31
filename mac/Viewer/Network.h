@@ -336,7 +336,7 @@ NSString *_Nullable MVNetworkMessagesNone(NSDictionary *_Nullable said, NSDictio
 
 /// The Network pane's place in the Inspector: how the capture stands, the latest requests, and the way to the window
 /// where they are read whole. It makes the pane, which stands in that window.
-@interface MVNetworkSide : NSView
+@interface MVNetworkSide : NSView <MVHeaded>
 @property(nonatomic, readonly) MVNetworkPane *pane;
 @property(nonatomic) BOOL watching;
 /// The pane said something new: all of it, or how its capture stands alone, as its time ticks.

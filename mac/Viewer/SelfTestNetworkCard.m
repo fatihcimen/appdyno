@@ -1,6 +1,8 @@
 // The card of the request chosen in the Network pane, in a window kept behind.
 #import "SelfTestNetworkCard.h"
 #import "NetworkCard.h"
+#import "PaneFrame.h"
+#import "PaneHead.h"
 #import "Place.h"
 #import "SelfTest.h"
 #import "WindowParts.h"
@@ -318,15 +320,9 @@ static void shownWords(NSView *view, NSMutableArray<NSString *> *words) {
 }
 
 void MVCheckNetworkSaid(MVNetworkPane *pane) {
-  // the capture's line in the Inspector, with its count, wraps at the Inspector's width: it stood cut there
-  NSTextField *state = [pane.side valueForKey:@"_state"];
-  NSString *was = state.stringValue;
-  state.stringValue = @"02:18";
-  CGFloat one = state.intrinsicContentSize.height;
-  state.stringValue = @"Capturing from the Dart VM service since 10:19, 12,345 requests";
-  CGFloat whole = state.intrinsicContentSize.height;
-  state.stringValue = was;
-  MVCheck(@"network: the capture's line in the Inspector wraps whole", whole > one * 1.5 && state.preferredMaxLayoutWidth <= MVInspectorWidth, [NSString stringWithFormat:@"%.0f of %.0f", whole, one]);
+  // the capture's line in the Inspector is its line of state: what is past its end is whole under the pointer
+  NSTextField *state = pane.side.head.line;
+  MVCheck(@"network: the capture's line in the Inspector is one line, whole under the pointer where it is cut", [pane.side.head isDescendantOf:pane.side.column] && state.maximumNumberOfLines == 1 && state.allowsExpansionToolTips, @(state.maximumNumberOfLines).stringValue);
   // as a release build's app answered Start, pressed in the Inspector with the window shut: nothing there changed
   NSString *why = @"The app is not a debuggable build: the probe goes into one alone";
   [pane show:@{@"op": @"answer",
@@ -338,6 +334,5 @@ void MVCheckNetworkSaid(MVNetworkPane *pane) {
   MVCheck(@"network: a capture that could not start says why in its summary in the Inspector too", [shown containsObject:why], [shown componentsJoinedByString:@" | "]);
   // gone again, from the window's foot and the summary's column, for the checks after
   pane.answer.hidden = YES;
-  for (NSView *said in pane.side.subviews.firstObject.subviews)
-    if ([said isKindOfClass:MVAnswerView.class]) said.hidden = YES;
+  pane.side.answer.hidden = YES;
 }
