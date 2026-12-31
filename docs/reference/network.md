@@ -236,7 +236,7 @@ Credentials go as the app sent them, without the agent seeing them. A WebSocket,
 
 With no `id`, `send` makes a new one from `edit` alone: `["url=https://api.example.com/v2/cart", "X-Debug: 1"]`. Its host has to be one the app has called in this capture, or one `--allow-urls` names. Any other is refused with `POLICY_DENIED`.
 
-Anything but GET, HEAD and OPTIONS asks the person first, as it may place an order twice. An address `--allow-urls` names goes without asking, and `--locked` refuses it.
+It goes at once, and anything but GET, HEAD and OPTIONS may place an order twice. With `--ask` such a request asks the person first, but to an address `--allow-urls` names, and `--locked` refuses it.
 
 ### Rules by body and header, and from a capture
 

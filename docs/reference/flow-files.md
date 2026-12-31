@@ -307,7 +307,7 @@ For every flow in a folder, and in the folders under it, put `_setup.flow` and `
 
 To say it for every flow, put `{"fresh": "stop"}` in the project's `.appdyno/test.json`. The app is the flow's `app`, else the selected one; with neither the flow is refused.
 
-`appdyno test` says before its first file what it will stop or clear. A tool call asks a person before it clears. A `fresh` that cannot be done fails the file, with no retry. One in a file that `run` brings in, or in a setup, counts for nothing.
+`appdyno test` says before its first file what it will stop or clear. A tool call says in its answer that it cleared. A `fresh` that cannot be done fails the file, with no retry. One in a file that `run` brings in, or in a setup, counts for nothing.
 
 ## Preparing data
 
@@ -329,7 +329,7 @@ For each `gives=` name the command prints a line, `USER_EMAIL=ada@example.com`, 
 
 `cleanup` runs after each attempt at each file, once the device is put back. It has the same environment, the values the attempt's `prepare` steps printed, and `APPDYNO_OUTCOME`, `passed` or `failed`. One that fails leaves the file's own result and fails the run: `CLEANUP FAILED login.flow`. `run_flow` `run` and `--no-setup` run none.
 
-**Who may start a command.** It is your project's own code, running on this Mac. `appdyno test` runs it and says so first: `prepare seed-user runs the project's own command: node scripts/seed-user.mjs (in /path/to/project)`. `run_flow` with `run` asks a person each time, and is refused where the client cannot ask. A server started with `--allow-build` asks nothing.
+**Who may start a command.** It is your project's own code, running on this Mac. `appdyno test` runs it and says so first: `prepare seed-user runs the project's own command: node scripts/seed-user.mjs (in /path/to/project)`. `run_flow` with `run` runs it too, and says so in its answer. A server started with `--ask` asks a person each time, unless `--allow-build` is given too. `--locked` refuses it.
 
 ## Export
 

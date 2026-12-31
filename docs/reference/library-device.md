@@ -153,7 +153,7 @@ On iOS it misses what comes in front between that read and the touch, and a cove
 - `screenshot` takes `format` (`png`, or `jpeg`), `quality` and `maxPx`. A `path` outside the folders it may write in is refused before the device is asked for anything.
 - `logs` takes `app`, `since`, `level` and `maxLines`: 200 with none given, 1000 at most. Each line has its `text`, and `at` and `level` where the platform tells them. `note` says what it could not give, as on an iPhone.
 - `crashes` takes `app`, `since` and `limit`: 5 with none given, 20 at most. Each report has `at` and `reason`, and `detail` and `file` where there are any.
-- `openLink` refuses a scheme that reaches files or code, and a link that places a call unless `policy.urls` names it. It asks nobody about a scheme it does not know, where a tool would.
+- `openLink` refuses a scheme that reaches files or code, and a link that places a call unless `policy.urls` names it. Any other link it opens, and it asks nobody.
 - `setClipboard` refuses a text that holds a secret, with `POLICY_DENIED`.
 - `clearData` is refused `UNSUPPORTED` on a phone.
 - `windows` gives each window's `type`, `pkg`, `rect`, `layer`, `active` and `focused`, and `keyboard`.

@@ -136,7 +136,7 @@ dark_mode: on; put back when this session ends, or by restore; it cannot be kept
 Refused:
 
 - `UNSUPPORTED`: this device has no such setting. See [What each platform can do](#what-each-platform-can-do)
-- `PERMISSION_REQUIRED`: `keychain`, `certificate` and the whole device's language [ask the person](approvals.md)
+- `PERMISSION_REQUIRED`: with [`--ask`](approvals.md), nobody said yes to `keychain`, `certificate` or the whole device's language
 
 More: [Device settings](device-settings.md) has every setting and its values.
 
@@ -160,7 +160,7 @@ iOS, 79.0 GB free on this Mac:
 Refused:
 
 - `NOT_FOUND`: no simulator or emulator has that name. `list` gives them
-- `PERMISSION_REQUIRED`: a download, which is gigabytes, asks the person
+- `PERMISSION_REQUIRED`: a download of Android's, whose terms a person accepts in the Mac app, and with `--ask` any download nobody said yes to
 - `POLICY_DENIED`: `create` under `--allow-devices`
 
 More: [Simulators and emulators](virtual-devices.md).
@@ -452,7 +452,8 @@ opened https://en.wikipedia.org/wiki/Mount_Ararat
 Refused:
 
 - `NOT_FOUND`: no app opens the link
-- `PERMISSION_REQUIRED`: a link that installs an app, runs a shortcut or places a call [asks the person](approvals.md#links-that-ask)
+- `POLICY_DENIED`: a link that places a call, on a phone
+- `PERMISSION_REQUIRED`: with `--ask`, nobody said yes to a link that [acts by itself](approvals.md#links-that-ask)
 
 More: [Links](push-and-links.md#links).
 
@@ -498,7 +499,8 @@ org.wikipedia: foreground
 
 Refused:
 
-- `PERMISSION_REQUIRED`: what loses data, and `build_and_run`, [ask the person](#what-asks-the-person-first)
+- `POLICY_DENIED`: what [loses data](#what-asks-the-person-first), on a phone under `--allow-data-loss virtual`
+- `PERMISSION_REQUIRED`: with `--ask`, nobody said yes to what loses data, or to `build_and_run`
 - `BUILD_FAILED`: the project did not build. The answer quotes why
 - `UNSUPPORTED`: an action of another platform, as `suspend` on Android
 
@@ -525,8 +527,8 @@ Documents/ 7 B
 Refused:
 
 - `UNSUPPORTED`: a release build on Android, or an app on an iPhone not signed for development
-- `PERMISSION_REQUIRED`: `push`, and removing a preference
-- `POLICY_DENIED`: `path` is outside the folders this server reads and writes in
+- `PERMISSION_REQUIRED`: with `--ask`, nobody said yes to `push`, or to removing a preference
+- `POLICY_DENIED`: `path` is outside the folders this server reads and writes in, or `--allow-data-loss virtual` keeps the phone's data
 
 More: [An app's files, preferences and databases](apps.md#an-apps-files-preferences-and-databases).
 
@@ -653,7 +655,7 @@ Refused:
 
 - `UNSUPPORTED`: that way does not reach this app, as the probe a release build. The hint names one that does
 - `CHECK_FAILED`: `check` found no such request
-- `PERMISSION_REQUIRED`: `send`, for all but GET, HEAD and OPTIONS, and `start` with `via: proxy` on an iPhone, [ask the person](approvals.md)
+- `PERMISSION_REQUIRED`: with [`--ask`](approvals.md), nobody said yes to `send`, for all but GET, HEAD and OPTIONS, or to `start` with `via: proxy` on an iPhone
 
 More: [Network debugging](../guides/network.md), [every action](network.md), [Which way to take](network-sources.md#which-way-to-take).
 
@@ -704,7 +706,7 @@ Refused:
 
 - `APP_STOPPED`: any other tool that would touch or read the app while it stands still
 - `NOT_FOUND`: no code of the app at that line or by that name
-- `PERMISSION_REQUIRED`: `evaluate`, or `break` with `when`, and nobody said yes: both run code in the app
+- `PERMISSION_REQUIRED`: with `--ask`, nobody said yes to `evaluate`, or to `break` with `when`: both run code in the app
 - `UNSUPPORTED`: an app that is not built for debugging, one that another debugger holds, or `break` on Android
 
 More: [The debugger](debugger.md), [Debugging a failure](../guides/debugging.md).
@@ -787,7 +789,7 @@ type "Ağrı Dağı" id=search_text_view
 Refused:
 
 - the first step of a `run` that fails, with its own code and the step's number. The teardown still runs
-- `PERMISSION_REQUIRED`: a flow's `prepare` step, which runs a command on this Mac
+- `PERMISSION_REQUIRED`: with `--ask`, nobody said yes to a flow's `prepare` step, which runs a command on this Mac
 - `NOT_FOUND`: a device of `devices` is neither held nor connected. Nothing ran
 - `INVALID_ARGUMENT`: an `import` over a file that is there, with no `overwrite`. Nothing was written
 
@@ -845,7 +847,7 @@ A [goal's prompt](../guides/goals.md) is offered only where every tool it calls 
 | [Logs and crashes](logs.md)                         | what is read on which device                                 |
 | [The debugger](debugger.md)                         | stacks, breakpoints and values of a running app              |
 | [Simulators and emulators](virtual-devices.md)      | start, slim down, download, share                            |
-| [What asks the person](approvals.md)                | how it asks, and how to allow it ahead                       |
+| [What goes ahead](approvals.md)                     | what a phone refuses, and `--ask`, which asks you first      |
 
 ### Accessibility standards
 
@@ -857,12 +859,14 @@ A passcode you save opens a locked phone, and nothing reads it back: [A saved de
 
 ## What asks the person first
 
+These lose at once what a person may want, and are what `--ask` asks of. With no `--ask` nobody is asked, and the answer says what cannot be undone. On a phone, `--allow-data-loss virtual` refuses them. With `--ask`, the power controls, calls and some links ask too: [What goes ahead](approvals.md).
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/approval.dark.svg">
-  <img src="../images/approval.svg" alt="An AI agent asks to clear an app's data. appdyno stops, as this loses data, and asks the person in the client's own prompt, naming the app, the device and what is lost. The person says yes, and only then does appdyno clear the data and answer the agent. On a no, or no answer, nothing is done">
+  <img src="../images/approval.svg" alt="With --ask: an AI agent asks to clear an app's data. appdyno stops, as this loses data, and asks the person in the client's own prompt, naming the app, the device and what is lost. The person says yes, and only then does appdyno clear the data and answer the agent. On a no, or no answer, nothing is done">
 </picture>
 
-These lose what a person may want, so each waits for the person's yes. The power controls, calls and some links ask too: [What asks the person first](approvals.md).
+The picture shows a server started with `--ask`. The list:
 
 - `manage_app uninstall`: the app and all it keeps on the device
 - `manage_app clear`: all the app keeps, and so a flow's `fresh clear` and its `clear` step under `run_flow`
@@ -871,7 +875,7 @@ These lose what a person may want, so each waits for the person's yes. The power
 - `manage_app grant`: on an iPhone only, where `grant` resets the permission to ask, which loses the answer the person gave. A simulator's and Android's lose nothing and ask nothing
 - `set_device keychain`: every item apps keep in the keychain
 - `transfer_files prefs`: removing a key, with `value: null`; one an agent removed is put back at the session's end
-- `debug_app evaluate`, and `break` with `when`: code of the caller's run in the app, asked once for each debugger
+- `debug_app evaluate`, and `break` with `when`: code of the caller's run in the app; with `--ask`, asked once for each debugger
 
 ## What each platform can do
 

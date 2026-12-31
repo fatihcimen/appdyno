@@ -153,7 +153,7 @@ iOS'ta o okuma ile dokunuş arasında öne geleni ve uygulamanın çizdiği, uya
 - `screenshot`; `format` (`png` ya da `jpeg`), `quality` ve `maxPx` alır. Yazabileceği klasörlerin dışındaki bir `path`, cihazdan hiçbir şey istenmeden reddedilir.
 - `logs`; `app`, `since`, `level` ve `maxLines` alır: verilmezse 200, en çok 1000. Her satırın `text`'i, platform söylüyorsa `at` ve `level`'ı vardır. `note`, bir iPhone'da olduğu gibi, veremediğini söyler.
 - `crashes`; `app`, `since` ve `limit` alır: verilmezse 5, en çok 20. Her raporda `at` ve `reason`, varsa `detail` ve `file` bulunur.
-- `openLink`, dosyalara ya da koda ulaşan bir şemayı ve `policy.urls` adlandırmadıkça arama başlatan bir bağlantıyı reddeder. Bir araç tanımadığı şemayı sorar, o kimseye sormaz.
+- `openLink`, dosyalara ya da koda ulaşan bir şemayı ve `policy.urls` adlandırmadıkça arama başlatan bir bağlantıyı reddeder. Başka her bağlantıyı açar ve kimseye sormaz.
 - `setClipboard`, gizli bir değer içeren metni `POLICY_DENIED` ile reddeder.
 - `clearData` bir telefonda `UNSUPPORTED` ile reddedilir.
 - `windows` her pencerenin `type`, `pkg`, `rect`, `layer`, `active` ve `focused` alanlarını, bir de `keyboard`'u verir.

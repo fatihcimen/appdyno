@@ -136,7 +136,7 @@ dark_mode: on; put back when this session ends, or by restore; it cannot be kept
 Reddedilir:
 
 - `UNSUPPORTED`: bu cihazda böyle bir ayar yok. Bkz. [Her platform neyi yapabilir](#her-platform-neyi-yapabilir)
-- `PERMISSION_REQUIRED`: `keychain`, `certificate` ve bütün cihazın dili [kişiye sorar](approvals.tr.md)
+- `PERMISSION_REQUIRED`: [`--ask`](approvals.tr.md) ile `keychain`, `certificate` ya da bütün cihazın dili için kimse evet demedi
 
 Ayrıntısı: [Cihaz ayarları](device-settings.tr.md) her ayarı ve değerlerini içerir.
 
@@ -160,7 +160,7 @@ iOS, 79.0 GB free on this Mac:
 Reddedilir:
 
 - `NOT_FOUND`: bu adda bir simulator ya da emulator yok. `list` onları verir
-- `PERMISSION_REQUIRED`: gigabaytlarca olan bir indirme kişiye sorar
+- `PERMISSION_REQUIRED`: koşullarını bir kişinin Mac uygulamasında kabul ettiği bir Android indirmesi, `--ask` ile de kimsenin evet demediği her indirme
 - `POLICY_DENIED`: `--allow-devices` altında `create`
 
 Ayrıntısı: [Simulator ve emulator'lar](virtual-devices.tr.md).
@@ -452,7 +452,8 @@ opened https://en.wikipedia.org/wiki/Mount_Ararat
 Reddedilir:
 
 - `NOT_FOUND`: bağlantıyı açan bir uygulama yok
-- `PERMISSION_REQUIRED`: uygulama kuran, kısayol çalıştıran ya da arama yapan bir bağlantı [kişiye sorar](approvals.tr.md#soran-bağlantılar)
+- `POLICY_DENIED`: telefonda arama yapan bir bağlantı
+- `PERMISSION_REQUIRED`: `--ask` ile, [kendisi iş yapan](approvals.tr.md#soran-bağlantılar) bir bağlantı için kimse evet demedi
 
 Ayrıntısı: [Bağlantılar](push-and-links.tr.md#bağlantılar).
 
@@ -498,7 +499,8 @@ org.wikipedia: foreground
 
 Reddedilir:
 
-- `PERMISSION_REQUIRED`: veri kaybettirenler ve `build_and_run` [kişiye sorar](#önce-kişiye-sorulanlar)
+- `POLICY_DENIED`: telefonda, `--allow-data-loss virtual` altında [veri kaybettirenler](#önce-kişiye-sorulanlar)
+- `PERMISSION_REQUIRED`: `--ask` ile, veri kaybettiren bir işlem ya da `build_and_run` için kimse evet demedi
 - `BUILD_FAILED`: proje derlenmedi. Yanıt nedenini alıntılar
 - `UNSUPPORTED`: Android'de `suspend` gibi, başka bir platformun işlemi
 
@@ -525,8 +527,8 @@ Documents/ 7 B
 Reddedilir:
 
 - `UNSUPPORTED`: Android'de bir release build ya da bir iPhone'da geliştirme için imzalanmamış bir uygulama
-- `PERMISSION_REQUIRED`: `push` ve bir tercihi silmek
-- `POLICY_DENIED`: `path`, bu sunucunun okuyup yazdığı klasörlerin dışında
+- `PERMISSION_REQUIRED`: `--ask` ile, `push` ya da bir tercihi silmek için kimse evet demedi
+- `POLICY_DENIED`: `path`, bu sunucunun okuyup yazdığı klasörlerin dışında ya da telefonun verisini `--allow-data-loss virtual` koruyor
 
 Ayrıntısı: [Bir uygulamanın dosyaları, tercihleri ve veritabanları](apps.tr.md#bir-uygulamanın-dosyaları-tercihleri-ve-veritabanları).
 
@@ -653,7 +655,7 @@ Reddedilir:
 
 - `UNSUPPORTED`: o yol bu uygulamaya ulaşmıyor, probe'un bir release build'e ulaşmadığı gibi. İpucu ulaşanı söyler
 - `CHECK_FAILED`: `check` öyle bir istek bulamadı
-- `PERMISSION_REQUIRED`: GET, HEAD ve OPTIONS dışında `send` ve bir iPhone'da `via: proxy` ile `start` [kişiye sorar](approvals.tr.md)
+- `PERMISSION_REQUIRED`: [`--ask`](approvals.tr.md) ile, GET, HEAD ve OPTIONS dışında `send` ya da bir iPhone'da `via: proxy` ile `start` için kimse evet demedi
 
 Ayrıntısı: [Ağ hatalarını ayıklamak](../guides/network.tr.md), [her işlem](network.tr.md), [Hangi yolu seçmeli](network-sources.tr.md#hangi-yolu-seçmeli).
 
@@ -704,7 +706,7 @@ Reddedilir:
 
 - `APP_STOPPED`: uygulama dururken ona dokunacak ya da onu okuyacak başka her araç
 - `NOT_FOUND`: uygulamanın o satırda ya da o adda bir kodu yok
-- `PERMISSION_REQUIRED`: `evaluate` ya da `when` ile `break`, kimse evet demediyse: ikisi de uygulamanın içinde kod çalıştırır
+- `PERMISSION_REQUIRED`: `--ask` ile, `evaluate` ya da `when` ile `break` için kimse evet demedi: ikisi de uygulamanın içinde kod çalıştırır
 - `UNSUPPORTED`: hata ayıklama için derlenmemiş bir uygulama, başka bir hata ayıklayıcının tuttuğu bir uygulama ya da Android'de `break`
 
 Ayrıntısı: [Hata ayıklayıcı](debugger.tr.md), [Bir hatayı ayıklamak](../guides/debugging.tr.md).
@@ -787,7 +789,7 @@ type "Ağrı Dağı" id=search_text_view
 Reddedilir:
 
 - bir `run`'ın başarısız olan ilk adımı, kendi koduyla ve adımın numarasıyla. Teardown yine çalışır
-- `PERMISSION_REQUIRED`: bir flow'un bu Mac'te komut çalıştıran `prepare` adımı
+- `PERMISSION_REQUIRED`: `--ask` ile, bir flow'un bu Mac'te komut çalıştıran `prepare` adımı için kimse evet demedi
 - `NOT_FOUND`: `devices`'taki bir cihaz ne tutuluyor ne bağlı. Hiçbir şey çalışmadı
 - `INVALID_ARGUMENT`: `overwrite` olmadan, yerinde duran bir dosyanın üstüne `import`. Hiçbir şey yazılmadı
 
@@ -845,7 +847,7 @@ Bir [hedefin prompt'u](../guides/goals.tr.md) yalnızca çağırdığı her ara�
 | [Loglar ve crash'ler](logs.tr.md)                            | hangi cihazda ne okunduğu                                             |
 | [Hata ayıklayıcı](debugger.tr.md)                            | çalışan bir uygulamanın çağrı yığınları, breakpoint'leri ve değerleri |
 | [Simulator ve emulator'lar](virtual-devices.tr.md)           | başlatmak, hafifletmek, indirmek, paylaşmak                           |
-| [Kişiye sorulanlar](approvals.tr.md)                         | nasıl sorulduğu ve nasıl önceden izin verileceği                      |
+| [Hemen yapılanlar](approvals.tr.md)                          | telefonun reddettikleri ve önce size soran `--ask`                    |
 
 ### Erişilebilirlik standartları
 
@@ -857,12 +859,14 @@ Kaydettiğiniz bir parola kilitli bir telefonu açar ve onu hiçbir şey geri ok
 
 ## Önce kişiye sorulanlar
 
+Bunlar bir kişinin isteyebileceği bir şeyi hemen kaybettirir ve `--ask`'ın sorduğu şeylerdir. `--ask` yokken kimseye sorulmaz ve yanıt neyin geri alınamayacağını söyler. Telefonda `--allow-data-loss virtual` bunları reddeder. `--ask` ile güç kontrolleri, aramalar ve bazı bağlantılar da sorar: [Hemen yapılanlar](approvals.tr.md).
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/approval.tr.dark.svg">
-  <img src="../images/approval.tr.svg" alt="Bir yapay zekâ ajanı bir uygulamanın verisini silmek ister. appdyno durur, çünkü bu veri kaybettirir, ve kişiye istemcinin kendi penceresinde sorar: uygulamayı, cihazı ve neyin kaybolacağını söyler. Kişi evet der; appdyno ancak o zaman veriyi siler ve ajana yanıt verir. Hayır derse ya da yanıt gelmezse hiçbir şey yapılmaz">
+  <img src="../images/approval.tr.svg" alt="--ask ile: bir yapay zekâ ajanı bir uygulamanın verisini silmek ister. appdyno durur, çünkü bu veri kaybettirir, ve kişiye istemcinin kendi penceresinde sorar: uygulamayı, cihazı ve neyin kaybolacağını söyler. Kişi evet der; appdyno ancak o zaman veriyi siler ve ajana yanıt verir. Hayır derse ya da yanıt gelmezse hiçbir şey yapılmaz">
 </picture>
 
-Bunlar bir kişinin isteyebileceği bir şeyi kaybettirir; bu yüzden her biri kişinin evetini bekler. Güç kontrolleri, aramalar ve bazı bağlantılar da sorar: [Önce kişiye sorulanlar](approvals.tr.md).
+Resim, `--ask` ile başlatılmış bir sunucuyu gösterir. Liste:
 
 - `manage_app uninstall`: uygulama ve cihazda tuttuğu her şey
 - `manage_app clear`: uygulamanın tuttuğu her şey; bu yüzden `run_flow` altında bir flow'un `fresh clear` satırı ve `clear` adımı da
@@ -871,7 +875,7 @@ Bunlar bir kişinin isteyebileceği bir şeyi kaybettirir; bu yüzden her biri k
 - `manage_app grant`: yalnızca bir iPhone'da; orada `grant` izni "sor" durumuna sıfırlar ve kişinin daha önce verdiği yanıt kaybolur. Bir simulator'ınki ve Android'inki hiçbir şey kaybettirmez ve hiçbir şey sormaz
 - `set_device keychain`: uygulamaların anahtar zincirinde tuttuğu her öğe
 - `transfer_files prefs`: `value: null` ile bir anahtarı silmek; bir agent'ın sildiği, oturum sonunda geri konur
-- `debug_app evaluate` ve `when` ile `break`: çağıranın uygulamanın içinde çalışan kodu, her hata ayıklayıcı için bir kez sorulur
+- `debug_app evaluate` ve `when` ile `break`: çağıranın uygulamanın içinde çalışan kodu; `--ask` ile her hata ayıklayıcı için bir kez sorulur
 
 ## Her platform neyi yapabilir
 

@@ -27,7 +27,7 @@ Bir web görünümünün istekleri uygulamanın dışında yapılır; bu yüzden
 HTTP bütünüyle okunur. HTTPS iki durumda bütünüyle okunur:
 
 - uygulama web içeriği için App Transport Security'yi `NSAllowsArbitraryLoads` ya da `NSAllowsArbitraryLoadsInWebContent` ile kapatıyorsa
-- simulator yakalamanın sertifikasına güveniyorsa: `set_device certificate appdyno` onu koyar ve önce kişiye sorar. Bunu web görünümü hosta ulaşmadan yapın
+- simulator yakalamanın sertifikasına güveniyorsa: `set_device certificate appdyno` onu koyar. Bunu web görünümü hosta ulaşmadan yapın
 
 Değilse yalnızca host listelenir.
 
@@ -55,7 +55,7 @@ Yalnızca sizinkini değil, cihazda sistemin proxy'sini kullanan her uygulamayı
 | `[host only: the app takes no certificate of the capture]`              | uygulama sertifikayı reddetti. İlk bağlantısı başarısız oldu, sonrakiler okunmadan geçer                   |
 | "the app ended the connection after its TLS handshake, with no request" | çoğunlukla uygulamanın kodunda sabitlenmiş bir sertifika. Yakalama sürerken o hosta HTTPS'i başarısız olur |
 
-Bir uygulamanın HTTPS'ini okumak için debug build'inin ağ güvenliği yapılandırmasında kullanıcı sertifikalarına güvenmesini sağlayın ve önce size soran `set_device certificate appdyno`'yu çağırın. Debuggable bir build `via: probe` ile ikisini de istemez.
+Bir uygulamanın HTTPS'ini okumak için debug build'inin ağ güvenliği yapılandırmasında kullanıcı sertifikalarına güvenmesini sağlayın ve `set_device certificate appdyno`'yu çağırın. Debuggable bir build `via: probe` ile ikisini de istemez.
 
 Uygulama zaten çalışıyorduysa onu `launch_app` `restart: true` ile yeniden başlatın, çünkü açık bağlantıları proxy'nin dışında kalır. Yalnızca hostu okunan bir host için kural onu ancak düşürebilir, geciktirebilir ya da başka yere gönderebilir.
 
@@ -83,8 +83,10 @@ Aynı proxy bir iPhone'un isteklerini de, kurallarıyla birlikte alır. Ajanın�
 
 Telefon, appdyno'nun sürdüğü ve bu Mac'le aynı Wi-Fi'da olan bir telefondur.
 
-1. `capture_network` `start` `via: proxy` size bu telefon için bir kez sorar. Onayınızdan sonra telefonun Ayarlar'ında Wi-Fi proxy'sini ayarlar.
-2. `set_device` `certificate` `appdyno` aynı onayla sertifikayı orada yükler ve ona güveni açar.
+1. `capture_network` `start` `via: proxy` telefonun Ayarlar'ında Wi-Fi proxy'sini ayarlar.
+2. `set_device` `certificate` `appdyno` sertifikayı orada yükler ve ona güveni açar.
+
+O andan yakalama durana kadar telefonun bütün trafiği, HTTPS de, bu Mac'ten geçer. `--ask` ile ilk adım ikisi için size bir kez sorar.
 
 İkisi yaklaşık bir dakika sürer. `stop`, `set_device` `restore` ve oturumun sonu proxy'yi bulunduğu hale getirir ve sertifikayı kaldırır. Sunucu ölürse bunu telefondaki bir sonraki oturum yapar.
 

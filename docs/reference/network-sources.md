@@ -27,7 +27,7 @@ A web view's requests are made outside the app, so the probe alone cannot see th
 HTTP is read whole. HTTPS is read whole in two cases:
 
 - the app turns App Transport Security off for web content, with `NSAllowsArbitraryLoads` or `NSAllowsArbitraryLoadsInWebContent`
-- the simulator trusts the capture's certificate: `set_device certificate appdyno` puts it there, and asks the person first. Do it before the web view reaches the host
+- the simulator trusts the capture's certificate: `set_device certificate appdyno` puts it there. Do it before the web view reaches the host
 
 Otherwise only the host is listed.
 
@@ -55,7 +55,7 @@ It sees every app on the device that keeps the system's proxy, not only yours.
 | `[host only: the app takes no certificate of the capture]`              | the app refused the certificate. Its first connection failed, and later ones pass unread               |
 | "the app ended the connection after its TLS handshake, with no request" | most often a certificate pinned in the app's code. Its HTTPS to that host fails while the capture runs |
 
-To read an app's HTTPS, let its debug build trust user certificates in its network security config, and call `set_device certificate appdyno`, which asks you first. A debuggable build needs neither with `via: probe`.
+To read an app's HTTPS, let its debug build trust user certificates in its network security config, and call `set_device certificate appdyno`. A debuggable build needs neither with `via: probe`.
 
 If the app was running already, start it again with `launch_app` `restart: true`, as the connections it had open stay outside the proxy. A rule for a host that is read by its host alone can only fail it, delay it or send it elsewhere.
 
@@ -83,8 +83,10 @@ The same proxy takes an iPhone's requests, with rules and all. Ask your agent to
 
 The phone is one appdyno drives, on the same Wi-Fi as this Mac.
 
-1. `capture_network` `start` `via: proxy` asks you once, for this phone. After your yes it sets the Wi-Fi proxy in the phone's Settings.
-2. `set_device` `certificate` `appdyno` installs the certificate there and trusts it, by the same yes.
+1. `capture_network` `start` `via: proxy` sets the Wi-Fi proxy in the phone's Settings.
+2. `set_device` `certificate` `appdyno` installs the certificate there and trusts it.
+
+From then until the capture stops, all of the phone's traffic goes through this Mac, HTTPS too. With `--ask` the first step asks you once, for both.
 
 The two take about a minute. `stop`, `set_device` `restore` and the session's end put the proxy back as it was and take the certificate off. If the server died, the next session on the phone does that.
 

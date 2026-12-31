@@ -68,7 +68,7 @@ Bir yanıtta ajanın okuyacağı sözler olan `text`, `images` ve aynı bilgiyi 
 | `allowDevices` | kullanabileceği cihazlar, bir düzenli ifade                                                                                                      |
 | `allowUrls`    | `open_link`'in açtığı bağlantılar, bir düzenli ifade                                                                                             |
 | `allowWrite`   | bir aracın dosya yazabileceği başka klasörler                                                                                                    |
-| `allowBuild`   | `true`, bir projenin kendi derleme betiklerini ve bir simulator'ın uygulamasında ifadeleri çalıştırmasına izin verir: ikisi de bu Mac'te çalışır |
+| `allowBuild`   | yalnızca `APPDYNO_ASK=1` varken gerekir: `true`, bir projenin derlenmesine ve bir simulator'ın uygulamasında çalıştırılacak ifadelere izin verir |
 | `policy`       | [sınırlar tek bir nesnede](#policy-nesnesi)                                                                                                      |
 | `signing`      | [bir iPhone'un runner'ını neyin imzaladığı](#iphone-runnerını-imzalamak)                                                                         |
 
@@ -82,13 +82,17 @@ Seri numarasıyla adlandırılan bir cihaz, `waitMs` vermezseniz beklenmez. `APP
 
 ### Neler yapabilir
 
-| ne                                                       | seçenek verilmezse                                                           | yoksa ret             |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------- | --------------------- |
-| bir bağlantı açmak                                       | uygulama kuran ya da kısayol çalıştıran dışında her deep link                | `PERMISSION_REQUIRED` |
-| dosya yazmak                                             | programın çalıştığı klasöre ve appdyno'nun durum klasörüne                   | `POLICY_DENIED`       |
-| `manage_app build_and_run`, bir flow'un `prepare` komutu | hayır. Yukarıdaki klasörlerdeki bir proje için `allowBuild` izin verir       | `PERMISSION_REQUIRED` |
-| `debug_app evaluate` ve `when` ile `break`               | hayır. Bir simulator'da `allowBuild` izin verir, bir iPhone'da hiçbir şey    | `PERMISSION_REQUIRED` |
-| veri kaybettirmek, sistemin güç denetimlerine dokunmak   | hayır. Programın soracağı bir kişi yoktur, önceden izin veren seçenek de yok | `PERMISSION_REQUIRED` |
+| ne                                                       | seçenek verilmezse                                                 | yoksa ret             |
+| -------------------------------------------------------- | ------------------------------------------------------------------ | --------------------- |
+| bir bağlantı açmak                                       | telefonda arama yapan dışında her deep link                        | `POLICY_DENIED`       |
+| dosya yazmak                                             | programın çalıştığı klasöre ve appdyno'nun durum klasörüne         | `POLICY_DENIED`       |
+| `manage_app build_and_run`, bir flow'un `prepare` komutu | evet, yukarıdaki klasörlerdeki bir proje için                      | `POLICY_DENIED`       |
+| `debug_app evaluate` ve `when` ile `break`               | evet. Bir simulator'ın uygulamasında kod bu Mac'te çalışır         | hiçbiri               |
+| veri kaybettirmek                                        | evet, telefonda da                                                 | hiçbiri               |
+| sistemin güç denetimlerine dokunmak, arama yapmak        | simulator'da ve emulator'da. Telefonda hiçbir seçenek izin vermez  | `POLICY_DENIED`       |
+| Android emulator'ı ya da system image'ı indirmek         | hayır. Google'ın koşullarını bir kişi Mac uygulamasında kabul eder | `PERMISSION_REQUIRED` |
+
+Yanıt neyin geri alınamayacağını söyler. Veri kaybettirmemesi, derlememesi ya da ifade çalıştırmaması gereken bir program, ortamında `APPDYNO_ASK=1` ile çalışır. Soracağı bir kişi olmadığı için her biri o zaman `PERMISSION_REQUIRED` ile reddedilir; yalnızca `allowBuild` ve `allowUrls`'in izin verdikleri yapılır: [`--ask`'ın sordukları](approvals.tr.md#önce-size-sorulsun).
 
 Programın çalıştığı klasör diskin kökü ya da ev klasörünüzse sayılmaz. `APPDYNO_ALLOW_WRITE`, `PATH` gibi, başka klasörler sayar.
 

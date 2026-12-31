@@ -196,7 +196,7 @@ What the server may touch:
 | `--no-home`          |                           | blocks the keys that leave the app, and Settings                                                                                           |
 | `--no-passcode`      | `APPDYNO_NO_PASSCODE=1`   | saves no device passcode, and unlocks no device with one                                                                                   |
 | `--toolsets`         | `APPDYNO_TOOLSETS`        | lists only these [groups of tools](tools.md#listing-only-some-tools), as in `core,network,perf`                                            |
-| `--locked`           |                           | for CI and a shared Mac: refuses instead of asking, and starts only with all three allow lists: see [SECURITY](../../SECURITY.md#--locked) |
+| `--locked`           |                           | for CI or a shared Mac: refuses what may lose data, and starts only with all three allow lists: see [SECURITY](../../SECURITY.md#--locked) |
 
 Nothing asks a person first. What each of these changes:
 
@@ -241,7 +241,7 @@ How it behaves:
 - `--pool-max` makes nothing under `--locked` or `--allow-devices`.
 - `--no-other-apps` is also a switch in the Mac app: **Settings › General › Use other apps**. It is on until you turn it off, and holds every server on this Mac. A server started with `--allow-apps` goes by that list instead.
 - `--no-home` does not see where a touch by x and y goes. `--allow-apps` does, and refuses one that would leave the app.
-- With no `--allow-urls`, every deep link opens without asking but one that installs an app, runs a shortcut or places a call: see [Links that ask](approvals.md#links-that-ask).
+- With no `--allow-urls`, every deep link opens without asking. One that places a call is refused on a phone, and with `--ask` one that acts by itself asks: see [Links that ask](approvals.md#links-that-ask).
 
 ### Writing an allow list
 

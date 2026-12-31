@@ -120,7 +120,7 @@ Send `match` once the app is asking: on Android it is refused otherwise, and on 
 
 ### The keychain
 
-`keychain` `reset` empties what apps keep in a simulator's keychain, and says how many items there were. It asks the person first, and nothing brings them back.
+`keychain` `reset` empties what apps keep in a simulator's keychain, and says how many items there were. Nothing brings them back.
 
 ## A slow network
 
@@ -144,7 +144,7 @@ An emulator below Android 13 is slowed by its console instead, which reaches its
 
 These are switches only the Settings app holds, so the runner opens Settings and sets them as a person would: `locale` with `app ""`, `web_inspector`, `auto_lock` and `assistive_touch`. The app that was in front comes back after. They need the signed runner.
 
-Changing the whole phone's language asks the person first, and the phone restarts. Save the phone's passcode before it, or the call ends `DEVICE_LOCKED` on the lock screen. Call `set_device restore` before the session ends, as a session's end cannot type the passcode to finish putting it back.
+Changing the whole phone's language restarts the phone. Save the phone's passcode before it, or the call ends `DEVICE_LOCKED` on the lock screen. Call `set_device restore` before the session ends, as a session's end cannot type the passcode to finish putting it back.
 
 ## A fold
 
@@ -181,7 +181,7 @@ They hold only on battery, so appdyno tells the device it is unplugged first, an
 
 `certificate` makes a device trust a CA, so that a proxy it signs for can read an app's HTTPS. Give `appdyno` for the CA of appdyno's own capture, or a CA file, PEM or DER. `none` takes it back.
 
-It asks the person each time, as whoever holds the CA's key can read what the apps send. No flag allows it ahead, and `--locked` refuses it.
+Whoever holds the CA's key can read what the apps send, so the answer names the CA and its SHA-256, and `--locked` refuses it. With `--ask` it asks you each time, and no flag allows it ahead.
 
 | device                                    | what happens                                                                                                         |
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |

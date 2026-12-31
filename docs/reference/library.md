@@ -68,7 +68,7 @@ Nothing is opened until the first call.
 | `allowDevices` | the devices it may drive, a regular expression                                                               |
 | `allowUrls`    | the links `open_link` opens, a regular expression                                                            |
 | `allowWrite`   | more folders a tool may write a file in                                                                      |
-| `allowBuild`   | `true` lets it run a project's own build scripts, and expressions in a simulator's app: both run on this Mac |
+| `allowBuild`   | needed only with `APPDYNO_ASK=1`: `true` lets a project's build, and an expression in a simulator's app, run |
 | `policy`       | [the limits in one object](#the-policy-object)                                                               |
 | `signing`      | [what signs an iPhone's runner](#signing-an-iphones-runner)                                                  |
 
@@ -82,13 +82,17 @@ A device named by its serial is not waited for unless you give `waitMs`. `APPDYN
 
 ### What it may do
 
-| what                                            | with no option                                                      | otherwise refused     |
-| ----------------------------------------------- | ------------------------------------------------------------------- | --------------------- |
-| open a link                                     | a deep link, but one that installs an app or runs a shortcut        | `PERMISSION_REQUIRED` |
-| write a file                                    | in the folder the program runs in, and appdyno's state folder       | `POLICY_DENIED`       |
-| `manage_app build_and_run`, a flow's `prepare`  | no. `allowBuild` allows it, for a project in the folders above      | `PERMISSION_REQUIRED` |
-| `debug_app evaluate`, and `break` with `when`   | no. `allowBuild` allows it on a simulator, and nothing on an iPhone | `PERMISSION_REQUIRED` |
-| lose data, or touch the system's power controls | no. A program has no person to ask, and no option allows it ahead   | `PERMISSION_REQUIRED` |
+| what                                           | with no option                                                 | otherwise refused     |
+| ---------------------------------------------- | -------------------------------------------------------------- | --------------------- |
+| open a link                                    | any deep link, but on a phone one that places a call           | `POLICY_DENIED`       |
+| write a file                                   | in the folder the program runs in, and appdyno's state folder  | `POLICY_DENIED`       |
+| `manage_app build_and_run`, a flow's `prepare` | yes, for a project in the folders above                        | `POLICY_DENIED`       |
+| `debug_app evaluate`, and `break` with `when`  | yes. In a simulator's app the code runs on this Mac            | nothing               |
+| lose data                                      | yes, on a phone too                                            | nothing               |
+| touch the system's power controls, or call     | on a simulator and an emulator. No option allows it on a phone | `POLICY_DENIED`       |
+| download an Android emulator or system image   | no. A person accepts Google's terms, in the Mac app            | `PERMISSION_REQUIRED` |
+
+The answer says what cannot be undone. A program that must not lose data, build or evaluate runs with `APPDYNO_ASK=1` in its environment. It has no person to ask, so each is then refused `PERMISSION_REQUIRED`, but for what `allowBuild` and `allowUrls` allow: [What `--ask` asks of](approvals.md#be-asked-first).
 
 The folder the program runs in does not count if it is the disk's root or your home folder. `APPDYNO_ALLOW_WRITE` lists more folders, as `PATH` does.
 

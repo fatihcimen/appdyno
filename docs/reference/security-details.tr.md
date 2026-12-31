@@ -176,7 +176,7 @@ Sunucu `--ask` ile başlatıldıysa ve bu Mac'teki bir istemci soramıyorsa Mac 
 - `--allow-data-loss` ve `--allow-power` onun yerine geçmez. Onlar bir cihaza ne olabileceğini söyler, bu Mac'te neyin çalışabileceğini değil.
 - `--allow-build`, bir simulator'ın uygulamasındaki bir ifadeye de önceden izin verir: bkz. [Hata ayıklayıcı](#hata-ayıklayıcı).
 
-Bir flow'un `prepare`, bir projenin `cleanup` komutları da böyledir: `run_flow` onları çalıştırır ve bunu söyler, `--ask` ile de sorar. Bir uygulamanın verisini boşaltan `fresh clear` de öyle. `appdyno test` iki durumda da hiçbir şey sormaz ve ne yaptığını söyler.
+Bir flow'un `prepare` komutları da böyledir: `run_flow` onları çalıştırır ve bunu söyler, `--ask` ile de sorar. Bir uygulamanın verisini boşaltan `fresh clear` de öyle. `appdyno test` bunları ve projenin `cleanup` komutunu iki durumda da sormadan çalıştırır ve ne yaptığını söyler.
 
 ## Hata ayıklayıcı
 

@@ -236,7 +236,7 @@ Kimlik bilgileri, ajan görmeden uygulamanın gönderdiği gibi gider. Bir WebSo
 
 `id` olmadan `send`, yalnızca `edit`'ten yeni bir istek yapar: `["url=https://api.example.com/v2/cart", "X-Debug: 1"]`. Hostu, uygulamanın bu yakalamada çağırdığı ya da `--allow-urls`'in adlandırdığı bir host olmalıdır. Başkası `POLICY_DENIED` ile reddedilir.
 
-GET, HEAD ve OPTIONS dışındaki her şey önce kişiye sorar, çünkü bir siparişi iki kez verebilir. `--allow-urls`'in adlandırdığı bir adres sorulmadan gider, `--locked` ise reddeder.
+İstek hemen gider ve GET, HEAD ve OPTIONS dışındaki her şey bir siparişi iki kez verebilir. `--ask` ile böyle bir istek, `--allow-urls`'in adlandırdığı bir adrese gitmiyorsa önce kişiye sorar; `--locked` ise onu reddeder.
 
 ### Gövdeye ve başlığa göre, bir de yakalamadan kurallar
 

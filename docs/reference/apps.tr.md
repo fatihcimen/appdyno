@@ -32,9 +32,9 @@ Bir iPhone'da ilk açılış, runner uygulamanın erişilebilirliğini yüklerke
 appdyno manage-app install --path app/build/outputs/apk/debug/app-debug.apk
 ```
 
-`manage_app install` uygulamanın verisini korur ve hiçbir şey sormaz. `fresh: true` uygulamayı önce kaldırır; bu yüzden `manage_app uninstall` gibi kişiye sorar. Kurulum bundan sonra başarısız olursa yanıt uygulamanın gittiğini söyler.
+`manage_app install` uygulamanın verisini korur ve hiçbir şey sormaz. `fresh: true` uygulamayı önce kaldırır; bu yüzden `manage_app uninstall` gibi verisi kaybolur. Kurulum bundan sonra başarısız olursa yanıt uygulamanın gittiğini söyler.
 
-`manage_app build_and_run` bir projeyi derler, kurar ve açar. Her seferinde kişiye sorar, çünkü bir derleme projenin kendi betiklerini bu Mac'te çalıştırır. Yalnızca `--allow-build` ile başlatılan bir sunucu sormadan derler. Proje, sunucunun yazabildiği bir klasörde olmalıdır. Başarısız derleme `BUILD_FAILED` ve derlemenin söyledikleriyle reddedilir.
+`manage_app build_and_run` bir projeyi derler, kurar ve açar. Bir derleme projenin kendi betiklerini bu Mac'te çalıştırır ve yanıt bunu söyler. `--ask` ile başlatılan bir sunucu, `--allow-build` de verilmediyse her seferinde önce size sorar. Proje, sunucunun yazabildiği bir klasörde olmalıdır. Başarısız derleme `BUILD_FAILED` ve derlemenin söyledikleriyle reddedilir.
 
 `--allow-apps` altında yalnızca listenin adlandırdığı bir uygulama, dosyasındaki kimliğe göre kurulur ve `build_and_run` reddedilir.
 
@@ -63,7 +63,7 @@ appdyno manage-app install --path app/build/outputs/apk/debug/app-debug.apk
 
 Bir `.aab` bu Mac'in debug anahtarıyla, `~/.android/debug.keystore` ile imzalanır; o yoksa reddedilir. Bir `.apks` kendi imzasını korur.
 
-bundletool 1.18.3, ilk gerektiğinde Google'ın sürümünden indirilir ve özetiyle doğrulanır. Bu, önce kişiye sorulur. `appdyno tools install bundletool` onu önceden getirir, `APPDYNO_BUNDLETOOL` sizinkini adlandırır. Bir Java ister: `JAVA_HOME`, macOS'in bulduğu JDK ya da Android Studio'nunki.
+bundletool 1.18.3, ilk gerektiğinde Google'ın sürümünden indirilir ve özetiyle doğrulanır. Yanıt bunu söyler. `appdyno tools install bundletool` onu önceden getirir, `APPDYNO_BUNDLETOOL` sizinkini adlandırır. Bir Java ister: `JAVA_HOME`, macOS'in bulduğu JDK ya da Android Studio'nunki.
 
 Öbür tür cihaz için yapılmış bir build, hiçbir şey gönderilmeden `UNSUPPORTED` ile reddedilir. Bir `.ipa` cihaz build'idir, bu yüzden simulator onu reddeder: `xcodebuild -destination 'generic/platform=iOS Simulator'` ile derleyin.
 
@@ -79,7 +79,7 @@ bundletool 1.18.3, ilk gerektiğinde Google'ın sürümünden indirilir ve özet
 
 `grant`, `revoke` ve `reset_permission`, `service` alır: `camera`, `microphone`, `location`, `contacts`, `notifications`, `photos` ya da Android'de bir iznin tam adı.
 
-Android'de `reset_permission` bir izni, yeni kurulmuş gibi hiç sorulmamış haline, veri kaybetmeden döndürür. Sistem uygulamayı kapatır ve uygulama izni bir sonraki gerektiğinde yeniden sorar. `reset_permission` ve `revoke` önce kişiye sorar; kişinin kendi yanıtları oturum sonunda geri konur.
+Android'de `reset_permission` bir izni, yeni kurulmuş gibi hiç sorulmamış haline, veri kaybetmeden döndürür. Sistem uygulamayı kapatır ve uygulama izni bir sonraki gerektiğinde yeniden sorar. `reset_permission` ve `revoke`'tan sonra kişinin kendi yanıtları oturum sonunda geri konur.
 
 Bir sözcük, isteminin uygulamanın istediği bütün izinlerini kapsar: `location` hassas ve yaklaşık konum, `photos` görseller ve videolardır. İzin vermek, tam adları gereken arka plan konumunu ve seçilen fotoğrafları kapsamaz. Bilinmeyen bir sözcük, uygulamanın istedikleri söylenerek reddedilir.
 
@@ -101,7 +101,7 @@ Bu, simulator'da her uygulamada, Android'de debuggable bir build'de ve bir iPhon
 
 `prefs` her anahtarı türü ve değeriyle okur: iOS'ta `UserDefaults`, Android'de her `SharedPreferences` dosyası. `path` bir dosyayı, `key` bir anahtarı adlandırır. Token, sır ya da parola gibi görünen bir değer `•••` diye gösterilir. Bir kişi onu Mac uygulamasının Veri panelinde görebilir.
 
-`key` ve `value` ile `prefs` bir anahtarı ayarlar: bir metin, bir sayı, `true` ya da `false`. `value: null` onu kaldırır ve önce kişiye sorar. Uygulama önce durdurulur ve eski değer oturum sonunda geri konur. Bir iPhone'un tercihleri yalnızca okunur.
+`key` ve `value` ile `prefs` bir anahtarı ayarlar: bir metin, bir sayı, `true` ya da `false`. `value: null` onu kaldırır. Uygulama önce durdurulur ve eski değer oturum sonunda geri konur. Bir iPhone'un tercihleri yalnızca okunur.
 
 ### Veritabanları
 

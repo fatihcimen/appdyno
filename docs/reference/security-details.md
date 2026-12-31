@@ -176,7 +176,7 @@ Where the server was started with `--ask` and a client on this Mac cannot ask, t
 - `--allow-data-loss` and `--allow-power` do not stand for it. They say what may happen to a device, not what may run on this Mac.
 - `--allow-build` also allows an expression in a simulator's app ahead: see [The debugger](#the-debugger).
 
-A flow's `prepare` and a project's `cleanup` commands are the same: `run_flow` runs them and says so, and asks with `--ask`. So is `fresh clear`, which empties an app's data. `appdyno test` asks nothing either way, and says what it does.
+A flow's `prepare` commands are the same: `run_flow` runs them and says so, and asks with `--ask`. So is `fresh clear`, which empties an app's data. `appdyno test` runs these and the project's `cleanup` with nothing asked either way, and says what it does.
 
 ## The debugger
 

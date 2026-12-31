@@ -32,9 +32,9 @@ On an iPhone the first launch can take up to 60 s, while the runner loads the ap
 appdyno manage-app install --path app/build/outputs/apk/debug/app-debug.apk
 ```
 
-`manage_app install` keeps the app's data and asks nothing. `fresh: true` uninstalls the app first, so it asks the person, as `manage_app uninstall` does. If the install then fails, the answer says that the app is gone.
+`manage_app install` keeps the app's data and asks nothing. `fresh: true` uninstalls the app first, so its data is lost, as by `manage_app uninstall`. If the install then fails, the answer says that the app is gone.
 
-`manage_app build_and_run` builds a project, installs it and launches it. It asks the person each time, as a build runs the project's own scripts on this Mac. Only a server started with `--allow-build` builds with nothing asked. The project has to lie in a folder the server may write in. A build that fails is refused with `BUILD_FAILED` and what the build said.
+`manage_app build_and_run` builds a project, installs it and launches it. A build runs the project's own scripts on this Mac, and the answer says so. A server started with `--ask` asks you first each time, unless `--allow-build` is given too. The project has to lie in a folder the server may write in. A build that fails is refused with `BUILD_FAILED` and what the build said.
 
 Under `--allow-apps`, only an app the list names is installed, by the id in its file, and `build_and_run` is refused.
 
@@ -63,7 +63,7 @@ Under `--allow-apps`, only an app the list names is installed, by the id in its 
 
 An `.aab` is signed with this Mac's debug key, `~/.android/debug.keystore`, and is refused where there is none. An `.apks` keeps its own signing.
 
-bundletool 1.18.3 is downloaded from Google's release the first time it is needed, and checked by its hash. That asks the person first. `appdyno tools install bundletool` fetches it ahead, and `APPDYNO_BUNDLETOOL` names your own. It needs a Java: `JAVA_HOME`, the JDK macOS finds, or Android Studio's.
+bundletool 1.18.3 is downloaded from Google's release the first time it is needed, and checked by its hash. The answer says so. `appdyno tools install bundletool` fetches it ahead, and `APPDYNO_BUNDLETOOL` names your own. It needs a Java: `JAVA_HOME`, the JDK macOS finds, or Android Studio's.
 
 A build for the other kind of device is refused `UNSUPPORTED` before anything is sent. An `.ipa` is a device build, so a simulator refuses it: build with `xcodebuild -destination 'generic/platform=iOS Simulator'`.
 
@@ -79,7 +79,7 @@ With no `path`, or with a folder, `manage_app install` installs nothing and offe
 
 `grant`, `revoke` and `reset_permission` take `service`: `camera`, `microphone`, `location`, `contacts`, `notifications`, `photos`, or on Android a permission's full name.
 
-On Android `reset_permission` puts a permission back to never asked, as on a new install, with no data lost. The system ends the app, and the app asks again the next time it needs it. `reset_permission` and `revoke` ask the person first, and the person's own answers go back at the end of the session.
+On Android `reset_permission` puts a permission back to never asked, as on a new install, with no data lost. The system ends the app, and the app asks again the next time it needs it. After `reset_permission` and `revoke`, the person's own answers go back at the end of the session.
 
 A word covers every permission of its prompt that the app asks for: `location` is fine and coarse, `photos` is images and videos. A grant leaves out background location and selected photos, which need their full names. A word that is not known is refused, with those the app asks for.
 
@@ -101,7 +101,7 @@ This works on any app on a simulator, on a debuggable build on Android, and on a
 
 `prefs` reads each key with its type and value: `UserDefaults` on iOS, each `SharedPreferences` file on Android. `path` names one file, `key` one key. A value that looks like a token, a secret or a password is shown as `•••`. A person can see it in the Mac app's Data pane.
 
-With `key` and `value`, `prefs` sets one key: a string, a number, `true` or `false`. `value: null` removes it, and asks the person first. The app is stopped first, and what was there goes back at the end of the session. An iPhone's preferences are only read.
+With `key` and `value`, `prefs` sets one key: a string, a number, `true` or `false`. `value: null` removes it. The app is stopped first, and what was there goes back at the end of the session. An iPhone's preferences are only read.
 
 ### Databases
 

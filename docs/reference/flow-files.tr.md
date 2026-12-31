@@ -307,7 +307,7 @@ Bir klasördeki ve altındaki klasörlerdeki her flow için oraya `_setup.flow` 
 
 Bunu her flow için söylemek üzere projenin `.appdyno/test.json` dosyasına `{"fresh": "stop"}` yazın. Uygulama flow'un `app` satırıdır, o yoksa seçili olandır; ikisi de yoksa flow reddedilir.
 
-`appdyno test` neyi durduracağını ya da sileceğini ilk dosyasından önce söyler. Bir araç çağrısı silmeden önce bir kişiye sorar. Yapılamayan bir `fresh` dosyayı, yeniden denemeden başarısız kılar. `run`'ın getirdiği bir dosyadaki ya da bir setup'taki böyle bir satır sayılmaz.
+`appdyno test` neyi durduracağını ya da sileceğini ilk dosyasından önce söyler. Bir araç çağrısı sildiğini yanıtında söyler. Yapılamayan bir `fresh` dosyayı, yeniden denemeden başarısız kılar. `run`'ın getirdiği bir dosyadaki ya da bir setup'taki böyle bir satır sayılmaz.
 
 ## Veri hazırlamak
 
@@ -329,7 +329,7 @@ Komut her `gives=` adı için bir satır yazar, `USER_EMAIL=ada@example.com`, so
 
 `cleanup`, her dosyadaki her denemeden sonra, cihaz eski haline konduktan sonra çalışır. Aynı ortamı, denemenin `prepare` adımlarının yazdığı değerleri ve `passed` ya da `failed` olan `APPDYNO_OUTCOME` değerini alır. Başarısız olan biri dosyanın kendi sonucunu bırakır ve çalıştırmayı başarısız kılar: `CLEANUP FAILED login.flow`. `run_flow` `run` ve `--no-setup` hiç çalıştırmaz.
 
-**Bir komutu kim başlatabilir.** O, bu Mac'te çalışan, projenizin kendi kodudur. `appdyno test` onu çalıştırır ve önce söyler: `prepare seed-user runs the project's own command: node scripts/seed-user.mjs (in /path/to/project)`. `run` ile `run_flow` her seferinde bir kişiye sorar ve istemci soramıyorsa reddedilir. `--allow-build` ile başlatılmış bir sunucu hiçbir şey sormaz.
+**Bir komutu kim başlatabilir.** O, bu Mac'te çalışan, projenizin kendi kodudur. `appdyno test` onu çalıştırır ve önce söyler: `prepare seed-user runs the project's own command: node scripts/seed-user.mjs (in /path/to/project)`. `run` ile `run_flow` da onu çalıştırır ve yanıtında söyler. `--ask` ile başlatılmış bir sunucu, `--allow-build` de verilmediyse her seferinde bir kişiye sorar. `--locked` reddeder.
 
 ## Dışa aktarma
 

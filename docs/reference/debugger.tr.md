@@ -70,7 +70,7 @@ Bir crash breakpoint istemez: uygulamada bir hata ayıklayıcı varken uygulama,
 
 `evaluate` ve `--when` uygulamanızın içinde kod çalıştırır; bu kod içinde duranı değiştirebilir ya da gönderebilir. Bir simulator'ın uygulaması bu Mac'te çalışır, bu yüzden kod orada bu Mac'in dosyalarını da sizin gibi okuyabilir ve değiştirebilir.
 
-Her hata ayıklayıcı için bir kez bir kişiye sorulur. Bir simulator'da `--allow-build`, bir iPhone'da `--allow-data-loss all` önceden izin verir, `--locked` reddeder: bkz. [Önce kişiye sorulanlar](approvals.tr.md) ve [Ayrıntılarıyla güvenlik](security-details.tr.md#hata-ayıklayıcı).
+Önce kimseye sorulmaz ve yanıt, kodun uygulamanın kendi kodu gibi çalıştığını söyler. `--locked` ikisini de reddeder, `--allow-data-loss virtual` ise bir iPhone'da. `--ask` ile her hata ayıklayıcı için bir kez bir kişiye sorulur: bir simulator'da `--allow-build`, bir iPhone'da `--allow-data-loss all` önceden izin verir. Bkz. [Hemen yapılanlar](approvals.tr.md) ve [Ayrıntılarıyla güvenlik](security-details.tr.md#hata-ayıklayıcı).
 
 ## Uygulama dururken
 

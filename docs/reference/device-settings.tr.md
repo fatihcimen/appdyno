@@ -120,7 +120,7 @@ Bir radyo, cihazın kendisi 10 s içinde istenen durumu okuyunca tamamdır. Ağ�
 
 ### Anahtar zinciri
 
-`keychain` `reset`, uygulamaların bir simulator'ın anahtar zincirinde tuttuklarını boşaltır ve kaç öğe olduğunu söyler. Önce kişiye sorar ve hiçbir şey onları geri getirmez.
+`keychain` `reset`, uygulamaların bir simulator'ın anahtar zincirinde tuttuklarını boşaltır ve kaç öğe olduğunu söyler. Hiçbir şey onları geri getirmez.
 
 ## Yavaş bir ağ
 
@@ -144,7 +144,7 @@ Android 13'ün altındaki bir emulator'ı bunun yerine konsolu yavaşlatır; bu 
 
 Bunlar yalnızca Ayarlar uygulamasının tuttuğu anahtarlardır; bu yüzden runner Ayarlar'ı açar ve onları bir kişi gibi ayarlar: `app ""` ile `locale`, `web_inspector`, `auto_lock` ve `assistive_touch`. Ardından önde olan uygulama geri gelir. İmzalı runner gerekir.
 
-Bütün telefonun dilini değiştirmek önce kişiye sorar ve telefon yeniden başlar. Bundan önce telefonun parolasını kaydedin, yoksa çağrı kilit ekranında `DEVICE_LOCKED` ile biter. Oturum bitmeden `set_device restore` çağırın, çünkü bir oturumun sonu geri koymayı tamamlamak için parolayı yazamaz.
+Bütün telefonun dilini değiştirmek telefonu yeniden başlatır. Bundan önce telefonun parolasını kaydedin, yoksa çağrı kilit ekranında `DEVICE_LOCKED` ile biter. Oturum bitmeden `set_device restore` çağırın, çünkü bir oturumun sonu geri koymayı tamamlamak için parolayı yazamaz.
 
 ## Katlanma
 
@@ -181,7 +181,7 @@ Bir emulator'da `battery` bir düzey, `plugged` ya da `unplugged`, bir durum (`c
 
 `certificate`, bir cihazın bir CA'ya güvenmesini sağlar; böylece onun imzaladığı bir proxy bir uygulamanın HTTPS'ini okuyabilir. appdyno'nun kendi yakalamasının CA'sı için `appdyno`, ya da PEM veya DER bir CA dosyası verin. `none` onu geri alır.
 
-Her seferinde kişiye sorar, çünkü CA'nın anahtarını tutan herkes uygulamaların gönderdiğini okuyabilir. Hiçbir bayrak buna önceden izin vermez ve `--locked` reddeder.
+CA'nın anahtarını tutan herkes uygulamaların gönderdiğini okuyabilir; bu yüzden yanıt CA'yı ve SHA-256'sını söyler, `--locked` da onu reddeder. `--ask` ile her seferinde size sorar ve hiçbir bayrak buna önceden izin vermez.
 
 | cihaz                                     | ne olur                                                                                                                                           |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |

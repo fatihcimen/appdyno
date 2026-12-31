@@ -30,7 +30,7 @@ With `--allow-devices`, `create` is refused: the new device's id could not have 
 
 ### An emulator where there is none
 
-`create` with `name: android` makes a Pixel 7. On a Mac with Apple silicon it can also fetch what is missing: it asks you first, with the size, 2.3 GB to download and 7.8 GB on disk, and your yes accepts Google's license. Everything goes into appdyno's own tools folder, apart from your SDK. On another host, make one in Android Studio's Device Manager.
+`create` with `name: android` makes a Pixel 7 of what this Mac has. With no emulator or image here it is refused, as Google's license is yours to accept. Make the first one in the Mac app, by [**New Emulator**](mirror.md#new-simulator-new-emulator), or have `create` ask you: start the server with `--ask`, and your yes accepts the license. On a Mac with Apple silicon that fetches 2.3 GB, 7.8 GB on disk, into appdyno's own tools folder, apart from your SDK. On another host, make one in Android Studio's Device Manager.
 
 ### A lean simulator
 
@@ -140,7 +140,7 @@ appdyno manage-simulator create --name iOS-26-4
 
 The list has Apple's releases that your Xcode offers, iOS 26.0 and newer for Xcode 27.2, and Google's stable images from Android 9 (API 28) on. Betas and previews are not in it.
 
-A download asks you first, with its size and the disk free. It is refused where the disk would be left too full, where the client cannot ask, and under `--locked`.
+An iOS runtime has no terms to accept, so an agent's `download` gets it at once. An Android image has Google's: the call is refused, and [**New Emulator**](mirror.md#new-simulator-new-emulator) in the Mac app downloads one. With `--ask`, or `APPDYNO_ASK=1` at a terminal, each download asks you first, with its size, and your yes accepts the terms. A download is refused where the disk would be left too full, and under `--locked`.
 
 A large download goes on after the call has answered. Call the same `download` again to see how far it is: `still downloading iOS 26.4 (23E244): 45% (3.81 GB of 8.46 GB)`.
 

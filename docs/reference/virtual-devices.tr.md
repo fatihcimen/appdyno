@@ -30,7 +30,7 @@ Penceresi olan bir emulator, panosunu Mac ile paylaşabilir. Sizinkine dokunulma
 
 ### Hiç emulator yokken
 
-`name: android` ile `create` bir Pixel 7 yapar. Apple silicon'lı bir Mac'te eksik olanı da getirebilir: önce size boyutuyla sorar, indirme 2,3 GB, diskte 7,8 GB'tır; evetiniz Google'ın lisansını kabul eder. Hepsi SDK'nızdan ayrı, appdyno'nun kendi araç klasörüne gider. Başka bir hostta Android Studio'nun Device Manager'ında bir tane yapın.
+`name: android` ile `create`, bu Mac'te olanlardan bir Pixel 7 yapar. Burada emulator ya da image yoksa reddedilir, çünkü Google'ın lisansını kabul etmek size düşer. İlkini Mac uygulamasında [**Yeni Emulator**](mirror.tr.md#yeni-simulator-yeni-emulator) ile yapın ya da `create` size sorsun: sunucuyu `--ask` ile başlatın, evetiniz lisansı kabul eder. Apple silicon'lı bir Mac'te bu 2,3 GB indirir, diskte 7,8 GB tutar; SDK'nızdan ayrı, appdyno'nun kendi araç klasörüne gider. Başka bir hostta Android Studio'nun Device Manager'ında bir tane yapın.
 
 ### Hafif bir simulator
 
@@ -140,7 +140,7 @@ appdyno manage-simulator create --name iOS-26-4
 
 Listede Xcode'unuzun sunduğu Apple sürümleri, Xcode 27.2 için iOS 26.0 ve sonrası, ve Android 9'dan (API 28) itibaren Google'ın kararlı image'ları vardır. Beta'lar ve önizlemeler yoktur.
 
-Bir indirme önce boyutu ve boş diskle size sorar. Diskte çok az yer kalacaksa, istemci soramıyorsa ve `--locked` altında reddedilir.
+Bir iOS runtime'ının kabul edilecek koşulu yoktur; bir ajanın `download`'ı onu hemen indirir. Bir Android image'ınınki Google'ındır: çağrı reddedilir ve onu Mac uygulamasındaki [**Yeni Emulator**](mirror.tr.md#yeni-simulator-yeni-emulator) indirir. `--ask` ile ya da terminalde `APPDYNO_ASK=1` ile her indirme önce boyutuyla size sorar ve evetiniz koşulları kabul eder. Diskte çok az yer kalacaksa ve `--locked` altında bir indirme reddedilir.
 
 Büyük bir indirme, çağrı yanıtladıktan sonra da sürer. Ne kadar ilerlediğini görmek için aynı `download`'ı yeniden çağırın: `still downloading iOS 26.4 (23E244): 45% (3.81 GB of 8.46 GB)`.
 

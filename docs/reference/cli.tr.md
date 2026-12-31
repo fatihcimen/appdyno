@@ -196,7 +196,7 @@ Sunucu neye dokunabilir:
 | `--no-home`          |                           | uygulamadan çıkaran tuşları ve Ayarlar'ı engeller                                                                                         |
 | `--no-passcode`      | `APPDYNO_NO_PASSCODE=1`   | hiçbir cihaz parolası kaydetmez, kayıtlı olanla kilit açmaz                                                                               |
 | `--toolsets`         | `APPDYNO_TOOLSETS`        | yalnızca bu [araç gruplarını](tools.tr.md#yalnızca-bazı-araçları-listelemek) listeler, `core,network,perf` gibi                           |
-| `--locked`           |                           | CI ve paylaşılan bir Mac için: sormak yerine reddeder, yalnızca üç izin listesiyle başlar: bkz. [SECURITY](../../SECURITY.tr.md#--locked) |
+| `--locked`           |                           | CI ve paylaşılan Mac için: veri kaybettireni reddeder, yalnızca üç izin listesiyle başlar: bkz. [SECURITY](../../SECURITY.tr.md#--locked) |
 
 Hiçbir şey önce bir kişiye sormaz. Bunların her biri neyi değiştirir:
 
@@ -241,7 +241,7 @@ Nasıl davranır:
 - `--pool-max`, `--locked` ya da `--allow-devices` altında hiçbir şey yapmaz.
 - `--no-other-apps`'in Mac uygulamasında bir anahtarı da var: **Ayarlar › Genel › Diğer uygulamaları kullan**. Siz kapatana kadar açıktır ve bu Mac'teki her sunucu için geçerlidir. `--allow-apps` ile başlatılan bir sunucuda onun yerine o liste geçerlidir.
 - `--no-home`, x ve y ile verilen bir dokunuşun nereye gittiğini görmez. `--allow-apps` görür ve uygulamadan çıkaracak olanı reddeder.
-- `--allow-urls` olmadan her deep link sorulmadan açılır; yalnızca uygulama kuran, kısayol çalıştıran ya da arama yapan bir bağlantı sorulur: bkz. [Soran bağlantılar](approvals.tr.md#soran-bağlantılar).
+- `--allow-urls` olmadan her deep link sorulmadan açılır. Arama yapan bir bağlantı telefonda reddedilir, `--ask` ile de kendisi iş yapan bir bağlantı sorar: bkz. [Soran bağlantılar](approvals.tr.md#soran-bağlantılar).
 
 ### İzin listesi yazmak
 
