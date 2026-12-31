@@ -58,9 +58,10 @@ static NSString *_Nullable lineIn(NSString *said) {
   NSTextField *_more, *_end;
   /// All a failed replay said, as an agent reads it, and going on from the step it failed at.
   MVFlowFailure *_failure;
-  /// `_more`, and beside why a replay failed the button that opens the file where the step is mended.
+  /// `_more`, and beside why a replay failed the button that opens the file where the step is mended; or beside where a
+  /// test was saved the one that runs it with the others.
   NSStackView *_told;
-  NSButton *_opens;
+  NSButton *_opens, *_runs;
   MVFlowPointer *_pointer;
   MVList *_steps;
   NSLayoutConstraint *_stepsLeast;
@@ -68,6 +69,8 @@ static NSString *_Nullable lineIn(NSString *said) {
   NSView *_nameRow, *_filler;
   /// The file the steps are of, once saved: a name is written there, and a replay runs it.
   NSString *_file;
+  /// The folder of a person's tests, where the recording was begun for it.
+  NSString *_folder;
   /// The step whose name the field holds.
   NSString *_nameOf;
   BOOL _on, _starting, _replaying, _followed;
@@ -96,7 +99,9 @@ static NSString *_Nullable lineIn(NSString *said) {
       said.preferredMaxLayoutWidth = kWordsWide;
     }
     _opens = MVPlaceButton(@"Show in File", @"flowOpen", self, @selector(openFile:));
-    _told = [NSStackView stackViewWithViews:@[_more, _opens]];
+    _runs = MVPlacePrimary(@"Run It", @"flowRunTests", self, @selector(runTests:));
+    _runs.toolTip = MVWord(@"Opens Run My Tests with this folder");
+    _told = [NSStackView stackViewWithViews:@[_more, _opens, _runs]];
     _told.spacing = kBeside;
     // the words take the room, and the button ends the line as every row's does
     _told.distribution = NSStackViewDistributionFill;
@@ -190,6 +195,7 @@ static NSString *_Nullable lineIn(NSString *said) {
   if (_starting) return MVWord(@"Starting");
   if (_on) return MVRecordingSaid(steps, _since);
   if (!_file) return @"";
+  if (self.isTest) return steps.count == 1 ? MVWord(@"Saved: one step") : MVFormat(@"Saved: %@ steps", @[total]);
   return steps.count == 1 ? MVWord(@"1 step") : MVFormat(@"%@ steps", @[total]);
 }
 
@@ -199,13 +205,21 @@ static NSString *_Nullable lineIn(NSString *said) {
   if (run) return why.count ? MVCapitalized(MVStepWords(why)) : @"";
   if (_starting) return MVWord(@"Reading the screen. The first time takes longer.");
   NSString *saves = _on && [m[@"saves"] isKindOfClass:NSString.class] ? m[@"saves"] : @"";
+  if (saves.length && _folder) return MVFormat(@"Stop saves it in %@, the folder of your tests", @[_folder.lastPathComponent]);
   if (saves.length) return MVFormat(@"Stop saves it %@ as a flow file", @[MVWord(saves)]);
+  if (self.isTest) return _file.stringByAbbreviatingWithTildeInPath;
   // what it wrote and where, a person's own folder said short
   return _file ? MVFormat(@"Saved as %@ in %@", @[_file.lastPathComponent, _file.stringByDeletingLastPathComponent.stringByAbbreviatingWithTildeInPath]) : @"";
 }
 
+/// The flow shown is a test in the folder of a person's tests, recorded for it here.
+- (BOOL)isTest {
+  return _folder && [_file.stringByDeletingLastPathComponent isEqual:_folder];
+}
+
 - (void)show:(NSDictionary *)m {
   _on = [m[@"on"] boolValue];
+  if (_on || m[@"folder"]) _folder = m[@"folder"];
   _starting = [m[@"starting"] boolValue];
   NSDictionary *run = [m[@"run"] isKindOfClass:NSDictionary.class] ? m[@"run"] : nil;
   _replaying = [run[@"state"] isEqual:@"running"];
@@ -239,7 +253,8 @@ static NSString *_Nullable lineIn(NSString *said) {
   NSString *detail = [run[@"state"] isEqual:@"failed"] && [run[@"detail"] isKindOfClass:NSString.class] ? run[@"detail"] : @"";
   [_failure say:detail from:[run[@"at"] integerValue]];
   _opens.hidden = !fell || !_file;
-  _told.hidden = _more.hidden && _opens.hidden;
+  _runs.hidden = _on || _starting || _replaying || fell || !self.isTest;
+  _told.hidden = _more.hidden && _opens.hidden && _runs.hidden;
   NSString *line = lineIn(detail);
   _opens.toolTip = line ? MVFormat(@"Opens the flow's file. The step is on line %@.", @[line]) : MVWord(@"Opens the flow's file");
   NSMutableArray<MVRow *> *rows = [NSMutableArray array];
@@ -301,6 +316,11 @@ static NSString *_Nullable lineIn(NSString *said) {
   NSMutableDictionary *named = [@{@"op": @"control", @"name": @"nameStep", @"step": @(_steps.selected.key.integerValue), @"as": _name.stringValue} mutableCopy];
   if (_file) named[@"file"] = _file;
   MVEmitFrom(self, named);
+}
+
+/// The hub, its window's delegate, opens Run My Tests.
+- (void)runTests:(id)sender {
+  [self tryToPerform:NSSelectorFromString(@"runRecordedTest:") with:self];
 }
 
 /// The flow saved, run again; or the replay under way, stopped.
@@ -369,7 +389,10 @@ static NSString *_Nullable lineIn(NSString *said) {
 - (void)layout {
   CGFloat wide = NSWidth(self.bounds);
   for (NSTextField *said in @[_more, _end, _naming]) {
-    CGFloat room = wide - (said == _more && !_opens.hidden ? _opens.intrinsicContentSize.width + kBeside : 0);
+    NSButton *beside = said != _more ? nil : !_opens.hidden ? _opens
+                                         : !_runs.hidden    ? _runs
+                                                            : nil;
+    CGFloat room = wide - (beside ? beside.intrinsicContentSize.width + kBeside : 0);
     if (wide > 24 && said.preferredMaxLayoutWidth != room) said.preferredMaxLayoutWidth = room;
   }
   if (wide > 24) [_pointer wrapAt:wide];

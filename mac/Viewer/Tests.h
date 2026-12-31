@@ -14,7 +14,7 @@ NS_SWIFT_UI_ACTOR
 /// A goal was asked for, with what to send the parent: the hub sends it, and stands the device up once it is open.
 @property(nonatomic, copy, nullable) void (^onOpen)(NSDictionary *ask);
 /// A test is to be recorded on the device: it comes up with its Flow pane, and the recording starts.
-@property(nonatomic, copy, nullable) void (^onRecord)(NSDictionary *device);
+@property(nonatomic, copy, nullable) void (^onRecord)(NSDictionary *device, NSString *folder);
 /// The person's own tests are to run on the device: its picture is let go first, as another tool may need it whole.
 @property(nonatomic, copy, nullable) dispatch_block_t onFree;
 /// The same is to be measured again, by `measure`: the device comes up with the pane that measures it.

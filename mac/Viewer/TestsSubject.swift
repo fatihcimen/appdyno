@@ -76,6 +76,16 @@ private let folderKept = "testsFolder"
     devices.first { $0["serial"] as? String == serial || $0["id"] as? String == serial }.map { MVDeviceRow($0).title }
   }
 
+  /// Where a test recorded here is saved: the folder chosen, or with none one on the Desktop, which is then the chosen
+  /// one. The parent makes it as it begins to record.
+  func folderToRecord() -> String {
+    if folder.isEmpty {
+      folder = NSHomeDirectory() + "/Desktop/Appdyno Tests"
+      onChange?()
+    }
+    return (folder as NSString).expandingTildeInPath
+  }
+
   /// What was done before, asked of the parent: it reads files alone, no device.
   func ask() {
     var asked: [AnyHashable: Any] = ["by": measure]

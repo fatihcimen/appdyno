@@ -9,7 +9,7 @@ private let slides = 12.0
   }
   var onDevice: (([AnyHashable: Any]) -> Void)?
   var onOpen: (([AnyHashable: Any]) -> Void)?
-  var onRecord: (([AnyHashable: Any]) -> Void)?
+  var onRecord: (([AnyHashable: Any], String) -> Void)?
   var onFree: (() -> Void)?
   var onMeasure: (([AnyHashable: Any], String) -> Void)?
 
@@ -46,7 +46,8 @@ private let slides = 12.0
     subject.onDevice = { [weak self] in self?.onDevice?($0) }
     subject.onOpen = { [weak self] in self?.show($0) }
     subject.onRecord = { [weak self] in
-      if let self, let device = subject.device { onRecord?(device) }
+      guard let self, let device = subject.device else { return }
+      onRecord?(device, subject.folderToRecord())
     }
     subject.onMeasure = { [weak self] in
       if let self, let device = subject.device { onMeasure?(device, subject.measure) }

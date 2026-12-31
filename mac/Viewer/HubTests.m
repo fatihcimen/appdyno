@@ -13,8 +13,8 @@
   _tests.onOpen = ^(NSDictionary *ask) {
     [weak openGoal:ask];
   };
-  _tests.onRecord = ^(NSDictionary *device) {
-    [weak recordOn:device];
+  _tests.onRecord = ^(NSDictionary *device, NSString *folder) {
+    [weak recordOn:device into:folder];
   };
   _tests.onFree = ^{
     [weak letDeviceGo];
@@ -30,14 +30,21 @@
   return _tests;
 }
 
-/// The device up with its Flow pane, and its recording begun there.
-- (void)recordOn:(NSDictionary *)device {
+/// The device up with its Flow pane, and its recording begun there, to be saved in the folder of a person's tests.
+- (void)recordOn:(NSDictionary *)device into:(NSString *)folder {
   [self show:device
         then:^(MVWindow *window) {
           [window showPane:MVPaneFlow];
           // the same control stops one that goes on already
-          if (!window.inspector.flow.recording) [window perform:@"recordFlow"];
+          if (!window.inspector.flow.recording) MVEmitFrom(window.screenView, @{@"op": @"control", @"name": @"recordFlow", @"folder": folder});
         }];
+}
+
+/// A test just recorded is run where a person's tests are, in the folder it was saved in: asked by the Flow pane, which
+/// finds the hub as its window's delegate.
+- (void)runRecordedTest:(id)sender {
+  [self goTo:@"Tests"];
+  [self.testsPane openPage:@"run"];
 }
 
 /// The device up, and `then` in its window: at once where it stood behind the page.

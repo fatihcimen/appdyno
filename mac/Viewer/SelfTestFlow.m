@@ -324,6 +324,36 @@ void MVSweepFlow(MVWindow *window) {
                      @"lines": @[]}];
 }
 
+/// One begun in Tests says the folder it goes into, by its name, and once saved offers to run it there.
+static void checkTests(MVFlowPane *pane) {
+  NSButton *runs = MVFindControl(pane, @"flowRunTests");
+  NSMutableDictionary *test = [MVFlowRecording(YES) mutableCopy];
+  test[@"saves"] = @"in the folder of your tests";
+  test[@"folder"] = @"/x/Appdyno Tests";
+  [pane show:test];
+  MVCheck(@"flow: a test's recording says which folder Stop saves it in", [pane.stateShown hasSuffix:@"\nStop saves it in Appdyno Tests, the folder of your tests"] && runs.hiddenOrHasHiddenAncestor, pane.stateShown);
+  test[@"on"] = @NO;
+  test[@"file"] = @"/x/Appdyno Tests/a.flow";
+  [pane show:test];
+  MVCheck(@"flow: saved it says so with its steps, and Run It is beside", [pane.stateShown isEqual:@"Saved: 3 steps\n/x/Appdyno Tests/a.flow"] && [runs.title isEqual:@"Run It"] && runs.enabled && !runs.hiddenOrHasHiddenAncestor, pane.stateShown);
+  // its replay is the same file's
+  [pane show:@{@"on": @NO,
+               @"file": test[@"file"],
+               @"steps": test[@"steps"],
+               @"run": @{@"state": @"running"}}];
+  BOOL waits = runs.hiddenOrHasHiddenAncestor;
+  [pane show:@{@"on": @NO,
+               @"file": test[@"file"],
+               @"steps": test[@"steps"],
+               @"run": @{@"state": @"passed", @"ms": @1200}}];
+  BOOL back = !runs.hiddenOrHasHiddenAncestor;
+  [pane show:@{@"on": @NO,
+               @"file": @"/x/a b.flow",
+               @"steps": test[@"steps"]}];
+  MVCheck(@"flow: Run It stays for that test, but while it replays, and goes with another flow", waits && back && runs.hiddenOrHasHiddenAncestor, pane.stateShown);
+  [pane show:@{}];
+}
+
 void MVCheckFlow(void) {
   id target = NSNull.null;
   MVFlowPane *pane = [[MVFlowPane alloc] initWithFrame:NSMakeRect(0, 0, 288, 600) target:target];
@@ -344,6 +374,7 @@ void MVCheckFlow(void) {
   begun[@"since"] = @((MVNow().timeIntervalSince1970 - 65) * 1000);
   [pane show:begun];
   MVCheck(@"flow: the button stops what is recording, and the line under it says what it records, its steps and its time", [pane.recordTitle isEqual:@"Stop"] && [pane.stateShown isEqual:@"Recording: 3 steps, 1 to look at · 1:05\nStop saves it to the Desktop as a flow file"], pane.stateShown);
+  checkTests(pane);
   [pane show:MVFlowRecording(YES)];
   NSArray *titles = [pane.rows valueForKey:@"title"];
   MVCheck(@"flow: each step is said in words, by what it touched", [titles isEqual:@[@"Open the app", @"Tap “Send”", @"Tap a point of the screen"]], [titles componentsJoinedByString:@"|"]);

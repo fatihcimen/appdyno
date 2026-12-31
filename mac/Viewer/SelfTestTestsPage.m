@@ -148,6 +148,15 @@ MVStage *MVStandTests(MVHub *hub) {
   return stage;
 }
 
+/// The folder chosen, as Run My Tests has it.
+static NSString *folderChosen(MVHub *hub) {
+  NSString *page = hub.testsPane.page;
+  [hub.testsPane openPage:@"run"];
+  NSString *folder = ((NSTextField *)MVViewNamed(hub.testsPane, @"folder")).stringValue;
+  [hub.testsPane openPage:page];
+  return folder;
+}
+
 /// A test recorded: the device comes up with its Flow pane and is asked to record once, and one that goes on already is
 /// left to go on, as the same control stops it.
 static void checkRecord(MVHub *hub, MVTestsHeard *heard) {
@@ -159,6 +168,10 @@ static void checkRecord(MVHub *hub, MVTestsHeard *heard) {
   BOOL waits = !hub.placeShown && controls() == 0;
   MVStage *stage = MVStandTests(hub);
   MVWindow *window = [hub holder];
+  NSString *made = [NSHomeDirectory() stringByAppendingPathComponent:@"Desktop/Appdyno Tests"];
+  NSString *into = [heard.sent filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"name == 'recordFlow'"]].lastObject[@"folder"];
+  MVCheck(@"tests: with no folder chosen the test goes into one on the Desktop, which is then the chosen one", [into isEqual:made] && [folderChosen(hub) isEqual:made], into);
+  [hub.testsPane chooseApp:@"com.acme.shop" folder:@"/x/flows"];
   MVCheck(@"tests: Record a Test brings the device up, and records in its Flow pane once it stands", waits && window && window.inspector.chosen == MVPaneFlow && controls() == 1, [NSString stringWithFormat:@"waits %d, stands %d, pane %ld, asked %lu", waits, window != nil, (long)window.inspector.chosen, (unsigned long)controls()]);
   [window showFlow:@{@"on": @YES}];
   MVOpenTests(hub);
@@ -166,6 +179,20 @@ static void checkRecord(MVHub *hub, MVTestsHeard *heard) {
   MVPressTests(hub, @"testsRecord");
   MVCheck(@"tests: a recording that goes on already goes on", !hub.placeShown && controls() == 0, heard.sent.description);
   [window showFlow:@{@"on": @NO}];
+  MVOpenTests(hub);
+  [heard forget];
+  MVPressTests(hub, @"testsRecord");
+  into = [heard.sent filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"name == 'recordFlow'"]].lastObject[@"folder"];
+  MVCheck(@"tests: a test goes into the folder chosen in Tests", [into isEqual:@"/x/flows"], into);
+  [window showFlow:@{@"on": @NO,
+                     @"folder": @"/x/flows",
+                     @"file": @"/x/flows/a.flow",
+                     @"steps": @[@{@"says": @[@"Open the app"]}]}];
+  [heard forget];
+  [(NSButton *)MVFindControl(window.inspector.flow, @"flowRunTests") performClick:nil];
+  MVPump(0.1);
+  MVCheck(@"tests: Run It opens Run My Tests with the folder the test is in", hub.placeShown == hub.testsPane && [hub.testsPane.page isEqual:@"run"] && [folderChosen(hub) isEqual:@"/x/flows"], hub.testsPane.page);
+  [hub.testsPane goBack];
   [stage handle:@"quit" message:@{}];
   MVPump(0.1);
   MVOpenTests(hub);

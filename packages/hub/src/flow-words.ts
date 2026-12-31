@@ -43,7 +43,11 @@ const byOf = (sel: FlowSelector | undefined): Says | undefined =>
           : ['by what it is and its place'];
 
 /** Where a window's recording goes, as the pane says it before Stop and the toast after. */
-export const SAVED_WHERE = { goal: "in the goal's folder", desktop: 'to the Desktop' } as const;
+export const SAVED_WHERE = {
+  goal: "in the goal's folder",
+  tests: 'in the folder of your tests',
+  desktop: 'to the Desktop',
+} as const;
 
 /** Every way a row says how a replay finds its target. */
 export const everyWayFound = () =>

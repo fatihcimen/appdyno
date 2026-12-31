@@ -199,8 +199,10 @@ export type FlowTold = {
   starting: boolean;
   /** While it records, when the recording began, in ms since the epoch: its time is counted from it. */
   since?: number;
-  /** While it records, where Stop saves it: `to the Desktop`, or `in the goal's folder`. */
+  /** While it records, where Stop saves it: `to the Desktop`, `in the goal's folder` or `in the folder of your tests`. */
   saves?: string;
+  /** The folder of a person's tests, where the recording was begun for it: while it records, and as it is saved. */
+  folder?: string;
   lines: string[];
   look: unknown[];
   file?: string;

@@ -40,11 +40,15 @@ export type Control =
         | 'networkStop'
         | 'reconnect'
         | 'record'
-        | 'recordFlow'
         /** The Flow pane's replay under way, stopped before its next step. */
         | 'replayStop'
         | 'shake';
     }
+  /**
+   * The recording of a flow, begun or stopped; with `folder`, a test begun in Tests, which goes on where one runs and is
+   * saved there: the folder of a person's tests, made where it is not there yet.
+   */
+  | { name: 'recordFlow'; folder?: string }
   /**
    * Saved as ⌘S saves: to `folder`, the one a person chose in Settings, where the hub finds it one to write to, else the
    * Desktop; copied as well where a person chose that there.

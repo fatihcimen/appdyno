@@ -1,6 +1,6 @@
-import { existsSync } from 'node:fs';
+import { accessSync, constants, existsSync, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import {
   must,
   ORIENTATIONS,
@@ -49,15 +49,34 @@ const frontNote = (app: string | undefined) =>
 const savedNote = (where: string, steps: number, notes: number) =>
   `Saved ${where}: ${steps} steps${notes ? `, ${notes} to look at` : ''}`;
 
+/** The folder of a person's tests, as a recording begun in Tests finds it: made where it is not there yet. */
+function testsFolder(folder: string) {
+  const at = resolve(folder);
+  try {
+    mkdirSync(at, { recursive: true });
+    accessSync(at, constants.W_OK);
+  } catch {
+    throw new Error('nothing can be saved in the folder of your tests. Choose another in Tests.');
+  }
+  return at;
+}
+
 /**
- * Where what the window recorded is saved: a goal reproducing a bug on the device takes it as its `repro.flow`, while
- * it has none; else the Desktop, by the device's name. What a window `ending` stopped is no goal's: it may be half.
+ * Where what the window recorded is saved: the folder of a person's `tests`, where it was begun for it; a goal
+ * reproducing a bug on the device takes it as its `repro.flow`, while it has none; else the Desktop, by the device's
+ * name. What a window `ending` stopped is no goal's: it may be half.
  */
-function savedTo(device: Device, hardware: DeviceHardware | undefined, ending: boolean) {
+function savedTo(
+  device: Device,
+  hardware: DeviceHardware | undefined,
+  ending: boolean,
+  tests: string | undefined,
+) {
+  const name = `${fileName(device, hardware)} ${stamp()}.flow`;
+  if (tests) return { file: join(tests, name), where: SAVED_WHERE.tests };
   const open = pathOn(device.serial);
   const goal = !ending && open?.path === 'reproduce_bug' ? join(open.dir, REPRO_FLOW) : undefined;
   if (goal && !existsSync(goal)) return { file: goal, where: SAVED_WHERE.goal };
-  const name = `${fileName(device, hardware)} ${stamp()}.flow`;
   return { file: join(homedir(), 'Desktop', name), where: SAVED_WHERE.desktop };
 }
 
@@ -79,11 +98,13 @@ const flowShown = (
   known: ReturnType<typeof recordedSteps>,
   device: Device,
   hardware: DeviceHardware | undefined,
+  tests: string | undefined,
 ) => ({
   op: 'flow' as const,
   on,
   starting,
-  ...(on && { since: known.began(), saves: savedTo(device, hardware, false).where }),
+  ...(on && { since: known.began(), saves: savedTo(device, hardware, false, tests).where }),
+  ...(tests && { folder: tests }),
   lines: r?.state.steps.map(stepLine) ?? [],
   look: r ? flagged(r.flow()) : [],
   steps: r ? known.rows(r.flow(), true) : [],
@@ -99,10 +120,11 @@ function savedRecording(
   hardware: DeviceHardware | undefined,
   ending: boolean,
   latest: Screen | undefined,
+  tests: string | undefined,
 ) {
   r.state.running = false;
   keepRecording(r);
-  const { file, where } = savedTo(device, hardware, ending);
+  const { file, where } = savedTo(device, hardware, ending, tests);
   if (where !== SAVED_WHERE.goal && !r.state.steps.some((st) => st.action !== 'launch'))
     return undefined;
   const notes = saveRecording(r, file, false, latest);
@@ -195,6 +217,8 @@ export function windowFlow(
   let stopping = false;
   let auditing = false;
   let ours = false;
+  /** The folder of a person's tests, where the recording was begun for it. */
+  let tests: string | undefined;
 
   const say = (text: string) => session().tell({ op: 'note', text });
   const readerSession = async () => (reader ??= await own.session());
@@ -216,7 +240,10 @@ export function windowFlow(
   const sizeOf = (screen: Screen) => shownSize(device.hello?.screen, screen.window);
 
   const tellFlow = (r: Recording | undefined, extra: Record<string, unknown> = {}) =>
-    session().tell({ ...flowShown(r, recording, starting, known, device, hardware), ...extra });
+    session().tell({
+      ...flowShown(r, recording, starting, known, device, hardware, tests),
+      ...extra,
+    });
   const replays = windowReplay(ctx, device, known.names, (m) => session().tell(m));
 
   const steps = windowSteps({
@@ -252,10 +279,12 @@ export function windowFlow(
     policy: ctx.policy,
   });
 
-  const begin = async () => {
+  const begin = async (folder?: string) => {
     starting = true;
+    tests = undefined;
     tellFlow(undefined);
     try {
+      const into = folder && testsFolder(folder);
       const s = await readerSession();
       const { app, mine } = await frontApp(device);
       if (mine) s.select(app);
@@ -267,6 +296,7 @@ export function windowFlow(
       if (mine) addSteps(r, stepOf('launch', {}));
       else say(frontNote(app));
       recording = ours = true;
+      if (into) tests = into;
       reads.recording(true);
       tellFlow(r);
     } finally {
@@ -274,8 +304,8 @@ export function windowFlow(
       tellFlow(loadRecording(own, device.serial));
     }
   };
-  const start = () =>
-    begin().catch((e: unknown) =>
+  const start = (folder?: string) =>
+    begin(folder).catch((e: unknown) =>
       say(`No recording: ${e instanceof Error ? e.message : String(e)}`),
     );
 
@@ -286,9 +316,10 @@ export function windowFlow(
     reads.recording(false);
     inspector.again(true);
     const r = loadRecording(own, device.serial);
-    const saved = r && savedRecording(r, device, hardware, ending, follow.latest());
+    const saved = r && savedRecording(r, device, hardware, ending, follow.latest(), tests);
     if (r) session().tell(toastOf(saved?.said ?? 'Nothing was recorded', saved?.shown.file));
     tellFlow(saved ? r : undefined, saved?.shown);
+    tests = undefined;
   };
 
   const trying = (work: () => Promise<void>) =>
@@ -357,7 +388,9 @@ export function windowFlow(
       // a replay's own, and a recording that waits for it to end
       if (replays.control(m, recording || starting, say)) return true;
       if (m.op === 'control' && m.name === 'recordFlow') {
-        if (!starting && !stopping) trying(recording ? () => stop() : start);
+        // one begun in Tests goes on: only the control itself stops it
+        if (!starting && !stopping && !(recording && m.folder))
+          trying(recording ? () => stop() : () => start(m.folder));
         return true;
       }
       if (recording && m.op === 'control' && m.name.startsWith('measure')) {
@@ -374,6 +407,7 @@ export function windowFlow(
       if (starting || recording === !!activeRecording(own, device.serial)) return;
       recording = !recording;
       ours = false;
+      tests = undefined;
       if (recording) known.begin();
       reads.recording(recording);
       tellFlow(loadRecording(own, device.serial));
