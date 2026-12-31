@@ -115,7 +115,10 @@ describe('what a window is told', () => {
       appendActivity('guarded', { at: Date.now(), tool: 'tap_screen', ms: 3, ok: true, args: {} });
       await vi.advanceTimersByTimeAsync(300);
       expect(told[0]).toEqual({ op: 'agent', driving: true, tool: 'tap_screen' });
-      expect(told[1]).toMatchObject({ op: 'activity', calls: [{ ms: 3, ok: true, said: 'Tap' }] });
+      expect(told[1]).toMatchObject({
+        op: 'activity',
+        calls: [{ ms: 3, ok: true, said: 'Tapped the screen' }],
+      });
       // it thinks between two calls
       await vi.advanceTimersByTimeAsync(19_500);
       expect(told.filter((m) => m.driving === false)).toEqual([]);

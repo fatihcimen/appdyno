@@ -19,6 +19,7 @@
 - **You see what an agent does, and can take the device from it.** A strip under the device names the agent and what it did last. **Take Over** (⌃⌘T) has the agents wait while you use the device, reading still allowed, and **Hand Back** lets them go on. After it an agent's waiting touch is refused with nothing done, so that it looks at the screen you left first.
 - **Tell the Agent…** (⌃⌘M) leaves the agent a note, such as "Use the other account", which it reads with the answer to its next call on the device. The strip says when it was read, and by whom.
 - The window says that an agent is driving for 20 seconds after its last call. It said so for 2, and went on and off while the agent was thinking.
+- The Activity pane says what a call did as a thing done, **Took a screenshot**. It said **Take a screenshot**, as if it were still to do. A call that failed keeps the name of what it was asked for.
 - `capture_network` `rule` takes several `rules`: they go where that one rule was, in their order. It took one line, or none to take the rule out.
 
 ### Fixed

@@ -4,12 +4,15 @@ import type { ErrorCode } from '@appdyno/protocol';
 /** The calls the Activity pane never lists, as `NOT_ACTIVITY` keeps them out of the file it reads. */
 type Listed = Exclude<OpName, 'show_mirror' | 'ask_person' | 'list_devices'>;
 
-/** Each tool that acts on a device, named as a person would ask for it: a tool added has no line here and fails the build. */
+/**
+ * Each tool that acts on a device, named as a person would ask for it, for a call that failed and so did not do it: a
+ * tool added has no line here and fails the build.
+ */
 export const CALL_WORDS: Record<Listed, string> = {
   use_device: 'Choose the device',
   manage_simulator: 'Manage a simulator',
   set_device: 'Change a setting',
-  read_screen: 'Read the screen',
+  read_screen: 'Reading the screen',
   take_screenshot: 'Take a screenshot',
   check_element: 'Check an element',
   check_screen: 'Check the screen',
@@ -24,7 +27,7 @@ export const CALL_WORDS: Record<Listed, string> = {
   transfer_files: 'Move files',
   open_link: 'Open a link',
   send_push: 'Send a push',
-  read_logs: 'Read the logs',
+  read_logs: 'Reading the logs',
   capture_network: 'Capture network traffic',
   inspect_app: 'Inspect the app',
   record_session: 'Record the session',
@@ -32,6 +35,36 @@ export const CALL_WORDS: Record<Listed, string> = {
   compare_performance: 'Compare performance',
   run_flow: 'Run a flow',
   debug_app: 'Debug the app',
+};
+
+/** What a call that worked did, where the tool's answer says it in no words of a person's. */
+export const DONE_WORDS: Record<Listed, string> = {
+  use_device: 'Chose the device',
+  manage_simulator: 'Managed a simulator',
+  set_device: 'Changed a setting',
+  read_screen: 'Read the screen',
+  take_screenshot: 'Took a screenshot',
+  check_element: 'Checked an element',
+  check_screen: 'Checked the screen',
+  tap_screen: 'Tapped the screen',
+  swipe_screen: 'Swiped the screen',
+  type_text: 'Typed text',
+  press_key: 'Pressed a key',
+  run_steps: 'Ran steps',
+  answer_alert: 'Answered an alert',
+  launch_app: 'Launched an app',
+  manage_app: 'Managed an app',
+  transfer_files: 'Moved files',
+  open_link: 'Opened a link',
+  send_push: 'Sent a push',
+  read_logs: 'Read the logs',
+  capture_network: 'Used the network capture',
+  inspect_app: 'Inspected the app',
+  record_session: 'Used the session recording',
+  measure_performance: 'Measured performance',
+  compare_performance: 'Compared performance',
+  run_flow: 'Ran a flow',
+  debug_app: 'Used the debugger',
 };
 
 /** What a person did in this window itself, said to them: the act a request came after may be their own. */
@@ -130,6 +163,7 @@ export const callOf = ({ at, tool, ms, ok, args, done, client, code }: ActivityL
   const spoken = spokenDone(done?.split('\n')[0]);
   const said = spoken && SPOKEN.test(spoken) ? spoken : undefined;
   const on = said ? undefined : aimedAt(args);
+  const names: Record<string, string | undefined> = ok ? DONE_WORDS : CALL_WORDS;
   const failure = ok
     ? undefined
     : (REFUSAL_WORDS as Record<string, string | undefined>)[code ?? ''];
@@ -137,8 +171,7 @@ export const callOf = ({ at, tool, ms, ok, args, done, client, code }: ActivityL
     at,
     ms,
     ok,
-    said:
-      said ?? (CALL_WORDS as Record<string, string | undefined>)[tool] ?? tool.replaceAll('_', ' '),
+    said: said ?? names[tool] ?? tool.replaceAll('_', ' '),
     ...(on && { on }),
     ...(failure && { failure }),
     ...(client && { client }),

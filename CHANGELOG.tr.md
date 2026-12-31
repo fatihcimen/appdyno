@@ -19,6 +19,7 @@
 - **Ajanın ne yaptığını görür, istediğinizde cihazı ondan alırsınız.** Cihazın altındaki bir şerit ajanın adını ve en son ne yaptığını söyler. **Devral** (⌃⌘T), siz cihazı kullanırken ajanları bekletir, okumalarına izin verir; **Geri Ver** sürdürmelerini sağlar. Bundan sonra ajanın bekleyen dokunuşu hiçbir şey yapılmadan reddedilir, böylece ajan önce bıraktığınız ekrana bakar.
 - **Ajana Söyle…** (⌃⌘M) ajana "Öbür hesabı kullan" gibi bir not bırakır; ajan onu cihazdaki bir sonraki çağrısının yanıtıyla okur. Şerit notun ne zaman ve kim tarafından okunduğunu söyler.
 - Pencere, bir ajanın yönettiğini son çağrısından sonra 20 saniye daha söyler. 2 saniye söylüyor, ajan düşünürken bir belirip bir kayboluyordu.
+- Etkinlik bölümü bir çağrının yaptığını olmuş bir iş olarak yazar: **Ekran görüntüsü alındı**. Önceden daha yapılacakmış gibi **Ekran görüntüsü al** yazıyordu. Başarısız olan bir çağrıda, istenen işin adı kalır.
 - `capture_network` `rule` birden çok `rules` alır: o kuralın yerine, kendi sıralarıyla geçerler. Önceden tek satır alırdı ya da kuralı çıkarmak için hiç almazdı.
 
 ### Düzeltilenler

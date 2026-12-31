@@ -12,6 +12,7 @@ import { LEAN_FEATURES, NO_RUNTIME, NOT_READY, PHONE_PREFS } from '@appdyno/driv
 import { ASKED, DATA_LOSS, shareLines, type RunRecord } from '@appdyno/ops';
 import {
   CALL_WORDS,
+  DONE_WORDS,
   CAPABILITY_WORDS,
   capturedNote,
   CREATE_REFUSED,
@@ -168,7 +169,9 @@ describe('the table of words', () => {
   });
 
   it('has what the Activity pane says a call did and why one failed, as the parent names each', () => {
-    const said = [CALL_WORDS, OWN_WORDS, REFUSAL_WORDS].flatMap((words) => Object.values(words));
+    const said = [CALL_WORDS, DONE_WORDS, OWN_WORDS, REFUSAL_WORDS].flatMap((words) =>
+      Object.values(words),
+    );
     expect(said.filter((w) => !known(w))).toEqual([]);
     // what a tool says it did, once the parent has made it a person's line
     const done = [
