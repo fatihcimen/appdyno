@@ -174,6 +174,9 @@ uint16_t MVUsageOfKeyCode(uint16_t keyCode);
 /// Whether a key event's text is to be typed as text, rather than sent as a key.
 BOOL MVIsTypedText(NSString *characters, NSEventModifierFlags flags);
 
+/// The state of a device its card's Start was pressed for, till its stream says how it is.
+extern NSString *const MVStarting;
+
 /// What sits over the picture, for a person's eyes.
 @interface MVOverlay : NSObject
 /// Over the picture `view`; until its first picture, which leaves it with no size, over the `stage` it stands in.

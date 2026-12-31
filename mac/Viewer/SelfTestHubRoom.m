@@ -266,7 +266,7 @@ static void checkWentOff(void) {
   [hub showStatus:@{@"state": @"stopped", @"title": @"The device is locked", @"fix": @"Unlock it. The passcode is typed on the device itself. Tried 10 times.", @"need": @"locked", @"stage": @"iPhone 17 Pro"}];
   about = [[hub valueForKey:@"_about"] stringValue];
   MVTestTurkish(NO);
-  MVCheck(@"room: why a stream was given up on is said in the window's language, its tries with it", [about isEqual:@"Kilidini açın. Parola cihazda yazılır. 10 kez denendi."], about);
+  MVCheck(@"room: why a stream was given up on is said in the window's language, its tries with it", [about isEqual:@"Kilidini açın. Parola cihazda yazılır.\n10 kez denendi."], about);
   [hub.room.window orderOut:nil];
 }
 

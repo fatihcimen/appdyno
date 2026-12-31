@@ -16,8 +16,7 @@ static const double kWheelInset = 12, kWheelGround = 0.55, kWheelAfter = 0.3, kW
 // wait for a device to answer first
 static const double kSlowSeconds = 8;
 static double gSlowSeconds = kSlowSeconds;
-/// The state of a device its card's Start was pressed for, till its stream says how it is.
-static NSString *const kStarting = @"starting";
+NSString *const MVStarting = @"starting";
 
 /// A click on it is the picture's, even with a card showing; only a button is its own.
 @interface MVOverlayCard : MVNoteView
@@ -287,7 +286,7 @@ void MVTestSlowConnect(double seconds) {
   if (!waits) _waitsSince = 0;
   else if (_waitsSince <= 0) _waitsSince = MVNowMs();
   double left = gSlowSeconds - (MVNowMs() - _waitsSince) / 1000;
-  BOOL slow = waits && left <= 0, starts = [state isEqual:kStarting];
+  BOOL slow = waits && left <= 0, starts = [state isEqual:MVStarting];
   NSView *view = self.host;
   NSArray *said = state ? @[state, title ?: NSNull.null, fix ?: NSNull.null, need ?: NSNull.null] : nil;
   [self sayState:said];
@@ -363,7 +362,6 @@ void MVTestSlowConnect(double seconds) {
 
 - (void)start:(id)sender {
   if (_onStart) _onStart();
-  [self showState:kStarting title:@"Starting" fix:nil need:nil];
 }
 
 - (void)tryAgain:(id)sender {

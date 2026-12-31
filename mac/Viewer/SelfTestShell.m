@@ -344,7 +344,7 @@ static void checkStoppedWords(void) {
   [window.nsWindow layoutIfNeeded];
   NSString *words = [[MVWindowParts(window.nsWindow) valueForKey:@"text"] componentsJoinedByString:@"|"];
   MVTestTurkish(NO);
-  MVCheck(@"stopped: a stream that stopped ten times says so in Turkish, with what to do, and Try Again", [words containsString:@"Görüntü durdu"] && [words containsString:@"Telefonun kilidini açın"] && [words containsString:@"basın. 10 kez denendi."] && [words containsString:@"Yeniden Dene"], words);
+  MVCheck(@"stopped: a stream that stopped ten times says so in Turkish, with what to do, and Try Again", [words containsString:@"Görüntü durdu"] && [words containsString:@"Telefonun kilidini açın"] && [words containsString:@"basın.\n10 kez denendi."] && [words containsString:@"Yeniden Dene"], words);
   // a text view's words, as the Logs pane's, are among those a window shows, by their head
   NSTextView *log = [[NSTextView alloc] initWithFrame:NSMakeRect(0, 0, 200, 60)];
   log.string = [@"first line\n" stringByPaddingToLength:600 withString:@"é" startingAtIndex:0];

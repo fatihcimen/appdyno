@@ -89,6 +89,7 @@ static const double kOpensWide = 780;
     _overlay = [[MVOverlay alloc] initInView:_view stage:_stage];
     _overlay.onStart = ^{
       [held perform:@"start"];
+      [held setStatus:@{@"state": MVStarting, @"title": @"Starting"}];
     };
     _line = [MVStatusLine new];
     _line.onChange = ^{

@@ -235,7 +235,7 @@ NSString *MVSentence(NSString *english) {
 NSString *MVFixSaid(NSString *fix) {
   NSRange tried = [fix rangeOfString:@" Tried " options:NSBackwardsSearch];
   if (tried.location == NSNotFound) return MVWord(fix);
-  return [NSString stringWithFormat:@"%@ %@", MVWord([fix substringToIndex:tried.location]), MVSentence([fix substringFromIndex:tried.location + 1])];
+  return [NSString stringWithFormat:@"%@\n%@", MVWord([fix substringToIndex:tried.location]), MVSentence([fix substringFromIndex:tried.location + 1])];
 }
 
 NSString *MVNoteWords(id text, id fix) {

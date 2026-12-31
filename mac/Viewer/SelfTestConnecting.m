@@ -185,16 +185,16 @@ static void checkSteps(void) {
   MVTestTurkish(NO);
   MVCheck(@"card: a device locked or gone says what to do and offers no button, as its picture comes back by itself", [locked isEqual:@"Cihaz kilitli\nKilidini açın. Parola cihazda yazılır."] && [gone isEqual:@"Cihazın bağlantısı koptu\nKablosunu ya da Wi-Fi bağlantısını denetleyin. Görüntü kendiliğinden geri gelir."], [@[locked, gone] componentsJoinedByString:@" | "]);
   MVCheck(@"card: one whose screen is off can be asked again", [dark hasSuffix:@"\n[Yeniden Dene]"], dark);
-  MVCheck(@"card: a stream given up on names the cause, then how often it was tried, and offers another", [tried isEqual:@"Cihaz kilitli\nKilidini açın. Parola cihazda yazılır. 10 kez denendi.\n[Yeniden Dene]"], tried);
+  MVCheck(@"card: a stream given up on names the cause, then how often it was tried, and offers another", [tried isEqual:@"Cihaz kilitli\nKilidini açın. Parola cihazda yazılır.\n10 kez denendi.\n[Yeniden Dene]"], tried);
   MVWindow *window = windowOf(@{@"state": @"waiting", @"title": @"It is shut down", @"fix": @"Start it to see its screen, network and speed.", @"need": @"simulator-off"});
   NSString *off = cardOf(window);
   __block NSDictionary *sent;
   MVTapEmits(^(NSDictionary *message) { sent = message; });
   [(NSButton *)MVViewNamed(window.nsWindow.contentView.superview, @"cardStart") performClick:nil];
   MVTapEmits(nil);
-  NSString *starts = cardOf(window);
+  NSString *starts = cardOf(window), *bar = window.bar.capsule.words;
   [window.nsWindow orderOut:nil];
-  MVCheck(@"card: a simulator shut down in a window of its own has its Start, which asks the parent for it and says it starts", [off isEqual:@"It is shut down\nStart it to see its screen, network and speed.\n[Start]"] && [sent[@"op"] isEqual:@"hub"] && [sent[@"action"] isEqual:@"start"] && [sent[@"id"] isEqual:@"iPhone 17 Pro Max"] && [starts isEqual:@"(spins)\nStarting"], [NSString stringWithFormat:@"%@ | %@ | %@", off, sent, starts]);
+  MVCheck(@"card: a simulator shut down in a window of its own has its Start, which asks the parent for it and says it starts, as the bar does", [off isEqual:@"It is shut down\nStart it to see its screen, network and speed.\n[Start]"] && [sent[@"op"] isEqual:@"hub"] && [sent[@"action"] isEqual:@"start"] && [sent[@"id"] isEqual:@"iPhone 17 Pro Max"] && [starts isEqual:@"(spins)\nStarting"] && [bar hasPrefix:@"Starting"], [NSString stringWithFormat:@"%@ | %@ | %@ | %@", off, sent, starts, bar]);
 }
 
 void MVCheckConnecting(void) {
