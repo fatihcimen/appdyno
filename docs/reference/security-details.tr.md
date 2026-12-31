@@ -18,11 +18,12 @@ Her dosya appdyno'nun kendi araç klasörüne girer ve hash'i farklı olan hiç 
 | bundletool 1.18.3                          | paketin sabitlediği sha256. `APPDYNO_BUNDLETOOL` onun yerine sizinkini gösterir                     |
 | Perfetto v60.0                             | paketin sabitlediği sha256. `APPDYNO_TRACE_PROCESSOR` onun yerine sizinkini gösterir                |
 | iOS simulator'ının yardımcısı              | paketin taşıdığı sha256. Farklı olan kullanılmaz, yardımcı paketteki kaynaklardan burada derlenir   |
+| iOS simulator'ı için örnek uygulama        | paketin taşıdığı sha256. Farklı olan kurulmaz                                                       |
 | appdyno'nun yeni bir sürümü                | [Ne doğrulanır](../guides/updating.tr.md#ne-doğrulanır)                                             |
 
 `appdyno tools install` bundletool'u, Perfetto'yu ya da adb'yi önceden indirir.
 
-Simulator'ın yardımcısı için yapılan istek, herkese açık bir dosyanın indirilmesidir. GitHub isteğin geldiği adresi, dosyanın adından da sürümü ve yardımcının sürümünü görür.
+Simulator'ın yardımcısı ya da örnek uygulaması için yapılan istek, herkese açık bir dosyanın indirilmesidir. GitHub isteğin geldiği adresi, dosyanın adından da sürümü ve yardımcının sürümünü görür.
 
 ## Ne dinler, kimi kabul eder
 

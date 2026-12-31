@@ -179,7 +179,7 @@ A tag publishes, and nothing else does. `.github/workflows/release.yml` runs on 
 
 1. The gate, `ci.yml` with the simulator smoke and the Android smoke in it. A tag whose commit failed either publishes nothing.
 2. The tag is held to the version in `packages/appdyno/package.json`, and the [checks](#what-the-checks-job-holds) to the release before it.
-3. The agent and the package are built, the simulator runner by `scripts/build-runner.mjs`, with its sha256 named in the package, and the window's viewer and the text scanner by `scripts/build-helpers.mjs`.
+3. The agent and the package are built, the simulator runner by `scripts/build-runner.mjs`, with its sha256 named in the package, the [sample app](#the-sample-app) by `scripts/build-samples.mjs`, and the window's viewer and the text scanner by `scripts/build-helpers.mjs`.
 4. The desktop extension is built and run, and the Mac app is built. Apple's scan of the package's programs is waited for.
 5. The release notes are written, before anything that cannot be taken back.
 6. The disk image and the desktop extension get a build provenance.
@@ -188,7 +188,7 @@ A tag publishes, and nothing else does. `.github/workflows/release.yml` runs on 
 
 A run again after a later step failed finds the version on npm, and goes on to the release.
 
-The release holds the disk image, the desktop extension, the simulator runner's zip, the cask, the appcast, `SHA256SUMS` and the two smokes' summaries, `device-summary.md` and `device-summary-android.md`. The simulator's summary is of the smoke's last attempt.
+The release holds the disk image, the desktop extension, the simulator runner's zip, the sample app for Android and for a simulator, the cask, the appcast, `SHA256SUMS` and the two smokes' summaries, `device-summary.md` and `device-summary-android.md`. The simulator's summary is of the smoke's last attempt.
 
 The disk image is attached twice, the second time as `Appdyno-arm64.dmg`, so that `releases/latest/download/Appdyno-arm64.dmg` is always the newest one's.
 
@@ -259,6 +259,12 @@ gh attestation verify appdyno-<version>.mcpb --repo fatihcimen/appdyno
 `node scripts/build-helpers.mjs`, after `pnpm build` and before anything packs the package, builds the window's viewer and the text scanner for Apple silicon and Intel, each in one file, into `packages/appdyno/agents/mac`, and starts the viewer once on each. `prebuilt.json` beside them names the sources each is of: a package whose sources are others compiles its own on first use, as a checkout does. They add about 2 MB to the package. In a release they are signed and sent to Apple, and `--accepted` waits for the scan before anything is published.
 
 Before a tag, from a node whose folder has no pnpm, `node scripts/check-package.mjs` installs the tarball on an empty home, and holds that the programs it carries are of the sources beside them. It stays out of the workflow, as it refuses to run where a JDK is on its path.
+
+## The sample app
+
+`node scripts/build-samples.mjs`, after `pnpm build` and before anything packs the package, builds [the shop](../examples/shop/README.md) for a simulator and for Android, which `appdyno demo` installs. It puts both into `packages/appdyno/agents/samples`, beside `samples.json`, which names each one's sha256. They add about 0.2 MB to the package.
+
+The npm package and the desktop extension carry both. The Mac app carries the one for Android, and `demo` there fetches the simulator's from the release: Apple's scan asks a Developer ID signature of each program in an app, and a simulator's has none.
 
 `node scripts/build-mcpb.mjs` makes the desktop extension, `.app-build/appdyno-<version>.mcpb`: the package as `npm pack` makes it, `packages/appdyno/mcpb/manifest.json` with the tools the packed server lists, and the Mac app's icon at 512 px, packed by `mcpb pack`, which validates the manifest. `node scripts/check-mcpb.mjs` unpacks it and runs its server over stdio by the manifest's own command, on an empty home, with the install form left empty and filled in, and holds what `tools/list` answers to the manifest's tools. The file is not signed: its build provenance says where it was built.
 

@@ -107,6 +107,12 @@ describe("a release's gate", () => {
   });
 });
 
+const script = readFileSync(
+  join(import.meta.dirname, '../../../scripts/build-samples.mjs'),
+  'utf8',
+);
+const app = readFileSync(join(import.meta.dirname, '../../../scripts/build-app.mjs'), 'utf8');
+
 describe("a release's disk image", () => {
   it('has a second name with no version in it, summed and attached with the rest, for a link that never changes', () => {
     const steps = job('publish').split(/^ {6}(?=- )/m);
@@ -119,9 +125,38 @@ describe("a release's disk image", () => {
     );
     // the site's download buttons go to releases/latest/download/ and this
     expect(copied?.[1]).toBe('Appdyno-arm64.dmg');
-    const build = readFileSync(join(import.meta.dirname, '../../../scripts/build-app.mjs'), 'utf8');
-    expect(build).toMatch(/^const NAME = 'Appdyno';$/m);
-    expect(build).toContain('const image = `${NAME}-${version}-arm64.dmg`;');
+    expect(app).toMatch(/^const NAME = 'Appdyno';$/m);
+    expect(app).toContain('const image = `${NAME}-${version}-arm64.dmg`;');
+  });
+});
+
+describe("a release's sample app", () => {
+  const steps = job('publish').split(/^ {6}(?=- )/m);
+  const at = (text: string) => steps.findIndex((s) => s.includes(text));
+
+  it('is built after the package, whose build empties its folder, and before anything packs it', () => {
+    const built = at('build-samples.mjs');
+    expect(built).toBeGreaterThan(at('run: pnpm build'));
+    for (const packs of ['build-mcpb.mjs', 'build-app.mjs --release', 'npm publish'])
+      expect([packs, at(packs) > built]).toEqual([packs, true]);
+  });
+
+  it('is summed and attached, held to the hashes the package names, and kept with a rehearsal', () => {
+    const sums = must(steps[at('- name: The checksums')], 'the checksums');
+    const kept = must(steps[at("- name: The rehearsal's Mac app")], "the rehearsal's files");
+    const listed = /shasum -a 256 -- (.+) >SHA256SUMS/.exec(sums)?.[1]?.split(' ');
+    for (const file of ['appdyno-shop.apk', 'appdyno-shop-simulator.zip']) {
+      expect(listed).toContain(file);
+      expect(kept).toContain(`.app-build/${file}\n`);
+      // by the names the script gives them
+      expect(script).toContain(`'${file}'`);
+    }
+    expect(sums).toContain('agents/samples/samples.json');
+  });
+
+  it('comes with the Mac app for Android alone: a program for a simulator has no signature Apple takes', () => {
+    expect(app).toContain("NATIVE_PARTS.samples.packaged, 'appdyno-shop-simulator.zip'");
+    expect(app).toContain('filter: (f) => !left.includes(f)');
   });
 });
 

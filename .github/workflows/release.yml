@@ -127,6 +127,10 @@ jobs:
       # from the release and builds none
       - name: The simulator runner
         run: node scripts/build-runner.mjs
+      # the shop with a bug left in, for a simulator and for Android, which `appdyno demo` installs: in the package, and
+      # attached by the same names, for the Mac app to fetch its simulator's by the sha256 the package names
+      - name: The sample app
+        run: node scripts/build-samples.mjs
       - name: The signing certificate
         env:
           APPDYNO_CERTIFICATE: ${{ secrets.APPDYNO_CERTIFICATE }}
@@ -213,10 +217,12 @@ jobs:
           cp "Appdyno-$version-arm64.dmg" Appdyno-arm64.dmg
           # the device suites and the soak run on a Mac, as committed for this version
           node ../packages/appdyno/scripts/release-evidence.mjs show "$version" >release-evidence.md
-          shasum -a 256 -- *.dmg "appdyno-$version.mcpb" appdyno-runner-simulator-*.zip appdyno.rb appcast.json* device-summary.md device-summary-android.md release-evidence.md >SHA256SUMS
+          shasum -a 256 -- *.dmg "appdyno-$version.mcpb" appdyno-runner-simulator-*.zip appdyno-shop.apk appdyno-shop-simulator.zip appdyno.rb appcast.json* device-summary.md device-summary-android.md release-evidence.md >SHA256SUMS
           cat SHA256SUMS
           # the runner the package names is the one attached
           grep -q "^$(node -p "require('../packages/appdyno/agents/ios-src/prebuilt.json').sha256")  appdyno-runner-simulator-" SHA256SUMS
+          # and so are the samples
+          test "$(node -p "Object.values(require('../packages/appdyno/agents/samples/samples.json')).map((s) => s.sha256 + '  ' + s.file).join('\n')" | grep -cFxf - SHA256SUMS)" = 2
       - name: The rehearsal's Mac app
         if: github.event_name != 'push'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -226,6 +232,8 @@ jobs:
             .app-build/*.dmg
             .app-build/*.mcpb
             .app-build/appdyno-runner-simulator-*.zip
+            .app-build/appdyno-shop.apk
+            .app-build/appdyno-shop-simulator.zip
             .app-build/appdyno.rb
             .app-build/appcast.json*
             .app-build/device-summary.md

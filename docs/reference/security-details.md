@@ -18,11 +18,12 @@ Each file goes into appdyno's own tools folder, and one whose hash differs is ne
 | bundletool 1.18.3                    | the sha256 the package pins. `APPDYNO_BUNDLETOOL` names your own instead                                                   |
 | Perfetto v60.0                       | the sha256 the package pins. `APPDYNO_TRACE_PROCESSOR` names your own instead                                              |
 | the helper for an iOS simulator      | the sha256 the package carries. One that differs is not used, and the helper is built here from the sources in the package |
+| the sample app for an iOS simulator  | the sha256 the package carries. One that differs is not installed                                                          |
 | a new release of appdyno             | [What is verified](../guides/updating.md#what-is-verified)                                                                 |
 
 `appdyno tools install` fetches bundletool, Perfetto or adb ahead of time.
 
-The request for the simulator's helper is a download of a public file. GitHub sees the address it comes from, and by the file's name the release and the version of the helper.
+The request for the simulator's helper or sample app is a download of a public file. GitHub sees the address it comes from, and by the file's name the release and the version of the helper.
 
 ## What listens, and for whom
 

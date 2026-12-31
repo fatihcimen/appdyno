@@ -160,9 +160,14 @@ async function thePackage() {
   cpSync(join(pkg, 'dist'), join(to, 'dist'), { recursive: true, filter: needed });
   await wholeMain(join(to, 'dist/main.js'));
   const { NATIVE_PARTS } = await import('@appdyno/core');
-  // but the package's helpers: the app has its own
-  const own = join(pkg, 'agents', NATIVE_PARTS.helpers.packaged);
-  cpSync(join(pkg, 'agents'), join(to, 'agents'), { recursive: true, filter: (f) => f !== own });
+  const agents = join(pkg, 'agents');
+  // but the package's helpers, as the app has its own, and the sample app for a simulator: Apple's scan unpacks what an
+  // app holds and asks a Developer ID signature of each program, so that one is fetched from the release, by its hash
+  const left = [
+    join(agents, NATIVE_PARTS.helpers.packaged),
+    join(agents, NATIVE_PARTS.samples.packaged, 'appdyno-shop-simulator.zip'),
+  ];
+  cpSync(agents, join(to, 'agents'), { recursive: true, filter: (f) => !left.includes(f) });
   const { name, type } = manifest;
   const kept = { name, version, type, repository: manifest.repository };
   writeFileSync(join(to, 'package.json'), `${JSON.stringify(kept, null, 2)}\n`);

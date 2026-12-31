@@ -42,6 +42,7 @@ Only the latest release is supported. A fix comes out as a new release, and olde
 | bundletool                          | Google's release on GitHub | by itself, the first time you install an `.aab` or an `.apks`                                                                                                                               |
 | Perfetto's trace processor          | Google's release on GitHub | by itself, the first time an Android trace needs it                                                                                                                                         |
 | the helper for an iOS simulator     | this repository's release  | by itself, the first time a simulator needs it. `--no-fetch` or `APPDYNO_NO_FETCH=1` turns it off, and the helper is built on your Mac instead                                              |
+| the sample app for an iOS simulator | this repository's release  | from the Mac app alone, when you ask for the sample. The npm package holds it already. `APPDYNO_NO_FETCH=1` turns it off                                                                    |
 
 Each file is checked by its hash before it is used: [Downloads](docs/reference/security-details.md#downloads). Fetching one sends nothing of yours.
 

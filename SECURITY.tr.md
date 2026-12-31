@@ -42,6 +42,7 @@ Yalnızca son sürüm desteklenir. Bir düzeltme yeni bir sürüm olarak çıkar
 | bundletool                               | Google'ın GitHub'daki sürümü | kendiliğinden, ilk kez bir `.aab` ya da `.apks` kurarken                                                                                                                                              |
 | Perfetto'nun trace processor'ı           | Google'ın GitHub'daki sürümü | kendiliğinden, bir Android trace'i ona ilk kez ihtiyaç duyduğunda                                                                                                                                     |
 | iOS simulator'ının yardımcısı            | bu deponun sürümü            | kendiliğinden, bir simulator ona ilk kez ihtiyaç duyduğunda. `--no-fetch` ya da `APPDYNO_NO_FETCH=1` bunu kapatır, yardımcı o zaman Mac'inizde derlenir                                               |
+| iOS simulator'ı için örnek uygulama      | bu deponun sürümü            | yalnızca Mac uygulamasından, örneği istediğinizde. npm paketinde zaten vardır. `APPDYNO_NO_FETCH=1` bunu kapatır                                                                                      |
 
 Her dosya kullanılmadan önce hash'iyle denetlenir: [Neler indirilir](docs/reference/security-details.tr.md#neler-indirilir). Bir dosyayı indirmek sizden hiçbir şey göndermez.
 

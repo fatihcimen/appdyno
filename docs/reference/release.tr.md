@@ -179,7 +179,7 @@ Bir tag yayımlar, başka hiçbir şey yayımlamaz. `.github/workflows/release.y
 
 1. Kapı, içinde simulator smoke'u ve Android smoke'u olan `ci.yml`. Commit'i bunlardan birinde başarısız olan bir tag hiçbir şey yayımlamaz.
 2. Tag'in `packages/appdyno/package.json` içindeki sürüm olduğuna, [denetimlerle](#checks-jobı-neye-bakar) de önceki sürüme uyduğuna bakılır.
-3. Ajan ve paket derlenir; simulator runner'ı, sha256'sı pakette adı geçerek `scripts/build-runner.mjs` ile, pencerenin görüntüleyicisi ve metin tarayıcısı `scripts/build-helpers.mjs` ile derlenir.
+3. Ajan ve paket derlenir; simulator runner'ı, sha256'sı pakette adı geçerek `scripts/build-runner.mjs` ile, [örnek uygulama](#örnek-uygulama) `scripts/build-samples.mjs` ile, pencerenin görüntüleyicisi ve metin tarayıcısı `scripts/build-helpers.mjs` ile derlenir.
 4. Masaüstü eklentisi derlenip çalıştırılır, Mac uygulaması derlenir. Paketin programları için Apple'ın taraması beklenir.
 5. Sürüm notları, geri alınamayan her şeyden önce yazılır.
 6. Disk imajı ve masaüstü eklentisi birer derleme provenance'ı alır.
@@ -188,7 +188,7 @@ Bir tag yayımlar, başka hiçbir şey yayımlamaz. `.github/workflows/release.y
 
 Sonraki bir adım başarısız olduktan sonra yeniden çalıştırılan bir çalışma sürümü npm'de bulur ve GitHub sürümüne geçer.
 
-Sürümde disk imajı, masaüstü eklentisi, simulator runner'ının zip'i, cask, appcast, `SHA256SUMS` ve iki smoke'un özetleri, `device-summary.md` ile `device-summary-android.md` vardır. Simulator'ın özeti smoke'un son denemesinindir.
+Sürümde disk imajı, masaüstü eklentisi, simulator runner'ının zip'i, Android ve simulator için örnek uygulama, cask, appcast, `SHA256SUMS` ve iki smoke'un özetleri, `device-summary.md` ile `device-summary-android.md` vardır. Simulator'ın özeti smoke'un son denemesinindir.
 
 Disk imajı iki kez eklenir, ikincisi `Appdyno-arm64.dmg` adıyla; böylece `releases/latest/download/Appdyno-arm64.dmg` her zaman en yenisini indirir.
 
@@ -259,6 +259,12 @@ gh attestation verify appdyno-<version>.mcpb --repo fatihcimen/appdyno
 `node scripts/build-helpers.mjs`, `pnpm build`'den sonra ve paketi paketleyen her şeyden önce, pencerenin görüntüleyicisini ve metin tarayıcısını Apple silicon ve Intel için tek dosyada, `packages/appdyno/agents/mac` içine derler ve görüntüleyiciyi ikisinde de birer kez başlatır. Yanlarındaki `prebuilt.json` her birinin hangi kaynaklardan derlendiğini söyler: kaynakları başka olan bir paket, bir checkout gibi, ilk kullanımda kendisininkini derler. Pakete yaklaşık 2 MB eklerler. Bir sürümde imzalanıp Apple'a gönderilirler; `--accepted`, bir şey yayımlanmadan önce taramanın bitmesini bekler.
 
 Bir tag'den önce, klasöründe pnpm olmayan bir node'dan, `node scripts/check-package.mjs` tarball'ı boş bir ev klasörüne kurar ve taşıdığı programların yanlarındaki kaynaklardan derlendiğini doğrular. Workflow'un dışında kalır, çünkü yolunda bir JDK olan yerde çalışmayı reddeder.
+
+## Örnek uygulama
+
+`node scripts/build-samples.mjs`, `pnpm build`'den sonra ve paketi paketleyen her şeyden önce, `appdyno demo`'nun kurduğu [mağazayı](../examples/shop/README.tr.md) simulator ve Android için derler. İkisini `packages/appdyno/agents/samples` içine, her birinin sha256'sını söyleyen `samples.json`'ın yanına koyar. Pakete yaklaşık 0,2 MB eklerler.
+
+npm paketi ve masaüstü eklentisi ikisini de taşır. Mac uygulaması Android için olanı taşır, `demo` orada simulator'ınkini sürümden indirir: Apple'ın taraması bir uygulamadaki her programda Developer ID imzası ister, simulator için derlenmiş olanda ise bu imza yoktur.
 
 `node scripts/build-mcpb.mjs` masaüstü eklentisini, `.app-build/appdyno-<version>.mcpb` dosyasını üretir: `npm pack`'in ürettiği paket, paketlenen sunucunun listelediği araçlarla `packages/appdyno/mcpb/manifest.json` ve 512 px boyutunda Mac uygulamasının simgesi, manifest dosyasını doğrulayan `mcpb pack` ile paketlenir. `node scripts/check-mcpb.mjs` onu açar ve sunucusunu manifest dosyasının kendi komutuyla, boş bir ev klasöründe, kurulum formu boşken ve doluyken stdio üzerinden çalıştırır; `tools/list` yanıtının manifest dosyasındaki araçlarla aynı olmasını şart koşar. Dosya imzalı değildir: nerede derlendiğini derleme provenance'ı söyler.
 

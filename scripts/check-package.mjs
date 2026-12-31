@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // What a user's machine does with the package: the tarball installed on an empty HOME with only Node and
 // the platform's tools on PATH, then `npx appdyno mcp` over stdio. It drives only the devices named here:
-//   pnpm build && node scripts/build-helpers.mjs && node scripts/check-package.mjs [--android <serial>] [--ios <udid>] [--keep]
+//   pnpm build && node scripts/build-helpers.mjs && node scripts/build-samples.mjs
+//   node scripts/check-package.mjs [--android <serial>] [--ios <udid>] [--keep]
 import { spawnSync } from 'node:child_process';
 import {
   cpSync,
@@ -202,9 +203,14 @@ try {
       'agents/android/netprobe.dex',
       'agents/ios-src/Appdyno.xcodeproj/project.pbxproj',
       'agents/mac/prebuilt.json',
+      'agents/samples/samples.json',
+      'agents/samples/appdyno-shop.apk',
+      'agents/samples/appdyno-shop-simulator.zip',
     ])
       if (!files.includes(f))
-        throw new Error(`${f} is not in the package: pnpm build, then scripts/build-helpers.mjs`);
+        throw new Error(
+          `${f} is not in the package: pnpm build, then scripts/build-helpers.mjs and scripts/build-samples.mjs`,
+        );
     if (files.some((f) => f.includes('mirror-src/SelfTest')))
       throw new Error("the viewer's self test is in the package");
     return join(temp, must(pack, "npm's pack").filename);
