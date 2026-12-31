@@ -1,9 +1,16 @@
 import { execFileSync, spawn } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { hostCan } from '@appdyno/core';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 const repo = join(import.meta.dirname, '../../..');
 
@@ -17,6 +24,7 @@ const DRIVEN = `#define main AppMain
 
 @interface AppMenu (Driven)
 - (void)openHub;
+- (void)windowIsUp;
 - (void)tellHub:(NSString *)name info:(NSDictionary *)info;
 @end
 
@@ -28,7 +36,7 @@ int main(int argc, char **argv) {
     for (int i = 1; i < argc; i++) {
       if (!strcmp(argv[i], "open")) [menu openHub];
       // as its window says that it hears the app, which is told to every app of this Mac
-      if (!strcmp(argv[i], "window-up")) [menu setValue:@YES forKey:@"windowUp"];
+      if (!strcmp(argv[i], "window-up")) [menu windowIsUp];
       if (!strcmp(argv[i], "settings")) [menu tellHub:@"dev.appdyno.test.driven" info:nil];
       [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.3]];
     }
@@ -40,9 +48,13 @@ int main(int argc, char **argv) {
 }
 `;
 
-/** A hub that writes a line as it begins and has no window: the first ends 1.5 s on, as one whose window was closed. */
+/**
+ * A hub that writes a line as it begins and has no window: the first ends 1.5 s on, as one whose window was closed.
+ * Beside a file `stays` it goes on until its stdin ends, as the hub does with the app that started it.
+ */
 const HUB = `#!/bin/sh
 echo "$*" >> "$0.calls"
+[ -e "$0.stays" ] && { cat > /dev/null; echo ended >> "$0.ended"; exit 0; }
 [ "$(wc -l < "$0.calls")" -gt 1 ] && exec sleep 5
 exec sleep 1.5
 `;
@@ -64,19 +76,26 @@ describe.runIf(hostCan('hub'))("the menu bar's app, asked for its hub as that on
     ]);
   }, 120_000);
 
-  /** What the app did: each hub it started, and what it still keeps for the hub's window to be told. */
-  const did = async (...words: string[]) => {
+  /** The app in a folder of its own, with a hub's stand-in beside it. */
+  const started = (stays: boolean, words: string[]) => {
     const dir = mkdtempSync(join(tmpdir(), 'appdyno-menu-run-'));
     const app = join(dir, 'menu');
     execFileSync('cp', [built, app]);
     mkdirSync(join(dir, 'bin'));
     writeFileSync(join(dir, 'bin/appdyno'), HUB);
     chmodSync(join(dir, 'bin/appdyno'), 0o755);
+    if (stays) writeFileSync(join(dir, 'bin/appdyno.stays'), '');
     const child = spawn(app, words, { stdio: ['ignore', 'pipe', 'inherit'] });
+    return { child, hub: join(dir, 'bin/appdyno') };
+  };
+
+  /** What the app did: each hub it started, and what it still keeps for the hub's window to be told. */
+  const did = async (...words: string[]) => {
+    const { child, hub } = started(false, words);
     let said = '';
     child.stdout.on('data', (d) => (said += String(d)));
     await new Promise((ended) => child.on('exit', ended));
-    const hubs = readFileSync(join(dir, 'bin/appdyno.calls'), 'utf8').trim().split('\n');
+    const hubs = readFileSync(`${hub}.calls`, 'utf8').trim().split('\n');
     return { hubs: hubs.length, pending: /pending: (.*)/.exec(said)?.[1] };
   };
 
@@ -94,5 +113,19 @@ describe.runIf(hostCan('hub'))("the menu bar's app, asked for its hub as that on
   it('opens none by itself, where a person closed it or asked while its window was still coming', async () => {
     expect((await did('open', 'window-up')).hubs).toBe(1);
     expect((await did('open', 'open', 'window-up')).hubs).toBe(1);
+  });
+
+  it('opens none by itself once the window it was asked for came back', async () => {
+    // the window gone and asked for, then up again, as after a crash the hub makes good: a person closes that one later
+    expect((await did('open', 'window-up', 'open', 'window-up')).hubs).toBe(1);
+  });
+
+  it('takes its hub with it where it is killed', async () => {
+    const { child, hub } = started(true, ['open', 'window-up']);
+    await vi.waitFor(() => expect(readFileSync(`${hub}.calls`, 'utf8')).toContain('hub'), 5_000);
+    expect(readFileSync(`${hub}.calls`, 'utf8')).toContain('--end-with-parent');
+    expect(existsSync(`${hub}.ended`)).toBe(false);
+    child.kill('SIGKILL');
+    await vi.waitFor(() => expect(existsSync(`${hub}.ended`)).toBe(true), 5_000);
   });
 });

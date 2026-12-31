@@ -100,6 +100,12 @@ export async function hubCommand<Context extends { close(): void }>(
   const ctx = use.context({
     ...(values['allow-devices'] !== undefined && { 'allow-devices': values['allow-devices'] }),
   });
+  // the menu bar's app holds stdin open: killed, or gone with no word, it left the window and the devices it held
+  if (values['end-with-parent']) {
+    process.stdin.once('close', () => process.kill(process.pid, 'SIGTERM'));
+    process.stdin.resume();
+    process.stdin.unref();
+  }
   try {
     const code = await use.hub(ctx, {
       focus: values.focus ?? false,

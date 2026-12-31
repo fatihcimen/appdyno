@@ -35,3 +35,36 @@ describe.runIf(hostCan('hub'))('a hub whose window has closed', () => {
     expect(Date.now() - began).toBeLessThan(STOP_MS + 5_000);
   }, 30_000);
 });
+
+describe.runIf(hostCan('hub'))('a hub that an app started', () => {
+  const standing = async (...args: string[]) => {
+    const child = spawn(process.execPath, [hub, ...args], { stdio: ['pipe', 'pipe', 'inherit'] });
+    let said = '';
+    await new Promise<void>((resolve) => {
+      child.stdout.on('data', (chunk) => {
+        said += String(chunk);
+        if (said.includes('stands')) resolve();
+      });
+    });
+    const ended = new Promise<number | null>((resolve) => child.once('exit', resolve));
+    return { child, ended, said: () => said };
+  };
+  const within = (ended: Promise<number | null>, ms: number) =>
+    Promise.race([ended, new Promise<string>((r) => setTimeout(() => r('still up'), ms))]);
+
+  it('closes its window as that app goes, however it went', async () => {
+    const { child, ended, said } = await standing('--end-with-parent');
+    // what the system does with the pipe of an app that was killed
+    child.stdin.end();
+    expect(await within(ended, 10_000)).toBe(0);
+    expect(said()).toContain('closed');
+  }, 30_000);
+
+  it('started from a terminal, leaves its stdin alone', async () => {
+    const { child, ended } = await standing('--focus');
+    child.stdin.end();
+    expect(await within(ended, 1_500)).toBe('still up');
+    child.kill('SIGTERM');
+    expect(await ended).toBe(0);
+  }, 30_000);
+});

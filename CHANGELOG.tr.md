@@ -174,6 +174,7 @@ appdyno 1.8.0'da ajanınız size sormadan çalışır: her adımını görür, i
 - Simülatörde olmayan bir uygulama için `manage_app` `uninstall` `NOT_FOUND` ile reddedilir. Eskiden kaldırdığını söylerdi.
 - Mac uygulaması, içinde yazı alanı olan bir pencerenin belleğini pencere kapanınca geri verir; bir cihazın kendi penceresi de bunlardandır. Eskiden her birini uygulamadan çıkılana dek tutardı ve sonra açılanların dolması uzardı.
 - Açık görünümde, yeni simulator ya da emulator sayfasında, **Birkaç Cihazda Çalıştır**'da ve Ayarlar, Figma'da nereye yazılacağı görünür: her alanın bir kenarı ve okunacak kadar koyu bir ipucu var. Mac'in kendi kenarı beyazda neredeyse hiç görünmez.
+- Menü çubuğu uygulaması çökerse ya da zorla kapatılırsa penceresi de onunla kapanır ve cihazlarını bırakır. Eskiden pencere kalırdı ve sonra açılan pencere, onun tuttuğu cihazları göstermezdi. Kendi çöküşünden sonra geri gelen bir pencere de siz kapatınca kapalı kalır.
 
 ## 1.7.1 - 2026-12-31
 

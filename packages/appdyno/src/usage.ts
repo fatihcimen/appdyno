@@ -263,6 +263,7 @@ export const COMMANDS = {
     flags: {
       focus: on,
       behind: unsaidOn,
+      'end-with-parent': unsaidOn,
       appearance: unsaidValue,
       'allow-devices': value('RE'),
     },

@@ -107,7 +107,7 @@ static const NSTimeInterval kAskedAgain = 30;
                       object:nil
                        queue:NSOperationQueue.mainQueue
                   usingBlock:^(__unused NSNotification *note) {
-                    self->_windowUp = YES;
+                    [self windowIsUp];
                     if (self->_offered && ![self->_update isEqual:[MVDefaults() stringForKey:SaidNo]]) [self tell:self->_offered inWindow:YES];
                     if (self->_pending) [NSDistributedNotificationCenter.defaultCenter postNotificationName:self->_pending[0] object:nil userInfo:self->_pending[1] deliverImmediately:YES];
                     self->_pending = nil;
@@ -250,6 +250,13 @@ static const NSTimeInterval kAskedAgain = 30;
   return nil;
 }
 
+/// The hub's window says that it hears this app. One that came back, as after a crash, is the one that was asked for:
+/// closed later, it is to stay closed.
+- (void)windowIsUp {
+  _windowUp = YES;
+  _openAgain = NO;
+}
+
 /// The hub's window is a process this one starts, not one a person opened: from macOS 14 it comes to the front only
 /// where the app in front lets it, and as this app was just opened, it is that app.
 - (void)openHub {
@@ -264,7 +271,8 @@ static const NSTimeInterval kAskedAgain = 30;
   if (@available(macOS 14, *))
     if (!_behind) [NSApp yieldActivationToApplicationWithBundleIdentifier:kWindowBundle];
   _windowUp = _openAgain = NO;
-  _hub = Start(@[@"hub", _behind ? @"--behind" : @"--focus"], NSFileHandle.fileHandleWithNullDevice, ^(NSTask *ended) {
+  // its stdin is a pipe this app holds, which the system closes however this app goes: its hub goes with it
+  _hub = StartOn(NSPipe.pipe, @[@"hub", _behind ? @"--behind" : @"--focus", @"--end-with-parent"], NSFileHandle.fileHandleWithNullDevice, ^(NSTask *ended) {
     dispatch_async(dispatch_get_main_queue(), ^{
       if (ended != self->_hub) return;
       self->_windowUp = NO;

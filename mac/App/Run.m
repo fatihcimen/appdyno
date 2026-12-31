@@ -6,11 +6,15 @@ static NSString *Command(void) {
 }
 
 NSTask *Start(NSArray<NSString *> *words, id output, void (^ended)(NSTask *)) {
+  return StartOn(NSFileHandle.fileHandleWithNullDevice, words, output, ended);
+}
+
+NSTask *StartOn(id input, NSArray<NSString *> *words, id output, void (^ended)(NSTask *)) {
   NSTask *task = [NSTask new];
   task.terminationHandler = ended;
   task.executableURL = [NSURL fileURLWithPath:Command()];
   task.arguments = words;
-  task.standardInput = NSFileHandle.fileHandleWithNullDevice;
+  task.standardInput = input;
   task.standardOutput = output;
   task.standardError = output;
   return [task launchAndReturnError:NULL] ? task : nil;
