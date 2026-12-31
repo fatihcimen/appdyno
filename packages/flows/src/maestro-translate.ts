@@ -1,4 +1,5 @@
 import { basename, dirname, resolve } from 'node:path';
+import { nextStep } from '@appdyno/core';
 import { FlowError, readStep, type Fresh, type FlowStep, type Only } from './format.js';
 import { commandsOf } from './maestro.js';
 import {
@@ -305,7 +306,7 @@ export class Translator {
       const o = new Options(value, cx);
       o.number('maxRetries');
       cx.say(
-        'its commands are tried once: a step here waits for its target, and appdyno test --retries 1 runs a file that failed again',
+        `its commands are tried once: a step here waits for its target, and ${nextStep('run_flow', { action: 'test', retries: 1 }, 'appdyno test --retries 1')} runs a file that failed again`,
       );
       return this.held(o, at);
     }

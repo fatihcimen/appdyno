@@ -124,7 +124,7 @@ class Import {
     const says = used.flatMap((name) => {
       const at = this.translator.book.heldAt.get(name);
       if (!at) return [];
-      const why = `${name} is a secret here, given by --env-file or the environment: its value stands in ${at}, and no flow holds one`;
+      const why = `${name} is a secret here, given by an env file or the environment: its value stands in ${at}, and no flow holds one`;
       this.note(path, Number(at.split(':').at(-1)), 'env', why);
       return [why];
     });

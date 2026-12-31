@@ -121,7 +121,7 @@ function placeholder(code: string, scope: Scope): string {
     if (scope.values.has(name)) return given(name, scope) || otherwise;
     if (isSecretName(nameLike(name))) {
       scope.say(
-        `\${${name}} is a secret here, given by --env-file or the environment: its default stays in the YAML`,
+        `\${${name}} is a secret here, given by an env file or the environment: its default stays in the YAML`,
       );
       return given(name, scope);
     }

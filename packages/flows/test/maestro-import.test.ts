@@ -265,7 +265,7 @@ describe('Maestro import: values', () => {
       'appId: ${APP}\nenv:\n  USER: Ayşe\n  PASSWORD: hunter2',
     );
     expect(text).toBe(`# from a.yaml
-# PASSWORD is a secret here, given by --env-file or the environment: its value stands in a.yaml:4, and no flow holds one
+# PASSWORD is a secret here, given by an env file or the environment: its value stands in a.yaml:4, and no flow holds one
 app "\${APP}"
 param APP
 param CITY
@@ -346,7 +346,7 @@ describe('Maestro import: files', () => {
     });
     expect(Object.keys(texts)).toEqual(['tests/a.flow', 'tests/b.flow', 'tests/old/_c.flow']);
     expect(workspace).toEqual([
-      "its tags are the command's: appdyno test --tag smoke",
+      "its tags are the run's: appdyno test --tag smoke",
       'executionOrder: appdyno test runs a folder in the order of its names, all of it',
     ]);
     expect(skipped).toEqual([{ file: '/w/docker.yaml', why: 'not a Maestro flow' }]);

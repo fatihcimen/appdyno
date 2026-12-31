@@ -1,4 +1,5 @@
 import { relative, sep } from 'node:path';
+import { nextStep } from '@appdyno/core';
 import { FlowError } from './tokens.js';
 import { plainOf, readConfig, type Y } from './maestro-yaml.js';
 
@@ -53,9 +54,11 @@ function sayings(config: Map<string, Y>): string[] {
     wordsAt(config.get('includeTags')),
     wordsAt(config.get('excludeTags')),
   ];
+  // a tag to leave out is the command's alone
+  const tagged = `appdyno test ${[...include.map((t) => `--tag ${t}`), ...exclude.map((t) => `--exclude-tag ${t}`)].join(' ')}`;
   if (include.length + exclude.length > 0)
     said.push(
-      `its tags are the command's: appdyno test ${[...include.map((t) => `--tag ${t}`), ...exclude.map((t) => `--exclude-tag ${t}`)].join(' ')}`,
+      `its tags are the run's: ${exclude.length > 0 ? tagged : nextStep('run_flow', { action: 'test', tags: include }, tagged)}`,
     );
   if (config.has('executionOrder'))
     said.push('executionOrder: appdyno test runs a folder in the order of its names, all of it');

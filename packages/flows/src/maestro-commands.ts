@@ -225,7 +225,7 @@ const without =
   };
 const random = refuse(
   'a flow draws no text at random',
-  'param NAME among its first lines and type "${NAME}": a run gives it (--param NAME=…), or a prepare step',
+  'param NAME among its first lines and type "${NAME}": a run gives it a value, or a prepare step',
 );
 const noToggle = (name: string) =>
   refuse('a flow sets a state, and turns none round', `setting ${name} on, or off`);
