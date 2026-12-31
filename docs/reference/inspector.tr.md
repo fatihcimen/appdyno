@@ -58,7 +58,7 @@ Sistemin kendi uygulamasının adı yazılır, logu okunmaz. iPhone'da log, otur
 Öndeki uygulamanın sakladıkları: dosyalar, tercihler ve SQLite veritabanları. Simulator'da, emulator'da, debug edilebilir bir Android uygulamasında ve geliştirme için imzalı bir iPhone uygulamasında çalışır. Android telefondaki bir release build okunamaz, panel de bunu söyler.
 
 - **Dosyalar:** bir resmi, plist'i, JSON'u, metni ya da bir veritabanının tablolarını görmek için dosyayı seçin. **Masaüstüne Kaydet** bütün kabı kopyalar. **Dosya Ekle…** seçili klasöre kendi dosyanızı koyar. **Finder'da Göster** simulator'da çalışır.
-- **Tercihler:** bir anahtar seçin, sonra **Yaz** ya da **Kaldır…**. Uygulama önce durdurulur. iPhone'da tercihler yalnızca okunur. DataStore dosyası ve şifreli tercihler **Okunmayanlar** altında listelenir.
+- **Tercihler:** bir anahtar seçin, sonra **Yaz** ya da **Kaldır**; ikisinin de **Geri Al**'ı vardır. Uygulama önce durdurulur. iPhone'da tercihler yalnızca okunur. DataStore dosyası ve şifreli tercihler **Okunmayanlar** altında listelenir.
 - **Veritabanları:** bir tablo ilk 50 satırını gösterir. Alana yazılan bir `SELECT` kopya üzerinde çalışır, böylece hiçbir şey geri yazılmaz. **CSV Olarak Kopyala** görünen satırları alır.
 
 Token'a, gizli bir değere ya da parolaya benzeyenler gizlenir. **Gerçek Değerleri Göster** onları panel kapanana kadar bu pencerede gösterir; bir ajan bu yoldan asla almaz.
@@ -71,8 +71,8 @@ Panel, ekran durduktan bir saniye sonra onu `check_screen` gibi denetler. Menü 
 
 Hatalar üstte durur; her biri Kesin, Olası ya da Bir kişi gerekir diye işaretlidir. Birini seçince cihazda işaretlenir. İyi uygulamalar ve hiçbir denetimin sınamadığı ölçütler sonda katlıdır. "Hata bulunmadı" bir uygunluk sonucu değildir; panel kaç ölçütün sınanmadığını söyler.
 
-- **Ayarlarla Denetle…** en büyük metin, öteki görünüm, Kontrastı Artır, Kalın Metin ve yatay ekranla yeniden denetler, her birini sonra eski haline getirir. Önce sorar.
-- **Baseline…** bir baseline dosyası alır, böylece yalnızca ondan sonra çıkanlar öne çıkar. **Baseline'ı Güncelle…** neyin girip neyin çıkacağını listeledikten sonra dosyayı yazar. Bkz. [Erişilebilirlik baseline'ı](../guides/accessibility-baseline.tr.md).
+- **Ayarlarla Denetle** en büyük metin, öteki görünüm, Kontrastı Artır, Kalın Metin ve yatay ekranla yeniden denetler, her birini sonra eski haline getirir.
+- **Baseline…** bir baseline dosyası alır, böylece yalnızca ondan sonra çıkanlar öne çıkar. **Baseline'ı Güncelle** dosyayı yazar ve kaç bulgunun girip kaçının çıktığını **Geri Al** ile söyler. Bkz. [Erişilebilirlik baseline'ı](../guides/accessibility-baseline.tr.md).
 - **Dışa Aktar**, `scan.json`'ı, ekranın resmini ve her bulgunun kesitini Masaüstünde bir klasöre yazar.
 
 Bir düzeltmeden sonra her bulgu Yeni, Hâlâ başarısız ya da Düzeldi der.
@@ -106,7 +106,7 @@ Cihazın koşullarını `set_device` gibi değiştirin: karanlık mod, metin boy
 
 - **Filtrele** bir satırı başlığından bulur.
 - **Hazır Ayarlar** kayıtlı bir koşul grubunu tek seferde koyar, **Şu Ankini Kaydet…** şimdikileri bir adla saklar.
-- **Sertifika**, bir proxy için cihaza bir CA koyar. Güvenmeden önce kimin olduğunu ve SHA-256'sını gösterir. Bunu bu yoldan almayan bir telefonda, orada izlenecek adımları verir.
+- **Sertifika**, bir proxy için cihaza bir CA koyar. Ona hemen güvenilir; satır kimin olduğunu **Geri Al** ile söyler. Bunu bu yoldan almayan bir telefonda, orada izlenecek adımları verir.
 - Bu cihazda olmayanlar tek satırda katlıdır: "Bu simulator'da yok (7)".
 - Telefonda Wi-Fi, mobil veri, uçak modu ve proxy buradan değiştirilemez, çünkü her biri hub'la bağını kesebilir.
 - Simulator'daki bir uygulama yeni dili yeniden açılınca gösterir.
@@ -115,7 +115,7 @@ Her koşul ve onu hangi cihazın aldığı [Cihaz ayarları](device-settings.tr.
 
 ## Uygulamalar
 
-Uygulamaları açın, kapatın, kaldırın ve kurun. Çift tıklama uygulamayı açar. Kaldırmak önce sorar ve uygulamayla birlikte neyin gideceğini söyler.
+Uygulamaları açın, kapatın, kaldırın ve kurun. Çift tıklama uygulamayı açar. Bir telefonda kaldırmak önce sorar ve uygulamayla birlikte neyin gideceğini söyler; bir simulator ya da emulator'da hemen kaldırır.
 
 Kurmak için paketi panele ya da cihaza bırakın, **Kur…**'u seçin ya da **Son Derlemeler**'den birini alın. `.apk`, `.aab`, `.apks`, `.app`, `.ipa`, bir uygulamanın `.zip`'i ya da `.xcarchive` alır. **Temiz kurulum**'u seçmedikçe uygulamanın verisi korunur. Bkz. [Kurmak ve derlemek](apps.tr.md#kurmak-ve-derlemek).
 

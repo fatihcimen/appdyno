@@ -25,7 +25,9 @@ These go ahead with no such line: revoking a permission, removing a preference, 
 
 The whole list of what loses data is in [Tools](tools.md#what-asks-the-person-first).
 
-One download is refused: an Android emulator and its system image, as Google's terms are a person's to accept. The answer is `PERMISSION_REQUIRED`, and a person makes the emulator in the Mac app, by **New Emulator**.
+One download waits for you, once: an Android emulator and its system image, as Google's terms are a person's to accept. Until then the answer is `PERMISSION_REQUIRED`. Accept them on this Mac by **New Emulator** in the Mac app, by `appdyno tools accept-license`, or in Android Studio.
+
+Nothing that came from a device is built or trusted: a project or a certificate in a folder that `transfer_files` `pull` filled, or in appdyno's own folders for what its tools make, is refused with `POLICY_DENIED`.
 
 A phone of [BrowserStack or TestMu](../guides/cloud-phones.md) costs money by the minute. No question is asked for it: a server started without `--allow-cloud` refuses it.
 

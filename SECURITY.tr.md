@@ -35,7 +35,7 @@ Yalnızca son sürüm desteklenir. Bir düzeltme yeni bir sürüm olarak çıkar
 | ---------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | yeni bir sürüm                           | npm ya da bu depo            | paket yalnızca siz `appdyno update`'i çalıştırırken bakar. Mac uygulaması, Güncellemeleri Kendiliğinden Denetle kapalı değilse, açıldığında ve günde bir kez bakar ve siz demedikçe hiçbir şey kurmaz |
 | adb                                      | Google                       | Google'ın koşullarını kabul ettiğinizde                                                                                                                                                               |
-| bir Android emulator'ı, bir system image | Google                       | bir kişi Google'ın koşullarını Mac uygulamasında ya da `--ask`'ın sorusunda kabul ettiğinde. Tek başına bir ajan reddedilir                                                                           |
+| bir Android emulator'ı, bir system image | Google                       | bir kişi Google'ın koşullarını bu Mac'te, Mac uygulamasında ya da `appdyno tools accept-license` ile kabul ettiğinde                                                                                  |
 | bir iOS runtime'ı                        | Apple                        | siz ya da ajanınız istediğinde                                                                                                                                                                        |
 | bundletool                               | Google'ın GitHub'daki sürümü | kendiliğinden, ilk kez bir `.aab` ya da `.apks` kurarken                                                                                                                                              |
 | Perfetto'nun trace processor'ı           | Google'ın GitHub'daki sürümü | kendiliğinden, bir Android trace'i ona ilk kez ihtiyaç duyduğunda                                                                                                                                     |
@@ -119,7 +119,7 @@ Gerçek bir telefonda bunlar, hangi araçtan ya da flow'dan gelirse gelsin, doku
 - **Yardım çağrıları:** acil arama ve yan tuşa üç kez basmak.
 - **Aramalar:** arama yapan bir bağlantı, bir de bir telefon uygulamasında yazmak ya da dokunmak.
 
-Google'ın indirmeye izin verdiklerinin koşullarını da bir kişi kabul eder: bir ajan tek başına Android emulator'ı edinemez.
+Google'ın indirmeye izin verdiklerinin koşullarını da bir kişi kabul eder: o zamana dek bir ajan tek başına Android emulator'ı edinemez.
 
 Listelerinizin izin verdiği kalan her şey yapılır ve yanıt neyin geri alınamayacağını söyler. `--ask` ile başlatılan sunucu önce sorar: istemcinizde, istemcinin soramadığı yerde Mac uygulamasında; evet gelmeden hiçbir şey yapılmaz. `--http` üzerinden kimseye sorulamaz: `--ask`'ın soracağı şey, seçeneği izin vermedikçe reddedilir. Her işlem, nasıl sorulduğu ve hangi seçeneğin onu değiştirdiği: [Hemen yapılanlar](docs/reference/approvals.tr.md).
 

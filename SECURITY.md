@@ -35,7 +35,7 @@ Only the latest release is supported. A fix comes out as a new release, and olde
 | ----------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | a new release                       | npm, or this repository    | the package looks only while you run `appdyno update`. The Mac app looks when it opens and once a day, unless Check for Updates Automatically is off, and installs nothing until you say so |
 | adb                                 | Google                     | once you accept Google's terms                                                                                                                                                              |
-| an Android emulator, a system image | Google                     | once a person accepts Google's terms, in the Mac app or by `--ask`'s question. An agent alone is refused                                                                                    |
+| an Android emulator, a system image | Google                     | once a person accepts Google's terms on this Mac, in the Mac app or by `appdyno tools accept-license`                                                                                       |
 | an iOS runtime                      | Apple                      | when you or your agent ask for one                                                                                                                                                          |
 | bundletool                          | Google's release on GitHub | by itself, the first time you install an `.aab` or an `.apks`                                                                                                                               |
 | Perfetto's trace processor          | Google's release on GitHub | by itself, the first time an Android trace needs it                                                                                                                                         |
@@ -119,7 +119,7 @@ On a real phone, these are refused with no question, from any tool or flow, howe
 - **Calls for help:** an emergency call, and the side key pressed three times.
 - **Calls:** a link that places one, and typing or tapping in a phone app.
 
-A person also accepts the terms of what Google lets them download: an agent gets no Android emulator by itself.
+A person also accepts the terms of what Google lets them download: until then an agent gets no Android emulator by itself.
 
 Everything else that your lists let through goes ahead, and the answer says what cannot be undone. Started with `--ask`, the server asks first, in your client, or in the Mac app where the client cannot ask, and without a yes nothing is done. Over `--http` nobody can be asked: what `--ask` would ask about is refused, unless its flag allows it. [What goes ahead](docs/reference/approvals.md) has each act, how it is asked, and which flag changes it.
 

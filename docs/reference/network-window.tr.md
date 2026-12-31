@@ -115,7 +115,7 @@ Geri sayım önce biterse aslı gider. **30 sn Ekle** süreyi uzatır, toplamı 
 
 ## Kaydetmek ya da kayıtlı bir dosyayı açmak
 
-**Durdur**, kuralları, yavaşlatılmış bir ağı ya da başkasının başlattığı bir yakalamayı bitirecekse önce sorar ve **Kaydet…**'i sunar. Durdurduğunuz yakalama, yenisi başlayana kadar pencerede kalır; Dosya menüsündeki HAR Kaydet… onu saklar.
+**Durdur** hemen durdurur. Yakalamayla birlikte kurallar ya da yavaşlatılmış bir ağ bittiyse bunu **Yakalamayı Yeniden Başlat** ile söyler. Durdurduğunuz yakalama, yenisi başlayana kadar pencerede kalır; Dosya menüsündeki HAR Kaydet… onu saklar.
 
 **HAR Olarak Kaydet…** (⇧⌘S) yalnızca seçtiğiniz istekleri yazar.
 

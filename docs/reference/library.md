@@ -90,7 +90,7 @@ A device named by its serial is not waited for unless you give `waitMs`. `APPDYN
 | `debug_app evaluate`, and `break` with `when`  | yes. In a simulator's app the code runs on this Mac            | nothing               |
 | lose data                                      | yes, on a phone too                                            | nothing               |
 | touch the system's power controls, or call     | on a simulator and an emulator. No option allows it on a phone | `POLICY_DENIED`       |
-| download an Android emulator or system image   | no. A person accepts Google's terms, in the Mac app            | `PERMISSION_REQUIRED` |
+| download an Android emulator or system image   | once Google's terms are accepted on this Mac                   | `PERMISSION_REQUIRED` |
 
 The answer says what cannot be undone. A program that must not lose data, build or evaluate runs with `APPDYNO_ASK=1` in its environment. It has no person to ask, so each is then refused `PERMISSION_REQUIRED`, but for what `allowBuild` and `allowUrls` allow: [What `--ask` asks of](approvals.md#be-asked-first).
 

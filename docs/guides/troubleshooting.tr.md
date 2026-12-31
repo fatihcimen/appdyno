@@ -157,7 +157,7 @@ Bu cihaz bunu yapamaz; ipucu bunun yerine ne kullanılacağını söyler. Tablon
 
 Bir kişi gerekiyor; ipucu ne için olduğunu söyler.
 
-- Bir Android emulator'ı ya da system image'ı Google'ın koşullarıyla gelir. Emulator'ı Mac uygulamasında **Yeni Emulator** ile yapın.
+- Bir Android emulator'ı ya da system image'ı Google'ın koşullarıyla gelir. Bu Mac'te bir kez kabul edin: Mac uygulamasında **Yeni Emulator** ile ya da `appdyno tools accept-license` ile.
 - `--ask` ile başlatılmış bir sunucuya evet denmedi. Soruyu istemcide ya da Mac uygulamasında yanıtlayın ya da sunucuyu `--ask` olmadan başlatın.
 - `--http` üzerinden kimseye sorulamaz. Sunucu başlarken izin verin: [Bayraklar](../reference/approvals.tr.md#önce-size-sorulsun).
 

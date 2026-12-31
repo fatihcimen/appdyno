@@ -32,7 +32,8 @@ Use a test phone and test accounts. An agent can be misled by what an app or a p
 
 - **On a phone,** the four things above. Their code is `POLICY_DENIED`.
 - **What loses a phone's data,** where the server was started with `--allow-data-loss virtual`.
-- **The download of an Android emulator or system image,** as Google's terms are yours to accept. Make the first one in the Mac app, by [**New Emulator**](../reference/mirror.md#new-simulator-new-emulator).
+- **The download of an Android emulator or system image,** until you accept Google's terms on this Mac. Once is enough: in the Mac app, by [**New Emulator**](../reference/mirror.md#new-simulator-new-emulator), or by `appdyno tools accept-license`. Terms accepted in Android Studio count.
+- **Building from a folder an app's data was copied into,** and trusting a certificate from there. An app on the device wrote what is in it.
 - **The power controls under `--locked`,** on a simulator and an emulator too.
 
 [What goes ahead](../reference/approvals.md) has each act, and the flags that change it.
@@ -49,4 +50,4 @@ Use a test phone and test accounts. An agent can be misled by what an app or a p
 - `.flow` files, and `appdyno test`, which asked nothing before either.
 - `--allow-devices`, `--allow-apps`, `--allow-urls`, `--no-other-apps` and the folders a tool may write in.
 - `ask_person`, by which an agent asks for your hands.
-- The Mac app's own questions, as before it stops a capture or removes an app.
+- The Mac app's question before it removes an app from a real phone, or the pool's devices.

@@ -82,15 +82,15 @@ Seri numarasıyla adlandırılan bir cihaz, `waitMs` vermezseniz beklenmez. `APP
 
 ### Neler yapabilir
 
-| ne                                                       | seçenek verilmezse                                                 | yoksa ret             |
-| -------------------------------------------------------- | ------------------------------------------------------------------ | --------------------- |
-| bir bağlantı açmak                                       | telefonda arama yapan dışında her deep link                        | `POLICY_DENIED`       |
-| dosya yazmak                                             | programın çalıştığı klasöre ve appdyno'nun durum klasörüne         | `POLICY_DENIED`       |
-| `manage_app build_and_run`, bir flow'un `prepare` komutu | evet, yukarıdaki klasörlerdeki bir proje için                      | `POLICY_DENIED`       |
-| `debug_app evaluate` ve `when` ile `break`               | evet. Bir simulator'ın uygulamasında kod bu Mac'te çalışır         | hiçbiri               |
-| veri kaybettirmek                                        | evet, telefonda da                                                 | hiçbiri               |
-| sistemin güç denetimlerine dokunmak, arama yapmak        | simulator'da ve emulator'da. Telefonda hiçbir seçenek izin vermez  | `POLICY_DENIED`       |
-| Android emulator'ı ya da system image'ı indirmek         | hayır. Google'ın koşullarını bir kişi Mac uygulamasında kabul eder | `PERMISSION_REQUIRED` |
+| ne                                                       | seçenek verilmezse                                                | yoksa ret             |
+| -------------------------------------------------------- | ----------------------------------------------------------------- | --------------------- |
+| bir bağlantı açmak                                       | telefonda arama yapan dışında her deep link                       | `POLICY_DENIED`       |
+| dosya yazmak                                             | programın çalıştığı klasöre ve appdyno'nun durum klasörüne        | `POLICY_DENIED`       |
+| `manage_app build_and_run`, bir flow'un `prepare` komutu | evet, yukarıdaki klasörlerdeki bir proje için                     | `POLICY_DENIED`       |
+| `debug_app evaluate` ve `when` ile `break`               | evet. Bir simulator'ın uygulamasında kod bu Mac'te çalışır        | hiçbiri               |
+| veri kaybettirmek                                        | evet, telefonda da                                                | hiçbiri               |
+| sistemin güç denetimlerine dokunmak, arama yapmak        | simulator'da ve emulator'da. Telefonda hiçbir seçenek izin vermez | `POLICY_DENIED`       |
+| Android emulator'ı ya da system image'ı indirmek         | Google'ın koşulları bu Mac'te kabul edildiyse                     | `PERMISSION_REQUIRED` |
 
 Yanıt neyin geri alınamayacağını söyler. Veri kaybettirmemesi, derlememesi ya da ifade çalıştırmaması gereken bir program, ortamında `APPDYNO_ASK=1` ile çalışır. Soracağı bir kişi olmadığı için her biri o zaman `PERMISSION_REQUIRED` ile reddedilir; yalnızca `allowBuild` ve `allowUrls`'in izin verdikleri yapılır: [`--ask`'ın sordukları](approvals.tr.md#önce-size-sorulsun).
 

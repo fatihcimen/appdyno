@@ -140,7 +140,7 @@ appdyno manage-simulator create --name iOS-26-4
 
 The list has Apple's releases that your Xcode offers, iOS 26.0 and newer for Xcode 27.2, and Google's stable images from Android 9 (API 28) on. Betas and previews are not in it.
 
-An iOS runtime has no terms to accept, so an agent's `download` gets it at once. An Android image has Google's: the call is refused, and [**New Emulator**](mirror.md#new-simulator-new-emulator) in the Mac app downloads one. With `--ask`, or `APPDYNO_ASK=1` at a terminal, each download asks you first, with its size, and your yes accepts the terms. A download is refused where the disk would be left too full, and under `--locked`.
+An iOS runtime has no terms to accept, so an agent's `download` gets it at once. An Android image has Google's: the call is refused until you accept them on this Mac, once, by [**New Emulator**](mirror.md#new-simulator-new-emulator) in the Mac app, by `appdyno tools accept-license` or in Android Studio. With `--ask`, or `APPDYNO_ASK=1` at a terminal, each download asks you first, with its size, and your yes accepts the terms. A download is refused where the disk would be left too full, and under `--locked`.
 
 A large download goes on after the call has answered. Call the same `download` again to see how far it is: `still downloading iOS 26.4 (23E244): 45% (3.81 GB of 8.46 GB)`.
 

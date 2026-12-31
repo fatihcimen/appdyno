@@ -140,7 +140,7 @@ appdyno manage-simulator create --name iOS-26-4
 
 Listede Xcode'unuzun sunduğu Apple sürümleri, Xcode 27.2 için iOS 26.0 ve sonrası, ve Android 9'dan (API 28) itibaren Google'ın kararlı image'ları vardır. Beta'lar ve önizlemeler yoktur.
 
-Bir iOS runtime'ının kabul edilecek koşulu yoktur; bir ajanın `download`'ı onu hemen indirir. Bir Android image'ınınki Google'ındır: çağrı reddedilir ve onu Mac uygulamasındaki [**Yeni Emulator**](mirror.tr.md#yeni-simulator-yeni-emulator) indirir. `--ask` ile ya da terminalde `APPDYNO_ASK=1` ile her indirme önce boyutuyla size sorar ve evetiniz koşulları kabul eder. Diskte çok az yer kalacaksa ve `--locked` altında bir indirme reddedilir.
+Bir iOS runtime'ının kabul edilecek koşulu yoktur; bir ajanın `download`'ı onu hemen indirir. Bir Android image'ınınki Google'ındır: siz onları bu Mac'te bir kez kabul edene dek çağrı reddedilir; Mac uygulamasındaki [**Yeni Emulator**](mirror.tr.md#yeni-simulator-yeni-emulator) ile, `appdyno tools accept-license` ile ya da Android Studio'da kabul edin. `--ask` ile ya da terminalde `APPDYNO_ASK=1` ile her indirme önce boyutuyla size sorar ve evetiniz koşulları kabul eder. Diskte çok az yer kalacaksa ve `--locked` altında bir indirme reddedilir.
 
 Büyük bir indirme, çağrı yanıtladıktan sonra da sürer. Ne kadar ilerlediğini görmek için aynı `download`'ı yeniden çağırın: `still downloading iOS 26.4 (23E244): 45% (3.81 GB of 8.46 GB)`.
 

@@ -157,7 +157,7 @@ This device cannot do it, and the hint says what to use instead. [What each plat
 
 It needs a person, and the hint says for what.
 
-- An Android emulator or system image comes with Google's terms. Make the emulator in the Mac app, by **New Emulator**.
+- An Android emulator or system image comes with Google's terms. Accept them on this Mac once: in the Mac app, by **New Emulator**, or by `appdyno tools accept-license`.
 - A server started with `--ask` got no yes. Answer the question in the client or in the Mac app, or start the server without `--ask`.
 - Over `--http` nobody can be asked. Allow it when the server starts: [The flags](../reference/approvals.md#be-asked-first).
 

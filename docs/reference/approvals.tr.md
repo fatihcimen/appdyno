@@ -25,7 +25,9 @@ Bunların her biri hemen yapılır, telefonda da; yanıtı neye mal olduğunu s�
 
 Veri kaybettirenlerin tam listesi [Araçlar](tools.tr.md#önce-kişiye-sorulanlar) sayfasındadır.
 
-Bir indirme reddedilir: Android emulator'ı ve system image'ı; çünkü Google'ın koşullarını kabul etmek bir kişiye düşer. Yanıt `PERMISSION_REQUIRED` olur; emulator'ı bir kişi Mac uygulamasında **Yeni Emulator** ile yapar.
+Bir indirme bir kez sizi bekler: Android emulator'ı ve system image'ı; çünkü Google'ın koşullarını kabul etmek bir kişiye düşer. O zamana dek yanıt `PERMISSION_REQUIRED` olur. Bu Mac'te Mac uygulamasındaki **Yeni Emulator** ile, `appdyno tools accept-license` ile ya da Android Studio'da kabul edin.
+
+Bir cihazdan gelen hiçbir şey derlenmez, ona güvenilmez: `transfer_files` `pull`'un doldurduğu bir klasördeki ya da appdyno'nun araçlarının yaptıkları için tuttuğu klasörlerdeki bir proje ya da sertifika `POLICY_DENIED` ile reddedilir.
 
 [BrowserStack'in ya da TestMu'nun](../guides/cloud-phones.tr.md) bir telefonu dakikayla para tutar. Onun için soru sorulmaz: `--allow-cloud` olmadan başlatılan bir sunucu onu reddeder.
 

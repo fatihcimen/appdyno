@@ -115,7 +115,7 @@ If the countdown ends first, the original goes through. **Add 30 s** extends it,
 
 ## Save it, or open a saved one
 
-**Stop** asks before it ends rules, a slowed network or a capture someone else started, and offers **Save…**. A capture you stopped stays in the window until the next one starts, and Save HAR… in the File menu keeps it.
+**Stop** stops at once. Where rules or a slowed network ended with the capture, it says so, with **Start Again**. A capture you stopped stays in the window until the next one starts, and Save HAR… in the File menu keeps it.
 
 **Save as HAR…** (⇧⌘S) writes only the requests you chose.
 

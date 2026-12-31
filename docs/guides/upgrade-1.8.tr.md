@@ -32,7 +32,8 @@ Test telefonu ve test hesapları kullanın. Bir uygulamanın ya da sayfanın gö
 
 - **Telefonda** yukarıdaki dört şey. Kodları `POLICY_DENIED`.
 - **Telefonun verisini kaybettirenler,** sunucu `--allow-data-loss virtual` ile başlatıldıysa.
-- **Bir Android emulator'ı ya da system image'ı indirmek,** çünkü Google'ın koşullarını kabul etmek size düşer. İlkini Mac uygulamasında [**Yeni Emulator**](../reference/mirror.tr.md#yeni-simulator-yeni-emulator) ile yapın.
+- **Bir Android emulator'ı ya da system image'ı indirmek,** siz bu Mac'te Google'ın koşullarını kabul edene dek. Bir kez yeter: Mac uygulamasında [**Yeni Emulator**](../reference/mirror.tr.md#yeni-simulator-yeni-emulator) ile ya da `appdyno tools accept-license` ile. Android Studio'da kabul edilen koşullar da sayılır.
+- **Bir uygulamanın verisinin kopyalandığı klasörden derlemek** ve oradaki bir sertifikaya güvenmek. İçindekini cihazdaki bir uygulama yazmıştır.
 - **`--locked` altında güç denetimleri,** simulator'da ve emulator'da da.
 
 Her işlem ve onu değiştiren bayraklar [Hemen yapılanlar](../reference/approvals.tr.md) sayfasındadır.
@@ -49,4 +50,4 @@ Her işlem ve onu değiştiren bayraklar [Hemen yapılanlar](../reference/approv
 - `.flow` dosyaları ve önceden de hiçbir şey sormayan `appdyno test`.
 - `--allow-devices`, `--allow-apps`, `--allow-urls`, `--no-other-apps` ve bir aracın yazabildiği klasörler.
 - Bir ajanın sizin ellerinizi istediği `ask_person`.
-- Mac uygulamasının kendi soruları, bir yakalamayı durdurmadan ya da bir uygulamayı kaldırmadan önceki gibi.
+- Mac uygulamasının gerçek bir telefondan bir uygulamayı ya da havuzun cihazlarını kaldırmadan önceki sorusu.

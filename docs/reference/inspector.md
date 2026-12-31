@@ -58,7 +58,7 @@ An app of the system's is named and not read. On an iPhone the log begins at the
 What the app in front has stored: files, preferences and SQLite databases. It works on a simulator, an emulator, a debuggable Android app and an iPhone app signed for development. A release build on an Android phone cannot be read, and the pane says so.
 
 - **Files:** choose a file to see a picture, a plist, JSON, text or a database's tables. **Save All to Desktop** copies the whole container. **Add File…** puts a file of yours in the folder chosen. **Reveal in Finder** works for a simulator.
-- **Preferences:** choose a key, then **Set** or **Remove…**. The app is stopped first. On an iPhone preferences can only be read. A DataStore file and encrypted preferences are listed under **Not read**.
+- **Preferences:** choose a key, then **Set** or **Remove**, each with **Undo**. The app is stopped first. On an iPhone preferences can only be read. A DataStore file and encrypted preferences are listed under **Not read**.
 - **Databases:** a table shows its first 50 rows. A `SELECT` typed in the field runs on a copy, so nothing is written back. **Copy as CSV** takes the rows shown.
 
 Values that look like a token, a secret or a password are hidden. **Show Real Values** shows them in this window until the pane closes; an agent never gets them this way.
@@ -71,8 +71,8 @@ The pane checks the screen shown a second after it stops changing, as `check_scr
 
 Failures stand first, each marked Certain, Likely or Needs a person. Choose one to see it marked on the device. Good practice and the criteria no check tests are folded at the end. "No failure found" is not a conformance result, and the pane says how many criteria were not tested.
 
-- **Check With Settings…** checks again under the largest text, the other appearance, Increase Contrast, Bold Text and landscape, and restores each after. It asks first.
-- **Baseline…** takes a baseline file, so that only what is new since it stands out. **Update Baseline…** writes it, after it lists what goes in and out. See [An accessibility baseline](../guides/accessibility-baseline.md).
+- **Check With Settings** checks again under the largest text, the other appearance, Increase Contrast, Bold Text and landscape, and restores each after.
+- **Baseline…** takes a baseline file, so that only what is new since it stands out. **Update Baseline** writes it, and says how many went in and out, with **Undo**. See [An accessibility baseline](../guides/accessibility-baseline.md).
 - **Export** writes `scan.json`, the picture and a crop of each finding to a folder on the Desktop.
 
 After a fix, each finding says New, Still failing or Fixed.
@@ -106,7 +106,7 @@ Set the device's conditions, as `set_device` does: dark mode, text size, languag
 
 - **Filter** finds a row by its title.
 - **Presets** sets a saved group of conditions at once, and **Save Current…** keeps the present ones under a name.
-- **Certificate** puts a CA on the device for a proxy. It shows whose it is and its SHA-256 before you trust it. On a phone, which takes none this way, it gives the steps to follow there.
+- **Certificate** puts a CA on the device for a proxy. It is trusted at once, and the row says whose it is, with **Take Back**. On a phone, which takes none this way, it gives the steps to follow there.
 - What this device has not got is folded in one line, "Not on this simulator (7)".
 - On a phone, Wi-Fi, mobile data, airplane mode and the proxy cannot be set here, as each could cut its link to the hub.
 - A simulator's app shows a new language after it starts again.
@@ -115,7 +115,7 @@ Set the device's conditions, as `set_device` does: dark mode, text size, languag
 
 ## Apps
 
-Launch, quit, remove and install apps. A double click launches one. Remove asks first, and says what goes with the app.
+Launch, quit, remove and install apps. A double click launches one. On a phone Remove asks first, and says what goes with the app; on a simulator or an emulator it removes at once.
 
 To install, drop a package on the pane or on the device, choose **Install…**, or take one from **Recent Builds**. It takes an `.apk`, `.aab`, `.apks`, `.app`, `.ipa`, a `.zip` of an app or an `.xcarchive`. The app's data is kept unless you choose **Fresh install**. See [Installing and building](apps.md#installing-and-building).
 
