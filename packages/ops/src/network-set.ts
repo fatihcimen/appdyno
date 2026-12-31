@@ -81,9 +81,9 @@ export function networkSetting(
     { action, rules, add, rule, from, unmatched, strict, throttle, bodies }: Setting,
     asked: Asked,
   ) => {
-    if (rule !== undefined && (!rules || rules.length > 1 || (add ?? from) !== undefined))
+    if (rule !== undefined && (!rules || (add ?? from) !== undefined))
       throw new ToolError(
-        'rule is the id of one rule and goes with rules: one line takes its place, [] takes it out',
+        'rule is the id of one rule and goes with rules: what they are takes its place, [] takes it out',
         'INVALID_ARGUMENT',
         'capture_network mock with no rules lists them, each with its id',
       );

@@ -435,8 +435,21 @@ describe('the network probe through its tool and a flow', () => {
     const two = ruleId('a.test/two status=404');
     await mock({ rule: two, rules: ['a.test/two status=404 off'] });
     expect(probe.told?.rules[1]).toMatchObject({ id: two, off: true });
+    // several take its place in their order, one of them there already moved among them
+    const three = ruleId('a.test/three delayMs=300');
+    await mock({
+      rule: three,
+      rules: ['a.test/one status=500', 'a.test/four status=204', 'a.test/three delayMs=300'],
+    });
+    expect(lines()).toEqual([
+      '"a.test/two" status=404 off',
+      '"a.test/one" status=500',
+      '"a.test/four" status=204',
+      '"a.test/three" delayMs=300',
+    ]);
+    await mock({ rule: ruleId('a.test/four status=204'), rules: [] });
     // one changed into another that is there already is that one, once
-    await mock({ rule: ruleId('a.test/three delayMs=300'), rules: ['a.test/one status=500'] });
+    await mock({ rule: three, rules: ['a.test/one status=500'] });
     expect(lines()).toEqual(['"a.test/two" status=404 off', '"a.test/one" status=500']);
     // and none takes it out
     await mock({ rule: two, rules: [] });
@@ -447,10 +460,9 @@ describe('the network probe through its tool and a flow', () => {
       code: 'NOT_FOUND',
       message: `no rule has that id: the rules are ${ruleId('a.test/one status=500')}`,
     });
-    // it goes with mock and rules of one line or none, and nothing else that sets rules
+    // it goes with mock and the rules that take its place, and nothing else that sets rules
     for (const args of [
       { action: 'mock', rule: two },
-      { action: 'mock', rule: two, rules: ['a.test/x status=200', 'a.test/y status=200'] },
       { action: 'mock', rule: two, rules: [], add: true },
       { action: 'mock', rule: two, rules: [], from: '0' },
       { action: 'throttle', rule: two, throttle: '3g' },

@@ -34,21 +34,19 @@ export const ruleLine = (line: string) => stepLine(ruleStep(line)).replace(/^moc
 export const ruleId = (line: string) => mockRule(ruleStep(line)).id;
 
 /**
- * The rules with the one of that id put in its place by `line`, or taken out where none is given; refused, with the ids
- * there are, where no rule has it.
+ * The rules with `into` in the place of the one of that id, which goes where none is given; refused, with the ids there
+ * are, where no rule has it.
  */
-export function withRule(lines: string[], id: string, line?: string) {
+export function withRule(lines: string[], id: string, into: string[]) {
   const at = lines.findIndex((l) => ruleId(l) === id);
   if (at < 0)
     throw new ToolError(
       `no rule has that id: ${lines.length ? `the rules are ${lines.map(ruleId).join(', ')}` : 'none is set'}`,
       'NOT_FOUND',
     );
-  const same = line === undefined ? undefined : ruleId(line);
+  const same = into.map(ruleId);
   // a rule changed into one that is there already is that one, once
-  return lines.flatMap((l, i) =>
-    i === at ? (line === undefined ? [] : [line]) : ruleId(l) === same ? [] : [l],
-  );
+  return lines.flatMap((l, i) => (i === at ? into : same.includes(ruleId(l)) ? [] : [l]));
 }
 
 /** A rule's line turned off, or on again: the same rule, by its id. */

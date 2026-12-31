@@ -147,7 +147,7 @@ A rule may have several. It takes no `body=`, `type=`, `fail=` or `to=` beside t
 
 ### Change or switch off one rule
 
-Give `rule` its id, and `rules` one line: the line takes its place. The same line with `off` switches it off, and `rules: []` takes it out.
+Give `rule` its id, and `rules` one line or several: they take its place. The same line with `off` switches it off, and `rules: []` takes it out.
 
 ### Rules from a capture
 

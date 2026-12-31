@@ -295,8 +295,8 @@ type Setting = {
 
 /**
  * The capture's rules replaced by `lines`; with `add` those after the ones there; with `rule` the rule of that id
- * replaced in its place by the one line, or taken out by none; `anew` those of `lines` whose turns begin again though
- * they were there. `started`: the app restarted.
+ * replaced in its place by them, or taken out by none; `anew` those of `lines` whose turns begin again though they were
+ * there. `started`: the app restarted.
  */
 export async function setRules(
   s: Session,
@@ -310,14 +310,14 @@ export async function setRules(
   checkSentTo(policy, lines);
   const given = lines.map(ruleLine);
   // a rule named is one a running capture holds: none is started to look for it
-  if (rule !== undefined && !captures.read(s.device.serial)) withRule([], rule);
+  if (rule !== undefined && !captures.read(s.device.serial)) withRule([], rule, []);
   const { started } = await probeCapture(s, app, 'a rule', bodies);
   const set = (c: Capture) => {
     const now = c.rules ?? [];
     const rules =
       rule === undefined
         ? [...(add ? now.filter((l) => !given.includes(l)) : []), ...given]
-        : withRule(now, rule, given[0]);
+        : withRule(now, rule, given);
     return { ...c, rules };
   };
   const capture = changeCapture(s, set, { anew: anew?.map(ruleLine) });

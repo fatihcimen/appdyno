@@ -147,7 +147,7 @@ Bir kuralda birkaç tane olabilir. Yanlarında `body=`, `type=`, `fail=` ya da `
 
 ### Tek bir kuralı değiştirmek ya da kapatmak
 
-`rule` ile id'sini, `rules` ile tek satırı verin: satır onun yerine geçer. Aynı satır `off` ile onu kapatır, `rules: []` ise çıkarır.
+`rule` ile id'sini, `rules` ile bir ya da birkaç satır verin: onun yerine geçerler. Aynı satır `off` ile onu kapatır, `rules: []` ise çıkarır.
 
 ### Bir yakalamadan kurallar
 
