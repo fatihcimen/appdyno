@@ -179,10 +179,10 @@ describe('a device a person took over in its window', () => {
       handBack(serial);
       const r = await run;
       expect(r.error).toBe(true);
-      expect(r.text).toMatch(/^STALE: 1\. tapped .*"Form"/);
       expect(r.text).toMatch(
-        /\n3\. press_key failed, the rest were not run: a person had the device for 8 s and handed it back/,
+        /^STALE: step 3 of 3, press_key: a person had the device for 8 s and handed it back/,
       );
+      expect(r.text).toMatch(/\n1\. tapped .*"Form"\n2\. waited 2000 ms\n/);
       expect(acts(t.device)).toBe(were);
     }),
     30_000,

@@ -117,6 +117,7 @@ appdyno 1.8.0'da ajanınız size sormadan çalışır: her adımını görür, i
 - Bir ajanın okuduğu araç listesinde artık `compare_performance`'ın `dashboard`, `functions`, `prune` ve `query` eylemleri ile yalnız onların aldığı sekiz argüman yoktur; liste 36.324 karakterdir. `appdyno perf dashboard` gibi komut olarak kalırlar ve bunlardan birini anan eski bir çağrı yine yanıtlanır.
 - Araçlarını arayarak bulan bir istemci `inspect_app`'i "webview" ve "javascript", `check_screen`'i "screenshot", `swipe_screen`'i "scroll a list" ile bulur.
 - `run_steps` ve `open_link` bir istemciye veri kaybettirebileceklerini söyler; bir adımlarının ya da bir bağlantının yapabileceğinin en çoğu budur. Böyle bir araçtan önce soran bir istemci artık bu ikisi için de sorar.
+- Başarısız olan bir `run_steps`, başarısız olan adımla başlar: `NOT_FOUND: step 3 of 5, tap_screen (2 after it not run): …`; önceki adımların ne yaptığını bunun ardından sıralar. İlk adımla başlıyor, hata kodu başarılı olan bir adımın yanında duruyordu.
 - Değişmemiş bir ekranın ikinci `take_screenshot`'ı artık bir hata değil, bir yanıttır: `the screen has not changed since the last image, 12 s ago`. Bir kez daha istenirse resim gönderilir.
 - **`list_devices`, `--allow-devices` altında yalnızca listenizdeki cihazların adını verir.** Ötekiler sayılır: `2 more, not allowed on this server`. Eskiden her birinin seri numarasını ve modelini veriyordu.
 - 2026-07-28 revizyonundaki bir istemci araç listesini bir saat saklayabilir. Eskiden 37 KB'lik listeyi her seferinde yeniden alması söyleniyordu.

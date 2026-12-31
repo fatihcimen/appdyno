@@ -155,7 +155,7 @@ describe.each(REVISIONS)('the Mac app asks where the client cannot, on %s', (rev
         steps: [{ tool: 'read_screen' }, { tool: 'manage_app', action: 'clear' }],
       });
       expect(steps.text).toMatch(
-        /\n2\. manage_app failed, the rest were not run: manage_app clear on .* waits for the person in appdyno's window/,
+        /^\w+: step 2 of \d, manage_app(?: \(\d after it not run\))?: manage_app clear on .* waits for the person in appdyno's window/,
       );
       expect(must(approvalQuestion(serial), 'the question').id).toBe(q.id);
       approvalAnswer(serial, q.id, true);

@@ -19,7 +19,7 @@ describe('a batch that fails', () => {
   it('keeps to its own lines with read none, the failing step its whole line', async () => {
     const quiet = await failing('none');
     expect(quiet.data.code).toBe('NOT_FOUND');
-    expect(quiet.text).toContain('2. tap_screen failed, the rest were not run: no element matches');
+    expect(quiet.text).toContain('NOT_FOUND: step 2 of 2, tap_screen: no element matches');
     expect(quiet.text).not.toMatch(SCREEN);
     expect(quiet.data.hint).toMatch(/^read the screen/);
   });

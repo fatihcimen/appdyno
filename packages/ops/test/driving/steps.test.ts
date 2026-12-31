@@ -111,8 +111,11 @@ describe('steps across screens', () => {
     });
     expect(r.error).toBe(true);
     expect(r.data.code).toBe('CHECK_FAILED');
-    expect(r.text).toContain('1. tapped');
-    expect(r.text).toContain('2. check_element failed, the rest were not run');
+    // the code stands beside the step it is of, then what that step left, then those before it
+    expect(r.text).toMatch(
+      /^CHECK_FAILED: step 2 of 3, check_element \(1 after it not run\): text="Nope" /,
+    );
+    expect(r.text).toMatch(/\nstep 2 sent nothing; step 1 did, and stands\n1\. tapped /);
     expect(r.text).toMatch(/textField "Adınız"/);
     expect(d.screen).toBe('form');
   });
@@ -510,7 +513,9 @@ describe('steps across screens', () => {
       });
       expect([r.data.code, r.data.dispatched], after).toEqual(['APP_NOT_RUNNING', true]);
       expect(r.text).toContain('the app died: APP CRASH(EXCEPTION) (/tmp/report.txt)');
-      expect(r.text).toContain('the app died in step 1, tap_screen: the rest were not run');
+      expect(r.text).toMatch(
+        /^APP_NOT_RUNNING: step 1 of \d, tap_screen \(\d after it not run\): /,
+      );
       expect(act(d)).toHaveLength(1);
     }
   });
@@ -588,10 +593,7 @@ describe('steps across screens', () => {
         true,
       ]);
       expect(r.text).toMatch(
-        /^APP_NOT_RUNNING: 1\. text="Form" shown\n2\. tapped @\w+ "Form"; the app died: APP CRASH\(EXCEPTION\) \(\/tmp\/report\.txt\)\n/,
-      );
-      expect(r.text).toContain(
-        'the app died in step 2, tap_screen: the rest were not run\nforeground: com.android.launcher3',
+        /^APP_NOT_RUNNING: step 2 of 4, tap_screen \(2 after it not run\): tapped @\w+ "Form"; the app died: APP CRASH\(EXCEPTION\) \(\/tmp\/report\.txt\)\n1\. text="Form" shown\nforeground: com\.android\.launcher3/,
       );
       expect(act(d)).toHaveLength(1);
     }
@@ -604,7 +606,7 @@ describe('steps across screens', () => {
         { tool: 'tap_screen', x: 5, y: 5 },
       ],
     });
-    expect(r.text).not.toContain('the rest were not run');
+    expect(r.text).not.toContain('not run');
     expect(act(d)).toHaveLength(2);
   });
 
@@ -632,7 +634,7 @@ describe('steps across screens', () => {
           'launch_app starts it again; why it died is above, and read_logs with source crashes has the whole report',
         ]);
         expect(r.text).toMatch(
-          /\n3\. tap_screen failed, the rest were not run: [^\n]+\nthe app died: APP CRASH\(EXCEPTION\) \(\/tmp\/report\.txt\), by step 3\n/,
+          /^APP_NOT_RUNNING: step 3 of 4, tap_screen \(1 after it not run\): [^\n]+\nthe app died: APP CRASH\(EXCEPTION\) \(\/tmp\/report\.txt\), by step 3\n/,
         );
         expect(act(d)).toHaveLength(1);
       }
@@ -646,7 +648,7 @@ describe('steps across screens', () => {
       d.crashReports = [];
       const r = await cutShort((await connect(d)).call);
       expect(r.data.code).toBe('NOT_FOUND');
-      expect(r.text).toContain('3. tap_screen failed, the rest were not run: ');
+      expect(r.text).toMatch(/^NOT_FOUND: step 3 of 4, tap_screen \(1 after it not run\): /);
       expect(r.text).not.toContain('the app died');
     }),
   );

@@ -200,11 +200,18 @@ async function devicesOf(ctx: ServerContext, plan: Planned[], first: string) {
   for (const [serial, i] of reached) await holdings.holdOn(serial).catch(atStep(i));
   const key = (i: number) => keys[i] ?? first;
   const several = new Set(keys).size > 1;
+  /** Its device, where the steps are on more than one: `before`, its name and `after`. */
+  const on = (i: number, before: string, after: string) =>
+    several ? `${before}${holdings.nameOf(key(i)) ?? key(i)}${after}` : '';
   return {
     /** No later step runs on this step's device: its screen is read after it, as the last step's is. */
     lastOn: (i: number) => keys.lastIndexOf(key(i)) === i,
-    line: (i: number, said: string) =>
-      `${i + 1}. ${several ? `${holdings.nameOf(key(i)) ?? key(i)}: ` : ''}${said}`,
+    line: (i: number, said: string) => `${i + 1}. ${on(i, '', ': ')}${said}`,
+    /** The step a call ended at, which its answer begins with: its code is read as of the first step named. */
+    ended: (i: number, tool: string, said: string) => {
+      const after = keys.length - i - 1;
+      return `step ${i + 1} of ${keys.length}, ${tool}${on(i, ' on ', '')}${after > 0 ? ` (${after} after it not run)` : ''}: ${said}`;
+    },
   };
 }
 
@@ -280,7 +287,7 @@ export function stepsOp(
           if (!(e instanceof ToolError)) throw e;
           const { said, stood, dispatched } = afterSteps(e.message, false, plan.slice(0, i));
           throw new ToolError(
-            [...done, on.line(i, said), ...stood].join('\n'),
+            [on.ended(i, name, said), ...stood, ...done].join('\n'),
             e.code,
             e.hint,
             dispatched,
@@ -393,20 +400,14 @@ export function stepsOp(
             ? undefined
             : await diedUnder(s, was.app, screen?.foreground, was.pid, since, clean, was.up);
           const between = waits.since(s.device.serial, targetOf(p.st), i + 1, e.code, screen);
-          const { said, stood, dispatched } = afterSteps(
-            own
-              ? `${e.message}\nthe app died in step ${i + 1}, ${name}: the rest were not run`
-              : `${name} failed, the rest were not run: ${e.message}`,
-            e.dispatched,
-            plan.slice(0, i),
-          );
+          const { said, stood, dispatched } = afterSteps(e.message, e.dispatched, plan.slice(0, i));
           throw new ToolError(
             [
-              ...done,
-              on.line(i, said),
+              on.ended(i, name, said),
               ...(between ? [between] : []),
               ...(appDied ? [`${diedLine(appDied)}, by step ${i + 1}`] : []),
               ...stood,
+              ...done,
               // as the call asked to read: what differs from the screen shown last, all of it, or none of it
               ...(shown ? [left(s, shown, asked === 'diff' ? 'diff' : 'full')] : []),
             ].join('\n'),

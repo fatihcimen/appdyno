@@ -41,7 +41,7 @@ describe('what covers the app', () => {
     });
     expect(r.data.code).toBe('CHECK_FAILED');
     expect(r.text).toContain(
-      `1. check_element failed, the rest were not run: a bottom sheet is open over the app: "Choose a plan"; ${CLOSES}; id="next_button" not shown after 300 ms; nearest: `,
+      `step 1 of 1, check_element: a bottom sheet is open over the app: "Choose a plan"; ${CLOSES}; id="next_button" not shown after 300 ms; nearest: `,
     );
   });
 
@@ -83,7 +83,7 @@ describe('what covers the app', () => {
       read: 'none',
     });
     expect(r.text).toMatch(
-      /^NOT_FOUND: 1\. tap_screen failed, the rest were not run: a bottom sheet is open over the app: "Choose a plan"; close it \(.+\) or act in it; no element matches id="next_button"/,
+      /^NOT_FOUND: step 1 of 1, tap_screen: a bottom sheet is open over the app: "Choose a plan"; close it \(.+\) or act in it; no element matches id="next_button"/,
     );
     expect(d.calls.filter((c) => c.name === 'act')).toEqual([]);
   });
@@ -263,13 +263,14 @@ describe('what came between two steps', () => {
         read: 'none',
       });
       expect(r.data.code).toBe('NOT_FOUND');
-      expect(r.text.split('\n').slice(0, 4)).toEqual([
-        'NOT_FOUND: 1. text="Form" shown',
-        '2. pressed tab',
+      expect(r.text.split('\n').slice(0, 5)).toEqual([
         expect.stringMatching(
-          /^3\. tap_screen failed, the rest were not run: no element matches text="Form"/,
+          /^NOT_FOUND: step 3 of 3, tap_screen: no element matches text="Form"/,
         ),
         'text="Form" was shown at step 1, and the screen changed to "Bilgiler" before step 3',
+        'step 3 sent nothing; step 2 did, and stands',
+        '1. text="Form" shown',
+        '2. pressed tab',
       ]);
     }),
   );

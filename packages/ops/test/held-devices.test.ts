@@ -313,7 +313,7 @@ describe('run_steps on several devices', () => {
         read: 'none',
       });
       expect(r.data.code).toBe('NOT_FOUND');
-      expect(r.text.split('\n')[2]).toMatch(/^3\. android: tap_screen failed/);
+      expect(r.text).toMatch(/^NOT_FOUND: step 3 of 3, tap_screen on android: /);
       expect(r.text).not.toContain('was shown at step');
     }),
   );
@@ -376,11 +376,11 @@ describe('run_steps refused at a step', () => {
       ],
     });
     const lines = r.text.split('\n');
-    expect([r.data.code, lines[0]?.split(':').slice(0, 3).join(':')]).toEqual([
-      'NOT_FOUND',
-      'NOT_FOUND: 1. A: selected b (B)',
-    ]);
-    expect(lines[1]).toBe('2. b: no device here is held as b; held: A; B (default)');
+    expect(r.data.code).toBe('NOT_FOUND');
+    expect(lines[0]).toBe(
+      'NOT_FOUND: step 2 of 2, tap_screen on b: no device here is held as b; held: A; B (default)',
+    );
+    expect(lines.some((l) => l.startsWith('1. A: selected b (B)'))).toBe(true);
     expect(device('B').screen).toBe('home');
   });
 });

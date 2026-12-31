@@ -406,9 +406,7 @@ describe('failed answers', () => {
       ],
     });
     expect(r.isError).toBe(true);
-    expect(r.text).toMatch(
-      /^TIMEOUT: 1\. tapped 5,2390\n2\. tap_screen failed, the rest were not run: act did not answer \(the touch may/,
-    );
+    expect(r.text).toMatch(/^TIMEOUT: step 2 of 2, tap_screen: act did not answer \(the touch may/);
     expect(r.text).toMatch(/\nhint: the device did not answer; read the screen and try again$/);
     // against the screen shown last, as an action's answer is
     expect(r.text).toContain('\nscreen unchanged (3 elements)\n');
@@ -419,7 +417,7 @@ describe('failed answers', () => {
       read: 'full',
     });
     expect(whole.text).toMatch(
-      /^TIMEOUT: 1\. tap_screen failed[^\n]+\nforeground: dev\.app\n3 elements: [^\n]+\n[^]*"Form"/,
+      /^TIMEOUT: step 1 of 1, tap_screen: [^\n]+\nforeground: dev\.app\n3 elements: [^\n]+\n[^]*"Form"/,
     );
     expect(r.structuredContent).toMatchObject({ code: 'TIMEOUT' });
   });

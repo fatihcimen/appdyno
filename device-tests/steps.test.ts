@@ -91,7 +91,7 @@ function shiftsOf(
       read: 'none',
     });
     expect(r.text).toMatch(
-      /^NOT_FOUND: 1\. tap_screen failed, the rest were not run: a (bottom )?sheet is open over the app: "Choose a plan"; close it \(.+\) or act in it; no element matches id="next_button"/,
+      /^NOT_FOUND: step 1 of \d, tap_screen(?: \(\d after it not run\))?: a (bottom )?sheet is open over the app: "Choose a plan"; close it \(.+\) or act in it; no element matches id="next_button"/,
     );
   });
 
@@ -135,12 +135,13 @@ function shiftsOf(
         ],
         read: 'none',
       });
-      expect(r.text.split('\n').slice(1, 5)).toEqual([
-        '2. id="begin_button" shown',
-        '3. id="begin_button" gone',
-        expect.stringMatching(/^4\. tap_screen failed, the rest were not run: no element matches/),
+      const lines = r.text.split('\n');
+      expect(lines.slice(0, 2)).toEqual([
+        expect.stringMatching(/^NOT_FOUND: step 4 of 4, tap_screen: no element matches/),
         'id="begin_button" was shown at step 2, and the screen changed to "Details" before step 4',
       ]);
+      expect(lines).toContain('2. id="begin_button" shown');
+      expect(lines).toContain('3. id="begin_button" gone');
     } finally {
       await delay();
     }

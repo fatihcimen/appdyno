@@ -117,6 +117,7 @@ appdyno 1.8.0 lets your agent work without stopping to ask: you see every step i
 - The list of tools an agent reads no longer has the `dashboard`, `functions`, `prune` and `query` of `compare_performance`, nor the eight arguments only they take: 36,324 characters. They stay commands, as `appdyno perf dashboard`, and an older call that names one is answered as before.
 - A client that searches for its tools finds `inspect_app` by "webview" and "javascript", `check_screen` by "screenshot" and `swipe_screen` by "scroll a list".
 - `run_steps` and `open_link` tell a client that they may lose data, as the most a step or a link of theirs does. A client that asks before such a tool now asks for these two as well.
+- A `run_steps` that fails begins with the step that failed, as `NOT_FOUND: step 3 of 5, tap_screen (2 after it not run): …`, and then lists what the steps before it did. It began with the first step, so the code stood beside one that had worked.
 - A second `take_screenshot` of a screen that has not changed is an answer and no error: `the screen has not changed since the last image, 12 s ago`. Asked once more, the picture is sent.
 - **`list_devices` under `--allow-devices` names only the devices on your list.** The others are counted: `2 more, not allowed on this server`. It gave the serial and the model of each.
 - A client of the 2026-07-28 revision may keep the list of tools for an hour. It was told to fetch its 37 KB each time.
