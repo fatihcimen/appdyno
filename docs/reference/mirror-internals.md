@@ -288,7 +288,7 @@ What it takes:
 | `status`     | The state to show.                                                                                             |
 | `taken`      | Whether a person took the device over in this window.                                                          |
 | `tick`       | A new frame in the shared file.                                                                                |
-| `toast`      | What a press came to, under the toolbar, with the file it wrote where it wrote one.                            |
+| `toast`      | What a press came to, or what the hub did by itself, under the toolbar, with the file where one was written.   |
 | `touchAt`    | Show where a touch landed.                                                                                     |
 | `turns`      | Quarter turns that stand the picture up.                                                                       |
 | `watch`      | Read the motion of the next frames.                                                                            |

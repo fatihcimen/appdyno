@@ -26,6 +26,8 @@ extern NSString *const MVSearchKey;
 /// A device as `MVDeviceRow` says it, how it stands said first beneath its name, as the sidebar lists it. The bar over a
 /// device has its row without that, as its capsule says how it stands.
 MVRow *MVListedRow(NSDictionary *device);
+/// A person has it, whose agent waits until it is handed back.
+BOOL MVDeviceTaken(NSDictionary *device);
 NSString *MVDeviceSymbol(NSDictionary *device);
 /// A simulator's name, and the system it holds, which it carries in brackets.
 NSArray<NSString *> *MVNamedParts(NSString *name);

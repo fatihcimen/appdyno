@@ -2,7 +2,7 @@ import { mkdtempSync, readdirSync, readFileSync, renameSync, writeFileSync } fro
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { WindowControl } from '@appdyno/core';
-import { notesOf, takenOver } from '@appdyno/ops';
+import { handBack, notesOf, takenOver } from '@appdyno/ops';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { READ_SHOWN_MS, windowTakeover } from '../src/window-takeover.js';
 
@@ -53,11 +53,28 @@ describe('a device taken over in its window', () => {
   it('is handed back as its window ends, and only by the window that took it', () => {
     const { part, press } = opened();
     press({ name: 'takeOver' });
-    part.end();
+    expect(part.end()).toBe(true);
     expect(takenOver('phone')).toBeUndefined();
+    // nothing of it is handed back twice
+    expect(part.end()).toBe(false);
     // a window that ends without having taken it writes nothing
     opened().part.end();
     expect(readdirSync(join(dir, 'handoff'))).toHaveLength(1);
+  });
+
+  it('hears that it was handed back elsewhere, as from its row in the hub', () => {
+    const { told, part, press } = opened();
+    press({ name: 'takeOver' });
+    part.look();
+    expect(told).toEqual([{ op: 'taken', on: true }]);
+    handBack('phone');
+    part.look();
+    part.look();
+    expect(told).toEqual([
+      { op: 'taken', on: true },
+      { op: 'taken', on: false },
+    ]);
+    expect(part.end()).toBe(false);
   });
 
   it('is said again to a viewer that came up anew, with what still waits for the agent', () => {

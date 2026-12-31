@@ -117,6 +117,8 @@ export class Parent {
   onStatus: ((serial: string, status: MirrorStatus) => void) | undefined;
   /** A device no window shows is wanted: a question for a person, or a window another process asked for. */
   onAsk: ((serial: string) => void) | undefined;
+  /** A device a person still had was handed back as its session ended, which no one pressed. */
+  onHandedBack: ((serial: string) => void) | undefined;
   /** The devices no window shows, as the room keeps them ready: a session of one reads only its stream, from its open. */
   private readonly unseen = new Set<string>();
   /** The names of a window's buttons that nothing here took, each logged once. */
@@ -293,7 +295,7 @@ export class Parent {
       serial,
       session.stopped.then(async (status) => {
         unfollow();
-        taken.end();
+        if (taken.end() && !this.stopping) this.onHandedBack?.(serial);
         await flow.end();
         for (const part of [logs, views, data]) part.end();
         await design.end();

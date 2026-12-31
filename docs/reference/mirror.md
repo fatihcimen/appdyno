@@ -132,7 +132,7 @@ The sidebar lists what needs you first, then phones, simulators and emulators. W
 
 - A phone's screen opens only when you choose the phone.
 - A device you leave for another stays connected. For a while its picture goes on too, so coming back is instant: up to six simulators for 30 minutes, three emulators for 10 and two phones for 2. After that only the picture stops, and it starts again as you come back.
-- A purple sparkle and **In use by an agent** mark a device an agent holds. Window › **Side by Side** opens up to 4 such devices in windows beside the hub.
+- Under a device's name stands who is on it: **Acme Agent needs you** with an amber hand where an agent asks for you, **You have it · Acme Agent waits** where you took the device over, and else the name of the client whose agent drives it, with a purple sparkle. A client that gave no name is **In use by an agent**. Window › **Side by Side** opens up to 4 such devices in windows beside the hub.
 - **Workspace**, under the devices, holds Network, Tests, AI Clients and Help, and stays in sight however long the list is.
 
 The first time, with nothing running, the hub shows a welcome of three steps, each done on that page and ticked as you do it: run a device, add appdyno to your AI client, copy a request. Help → Welcome shows it again.
@@ -225,7 +225,7 @@ A strip under the device names the agent and says what it did last, or what it c
 
 ### Take over and hand back
 
-**Take Over** (⌃⌘T) has the agents wait while you use the device: to sign in, to look at something, or to set the app right. What an agent is doing at that moment ends first. The ring around the screen turns blue, and the window says **You have the device**. **Hand Back** lets the agents go on, and so does closing the window.
+**Take Over** (⌃⌘T) has the agents wait while you use the device: to sign in, to look at something, or to set the app right. What an agent is doing at that moment ends first. The ring around the screen turns blue, and the window says **You have the device**. **Hand Back** lets the agents go on, and so does closing the window. **Hand Back** is in the menu of the device's row in the hub too.
 
 - An agent still reads the screen meanwhile. Its next touch waits, and is refused as `STALE` once you hand the device back, with nothing done: the agent looks at the screen you left before it goes on.
 - A call waits 45 s at most and then answers `TIMEOUT`. The same call again waits on.

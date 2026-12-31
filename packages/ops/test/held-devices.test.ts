@@ -386,6 +386,19 @@ describe('run_steps refused at a step', () => {
 });
 
 describe("a held device's claim", () => {
+  it('says for which client it is held, as a person knows it, and keeps that where a call knows none', async () => {
+    const { ctx, call } = devicesOf(
+      ['A'],
+      {},
+      { claims: { share: false }, person: { clientNamed: (said) => `${said} by name` } },
+    );
+    await inCall({ client: 'said' }, () => call('use_device', { device: 'A' }));
+    expect(holder('A')?.client).toBe('said by name');
+    await call('use_device', { device: 'A' });
+    expect(holder('A')?.client).toBe('said by name');
+    ctx.close();
+  });
+
   it('says the name it is held by, and which is the selected one, for the hub to mark it with', async () => {
     const { ctx, call } = devicesOf(['A', 'B'], {}, { claims: { share: false } });
     const marks = () =>

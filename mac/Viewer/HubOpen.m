@@ -108,9 +108,9 @@ static const double kBelowLights = 46;
   };
   // each by the name of its twin in the menu bar, with its key there
   NSMenu *rowMenu = [[NSMenu alloc] initWithTitle:@"Device"];
-  for (NSArray<NSString *> *one in @[@[@"Start", @"startClicked:", @"power"], @[@"Show Beside This One", @"besideClicked:", @"beside"], @[@"Open in New Window", @"openClicked:", @"openWindow"], @[@"Shut Down", @"shutDownClicked:", @"power"]]) {
-    NSMenuItem *item = [rowMenu addItemWithTitle:MVWord(one[0]) action:NSSelectorFromString(one[1]) keyEquivalent:[one[2] isEqual:@"openWindow"] ? @"n" : @""];
-    item.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagShift;
+  for (NSArray<NSString *> *one in @[@[@"Start", @"startClicked:", @"power"], @[@"Hand Back", @"handBackClicked:", @"takeOver"], @[@"Show Beside This One", @"besideClicked:", @"beside"], @[@"Open in New Window", @"openClicked:", @"openWindow"], @[@"Shut Down", @"shutDownClicked:", @"power"]]) {
+    NSMenuItem *item = [rowMenu addItemWithTitle:MVWord(one[0]) action:NSSelectorFromString(one[1]) keyEquivalent:@{@"openWindow": @"n", @"takeOver": @"t"}[one[2]] ?: @""];
+    item.keyEquivalentModifierMask = NSEventModifierFlagCommand | ([one[2] isEqual:@"takeOver"] ? NSEventModifierFlagControl : NSEventModifierFlagShift);
     item.identifier = one[2];
     item.target = self;
   }

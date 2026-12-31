@@ -279,6 +279,7 @@
   if (item.action == @selector(startClicked:)) return device && !phone && !running && ![_starting isEqual:device[@"id"]];
   if (item.action == @selector(lighterClicked:)) return device && !phone;
   if (item.action == @selector(shutDownClicked:)) return device && !phone && running;
+  if (item.action == @selector(handBackClicked:)) return MVDeviceTaken(device);
   if (item.action == @selector(besideClicked:)) return running && _shown && ![device[@"id"] isEqual:_shown[@"id"]];
   if (item.action == @selector(openClicked:)) {
     item.title = MVWord([device[@"mirrored"] boolValue] ? @"Show Its Window" : @"Open in New Window");
@@ -291,6 +292,12 @@
 - (void)shutDownClicked:(id)sender {
   NSDictionary *device = [self deviceKeyed:_menuKey];
   if (![device[@"kind"] isEqual:@"phone"] && [device[@"state"] isEqual:@"running"]) MVEmit(@{@"op": @"hub", @"action": @"stop", @"id": device[@"id"]});
+}
+
+/// Taken over in this window or in one of its own, or left with the person still having it: given back from its row.
+- (void)handBackClicked:(id)sender {
+  NSDictionary *device = [self deviceKeyed:_menuKey];
+  if (MVDeviceTaken(device)) MVEmit(@{@"op": @"hub", @"action": @"handBack", @"serial": device[@"serial"] ?: device[@"id"]});
 }
 
 - (void)openClicked:(id)sender {

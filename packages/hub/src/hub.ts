@@ -13,12 +13,14 @@ import {
 import { deviceStarts, ownerOf } from './device-starts.js';
 import { hubFeatures } from './hub-features.js';
 import { hubChoices, HubList, NOTHING_MADE, problemOf } from './hub-list.js';
+import { handedBack } from './hub-marks.js';
 import { hubPaths } from './hub-paths.js';
 import { HubRoom } from './hub-room.js';
 import { Parent } from './parent.js';
 import {
   checkCreate,
   FOCUS_SIGNAL,
+  handBack,
   noteDevice,
   noticesOn,
   askFirstOn,
@@ -54,6 +56,9 @@ export type Stage = {
   standing?: boolean;
 };
 type HubAsk = ViewerSaid<'hub'>;
+
+/** What a person presses to have a device, and to give it back. */
+const TURNS = new Set(['takeOver', 'handBack']);
 
 const POLL_MS = 2_000;
 /** A window that keeps dying is not brought back for ever. */
@@ -202,6 +207,8 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
     listed: (ready) => room.listed(ready),
     tell: (m) => link.send(m),
   });
+  parent.onHandedBack = (serial) =>
+    link.send({ op: 'toast', text: handedBack(serial, list.nameOf(serial)) });
   const paths = hubPaths(
     ctx,
     (m) => link.send(m),
@@ -218,6 +225,7 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
     pair: (m) => room.pair(m),
     side: (m) => room.side(m),
     close: (m) => room.close(m),
+    handBack: (m) => handBack(m.serial),
     start: (m) => starts.start(m.id, () => ownerOf(ctx, m.id)),
     // a device still starting stops starting: the window's Stop beside its wait sends this
     stop: (m) => starts.stop(m.id, () => ownerOf(ctx, m.id)),
@@ -287,6 +295,8 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
     if (typeof m.stage === 'string') {
       stageHeard(m, m.stage, stages, quitting);
       if (m.op === 'sight' && m.on) room.looked(m.stage);
+      // its row says who has the device at once, and not at the list's next look
+      if (m.op === 'control' && TURNS.has(m.name)) void list.refresh().catch(() => undefined);
       return;
     }
     if (m.op === 'closed') leaving = true;

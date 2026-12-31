@@ -40,18 +40,48 @@ static BOOL agentHolds(NSDictionary *device) {
   return [held[@"as"] isKindOfClass:NSString.class] || [held[@"selected"] boolValue] || [held[@"by"] isEqual:@"appdyno mcp"];
 }
 
-/// Who holds it beside the hub: the name an agent's client gave it, and its default where it holds more. In few words on
-/// its row, where the whole of them wrapped to three lines, and `whole` under the pointer.
+/// A device's client where it is known, as the hub says it.
+static NSString *_Nullable clientOf(NSDictionary *_Nullable said) {
+  return [said[@"client"] isKindOfClass:NSString.class] ? said[@"client"] : nil;
+}
+
+/// Who holds it beside the hub: an agent by its client's name, with the name that client gave the device, and its default
+/// where it holds more. In few words on its row, where the whole of them wrapped to three lines, and `whole` under the
+/// pointer.
 static NSString *_Nullable heldWords(NSDictionary *device, BOOL whole) {
   NSDictionary *held = heldOf(device);
   if (!held) return nil;
-  NSString *as = [held[@"as"] isKindOfClass:NSString.class] ? held[@"as"] : nil;
+  if (!agentHolds(device)) return MVFormat(@"In use by %@", @[[held[@"by"] isKindOfClass:NSString.class] ? held[@"by"] : @""]);
+  NSString *client = clientOf(held), *as = [held[@"as"] isKindOfClass:NSString.class] ? held[@"as"] : nil;
   BOOL selected = [held[@"selected"] boolValue];
-  if (as && !whole) return MVFormat(selected ? @"Agent: %@ (default)" : @"Agent: %@", @[as]);
-  if (as) return MVFormat(selected ? @"In use by an agent as %@, its default" : @"In use by an agent as %@", @[as]);
-  if (selected) return MVWord(@"In use by an agent, its default");
-  if (agentHolds(device)) return MVWord(@"In use by an agent");
-  return MVFormat(@"In use by %@", @[[held[@"by"] isKindOfClass:NSString.class] ? held[@"by"] : @""]);
+  if (whole || !(client || as)) {
+    NSString *who = client ?: MVWord(@"an agent");
+    if (as) return MVFormat(selected ? @"In use by %@ as %@, its default" : @"In use by %@ as %@", @[who, as]);
+    return MVFormat(selected ? @"In use by %@, its default" : @"In use by %@", @[who]);
+  }
+  if (!as) return client;
+  NSString *called = selected ? MVFormat(@"%@ (default)", @[as]) : as;
+  return client ? [NSString stringWithFormat:@"%@: %@", client, called] : MVFormat(@"Agent: %@", @[called]);
+}
+
+/// What an agent asks of a person on the device, and none where none does.
+static NSDictionary *_Nullable asksOf(NSDictionary *device) {
+  return [device[@"asks"] isKindOfClass:NSDictionary.class] ? device[@"asks"] : nil;
+}
+
+BOOL MVDeviceTaken(NSDictionary *device) {
+  return [device[@"taken"] isEqual:@YES];
+}
+
+/// What the person has to do with the device now, before all else its row says: an agent needs them there, or they have it
+/// and an agent waits for them to give it back.
+static NSString *_Nullable personWords(NSDictionary *device) {
+  NSDictionary *asks = asksOf(device);
+  NSString *client = clientOf(asks) ?: clientOf(heldOf(device));
+  if (asks) return MVFormat(@"%@ needs you", @[client ?: MVWord(@"An AI client")]);
+  if (!MVDeviceTaken(device)) return nil;
+  NSString *yours = MVWord(@"You have it");
+  return client ? [NSString stringWithFormat:@"%@ · %@", yours, MVFormat(@"%@ waits", @[client])] : yours;
 }
 
 /// One that runs is green, and in the agent's colour while an agent holds it, as over the picture it drives.
@@ -83,6 +113,20 @@ static NSMutableArray<NSString *> *aboutOf(NSDictionary *device, NSString *own) 
   return about;
 }
 
+/// Its mark: what the device itself needs of a person first, then who is on it, by the shapes and colours of the strip
+/// under the device.
+static void markRow(MVRow *row, NSDictionary *device) {
+  BOOL needs = device[@"need"] != nil, asks = asksOf(device) != nil, taken = MVDeviceTaken(device), held = agentHolds(device);
+  row.dot = needs || asks ? MVMarkAmber() : taken ? MVAccent()
+                                                  : stateColor(device);
+  row.dotShape = needs ? @"exclamationmark.triangle.fill" : asks                          ? MVToneSymbol(MVToneYou)
+                                                        : taken                           ? MVToneSymbol(MVToneYours)
+                                                        : held                            ? @"sparkles"
+                                                        : [device[@"mirrored"] boolValue] ? @"macwindow"
+                                                                                          : @"play.circle.fill";
+  row.shaped = needs || asks || taken || held;
+}
+
 MVRow *MVDeviceRow(NSDictionary *device) {
   MVRow *row = [MVRow new];
   // one name everywhere: what it was named, then its system and its model. A simulator went by its model, so two iPhone
@@ -98,30 +142,34 @@ MVRow *MVDeviceRow(NSDictionary *device) {
   row.help = row.detail.length ? [NSString stringWithFormat:@"%@\n%@", row.title, said(YES)] : row.title;
   row.symbol = MVDeviceSymbol(device);
   // in the accent while it runs, as a place's is, and quiet while there is nothing of it to see
-  BOOL needs = device[@"need"] != nil, held = agentHolds(device);
+  BOOL needs = device[@"need"] != nil;
   row.tint = [device[@"state"] isEqual:@"running"] && !needs ? MVAccent() : MVQuietColor();
-  row.dot = needs ? MVMarkAmber() : stateColor(device);
-  row.dotShape = needs ? @"exclamationmark.triangle.fill" : held                          ? @"sparkles"
-                                                        : [device[@"mirrored"] boolValue] ? @"macwindow"
-                                                                                          : @"play.circle.fill";
-  row.shaped = needs || held;
+  markRow(row, device);
   row.key = device[@"id"];
   return row;
 }
 
 MVRow *MVListedRow(NSDictionary *device) {
   MVRow *row = MVDeviceRow(device);
-  NSString *state = stateWords(device), *held = heldWords(device, NO), *link = device[@"link"];
+  NSString *state = stateWords(device), *person = personWords(device), *held = heldWords(device, NO), *link = device[@"link"];
   NSMutableArray<NSString *> *line = aboutOf(device, row.title);
   if (state) [line insertObject:state atIndex:0];
   // a phone on a cable says so where it has nothing else to say: one by the network always does
   else if (!line.count && link.length) [line addObject:link];
   row.detail = [line componentsJoinedByString:@" · "];
-  row.help = [NSString stringWithFormat:@"%@\n%@", row.title, held ? [row.detail stringByAppendingFormat:@"\n%@", heldWords(device, YES)] : row.detail];
-  if (!held || !row.dot) return row;
+  // whole under the pointer: how it stands, who is on it, and what an agent asks for there
+  NSMutableArray<NSString *> *whole = [NSMutableArray arrayWithObjects:row.title, row.detail, nil];
+  if (person) [whole addObject:person];
+  if ([asksOf(device)[@"reason"] isKindOfClass:NSString.class]) [whole addObject:MVSentence(asksOf(device)[@"reason"])];
+  if (held) [whole addObject:heldWords(device, YES)];
+  row.help = [whole componentsJoinedByString:@"\n"];
   // one line has no room for how it stands and who holds it: held, it runs, which its mark says, to VoiceOver too
+  if (!person && (!held || !row.dot)) return row;
   row.says = row.detail;
-  row.detail = held;
+  // its system beside an agent's client, which two of a model are told apart by; what is asked of the person stands alone
+  if (!person && clientOf(heldOf(device))) [line removeObject:state ?: @""];
+  else line = [NSMutableArray array];
+  row.detail = person ?: [[@[held] arrayByAddingObjectsFromArray:line] componentsJoinedByString:@" · "];
   return row;
 }
 

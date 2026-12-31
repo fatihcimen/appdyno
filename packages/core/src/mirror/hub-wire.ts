@@ -11,6 +11,8 @@ export type HubAction =
   | { action: 'select'; serial?: string }
   | { action: 'open'; serial: string; id?: string }
   | { action: 'close'; serial: string; id?: string }
+  /** The row's Hand Back: the person who has this device gives it back, whichever window took it over. */
+  | { action: 'handBack'; serial: string }
   | { action: 'start' | 'stop'; id: string }
   | { action: 'pair'; serial: string; with: string }
   /** Each of these devices' own windows, in a row across the screen in this order. */

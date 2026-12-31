@@ -132,7 +132,7 @@ Kenar çubuğunda önce sizi bekleyenler, sonra telefonlar, simulator'lar ve emu
 
 - Bir telefonun ekranı yalnızca siz o telefonu seçince açılır.
 - Başkasına geçtiğinizde bıraktığınız cihaz bağlı kalır. Bir süre görüntüsü de sürer, dönünce anında gelir: en çok altı simulator 30 dakika, üç emulator 10 dakika, iki telefon 2 dakika. Sonrasında yalnızca görüntü durur, geri döndüğünüzde yeniden başlar.
-- Mor bir parıltı ve **Bir ajan kullanıyor**, bir ajanın tuttuğu cihazı gösterir. Pencere › **Yan Yana** böyle en çok 4 cihazı hub'ın yanında pencerelerde açar.
+- Bir cihazın adının altında cihazda kimin olduğu yazar: bir ajan sizi istiyorsa turuncu bir elle **Acme Agent sizi bekliyor**, cihazı devraldıysanız **Sizde · Acme Agent bekliyor**, değilse ajanı cihazı yöneten istemcinin adı ve mor bir parıltı. Adını vermeyen bir istemci için **Bir ajan kullanıyor** yazar. Pencere › **Yan Yana** böyle en çok 4 cihazı hub'ın yanında pencerelerde açar.
 - Cihazların altındaki **Çalışma Alanı**'nda Ağ, Testler, Yapay Zekâ İstemcileri ve Yardım vardır; liste ne kadar uzun olursa olsun görünür.
 
 İlk seferde, çalışan bir şey yoksa hub üç adımlı bir karşılama gösterir; her adım o sayfada yapılır ve siz yaptıkça işaretlenir: bir cihaz çalıştırın, appdyno'yu yapay zekâ istemcinize ekleyin, bir istek kopyalayın. Yardım → Hoş geldiniz onu yeniden gösterir.
@@ -225,7 +225,7 @@ Cihazın altındaki şerit ajanın adını ve en son ne yaptığını ya da neyi
 
 ### Devralmak ve geri vermek
 
-**Devral** (⌃⌘T), siz cihazı kullanırken ajanları bekletir: oturum açmak, bir şeye bakmak ya da uygulamayı düzeltmek için. Ajanın o anda yaptığı iş önce biter. Ekranın çevresindeki halka maviye döner, pencere **Cihaz sizde** der. **Geri Ver** ajanların sürdürmesini sağlar; pencereyi kapatmak da öyle.
+**Devral** (⌃⌘T), siz cihazı kullanırken ajanları bekletir: oturum açmak, bir şeye bakmak ya da uygulamayı düzeltmek için. Ajanın o anda yaptığı iş önce biter. Ekranın çevresindeki halka maviye döner, pencere **Cihaz sizde** der. **Geri Ver** ajanların sürdürmesini sağlar; pencereyi kapatmak da öyle. **Geri Ver**, cihazın hub'daki satırının menüsünde de vardır.
 
 - Ajan bu sırada ekranı okumayı sürdürür. Bir sonraki dokunuşu bekler ve siz cihazı geri verince hiçbir şey yapılmadan `STALE` ile reddedilir: ajan sürdürmeden önce bıraktığınız ekrana bakar.
 - Bir çağrı en çok 45 s bekler, sonra `TIMEOUT` yanıtlar. Aynı çağrı yinelenince beklemeyi sürdürür.

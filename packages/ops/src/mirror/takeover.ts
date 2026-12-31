@@ -32,8 +32,8 @@ const TOLD_MS = 30 * 60_000;
 const NOTE_MS = 24 * 3_600_000;
 
 /**
- * A device a person took over in its window, whose process alone writes this. With no `until`, and that process alive, a
- * person has it now.
+ * A device a person took over in its window, whose process it is: its row in the hub and the menu bar hand it back too.
+ * With no `until`, and that process alive, a person has it now.
  */
 const Taken = z.object({
   id: z.string(),

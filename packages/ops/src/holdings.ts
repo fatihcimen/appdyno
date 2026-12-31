@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { listAll } from '@appdyno/core';
+import { callClient, listAll } from '@appdyno/core';
 import { calledOn, holder, markClaim, release } from './claims.js';
 import { servicesOf } from './cloud.js';
 import type { ServerContext } from './context.js';
@@ -281,11 +281,17 @@ export class Holdings {
     if (bootMs !== undefined) this.booted.set(serial, bootMs);
   }
 
-  /** Each device this context claimed says on its claim the name it is held by, and the selected one that it is. */
+  /** Each device this context claimed says on its claim the name it is held by, that it is the selected one, and by whom. */
   mark() {
+    const said = callClient();
+    const client = said && (this.ctx.person.clientNamed?.(said) ?? said);
     for (const serial of this.claimed)
       for (const name of this.claimedAs(serial))
-        markClaim(name, { as: this.nameOf(serial), selected: serial === this.ctx.selection });
+        markClaim(name, {
+          as: this.nameOf(serial),
+          selected: serial === this.ctx.selection,
+          client,
+        });
   }
 
   /** What this context held of `serial`, by a claim, a lease or a name, goes. */

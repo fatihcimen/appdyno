@@ -1,5 +1,5 @@
 import type { MirrorSession, WindowControl } from '@appdyno/core';
-import { handBack, notesOf, takeOver, tellAgent, untellAgent } from '@appdyno/ops';
+import { handBack, notesOf, takenOver, takeOver, tellAgent, untellAgent } from '@appdyno/ops';
 
 /** A word an agent read stays in the window this long, by whom. */
 export const READ_SHOWN_MS = 10_000;
@@ -17,6 +17,11 @@ export function windowTakeover(
   let shown = '[]';
   const tell = () => window().tell({ op: 'taken', on: mine });
   const look = (anew = false) => {
+    // handed back from its row in the hub or from the menu bar, which this window hears of here
+    if (mine && !takenOver(serial)) {
+      mine = false;
+      tell();
+    }
     const now = Date.now();
     const notes = notesOf(serial).filter((n) => {
       const past = n.read !== undefined && now - n.read >= READ_SHOWN_MS;
@@ -58,16 +63,19 @@ export function windowTakeover(
           return false;
       }
     },
-    /** Whether an agent read what was left for it, looked at with the device's calls. */
+    /** Whether an agent read what was left for it, or the device was handed back elsewhere, with the device's calls. */
     look: () => look(),
     /** All of it again, to a viewer that came up anew and knows none of it. */
     again: () => {
       if (mine) tell();
       look(true);
     },
+    /** Hands the device back where the person still has it, and says whether they had. */
     end: () => {
+      const had = mine;
       if (mine) handBack(serial);
       mine = false;
+      return had;
     },
   };
 }
