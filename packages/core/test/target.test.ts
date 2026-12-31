@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { onFakeTime } from '@appdyno/testing/fake-time.js';
+import { describe, expect, it, vi } from 'vitest';
 import {
   chosen,
   must,
@@ -215,5 +216,56 @@ describe('a wait for a screen', () => {
       5_000,
     );
     expect(got).toMatchObject({ met: true, screen: { hash: 'h2' } });
+  });
+
+  /** A wait on fake time for a screen that comes at `comes`, by reads of `takes` ms each: when it ended, and its reads. */
+  async function waitFor(comes: number, takes: number, timeoutMs = 30_000) {
+    vi.useFakeTimers();
+    try {
+      const began = Date.now();
+      let reads = 0;
+      const got = await onFakeTime(
+        waitUntil<boolean>(
+          {
+            read: async () => {
+              reads++;
+              const there = Date.now() - began >= comes;
+              await new Promise((r) => setTimeout(r, takes));
+              return there;
+            },
+          },
+          (there) => there,
+          timeoutMs,
+        ),
+        1,
+      );
+      return { met: got.met, late: Date.now() - began - comes, reads };
+    } finally {
+      vi.useRealTimers();
+    }
+  }
+
+  it('looks often at first, as reads that cost little let it, and answers soon after what it waits for', async () => {
+    for (const comes of [130, 420, 790]) {
+      const { met, late } = await waitFor(comes, 15);
+      expect(met).toBe(true);
+      expect(late, `came at ${comes} ms`).toBeLessThanOrEqual(130);
+    }
+  });
+
+  it('looks less often as it goes on, and never oftener than a read that costs much allows', async () => {
+    // 10 s of a wait cost no more reads than one every 300 ms and the few of its beginning
+    expect((await waitFor(10_000, 15)).reads).toBeLessThan(10_000 / 315 + 20);
+    // a read of 100 ms is made every 400 ms, as before
+    expect((await waitFor(2_000, 100)).reads).toBeLessThanOrEqual(2_000 / 400 + 2);
+  });
+
+  it('looks once more as its time ends, and not after it', async () => {
+    const { met, reads } = await waitFor(480, 0, 500);
+    expect(met).toBe(true);
+    expect(reads).toBeGreaterThan(2);
+    const over = await waitFor(60_000, 0, 500);
+    expect(over.met).toBe(false);
+    expect(over.late + 60_000).toBeLessThan(510);
   });
 });

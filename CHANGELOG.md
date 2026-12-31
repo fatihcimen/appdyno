@@ -116,6 +116,7 @@ appdyno 1.8.0 lets your agent work without stopping to ask: you see every step i
 - **`list_devices` under `--allow-devices` names only the devices on your list.** The others are counted: `2 more, not allowed on this server`. It gave the serial and the model of each.
 - A client of the 2026-07-28 revision may keep the list of tools for an hour. It was told to fetch its 37 KB each time.
 - The first `type_text` on a simulator and the put-back at a session's end are faster: the keyboard's settings are read and set by one process each, not by six and eight.
+- A wait on a device that cannot wait itself, as a simulator, answers sooner: it looks again after 60 ms at first and less often as it goes on, up to 300 ms. It looked every 300 ms from the start.
 - The hub does less while nothing changes: a simulator's live numbers cost this Mac one `ps` a second, not two, and its CPU is that of the whole second. A window's file on disk is written every 10 s for its numbers, not each second.
 - `appdyno install` asks `Add to all of these? [Y/n, or numbers]`, and Return means yes. `n` says `Nothing was changed.` Before, Return did nothing and said nothing.
 - `appdyno install` ends with the clients to quit and reopen, and three requests to paste for the device that runs now, in the words of the Mac app's AI Clients page. With none running it says how to start one, and for want of an app of your own it names `appdyno demo`. Before, it said only to restart a client.

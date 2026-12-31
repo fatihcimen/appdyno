@@ -56,8 +56,17 @@ export async function settleBy<S extends { hash: string; tree?: Tree }>(
   }
 }
 
-/** A wait's reads apart, where the device cannot wait for a change itself. */
+/** The longest and the shortest a wait's reads stand apart, where the device cannot wait for a change itself. */
 const WAIT_GAP_MS = 300;
+const WAIT_GAP_LEAST_MS = 60;
+
+/**
+ * How long a wait stands still after a read of `readMs`, `waited` ms in: a tenth of what was waited, so what comes soon
+ * is answered soon and a long wait costs the device no more than one read each WAIT_GAP_MS; and five times the read, so
+ * a slow reader keeps its pace.
+ */
+const waitGap = (readMs: number, waited: number) =>
+  Math.min(WAIT_GAP_MS, Math.max(WAIT_GAP_LEAST_MS, 5 * readMs, waited / 10));
 
 /**
  * Where a wait's screens come from. `read`: a new read, none where it failed, which is no answer. `changed`: the
@@ -74,14 +83,15 @@ export type WaitSource<S> = {
 
 /**
  * Screens until `met` holds or the time is up, the last one with it. On the device where it can wait, so a tree
- * crosses only when the screen changed; else a read every WAIT_GAP_MS.
+ * crosses only when the screen changed; else by reads, `waitGap` apart.
  */
 export async function waitUntil<S>(
   from: WaitSource<S>,
   met: (s: S) => boolean,
   timeoutMs: number,
 ): Promise<{ screen?: S; met: boolean }> {
-  const end = Date.now() + timeoutMs;
+  const began = Date.now();
+  const end = began + timeoutMs;
   let last: S | undefined;
   let sig: string | undefined;
   let onDevice = true;
@@ -99,13 +109,15 @@ export async function waitUntil<S>(
         else if (last) return { screen: last, met: false };
       }
     }
+    const readAt = Date.now();
     if (!onDevice) now = await from.read();
     if (now) {
       last = now;
       if (met(now)) return { screen: now, met: true };
     }
-    if (Date.now() >= end) return { ...(last && { screen: last }), met: false };
-    if (!onDevice) await pause(WAIT_GAP_MS);
+    const at = Date.now();
+    if (at >= end) return { ...(last && { screen: last }), met: false };
+    if (!onDevice) await pause(Math.min(waitGap(at - readAt, at - began), end - at));
   }
 }
 

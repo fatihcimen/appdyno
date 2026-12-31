@@ -50,7 +50,7 @@ const REF_WORDS = 2_000;
 export class Session extends DrivenApp {
   /**
    * Reads until `met` holds or the time is up, the last read with it. On the device where the agent has
-   * `wait`, so the tree crosses only when the screen changed; else a read every WAIT_GAP_MS.
+   * `wait`, so the tree crosses only when the screen changed; else by reads that come less often as it goes on.
    */
   until(
     met: (s: Screen) => boolean,
