@@ -126,9 +126,12 @@ static void sweepHub(NSAppearanceName appearance, NSSize size) {
   [hub goTo:@"Network"];
   MVPump(0.05);
   look(window, @"hub: Network");
+  [hub showDevice:devices[0]];
+  MVCheck(@"sweep: the device chosen stands with no page over it, as its pictures are named", !hub.placeShown && [hub.chosenSerial isEqual:@"sim"], NSStringFromClass(hub.placeShown.class));
   MVWindow *room = [[MVWindow alloc] initInRoom:hub.room];
   room.behind = YES;
   [room configure:@{@"title": @"sim",
+                    @"stage": @"sim",
                     @"look": @{@"name": @"iPhone 17 Pro Max", @"frame": @{@"model": @"iPhone 17 Pro Max", @"platform": @"ios"}, @"controls": @[@"back", @"home", @"appSwitch", @"lock", @"rotateLeft", @"rotateRight"]}}];
   [room setPicture:CGSizeMake(1320, 2868)];
   CVPixelBufferRef screen = MVDesignScreen(0);
