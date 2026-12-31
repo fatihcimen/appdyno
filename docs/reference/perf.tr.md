@@ -166,7 +166,7 @@ Neye baktığı, değişen sayıya bağlıdır:
 - Telefonda `--dsym`, bir iPhone uygulamasının fonksiyonlarını adlandırır; o olmadan adres olarak görünürler.
 - Bir değer isteyen flow onu ortam değişkeninden alır, saklanmayan `--param`'dan değil.
 
-`action: functions` ile ve iki `measure_performance cpu` çalıştırmasının id'leriyle `compare_performance`, aralarında hangi fonksiyonların değiştiğini listeler. `appdyno perf functions --from pm-a --to pm-b` de aynısını yapar.
+`appdyno perf functions --from pm-a --to pm-b`, iki `measure_performance cpu` çalıştırmasının id'lerini alır ve aralarında hangi fonksiyonların değiştiğini listeler.
 
 ## Yavaş bir kare neden yavaştı
 
@@ -268,7 +268,7 @@ Trace'ler ve heap dump'ları 10 GB'a kadar saklanır. Sınırı `--trace-limit-g
 
 ## Saklanan bir trace'e sormak
 
-`compare_performance query` saklanan bir trace'i yeniden okur: Android'in `.pftrace`'inde tek bir `SELECT` ya da bir Instruments `.trace`'inde bir `table`. `table` verilmezse tabloları listeler. Yeni kayıt yapmaz.
+`appdyno compare-performance query --trace <file>` saklanan bir trace'i yeniden okur: Android'in `.pftrace`'inde `--sql` ile tek bir `SELECT` ya da bir Instruments `.trace`'inde bir `--table`. `--table` verilmezse tabloları listeler. Yeni kayıt yapmaz.
 
 ## Play'in tanımlarına karşı
 

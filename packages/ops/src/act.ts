@@ -126,7 +126,7 @@ function swipeScreenOp(
     name: 'swipe_screen',
     title: 'Swipe, scroll, drag, pinch',
     description:
-      'Swipe, scroll to an element, drag, pinch or draw. Give one: direction, a single swipe; until, swipes until that element shows; to, drags there; scale, a pinch; pointers, free paths. Starts at ref, else selector, else x,y, else the middle. A touch in place: tap_screen. Returns the screen after.',
+      'Swipe, scroll a list or to an element, drag, pinch or draw. Give one: direction, a single swipe; until, swipes until that element shows; to, drags there; scale, a pinch; pointers, free paths. Starts at ref, else selector, else x,y, else the middle. A touch in place: tap_screen. Returns the screen after.',
     words: {
       ...AIM,
       direction: 'of the finger: up shows what is below',

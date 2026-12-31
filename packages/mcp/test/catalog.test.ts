@@ -1,4 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
   Client,
   InMemoryTransport,
@@ -18,6 +20,7 @@ import {
   TOOLSETS,
   toolsetsOf,
   type Toolset,
+  UNLISTED,
 } from '@appdyno/ops';
 import { assert, expect, it } from 'vitest';
 import { INSTRUCTIONS, instructionsFor } from '../src/brand.js';
@@ -42,6 +45,7 @@ const SEARCHED: Record<string, string> = {
   drag: 'swipe_screen',
   pinch: 'swipe_screen',
   scroll: 'swipe_screen',
+  'scroll a list': 'swipe_screen',
   landscape: 'set_device',
   gps: 'set_device',
   install: 'manage_app',
@@ -61,7 +65,11 @@ const SEARCHED: Record<string, string> = {
   throttle: 'capture_network',
   'visual regression': 'check_screen',
   'accessibility audit': 'check_screen',
+  // beside take_screenshot, which has it in its name
+  screenshot: 'check_screen',
   'web view': 'inspect_app',
+  webview: 'inspect_app',
+  javascript: 'inspect_app',
   'react native': 'inspect_app',
   video: 'record_session',
   'accessibility tree': 'read_screen',
@@ -209,7 +217,7 @@ it('keeps the tool catalog within its budget', async () => {
   await client.connect(b);
   const { tools } = await client.listTools();
   expect(tools).toHaveLength(Object.keys(opsFor(ctx)).length);
-  // 36,921, and room for one tool more, of about 1,700: past that, words go before more come
+  // 36,373, and room for one tool more, of about 1,700, and for its words: past that, words go before more come
   expect(JSON.stringify({ tools }).length).toBeLessThanOrEqual(38_450);
   // what a client hands its model of it: no title and no hint, which are for the person and the client
   const read = tools.map(({ name, description, inputSchema }) => ({
@@ -305,7 +313,11 @@ it('says of every input what it is, as a model may be shown no more than the lis
       words: (p as { description?: string }).description?.trim() ?? '',
     })),
   );
-  expect(full.map((i) => i.at).sort()).toEqual(inputs.map((i) => i.at).sort());
+  // but for those of a person's jobs, which no list has
+  const jobs = Object.entries(UNLISTED).flatMap(([tool, u]) =>
+    u.arguments.map((name) => `${tool} ${name}`),
+  );
+  expect(full.map((i) => i.at).sort()).toEqual([...inputs.map((i) => i.at), ...jobs].sort());
   expect(full.filter((i) => !i.words).map((i) => i.at)).toEqual([]);
   // its own name again, as `the timeout, in ms` of timeoutMs, says nothing of it
   const bare = (i: { name: string; words: string }) => {
@@ -336,6 +348,38 @@ it('lists an input in the full words of its op where the list has none of its ow
   const added = words({ ...tap, name: 'added_after' });
   expect(added.count?.description).toBe('2: a double tap');
   expect(added.device?.description).toBe('serial');
+});
+
+it("lists none of a person's jobs, and answers a call that names one as before", async () => {
+  const [state, perf] = [
+    mkdtempSync(join(tmpdir(), 'jobs-')),
+    mkdtempSync(join(tmpdir(), 'jobs-')),
+  ];
+  const ctx = new ServerContext(DEFAULT_POLICY, [], { storage: { measurements: state, perf } });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  await createServer(opsFor(ctx), () => undefined).connect(a);
+  const client = new Client({ name: 'test', version: '0' });
+  await client.connect(b);
+  const { tools } = await client.listTools();
+  const gate = tools.find((t) => t.name === 'compare_performance');
+  const listed = gate?.inputSchema.properties as Record<string, { enum?: string[] }>;
+  expect(listed.action?.enum).toEqual(['compare', 'why', 'reference', 'budget', 'baseline']);
+  expect(Object.keys(listed)).not.toEqual(
+    expect.arrayContaining([
+      expect.stringMatching(/^(limitGb|dryRun|from|to|trace|sql|table|limit)$/),
+    ]),
+  );
+  // nor are they told of in words
+  expect(JSON.stringify(gate)).not.toMatch(/dashboard|functions|prune|query|traces?\b/);
+  const page = await client.callTool({
+    name: 'compare_performance',
+    arguments: { action: 'dashboard' },
+  });
+  expect(page.isError).toBeFalsy();
+  expect(JSON.stringify(page.content)).toContain('dashboard: ');
+  // a wrong word is still refused with every one that is taken
+  const wrong = await client.callTool({ name: 'compare_performance', arguments: { action: 'x' } });
+  expect(JSON.stringify(wrong.content)).toContain('dashboard');
 });
 
 it("says what a model got wrong by its words: appdyno's own proxy, a devices entry, a flight recorder's actions", () => {
@@ -454,14 +498,14 @@ it('has every tool in one group, and lists a group at the size it was measured',
   for (const set of TOOLSET_NAMES) sizes[set] = await sizeOf([set]);
   // tools, then characters as the budget above counts them; each list is 12 characters of its own
   expect(sizes).toEqual({
-    core: [13, 12_620],
+    core: [13, 12_630],
     device: [4, 3_804],
-    apps: [4, 5_143],
-    evidence: [5, 7_215],
+    apps: [4, 5_169],
+    evidence: [5, 7_231],
     network: [1, 3_292],
-    perf: [2, 4_902],
+    perf: [2, 4_302],
   });
-  expect(await sizeOf(['core', 'network', 'perf'])).toEqual([16, 20_792]);
+  expect(await sizeOf(['core', 'network', 'perf'])).toEqual([16, 20_202]);
 });
 
 /** A page of the repository, as a reader is given it. */

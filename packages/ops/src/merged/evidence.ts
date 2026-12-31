@@ -53,7 +53,7 @@ export const checkScreen = ({
     name: 'check_screen',
     title: 'Check the whole screen',
     description:
-      'Check the whole screen: an accessibility audit (WCAG 2.2), a visual regression against a saved image, or differences from a Figma frame. One element: check_element. Touches nothing in the app; a baseline or dir writes files. Returns what fails, what a person must judge and what was not tested.',
+      'Check the whole screen: an accessibility audit (WCAG 2.2), a visual regression, its screenshot against a saved image, or differences from a Figma frame. One element: check_element. Touches nothing in the app; a baseline or dir writes files. Returns what fails, what a person must judge and what was not tested.',
     words: {
       check:
         'accessibility_baseline: write findings to baseline as known; visual_baseline: save the image visual compares; design: a Figma frame',

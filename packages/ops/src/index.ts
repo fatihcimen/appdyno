@@ -181,7 +181,7 @@ export {
 export { heldCa, keepCa, readCa, type CaFile } from './certificate.js';
 export { designCompared, type DesignCompared } from './design.js';
 export { powerControlAt } from './power.js';
-export { hintSaid, LISTED, listedSchemaOf } from './listed.js';
+export { hintSaid, LISTED, listedSchemaOf, UNLISTED } from './listed.js';
 export * from './tool.js';
 export { inCall } from '@appdyno/core';
 export { checkLine, doctor } from './doctor.js';

@@ -84,7 +84,7 @@ export const comparePerformance = ({
     name: 'compare_performance',
     title: 'Performance baseline and gate',
     description:
-      "Performance regression gate: did a change make the app slower? It judges the runs measure_performance kept, by a baseline and budgets. baseline the good build's runs, measure the new build under the same scenario, compare. why and reference replay a flow and restart the app; prune deletes old traces for good. Returns PASS, REGRESSION or INCONCLUSIVE (measure again) with the numbers.",
+      "Performance regression gate: did a change make the app slower? It judges the runs measure_performance kept, by a baseline and budgets. baseline the good build's runs, measure the new build under the same scenario, compare. why and reference replay a flow and restart the app. Returns PASS, REGRESSION or INCONCLUSIVE (measure again) with the numbers.",
     words: {
       action:
         "baseline: add the last runs, 3 needed; budget: set kind's max, min, or check them alone; why: a regression's cause; reference: the good build, for why; functions: diff two cpu runs; query: a trace; dashboard: a page",

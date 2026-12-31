@@ -113,7 +113,7 @@ export const inspectApp = ({
     name: 'inspect_app',
     title: 'Inside an app',
     description:
-      "Reach inside an app where read_screen cannot: web_, a web view's page (simulator, debuggable Android); rn_, a React Native debug app by Metro; ax_, an iPhone with no test runner. A native element: tap_screen. web_click, web_eval, rn_reload and ax_press act on the app, with no undo. Returns the listing or value.",
+      "Reach inside an app where read_screen cannot: web_, a web view's page (webview: DOM, JavaScript; simulator, debuggable Android); rn_, a React Native debug app by Metro; ax_, an iPhone with no test runner. A native element: tap_screen. web_click, web_eval, rn_reload and ax_press act on the app, with no undo. Returns the listing or value.",
     words: {
       action:
         'web_elements: the DOM, at tap coordinates; web_measure: box, style; rn_logs: the JS console; ax_press: an element, by its words',

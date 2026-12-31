@@ -11,6 +11,7 @@ import {
 import { UNEXPLAINED_FRAMES, type Metric } from '@appdyno/perf';
 import { z } from 'zod';
 import type { ServerContext } from '../context.js';
+import { hintSaid } from '../listed.js';
 import type { Session } from '../session.js';
 import { TraceOut } from './schemas.js';
 import { definePart, ACT, reply } from '../tool.js';
@@ -235,7 +236,7 @@ function timelineSaid(
       ...causeLines(v.causes),
     ],
     after: (raw) => [
-      ...(v.tracePath ? [`trace (compare_performance query): ${v.tracePath}`] : []),
+      ...(v.tracePath ? [`trace (${hintSaid('compare_performance query')}): ${v.tracePath}`] : []),
       `raw output: ${raw}`,
     ],
     data: {

@@ -4,6 +4,7 @@ import { tracesDir, type TraceDigest } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { z } from 'zod';
 import type { ServerContext } from '../context.js';
+import { hintSaid } from '../listed.js';
 import { QueryOut } from './schemas.js';
 import { definePart, READ, ToolError, reply } from '../tool.js';
 
@@ -67,7 +68,7 @@ export function perfQueryOp(ctx: ServerContext) {
       }
       if (!digest)
         throw new ToolError(
-          `no driver reads this trace: ${trace}: compare_performance query reads a Perfetto trace (.pftrace) and an Instruments trace (.trace)`,
+          `no driver reads this trace: ${trace}: ${hintSaid('compare_performance query')} reads a Perfetto trace (.pftrace) and an Instruments trace (.trace)`,
           'UNSUPPORTED',
           "a raw output or a probe's output is text: read the file itself",
         );

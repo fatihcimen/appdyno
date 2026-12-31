@@ -37,7 +37,7 @@ Her biri aynı zamanda [bir komut](cli.tr.md) ve [kütüphanede](library.tr.md) 
 | [Uygulamanın içi](#uygulamanın-içi) | `inspect_app`         | bir web view'a, bir React Native uygulamasına ya da imzasız bir iPhone ekranına ulaşmak         |
 |                                     | `debug_app`           | her thread'in ne yaptığını görmek, bir satırda ya da bir crash'te durmak, değişkenlerini okumak |
 | [Ölçüm](#ölçüm)                     | `measure_performance` | açılışı, kaydırmayı, kareleri, CPU'yu, heap'i ya da o anki durumu ölçmek                        |
-|                                     | `compare_performance` | çalıştırmaları bir baseline'a karşı denetlemek ya da saklanan bir trace'i sorgulamak            |
+|                                     | `compare_performance` | çalıştırmaları bir baseline'a karşı denetlemek                                                  |
 | [Yeniden oynatma](#yeniden-oynatma) | `run_flow`            | bir flow kaydetmek, modelsiz yeniden oynatmak, dışa aktarmak                                    |
 
 Eski bir sürümden geliyorsanız: [1.2'den](../guides/upgrade-1.3.tr.md), [1.3'ten](../guides/upgrade-1.4.tr.md), [1.4'ten](../guides/upgrade-1.5.tr.md), [1.7'den](../guides/upgrade-1.8.tr.md).
@@ -746,9 +746,9 @@ Ayrıntısı: [Performansı ölçmek](../guides/performance.tr.md), [Performans]
 
 Bir değişiklikten sonra uygulamanın yavaşlayıp yavaşlamadığını bilmek için kullanın. İlk satırı `PASS`, `REGRESSION` ya da `INCONCLUSIVE` olur. Üç çalıştırmalık bir baseline ya da bir bütçe ister.
 
-| araç                  | ne yapar                                                                                                                                 | girdiler                                                                                                                                                                                                                                                                                                                                                                      |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `compare_performance` | Performans kapısı: saklanan çalıştırmalar, baseline'a ve bütçelere karşı; `query` ile saklanan bir trace'ten, SQL ya da adıyla bir tablo | `action`: `compare` (varsayılan), `why`, `reference`, `budget`, `baseline`, `dashboard`, `functions`, `prune`, `query`; `limitGb`; `dryRun`; `from`; `to`; `app`; `scenario`; `deviceClass`; `last`: `1` (varsayılan); `replace`; `kind`; `max`; `min`; `format`: `text` (varsayılan), `json`, `junit`; `dsym`; `trace`; `sql`; `table`; `limit`: `50` (varsayılan); `device` |
+| araç                  | ne yapar                                                                 | girdiler                                                                                                                                                                                                                                  |
+| --------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `compare_performance` | Performans kapısı: saklanan çalıştırmalar, baseline'a ve bütçelere karşı | `action`: `compare` (varsayılan), `why`, `reference`, `budget`, `baseline`; `app`; `scenario`; `deviceClass`; `last`: `1` (varsayılan); `replace`; `kind`; `max`; `min`; `format`: `text` (varsayılan), `json`, `junit`; `dsym`; `device` |
 
 ```json
 { "action": "compare" }
@@ -757,6 +757,8 @@ Bir değişiklikten sonra uygulamanın yavaşlayıp yavaşlamadığını bilmek 
 ```text
 INCONCLUSIVE: dev.app idle: no baseline and no budget, so nothing judged it: keep one with compare_performance baseline
 ```
+
+Bir kişinin yaptığı işler komut olarak kalır ve bir ajanın okuduğu listede yoktur: `appdyno perf dashboard`, `appdyno perf functions`, `appdyno perf prune` ve `appdyno compare-performance query`. `action` olarak bunlardan birini veren eski bir çağrı yine yanıtlanır.
 
 Reddedilir:
 
@@ -808,18 +810,18 @@ Bir istemci her oturumda bütün araç listesini okur. `--toolsets` ya da ortam�
 appdyno mcp --toolsets core,network,perf
 ```
 
-Boyutlar bir istemciye gönderilen listenin karakter sayısıdır; listenin tümü 36.921 karakterdir.
+Boyutlar bir istemciye gönderilen listenin karakter sayısıdır; listenin tümü 36.373 karakterdir.
 
 | grup       | araçlar                                                                                                                                                                                         | boyut  |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| `core`     | `list_devices`, `use_device`, `read_screen`, `take_screenshot`, `check_element`, `tap_screen`, `swipe_screen`, `type_text`, `press_key`, `run_steps`, `answer_alert`, `launch_app`, `open_link` | 12.620 |
+| `core`     | `list_devices`, `use_device`, `read_screen`, `take_screenshot`, `check_element`, `tap_screen`, `swipe_screen`, `type_text`, `press_key`, `run_steps`, `answer_alert`, `launch_app`, `open_link` | 12.630 |
 | `device`   | `manage_simulator`, `set_device`, `ask_person`, `show_mirror`                                                                                                                                   | 3.804  |
-| `apps`     | `manage_app`, `transfer_files`, `send_push`, `inspect_app`                                                                                                                                      | 5.143  |
-| `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`, `debug_app`                                                                                                                          | 7.215  |
+| `apps`     | `manage_app`, `transfer_files`, `send_push`, `inspect_app`                                                                                                                                      | 5.169  |
+| `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`, `debug_app`                                                                                                                          | 7.231  |
 | `network`  | `capture_network`                                                                                                                                                                               | 3.292  |
-| `perf`     | `measure_performance`, `compare_performance`                                                                                                                                                    | 4.902  |
+| `perf`     | `measure_performance`, `compare_performance`                                                                                                                                                    | 4.302  |
 
-Listenin tümü, açık `o200k_base` tokenizer'ıyla sayıldığında yaklaşık 8.800 token'dır. Bunun yaklaşık 8.300'ü modele verilir: başlıklar ve ipuçları istemci ve kişi içindir. Bazı istemciler daha azını yükler: önce araçların adlarını ve sunucunun yönergelerini, bir aracın sözlerini ise onu ararken okurlar.
+Listenin tümü, açık `o200k_base` tokenizer'ıyla sayıldığında yaklaşık 8.700 token'dır. Bunun yaklaşık 8.200'ü modele verilir: başlıklar ve ipuçları istemci ve kişi içindir. Bazı istemciler daha azını yükler: önce araçların adlarını ve sunucunun yönergelerini, bir aracın sözlerini ise onu ararken okurlar.
 
 Liste, her argümanın adının söylemediğini birkaç sözcükle söyler. Gerisi sorulduğu yerdedir:
 

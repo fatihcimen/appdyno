@@ -71,7 +71,7 @@ More to read, each in the [performance reference](perf.md):
 - `measure_performance snapshot` `also: anonMemory` gives its memory as Google Play judges it: anon RSS and swap by process state, and bitmaps.
 - `measure_performance snapshot` `also: startInfo` says why it last started, from Android 15.
 - `measure_performance frames` says why slow frames and hangs were slow.
-- `compare_performance` `action: functions` says which functions moved between two profiles.
+- `appdyno perf functions` says which functions moved between two profiles.
 
 ## Network
 

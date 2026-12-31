@@ -37,7 +37,7 @@ Each is also [a command](cli.md), and a call in [the library](library.md). What 
 | [Inside an app](#inside-an-app) | `inspect_app`         | reach a web view, a React Native app, or an iPhone's screen with no signing  |
 |                                 | `debug_app`           | see what each thread does, stop at a line or a crash, and read its variables |
 | [Measuring](#measuring)         | `measure_performance` | measure launch, scroll, frames, CPU, heap, or a snapshot of now              |
-|                                 | `compare_performance` | gate runs against a baseline, or query a kept trace                          |
+|                                 | `compare_performance` | gate runs against a baseline                                                 |
 | [Replaying](#replaying)         | `run_flow`            | record a flow, replay it with no model, export it                            |
 
 Coming from an older version: [from 1.2](../guides/upgrade-1.3.md), [from 1.3](../guides/upgrade-1.4.md), [from 1.4](../guides/upgrade-1.5.md), [from 1.7](../guides/upgrade-1.8.md).
@@ -746,9 +746,9 @@ More: [Measuring performance](../guides/performance.md), [Performance](perf.md).
 
 Use it after a change, to know whether the app got slower. Its first line is `PASS`, `REGRESSION` or `INCONCLUSIVE`. It needs a baseline of three runs, or a budget.
 
-| tool                  | what it does                                                                                                                     | inputs                                                                                                                                                                                                                                                                                                                                                            |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `compare_performance` | The performance gate: kept runs against the baseline and budgets; with `query`, a table from a kept trace, by SQL or by its name | `action`: `compare` (default), `why`, `reference`, `budget`, `baseline`, `dashboard`, `functions`, `prune`, `query`; `limitGb`; `dryRun`; `from`; `to`; `app`; `scenario`; `deviceClass`; `last`: `1` (default); `replace`; `kind`; `max`; `min`; `format`: `text` (default), `json`, `junit`; `dsym`; `trace`; `sql`; `table`; `limit`: `50` (default); `device` |
+| tool                  | what it does                                                     | inputs                                                                                                                                                                                                                           |
+| --------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `compare_performance` | The performance gate: kept runs against the baseline and budgets | `action`: `compare` (default), `why`, `reference`, `budget`, `baseline`; `app`; `scenario`; `deviceClass`; `last`: `1` (default); `replace`; `kind`; `max`; `min`; `format`: `text` (default), `json`, `junit`; `dsym`; `device` |
 
 ```json
 { "action": "compare" }
@@ -757,6 +757,8 @@ Use it after a change, to know whether the app got slower. Its first line is `PA
 ```text
 INCONCLUSIVE: dev.app idle: no baseline and no budget, so nothing judged it: keep one with compare_performance baseline
 ```
+
+The jobs a person does stay commands, and are not in the list an agent reads: `appdyno perf dashboard`, `appdyno perf functions`, `appdyno perf prune` and `appdyno compare-performance query`. An older call with one of those as its `action` is answered as before.
 
 Refused:
 
@@ -808,18 +810,18 @@ A client reads the whole list of tools in every session. `--toolsets`, or `APPDY
 appdyno mcp --toolsets core,network,perf
 ```
 
-The sizes are characters of the list a client is sent; the whole list is 36,921.
+The sizes are characters of the list a client is sent; the whole list is 36,373.
 
 | group      | tools                                                                                                                                                                                           | size   |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| `core`     | `list_devices`, `use_device`, `read_screen`, `take_screenshot`, `check_element`, `tap_screen`, `swipe_screen`, `type_text`, `press_key`, `run_steps`, `answer_alert`, `launch_app`, `open_link` | 12,620 |
+| `core`     | `list_devices`, `use_device`, `read_screen`, `take_screenshot`, `check_element`, `tap_screen`, `swipe_screen`, `type_text`, `press_key`, `run_steps`, `answer_alert`, `launch_app`, `open_link` | 12,630 |
 | `device`   | `manage_simulator`, `set_device`, `ask_person`, `show_mirror`                                                                                                                                   | 3,804  |
-| `apps`     | `manage_app`, `transfer_files`, `send_push`, `inspect_app`                                                                                                                                      | 5,143  |
-| `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`, `debug_app`                                                                                                                          | 7,215  |
+| `apps`     | `manage_app`, `transfer_files`, `send_push`, `inspect_app`                                                                                                                                      | 5,169  |
+| `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`, `debug_app`                                                                                                                          | 7,231  |
 | `network`  | `capture_network`                                                                                                                                                                               | 3,292  |
-| `perf`     | `measure_performance`, `compare_performance`                                                                                                                                                    | 4,902  |
+| `perf`     | `measure_performance`, `compare_performance`                                                                                                                                                    | 4,302  |
 
-The whole list is about 8,800 tokens, counted with the open `o200k_base` tokenizer. A model is given about 8,300 of them: titles and hints are for the client and the person. Some clients load less: the tools' names and the server's instructions first, and a tool's words when they look for one.
+The whole list is about 8,700 tokens, counted with the open `o200k_base` tokenizer. A model is given about 8,200 of them: titles and hints are for the client and the person. Some clients load less: the tools' names and the server's instructions first, and a tool's words when they look for one.
 
 The list says of each argument, in a few words, what its name does not. The rest is said where it is asked for:
 

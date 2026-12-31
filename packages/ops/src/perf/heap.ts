@@ -2,6 +2,7 @@ import { mkdir } from 'node:fs/promises';
 import type { HeapReading } from '@appdyno/core';
 import { z } from 'zod';
 import type { ServerContext } from '../context.js';
+import { hintSaid } from '../listed.js';
 import { HeapOut } from './schemas.js';
 import { definePart, SAVES, reply } from '../tool.js';
 import { keepRefusal } from './keep-run.js';
@@ -45,7 +46,7 @@ export function perfHeapOp(ctx: ServerContext) {
             `measurement ${saved.id}`,
             `${profile}: ${v.totalBytes} bytes`,
             ...v.top.slice(0, 10).map((e) => `${e.bytes} bytes, ${e.count}× ${e.name}`),
-            `trace (compare_performance query): ${v.tracePath}`,
+            `trace (${hintSaid('compare_performance query')}): ${v.tracePath}`,
           ].join('\n'),
           { id: saved.id, file: v.tracePath, bytes: v.totalBytes, top: v.top.slice(0, 20) },
         );

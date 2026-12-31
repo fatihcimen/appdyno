@@ -166,7 +166,7 @@ What it looks at depends on the number that moved:
 - On a phone, `--dsym` names an iPhone app's functions, which are addresses without it.
 - A flow that needs a value takes it from the environment, not from `--param`, which is not kept.
 
-`compare_performance` with `action: functions` and the ids of two `measure_performance cpu` runs lists which functions moved between them. So does `appdyno perf functions --from pm-a --to pm-b`.
+`appdyno perf functions --from pm-a --to pm-b` takes the ids of two `measure_performance cpu` runs, and lists which functions moved between them.
 
 ## Why a slow frame was slow
 
@@ -268,7 +268,7 @@ The oldest go first. What a baseline stands on, a scenario's 30 newest runs and 
 
 ## Asking a kept trace
 
-`compare_performance query` reads a kept trace again: one `SELECT` on Android's `.pftrace`, or a `table` of an Instruments `.trace`. With no `table` it lists them. It makes no new recording.
+`appdyno compare-performance query --trace <file>` reads a kept trace again: one `SELECT` with `--sql` on Android's `.pftrace`, or a `--table` of an Instruments `.trace`. With no `--table` it lists them. It makes no new recording.
 
 ## Against Play's definitions
 

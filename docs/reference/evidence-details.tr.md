@@ -71,7 +71,7 @@ Okunacak başka şeyler, her biri [performans başvurusunda](perf.tr.md):
 - `measure_performance snapshot` `also: anonMemory`, belleğini Google Play'in değerlendirdiği haliyle verir: süreç durumuna göre anon RSS ve swap, bir de bitmap'ler.
 - `measure_performance snapshot` `also: startInfo`, Android 15'ten itibaren uygulamanın en son neden başladığını söyler.
 - `measure_performance frames`, yavaş karelerin ve donmaların neden yavaş olduğunu söyler.
-- `compare_performance` `action: functions`, iki profil arasında hangi fonksiyonların değiştiğini söyler.
+- `appdyno perf functions`, iki profil arasında hangi fonksiyonların değiştiğini söyler.
 
 ## Ağ
 

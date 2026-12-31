@@ -19,6 +19,7 @@ import {
 } from '@appdyno/perf';
 import { z } from 'zod';
 import type { ServerContext } from '../context.js';
+import { hintSaid } from '../listed.js';
 import { LaunchOut, Remeasure } from './schemas.js';
 import type { Session } from '../session.js';
 import { definePart, DESTRUCTIVE, reply, ToolError } from '../tool.js';
@@ -145,7 +146,7 @@ async function launchRun(
                     .join(', ')}`,
                 ]
               : []),
-            `trace (compare_performance query): ${startup.tracePath}`,
+            `trace (${hintSaid('compare_performance query')}): ${startup.tracePath}`,
           ]
         : []),
       // where it was before is not where a start leaves it: the next call must not take it for that screen

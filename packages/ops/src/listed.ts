@@ -242,11 +242,7 @@ export const LISTED: Record<string, Record<string, string>> = {
   compare_performance: {
     app: 'none: last measured',
     action:
-      "baseline: add the last runs, 3 needed; budget: set kind's max, min; why: a regression's cause; reference: the good build, for why; functions: diff cpu runs; query: a trace",
-    limitGb: 'prune: to keep',
-    dryRun: 'prune: delete nothing',
-    from: 'functions: earlier run',
-    to: 'functions: later run',
+      "baseline: add the last runs, 3 needed; budget: set kind's max, min; why: a regression's cause; reference: the good build, for why",
     scenario: 'it was kept under',
     deviceClass: 'runs of one kind',
     last: 'newest runs',
@@ -256,10 +252,6 @@ export const LISTED: Record<string, Record<string, string>> = {
     min: "in kind's unit",
     format: 'junit: for CI',
     dsym: 'why, iOS: a .dSYM',
-    trace: 'query: its file',
-    sql: 'of a .pftrace',
-    table: 'of a .trace',
-    limit: 'query: rows',
   },
   run_flow: {
     action: 'save: one stopped with no file; export, import: Maestro YAML',
@@ -282,29 +274,46 @@ export const LISTED: Record<string, Record<string, string>> = {
   },
 };
 
+/**
+ * A person's jobs of a tool: the actions, and the arguments that only they take. They are commands, and no part of the
+ * list, which every session pays for. A call that names one is answered as before.
+ */
+export const UNLISTED: Record<string, { actions: string[]; arguments: string[] }> = {
+  compare_performance: {
+    actions: ['dashboard', 'functions', 'prune', 'query'],
+    arguments: ['limitGb', 'dryRun', 'from', 'to', 'trace', 'sql', 'table', 'limit'],
+  },
+};
+
 /** Each tool's arguments by name, as a hint names them. */
 const ARGUMENTS = new Map(
   Object.entries(LISTED).map(([tool, own]) => [
     tool,
-    [...Object.keys(SHARED), ...Object.keys(own)],
+    [...Object.keys(SHARED), ...Object.keys(own), ...(UNLISTED[tool]?.arguments ?? [])],
   ]),
 );
 
 /** What to do next, worded by the tools' names, as whoever reads it takes it: at a terminal by their commands. */
 export const hintSaid = (hint: string) => (callsTools() ? hint : asCommands(hint, ARGUMENTS));
 
-/** An op's arguments as the list has them: `inputSchemaOf`, with the list's words. */
+/** An op's arguments as the list has them: `inputSchemaOf`, with the list's words and none of a person's jobs. */
 export function listedSchemaOf(op: Op) {
   const schema = inputSchemaOf(op);
+  const jobs = UNLISTED[op.name];
   const properties = Object.entries(
-    (schema.properties ?? {}) as Record<string, { description?: string }>,
-  );
+    (schema.properties ?? {}) as Record<string, { description?: string; enum?: string[] }>,
+  ).filter(([name]) => !jobs?.arguments.includes(name));
   return {
     ...schema,
     properties: Object.fromEntries(
       properties.map(([name, p]) => {
         const said = LISTED[op.name]?.[name] ?? SHARED[name];
-        return [name, said ? { ...p, description: said } : p];
+        const actions =
+          jobs && name === 'action' && p.enum?.filter((action) => !jobs.actions.includes(action));
+        return [
+          name,
+          { ...p, ...(said && { description: said }), ...(actions && { enum: actions }) },
+        ];
       }),
     ),
   };

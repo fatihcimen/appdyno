@@ -148,7 +148,7 @@ describe('measure_performance frames', () => {
       '120 frames; late by the app 4 (8%); any jank 5 (10%: buffer stuffing 1, compositor 0)',
       'frame time p50 9 ms, p95 30 ms, worst 45 ms; frozen frames: 1',
       'overrun p95 3 ms, worst 5 ms; CPU p95 7 ms',
-      'trace (compare_performance query): /t.pftrace',
+      'trace (appdyno compare-performance query): /t.pftrace',
       expect.stringMatching(/^raw output: /),
     ]);
     expect(r.data).toEqual({
