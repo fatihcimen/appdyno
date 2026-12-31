@@ -436,8 +436,8 @@ static MVSymbolButton *rowAct(NSString *name, NSString *symbol, NSString *label,
 }
 
 - (BOOL)performDragOperation:(id<NSDraggingInfo>)sender {
-  [self ring:NO];
   NSString *path = MVPackageIn(sender.draggingPasteboard);
+  [self ring:NO];
   if (!path || self.answer.waiting) return NO;
   [self install:path];
   return YES;
