@@ -29,6 +29,8 @@ void MVCheckHubRoom(void);
 void MVCheckHubSidebar(void);
 /// SelfTestHubPlaceList.m's: the sidebar's places in a list of their own, and what Network opens.
 void MVCheckHubPlaceList(void);
+/// SelfTestTitles.m's: the name of a device in the bar, whole where there is room, and the size of each thing beside it.
+void MVCheckBarTitles(void);
 /// SelfTestHubBar.m's: the hub's bar over its columns, at each width they come and go.
 void MVCheckHubBar(void);
 /// Each alert's buttons: their order, and what Return and Escape do.
