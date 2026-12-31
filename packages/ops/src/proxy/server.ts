@@ -272,6 +272,28 @@ async function listeningAt(server: Server, port: number | undefined, host: strin
 }
 
 /**
+ * The port `http` has on this Mac's loopback, had on `address` too: where another program has it there, both take
+ * another, a few times over, as a port free on the one is mostly free on the other.
+ */
+async function listeningBeside(extra: Server, address: string, http: Server, first: number) {
+  let port = first;
+  for (let tries = 0; ; tries++) {
+    try {
+      return await listeningAt(extra, port, address, true);
+    } catch (e) {
+      // the loopback's listener goes with it: nothing is left listening for a capture that did not start
+      await new Promise((r) => http.close(r));
+      if ((e as NodeJS.ErrnoException).code !== 'EADDRINUSE' || tries === 4)
+        throw new Error(
+          `appdyno's proxy cannot listen on ${address}: ${e instanceof Error ? e.message : String(e)}`,
+          { cause: e },
+        );
+      port = await listening(http, 0, '127.0.0.1');
+    }
+  }
+}
+
+/**
  * Whether a request asks the proxy itself for its CA: by its path alone, or through it with the proxy's own address, or
  * the gate's that passes a paired iPhone on to it. What follows the path, as the QR's code, is not looked at.
  */
@@ -343,14 +365,7 @@ export async function startProxy(o: ProxyOptions): Promise<RunningProxy> {
   const extra = address
     ? createNetServer((s) => (from?.(s) ? http.emit('connection', s) : s.destroy()))
     : undefined;
-  if (extra && address)
-    await listeningAt(extra, p.port, address, true).catch((e: unknown) => {
-      // the loopback's listener goes with it: nothing is left listening for a capture that did not start
-      http.close();
-      throw new Error(
-        `appdyno's proxy cannot listen on ${address}: ${e instanceof Error ? e.message : String(e)}`,
-      );
-    });
+  if (extra && address) p.port = await listeningBeside(extra, address, http, p.port);
   let ended: () => void = () => undefined;
   const closed = new Promise<void>((r) => (ended = r));
   const look = setInterval(() => {

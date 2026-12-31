@@ -28,6 +28,7 @@
 - Mac uygulamasında seçilen telefon, ekranı daha açılırken hemen **Bağlanıyor** diyor; iPhone'un görüntüsü de adı yeniden sorulmadığı için bir saniyeden fazla erken geliyor.
 - Mac uygulaması her cihaza ne olduğunu tutar: ne zaman listeye geldi, canlı oldu, bekledi, neden durdu, listeden ne zaman çıktı ve bu Mac ne zaman uyudu. Sorun raporu bu satırların son 40 tanesini, her cihazı bir numarayla anarak içerir; böylece kimse bakmazken giden bir görüntünün nedeni sonradan söylenebilir.
 - Açılmadan kapanan bir emulator nedenini ve ne yapmanız gerektiğini söyler, Mac uygulamasında da. Bir emulator günlerce açık kaldıktan sonra macOS, yeni açılanın ortak ağ yardımcısını bulduğu dosyayı silebiliyordu: yeni emulator yarım dakika sonra kapanıyor ve yalnızca "exited at once (code null)" deniyordu.
+- Telefonun bu Mac'e ulaştığı adreste appdyno'nun proxy'sinin portunu başka bir program tutuyorsa kayıt yine başlar: proxy başka bir port alır. Eskiden "cannot listen" diyerek bitiyordu.
 
 ## 1.7.1 - 2026-12-31
 

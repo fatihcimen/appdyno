@@ -28,6 +28,7 @@
 - A phone chosen in the Mac app says **Connecting** at once, while its screen is still being lit, and an iPhone shows its picture over a second sooner, as it is not asked its name again.
 - The Mac app keeps what became of each device: when it was listed, live, waiting, stopped and why, and gone, and when this Mac slept. A problem report holds the last 40 of these lines, each device by a number, so a picture that went away while nobody looked can be explained after.
 - An emulator that ends before it is up says why and what to do, in the Mac app too. After an emulator had been open for days, macOS could clear the file by which a new one finds the network helper they share: the new one ended after half a minute, and only "exited at once (code null)" was said.
+- A capture by appdyno's proxy for a phone starts where another program has its port on the address the phone reaches this Mac at: it takes another port. It ended with "cannot listen".
 
 ## 1.7.1 - 2026-12-31
 
