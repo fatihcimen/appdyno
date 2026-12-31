@@ -120,6 +120,21 @@ async function fixRoute(s: Session, policy: Policy, file: string) {
 const halfPlace = () =>
   new ToolError(`give lat and lon, or ${asArgs({ clear: true })}`, 'INVALID_ARGUMENT');
 
+/** A line for each device this server may drive, and how many more there are. */
+function listedLines(devices: z.infer<typeof DevicesOut>['devices'], notAllowed: number) {
+  const lines = devices.map(
+    (d) =>
+      `${d.serial} ${d.state} ${d.model ?? ''} (${d.kind}${d.port ? ` on ${d.port}` : ''}${d.drive ? `, drive: ${d.drive}` : ''}${d.pool ? `, pool${d.pool.waiting ? `, ${d.pool.waiting} waiting` : ''}` : ''})${d.selected ? ' ← selected' : d.held ? ' ← held' : ''}${d.as ? ` as ${d.as}` : ''}${d.heldBy ? ` (held by pid ${d.heldBy.pid}, ${d.heldBy.tool}, since ${d.heldBy.since}${lastCallText(d.heldBy)})` : ''}${d.passcode ? ', passcode saved' : ''}${d.blocked ? `: ${d.blocked.title}. ${d.blocked.fix}` : ''}`,
+  );
+  if (notAllowed > 0)
+    return [
+      ...(lines.length ? lines : ['no device this server may drive is connected']),
+      `${notAllowed} more, not allowed on this server`,
+    ];
+  if (lines.length) return lines;
+  return [hostCan('iOS') ? 'no device connected, and no simulator booted' : 'no device connected'];
+}
+
 export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: Answers) {
   return [
     definePart({
@@ -158,20 +173,7 @@ export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: A
         // a shared Mac's other devices are other people's: that there are some is all a call here needs
         const devices = listed.filter((d) => d.allowed);
         const notAllowed = listed.length - devices.length;
-        const lines =
-          devices.length > 0
-            ? devices.map(
-                (d) =>
-                  `${d.serial} ${d.state} ${d.model ?? ''} (${d.kind}${d.port ? ` on ${d.port}` : ''}${d.drive ? `, drive: ${d.drive}` : ''}${d.pool ? `, pool${d.pool.waiting ? `, ${d.pool.waiting} waiting` : ''}` : ''})${d.selected ? ' ← selected' : d.held ? ' ← held' : ''}${d.as ? ` as ${d.as}` : ''}${d.heldBy ? ` (held by pid ${d.heldBy.pid}, ${d.heldBy.tool}, since ${d.heldBy.since}${lastCallText(d.heldBy)})` : ''}${d.passcode ? ', passcode saved' : ''}${d.blocked ? `: ${d.blocked.title}. ${d.blocked.fix}` : ''}`,
-              )
-            : [
-                notAllowed > 0
-                  ? 'no device this server may drive is connected'
-                  : hostCan('iOS')
-                    ? 'no device connected, and no simulator booted'
-                    : 'no device connected',
-              ];
-        if (notAllowed > 0) lines.push(`${notAllowed} more, not allowed on this server`);
+        const lines = listedLines(devices, notAllowed);
         // elsewhere than a Mac no iOS device is listed, and the answer says why, once
         const elsewhere = hostCan('iOS') ? [] : [needsMac('iOS')];
         const unread = failed.map((f) => `${f.message}${f.hint ? ` (fix: ${f.hint})` : ''}`);
