@@ -95,7 +95,7 @@ private final class PhoneRoom: NSView {
   private final func agentLine() -> NSAttributedString {
     let quote = "“\(MVWord(agentPrompt))”", font = agent.font ?? .systemFont(ofSize: 12)
     let line = NSMutableAttributedString(
-      string: MVFormat("Or ask your AI agent: %@ It asks you first, then does these steps.", [quote]),
+      string: MVFormat("Or ask your AI agent: %@ It does these steps on the phone.", [quote]),
       attributes: [.font: font, .foregroundColor: MVQuietColor()])
     let at = (line.string as NSString).range(of: quote)
     if at.location != NSNotFound { line.addAttribute(.foregroundColor, value: MVInkColor(), range: at) }

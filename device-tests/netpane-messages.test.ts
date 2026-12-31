@@ -195,8 +195,6 @@ describe.runIf(device && shots)("a socket's messages and a CA, in the hub's wind
         sha256: string;
       };
       if (!android) expect(ca.sha256).toBe(new X509Certificate(readFileSync(pem)).fingerprint256);
-      await looked('certificate-asks', false);
-      await click('certificateTrust');
       await until(
         'the certificate trusted',
         () =>

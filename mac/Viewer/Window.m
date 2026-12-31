@@ -432,13 +432,6 @@ static const double kOpensWide = 780;
   if (self.onHidden) self.onHidden(!(_window.occlusionState & NSWindowOcclusionStateVisible));
 }
 
-/// A capture the window started ends with it: asked first where it holds a rule or a speed the window did not set.
-- (BOOL)windowShouldClose:(NSWindow *)sender {
-  // a pane never shown started nothing here to ask about: the parent ends what runs as the window goes
-  MVNetworkPane *network = ((MVNetworkSide *)[_inspector madePane:MVPaneNetwork]).pane;
-  return !network || [network closes];
-}
-
 - (void)windowWillClose:(NSNotification *)notification {
   MVEndRecordings();
   MVEmit(@{@"op": @"closed"});

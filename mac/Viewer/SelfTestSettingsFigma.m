@@ -6,6 +6,7 @@
 #import "SelfTest.h"
 #import "SelfTestSweepRules.h"
 #import "SettingsParts.h"
+#import "Toast.h"
 #import "Words.h"
 
 /// A stand-in token, shaped as no real one is.
@@ -147,24 +148,19 @@ static void checkTest(NSMutableArray<NSDictionary *> *asked) {
 
 static void checkForgetAndClear(NSMutableArray<NSDictionary *> *asked) {
   NSWindow *window = MVSettings.shared.window;
-  NSUInteger before = asked.count;
-  BOOL clicked = MVSettingsClick(@"figmaForget");
-  double slid = 0;
-  NSWindow *sheet = MVSheetIn(window, &slid);
-  BOOL waits = sheet && asked.count == before;
-  __block NSDictionary *sure = nil;
-  if (sheet.contentView) MVSheetPoseKey(sheet, ^{
-    sure = MVClickControl(sheet, MVFindControl(sheet.contentView, @"figmaForgetSure"), @"figmaForgetSure");
-  });
-  // and slides out over passes of its own
-  for (int tries = 0; tries < 100 && window.attachedSheet; tries++) MVPump(0.05);
-  BOOL forgot = [asked.lastObject[@"do"] isEqual:@"forget"], gone = !window.attachedSheet;
-  MVCheck(@"figma: Forget asks first, and forgets only on the person's word, both by real clicks", clicked && waits && [sure[@"isIt"] boolValue] && forgot && gone, [NSString stringWithFormat:@"clicked %d, sheet %d in place after %.0f ms, waits %d, sure %@, forgot %d, sheet gone %d", clicked, sheet != nil, slid, waits, sure, forgot, gone]);
-  // a sheet left standing holds every click after it
-  if (window.attachedSheet) [window endSheet:window.attachedSheet];
+  BOOL clicked = MVSettingsClick(@"figmaForget"), forgot = [asked.lastObject[@"do"] isEqual:@"forget"] && !window.attachedSheet;
   told(NO, nil, 12, @{@"to": @"forget",
                       @"ok": @YES,
-                      @"said": @"Forgotten"});
+                      @"said": @"Forgotten",
+                      @"undo": @5});
+  MVToastView *toast = MVToastOf(window);
+  NSString *said = toast.words;
+  [toast.action performClick:nil];
+  NSDictionary *back = asked.lastObject;
+  MVCheck(@"figma: Forget, by a real click, forgets at once, and what is said of it has Undo, which asks for the token back", clicked && forgot && [said isEqual:MVWord(@"Token forgotten. It still works until you revoke it in Figma.")] && [back[@"do"] isEqual:@"undo"] && [back[@"id"] isEqual:@5], [NSString stringWithFormat:@"clicked %d, forgot %d, “%@”, %@", clicked, forgot, said, back]);
+  told(NO, nil, 12, @{@"to": @"undo",
+                      @"ok": @YES,
+                      @"said": @"Saved"});
   MVCheck(@"figma: the frames kept are said with their size, and Clear is on while there are some", [words(@"figmaKept") isEqual:MVFormat(@"%@ frames, %@", @[MVCount(12), MVNetworkSize(12 * 290000)])] && ((NSButton *)MVSettingsShown(@"figmaClear")).enabled, words(@"figmaKept"));
   clicked = MVSettingsClick(@"figmaClear");
   MVCheck(@"figma: Clear, by a real click, asks the frames kept to go", clicked && [asked.lastObject[@"do"] isEqual:@"clear"], [NSString stringWithFormat:@"clicked %d, last asked %@", clicked, asked.lastObject[@"do"]]);

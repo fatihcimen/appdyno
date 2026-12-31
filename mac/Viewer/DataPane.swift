@@ -428,7 +428,9 @@ extension MVDataPart {
     }
     if told.has(part) || !isRefused {
       head.say(lasting)
-      head.show(message)
+      // what can be taken back is said with that, under the toolbar
+      let back = MVToastAnswered(window, message) { [weak self] in if let self { MVPaneSend(self, $0) } }
+      if back != nil { head.clear() } else { head.show(message) }
       return
     }
     // with nothing of the part read, why stands where it would

@@ -16,6 +16,7 @@ import { DeviceError } from '@appdyno/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { DATA_SAY, windowData } from '../src/window-data.js';
+import { takeBack } from '../src/window-undo.js';
 
 /** An app's data in a folder of this test's, its preferences kept here, as a simulator's driver has it. */
 class Data implements AppData {
@@ -305,6 +306,43 @@ describe("a window's Data pane", () => {
     expect((await said('ok')).ok).toBe(true);
     expect(data.prefsNow[0]?.prefs.find((p) => p.key === 'greeting')?.value).toBe('hi');
     expect(existsSync(join(base, 'state', 'prefs'))).toBe(false);
+  });
+
+  it('takes a key out at once and puts it back as it was, a hidden value never sent to the window', async () => {
+    const { data, said, told, control } = paneOn();
+    control({ name: 'dataRead', part: 'prefs' });
+    await said('part');
+    control({ name: 'dataSet', app: 'dev.app', file: 'dev.app', key: 'auth_token' });
+    const gone = await said('undo');
+    expect(gone).toMatchObject({ ok: true });
+    expect(data.prefsNow[0]?.prefs.map((p) => p.key)).toEqual(['greeting']);
+    await takeBack(gone.undo as number);
+    expect(data.prefsNow[0]?.prefs.find((p) => p.key === 'auth_token')).toEqual({
+      key: 'auth_token',
+      type: 'string',
+      value: 'fixture-not-a-secret',
+    });
+    expect(JSON.stringify(told)).not.toContain('fixture-not-a-secret');
+    // a key set where there was none goes again
+    control({ name: 'dataSet', app: 'dev.app', file: 'dev.app', key: 'fresh', value: 'yes' });
+    await takeBack((await said('undo')).undo as number);
+    expect(data.prefsNow[0]?.prefs.some((p) => p.key === 'fresh')).toBe(false);
+  });
+
+  it('puts a file in the place of the app’s own at once, and the one before back', async () => {
+    const { said, control, top } = paneOn();
+    control({ name: 'dataRead', part: 'files' });
+    await said('part');
+    const file = join(base, 'notes.json');
+    const there = join(top, 'Documents', 'notes.json');
+    writeFileSync(file, 'mine');
+    control({ name: 'dataPush', app: 'dev.app', file, folder: 'Documents' });
+    const put = await said('undo');
+    expect(put.text).toBe('Replaced notes.json in Documents');
+    expect(readFileSync(there, 'utf8')).toBe('mine');
+    await takeBack(put.undo as number);
+    expect(readFileSync(there, 'utf8')).toContain('session_token');
+    expect((await said('ok')).text).toBe('Restored notes.json');
   });
 
   it('pulls to a new folder on the Desktop, pushes a file in, and reveals the container on a simulator', async () => {

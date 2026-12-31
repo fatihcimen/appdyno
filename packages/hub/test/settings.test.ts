@@ -6,6 +6,7 @@ import {
   figmaDir,
   figmaToken,
   figmaWays,
+  type FigmaTold,
   type FigmaWays,
   type SecretTool,
   type ViewerLink,
@@ -18,6 +19,7 @@ import { fakeSecretTool } from '@appdyno/testing/fake-secrets.js';
 import { DEFAULT_POLICY, noticesOn, otherAppsOn, ServerContext } from '@appdyno/ops';
 import { hubArgs, runHub, windowArgs } from '../src/hub.js';
 import { SETTINGS_SAY, settingsAsked, windowSettings } from '../src/settings.js';
+import { UNDO_GONE } from '../src/window-undo.js';
 
 // a token is kept in a Mac's login Keychain alone, whose commands the fake speaks
 asHost('darwin');
@@ -92,6 +94,44 @@ describe("Settings' Figma token", () => {
       saved: false,
       answer: { to: 'save', ok: false, said: SETTINGS_SAY.noneGiven },
     });
+  });
+
+  it('forgets the token at once, and puts it back with its scopes for a minute, never telling it', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const scopes = ['file_content:read' as const];
+      await ask({ op: 'hub', action: 'figma', do: 'save', token: TOKEN, scopes });
+      const forget = async () =>
+        (await ask({ op: 'hub', action: 'figma', do: 'forget' })).figma as FigmaTold;
+      const gone = await forget();
+      expect(gone).toMatchObject({
+        saved: false,
+        answer: { to: 'forget', ok: true, said: SETTINGS_SAY.forgotten },
+      });
+      expect(JSON.stringify(gone)).not.toContain(TOKEN);
+      const undo = (id: number | undefined) =>
+        ask({ op: 'hub', action: 'figma', do: 'undo', ...(id !== undefined && { id }) });
+      expect((await undo(gone.answer?.undo)).figma).toMatchObject({
+        saved: true,
+        scopes,
+        answer: { to: 'undo', ok: true, said: SETTINGS_SAY.saved },
+      });
+      expect(await figmaToken().read()).toBe(TOKEN);
+      const again = await forget();
+      vi.advanceTimersByTime(60_000);
+      expect((await undo(again.answer?.undo)).figma).toMatchObject({
+        saved: false,
+        answer: { to: 'undo', ok: false, said: UNDO_GONE },
+      });
+      // with none saved there is nothing to put back
+      expect((await forget()).answer).toEqual({
+        to: 'forget',
+        ok: true,
+        said: SETTINGS_SAY.noneSaved,
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('keeps the scopes ticked as it was saved, sets them again alone, and forgets them with it', async () => {

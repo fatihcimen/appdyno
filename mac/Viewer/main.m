@@ -64,13 +64,6 @@ static MVApp *gApp;
                   }];
 }
 
-/// Quit asks what closing a window asks; the window closes, and the app with it, once the stop is answered.
-- (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)sender {
-  for (NSWindow *window in NSApp.windows)
-    if (!MVCapturesClose(window)) return NSTerminateCancel;
-  return NSTerminateNow;
-}
-
 - (void)applicationWillTerminate:(NSNotification *)notification {
   MVEndRecordings();
   MVEmit(@{@"op": @"closed"});

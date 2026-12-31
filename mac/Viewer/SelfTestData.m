@@ -5,6 +5,7 @@
 #import "DataPane.h"
 #import "Present.h"
 #import "SelfTest.h"
+#import "Toast.h"
 #import "WindowParts.h"
 #import "Words.h"
 #import <Carbon/Carbon.h>
@@ -250,32 +251,30 @@ static void checkClicks(MVDataPane *pane) {
   MVCheck(@"data: an arrow key onto a folder chooses it and opens nothing, and Save names what it takes", [tree.selected.key isEqual:@"f:Documents"] && pane.rows.count == before && [pull.title isEqual:MVFormat(@"Save “%@”", @[@"Documents"])], [NSString stringWithFormat:@"%@, chosen %@, %@", titles(pane.rows), tree.selected.key, pull.title]);
 }
 
-/// Remove… and a push over the app's own file ask first: Cancel does nothing, and the other button what it says.
-static void checkSheets(MVWindow *window, MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
+/// Remove and a push over the app's own file are done at the press, and what the parent can put back is said with Undo.
+static void checkBack(MVWindow *window, MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
   [pane choosePart:MVDataPrefs];
   [pane choose:@"p:dev.app\ngreeting"];
   [sent removeAllObjects];
   [pane remove:pane];
-  MVPump(0.2);
-  NSArray<NSString *> *says = MVSheetSays(window, NSAlertSecondButtonReturn, nil);
-  MVCheck(@"data: Remove… asks first, naming the key, and Cancel removes nothing", [says containsObject:MVFormat(@"Remove %@?", @[@"greeting"])] && sent.count == 0, says.description);
-  [pane remove:pane];
-  MVPump(0.2);
-  MVSheetSays(window, NSAlertFirstButtonReturn, nil);
-  MVCheck(@"data: its Remove removes the key", [sent.lastObject[@"name"] isEqual:@"dataSet"] && !sent.lastObject[@"value"], sent.description);
+  MVCheck(@"data: Remove removes the key chosen, at the press", !window.nsWindow.attachedSheet && [sent.lastObject[@"name"] isEqual:@"dataSet"] && [sent.lastObject[@"key"] isEqual:@"greeting"] && !sent.lastObject[@"value"], sent.description);
   // real values turned on dropped the files read before: the parent tells them again
   [pane choosePart:MVDataFiles];
   [pane show:filesSaid()];
   [pane choose:@"f:Documents/notes.json"];
   [sent removeAllObjects];
-  [pane pushPicked:@"/tmp/appdyno-elsewhere/notes.json"];
-  MVPump(0.2);
-  says = MVSheetSays(window, NSAlertSecondButtonReturn, nil);
-  MVCheck(@"data: a file pushed over one of the app's asks first, and Cancel sends nothing", [says containsObject:MVFormat(@"Replace %@?", @[@"Documents/notes.json"])] && sent.count == 0, says.description);
-  [pane pushPicked:@"/tmp/appdyno-elsewhere/notes.json"];
-  MVPump(0.2);
-  MVSheetSays(window, NSAlertFirstButtonReturn, nil);
-  MVCheck(@"data: its Replace pushes the file", [sent.lastObject[@"name"] isEqual:@"dataPush"], sent.description);
+  [pane pushFile:@"/tmp/appdyno-elsewhere/notes.json"];
+  BOOL pushed = !window.nsWindow.attachedSheet && [sent.lastObject[@"name"] isEqual:@"dataPush"];
+  [pane show:@{@"op": @"answer",
+               @"name": @"data",
+               @"ok": @YES,
+               @"text": @"Replaced Documents/notes.json in Dev App",
+               @"undo": @9,
+               @"undoes": @"dataPush"}];
+  MVToastView *toast = MVToastOf(window.nsWindow);
+  NSString *said = toast.words;
+  [toast.action performClick:nil];
+  MVCheck(@"data: a file pushed over one of the app's goes at once, and is said with Undo, which asks for the app's own back", pushed && [said isEqual:MVFormat(@"Replaced %@ in %@", @[@"Documents/notes.json", @"Dev App"])] && [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"undo", @"id": @9})] && pane.head.band.hidden, [NSString stringWithFormat:@"%d “%@” %@", pushed, said, sent.lastObject]);
 }
 
 /// The words a person sees in the pane: each label and button that shows, a list's rows with them.
@@ -419,7 +418,7 @@ void MVCheckData(void) {
   checkHeard(pane);
   checkClicks(pane);
   checkPrefs(pane, sent);
-  checkSheets(window, pane, sent);
+  checkBack(window, pane, sent);
   checkSql(pane, sent);
   checkGroups(pane, sent);
   [pane showReal:YES];

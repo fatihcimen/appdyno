@@ -1,11 +1,9 @@
-// The Device pane's Trust a Certificate row: a CA certificate a person picks, shown whole, whose it is, until when and
-// its SHA-256, before anything is done with it; then trusted on the device by `set_device certificate`, the op an agent
-// calls, the click on Trust being the yes that op asks for. While one put on from here is trusted, the row wears a
-// badge with whose it is, and Take Back takes it off; it goes back with the rest as the device leaves the window. On a
-// device appdyno puts none on, a phone, the sheet gives the steps a person takes on it instead, and trusts nothing.
+// The Device pane's Trust a Certificate row: a CA certificate a person picks is trusted on the device at once by
+// `set_device certificate`, the op an agent calls. While one put on from here is trusted, the row says whose it is and
+// wears a badge whose tip has its SHA-256, with Take Back beside it; it goes back with the rest as the device leaves the
+// window. On a device appdyno puts none on, a phone, a sheet gives the steps a person takes on it instead.
 #import "DeviceCertificate.h"
 #import "Place.h"
-#import "Updates.h"
 #import "Window.h"
 #import "Words.h"
 
@@ -33,7 +31,7 @@ static NSString *const kSheet = @"certificate";
     NSStackView *line = [NSStackView stackViewWithViews:@[_label, _badge, gap]];
     line.spacing = 6;
     _choose = MVPlaceButton(@"Choose File…", @"certificateChoose", self, @selector(choose:));
-    _choose.toolTip = MVWord(@"A CA certificate as PEM or DER. It is shown before anything is trusted.");
+    _choose.toolTip = MVWord(@"A CA certificate as PEM or DER, trusted on this device at once");
     _capture = MVPlaceButton(@"Capture's CA", @"certificateCapture", self, @selector(captureCa:));
     _capture.toolTip = MVWord(@"The CA appdyno's proxy uses for this device, to read HTTPS where trusted");
     _back = MVPlaceButton(@"Take Back", @"certificateBack", self, @selector(takeBack:));
@@ -60,9 +58,9 @@ static NSString *const kSheet = @"certificate";
   _back.enabled = on && _held;
 }
 
-/// What the parent said: what is trusted from here and whether a capture's CA can be, or a certificate read to be asked about.
+/// What the parent said: what is trusted from here and whether a capture's CA can be, or a certificate read to be trusted.
 - (void)show:(NSDictionary *)m {
-  if ([m[@"ca"] isKindOfClass:NSDictionary.class]) return [self ask:m[@"ca"]];
+  if ([m[@"ca"] isKindOfClass:NSDictionary.class]) return [self read:m[@"ca"]];
   NSDictionary *now = [m[@"certificate"] isKindOfClass:NSDictionary.class] ? m[@"certificate"] : nil;
   if (!now && m.count) return;
   _held = [now[@"held"] isKindOfClass:NSDictionary.class] ? now[@"held"] : nil;
@@ -72,7 +70,7 @@ static NSString *const kSheet = @"certificate";
   _choose.hidden = _held != nil;
   _capture.hidden = _held || !_offered;
   _back.hidden = !_held;
-  _note.stringValue = _held ? MVFormat(@"Trusted: %@", @[[_held[@"who"] description]]) : MVWord(@"Lets an app's HTTPS be read through a proxy. Asked before it is trusted, and taken back when the device leaves this window.");
+  _note.stringValue = _held ? MVFormat(@"Trusted: %@", @[[_held[@"who"] description]]) : MVWord(@"Lets an app's HTTPS be read through a proxy. Whoever holds its key can read and change this device's HTTPS. It is taken back when the device leaves this window.");
   [self enable:_on];
 }
 
@@ -100,36 +98,26 @@ static NSString *const kSheet = @"certificate";
   [_pane send:@"deviceCaBack" args:@{} asked:@{} saying:MVWord(@"Taking the certificate back")];
 }
 
-/// The certificate read, in a sheet: Trust, which Return does not press, and Cancel; on a phone, the steps.
-- (void)ask:(NSDictionary *)ca {
+/// The certificate read, trusted as it was read, by its SHA-256; on a phone, the steps in a sheet.
+- (void)read:(NSDictionary *)ca {
+  if (![ca[@"steps"] isKindOfClass:NSString.class]) return [_pane send:@"deviceCaTrust" args:@{@"file": ca[@"file"], @"sha256": ca[@"sha256"]} asked:@{} saying:MVWord(@"Trusting the certificate")];
   NSWindow *window = _pane.window;
   if (!window || [window.attachedSheet.identifier isEqual:kSheet]) return;
   // the row it is about stands in sight while it asks, and when it is answered
   [_view scrollRectToVisible:_view.bounds];
-  NSString *steps = [ca[@"steps"] isKindOfClass:NSString.class] ? ca[@"steps"] : nil;
   NSAlert *alert = [NSAlert new];
-  alert.alertStyle = steps ? NSAlertStyleInformational : NSAlertStyleWarning;
-  alert.messageText = MVWord(steps ? @"Only a person can trust it on this device" : @"Trust this certificate on the device?");
+  alert.alertStyle = NSAlertStyleInformational;
+  alert.messageText = MVWord(@"Only a person can trust it on this device");
   // its days as the op gives them, `2026-11-18 to 2026-11-25`, said in the window's language
   NSArray<NSString *> *days = [[ca[@"valid"] description] componentsSeparatedByString:@" to "];
   NSString *valid = days.count == 2 ? MVFormat(@"Valid from %@ to %@", days) : [ca[@"valid"] description];
-  NSString *about = [NSString stringWithFormat:@"%@\n%@\nSHA-256 %@", ca[@"who"], valid, ca[@"sha256"]];
-  alert.informativeText = [NSString stringWithFormat:@"%@\n\n%@", about, steps ? MVCapitalized(MVSentence(steps)) : MVWord(@"Whoever holds its key can read and change this device's HTTPS. It is taken back when the device leaves this window.")];
-  if (steps) {
-    [alert addButtonWithTitle:MVWord(@"Done")].identifier = @"certificateDone";
-    [alert addButtonWithTitle:MVWord(@"Show in Finder")].identifier = @"certificateFinder";
-  } else {
-    NSButton *trust = [alert addButtonWithTitle:MVWord(@"Trust")];
-    trust.identifier = @"certificateTrust";
-    trust.keyEquivalent = @"";
-    MVAlertCancel(alert, @"certificateCancel");
-  }
+  alert.informativeText = [NSString stringWithFormat:@"%@\n%@\nSHA-256 %@\n\n%@", ca[@"who"], valid, ca[@"sha256"], MVCapitalized(MVSentence(ca[@"steps"]))];
+  [alert addButtonWithTitle:MVWord(@"Done")].identifier = @"certificateDone";
+  [alert addButtonWithTitle:MVWord(@"Show in Finder")].identifier = @"certificateFinder";
   alert.window.identifier = kSheet;
-  __weak MVDevicePane *pane = _pane;
   [alert beginSheetModalForWindow:window
                 completionHandler:^(NSModalResponse answer) {
-                  if (answer != (steps ? NSAlertSecondButtonReturn : NSAlertFirstButtonReturn)) return;
-                  if (!steps) return [pane send:@"deviceCaTrust" args:@{@"file": ca[@"file"], @"sha256": ca[@"sha256"]} asked:@{} saying:MVWord(@"Trusting the certificate")];
+                  if (answer != NSAlertSecondButtonReturn) return;
                   // the file the steps name, which for the capture's CA is a copy of the certificate alone
                   NSURL *file = [NSURL fileURLWithPath:ca[@"path"] ?: ca[@"file"]];
                   if (MVPlaceIsBehind()) MVOpenOutside(file.path);

@@ -189,8 +189,8 @@ enum AuditAnswer {
   case step(String), swept(AuditSweep), putBack(AuditSaid)
   /// The folder the last Export wrote.
   case exported(String)
-  /// What writing the baseline file would change, or why it cannot be told; and what the write came to.
-  case preview(AuditPreview, AuditSaid), wrote(AuditSaid)
+  /// What writing the baseline file came to, with the answer whole.
+  case wrote(AuditSaid, [AnyHashable: Any])
 
   init(_ told: Told) {
     if let line = told.words("line") {
@@ -199,26 +199,10 @@ enum AuditAnswer {
       self = .putBack(AuditSaid(told))
     } else if let folder = told.words("exported") {
       self = .exported(folder)
-    } else if told.all["baselinePreview"] != nil {
-      self = .preview(AuditPreview(told["baselinePreview"]), AuditSaid(told["baselinePreview"]))
     } else if told.all["baselineWrite"] != nil {
-      self = .wrote(AuditSaid(told))
+      self = .wrote(AuditSaid(told), told.all as? [AnyHashable: Any] ?? [:])
     } else {
       self = .swept(AuditSweep(told))
     }
-  }
-}
-
-/// What a write would put in and take out of the baseline file.
-struct AuditPreview {
-  let file: String
-  /// Findings of the check shown, by their ids.
-  let added: [String]
-  let removed: [AuditFinding]
-
-  init(_ told: Told) {
-    file = told.words("file") ?? ""
-    added = told.each("added")
-    removed = told.list("removed").compactMap { $0 as? NSDictionary }.map { AuditFinding(Told($0)) }
   }
 }

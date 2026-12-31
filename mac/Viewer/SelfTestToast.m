@@ -1,9 +1,10 @@
 // The toast by itself, in a device's own window and in the hub: where it stands, that it is spoken and takes no focus,
-// what its action does, its time and the pointer that holds it, and less motion. Each result it says is checked with
+// what its action does, its time and the pointer that holds it, a deed taken back, and less motion. Each result it says is checked with
 // its own pane, and what the parent says a press came to with the stage that hears it.
 #import "HubParts.h"
 #import "SelfTest.h"
 #import "Toast.h"
+#import "Undo.h"
 #import "Window.h"
 #import "Words.h"
 #import <QuartzCore/QuartzCore.h>
@@ -88,6 +89,41 @@ static void checkTime(MVWindow *window) {
   [wait leave];
 }
 
+/// A deed done with no question is said with what takes it back: once, by its button, or by Edit › Undo in the Mac's
+/// words once it has gone; the last deed first.
+static void checkUndo(MVWindow *window) {
+  NSWindow *nsWindow = window.nsWindow;
+  NSUndoManager *undoes = nsWindow.undoManager;
+  __block NSUInteger first = 0, second = 0;
+  MVToastView *toast = MVToastUndo(nsWindow, MVWord(@"Rule deleted"), @"Undo", @"Delete Rule", ^{
+    first++;
+  });
+  double stands = toast.ends.timeIntervalSinceNow;
+  // each press is an event of its own, at whose end the undo manager closes a deed's group
+  MVPump(0.05);
+  BOOL offered = undoes.canUndo && [undoes.undoActionName isEqual:MVWord(@"Delete Rule")];
+  [toast.action performClick:nil];
+  MVCheck(@"toast: a deed is said with Undo, for as long as it takes to see what it did, and its button takes it back and leaves the Edit menu nothing to", stands > 10 && [toast.action.title isEqual:MVWord(@"Undo")] && offered && first == 1 && toast.gone && !undoes.canUndo, [NSString stringWithFormat:@"%.1f s, offered %d, %lu times, still %d", stands, offered, (unsigned long)first, undoes.canUndo]);
+  MVToastUndo(nsWindow, MVWord(@"Rule deleted"), @"Undo", @"Delete Rule", ^{
+    first++;
+  });
+  MVPump(0.05);
+  toast = MVToastUndo(nsWindow, MVWord(@"Rule closed without saving it"), @"Undo", @"Close Rule", ^{
+    second++;
+  });
+  MVPump(0.05);
+  [toast leave];
+  MVTestTurkish(YES);
+  NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:MVWord(@"Undo") action:NSSelectorFromString(@"undo:") keyEquivalent:@"z"];
+  BOOL can = [(id<NSMenuItemValidation>)nsWindow validateMenuItem:item];
+  NSString *turkish = item.title;
+  MVTestTurkish(NO);
+  [NSApp sendAction:item.action to:nsWindow from:item];
+  BOOL last = second == 1 && first == 1;
+  [NSApp sendAction:item.action to:nsWindow from:item];
+  MVCheck(@"toast: Edit › Undo takes back the last deed, then the one before, each once, and says which in the Mac's words", can && [turkish isEqual:@"Geri Al: Kuralı Kapat"] && last && first == 2 && !undoes.canUndo && !undoes.canRedo, [NSString stringWithFormat:@"“%@” %d %d, %lu %lu, still %d %d", turkish, can, last, (unsigned long)first, (unsigned long)second, undoes.canUndo, undoes.canRedo]);
+}
+
 /// For a person who asked for less motion it comes and goes with no drop, at once; for one who did not, it drops in.
 static void checkMotion(MVWindow *window) {
   NSWindow *nsWindow = window.nsWindow;
@@ -161,6 +197,7 @@ void MVCheckToast(void) {
   MVWindow *window = ownWindow();
   checkShows(window);
   checkTime(window);
+  checkUndo(window);
   checkMotion(window);
   checkBanner(window);
   checkFromParent(window);

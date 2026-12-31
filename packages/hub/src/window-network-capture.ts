@@ -13,7 +13,7 @@ import type { windowSends } from './window-sends.js';
 type Called = Awaited<ReturnType<ReturnType<typeof windowSends>['call']>>;
 
 /** The ways that list requests; the others count bytes. */
-const REQUESTS: readonly NetworkVia[] = ['probe', 'proxy', 'trace', 'dart'];
+export const REQUESTS: readonly NetworkVia[] = ['probe', 'proxy', 'trace', 'dart'];
 export const IPHONE_NEEDS =
   "An iPhone's requests show here over Wi-Fi, through appdyno's own proxy, or by a trace, for an app signed for development. This window changes no setting on a phone.";
 export const ANDROID_NEEDS =
@@ -191,9 +191,13 @@ function endedAt(
   );
 }
 
-/** The app in front a capture begins in, or why it begins in none; `busy`: in-app capture may not restart it now. */
-async function startsIn(device: Device, via: NetworkVia, busy: boolean) {
+/**
+ * The app a capture begins in, the one in front unless it is `known`, or why it begins in none; `busy`: in-app capture
+ * may not restart it now.
+ */
+async function startsIn(device: Device, via: NetworkVia, busy: boolean, known?: string) {
   if (via === 'probe' && busy) return { no: PROBE_WHILE };
+  if (known) return { front: undefined, app: known };
   const front = await frontApp(device).catch(() => undefined);
   const app = front?.mine ? front.app : undefined;
   return !app && via !== 'proxy' ? { no: NO_APP } : { front, app };
@@ -205,6 +209,14 @@ const startOf = (via: NetworkVia, app: string | undefined, bodies: boolean) => (
   via,
   ...(app && { app }),
   ...(bodies && (via === 'probe' || via === 'dart' || via === 'proxy') && { bodies }),
+});
+
+/** A capture that runs no more, as the pane is told of it: the list it holds stays. */
+const goneOf = async (device: Device, was: Capture) => ({
+  capturing: false as const,
+  was: was.via,
+  ...owned(was),
+  ...(await waysOf(device)),
 });
 
 /** What the stop wrote and listed, told before the pane is. */
@@ -260,19 +272,14 @@ export function paneCapture(
       // stopped elsewhere: the list the pane read stays, as after its own stop, and Start is offered again
       const was = shown;
       shown = undefined;
-      if (was) tell({ capturing: false, was: was.via, ...owned(was), ...(await waysOf(device)) });
+      if (was) tell(await goneOf(device, was));
       return;
     }
     keeps.begin(c.since);
     // a trace has nothing to read until it stops, and a read would refuse
     if (c.via === 'trace') {
-      tell({
-        capturing: c.via,
-        since: c.since,
-        entries: [],
-        note: TRACE_LATER,
-        ...(await appOf(c)),
-      });
+      const told = { capturing: c.via, since: c.since, entries: [], note: TRACE_LATER };
+      tell({ ...told, ...(await appOf(c)) });
       shown = c;
       return;
     }
@@ -332,8 +339,10 @@ export function paneCapture(
     if ((takesRules(c) || c.via === 'dart') && o.wanted()) looks.begin();
   };
 
-  const start = async (via: NetworkVia, bodies = false) => {
-    const { no, front, app } = await startsIn(device, via, o.recording() || o.measuring());
+  /** `more` goes with the answer of a start that was made. */
+  const start = async (via: NetworkVia, bodies = false, known?: string, more?: () => object) => {
+    const busy = o.recording() || o.measuring();
+    const { no, front, app } = await startsIn(device, via, busy, known);
     if (no) {
       answer({ ok: false, text: no });
       return;
@@ -341,7 +350,8 @@ export function paneCapture(
     answer({ line: via === 'probe' ? 'Restarting the app for in-app capture' : 'Starting' });
     const { answer: said } = await op(startOf(via, app, bodies));
     // what the op says it sees is the pane's to say, in its own words
-    answer(said.ok ? { ok: true, text: 'Capture started' } : await refused(device, said, front));
+    const began = () => ({ ok: true, text: 'Capture started', ...more?.() });
+    answer(said.ok ? began() : await refused(device, said, front));
     if (said.ok) mine = captures.read(serial)?.since;
     // a new capture numbers its requests from the start, holds nothing yet for anyone to have changed, and is looked
     // in for what the pane asks of it
@@ -370,8 +380,7 @@ export function paneCapture(
     const unread = typeof data?.unread === 'string' ? data.unread : undefined;
     if (!data || unread) {
       answer(unread ? { ok: false, text: unread } : said);
-      if (was && !captures.read(serial))
-        tell({ capturing: false, was: was.via, ...owned(was), ...(await waysOf(device)) });
+      if (was && !captures.read(serial)) tell(await goneOf(device, was));
       return data;
     }
     if (!save) answer({ ok: true, text: 'Capture stopped' });

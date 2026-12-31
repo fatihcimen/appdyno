@@ -33,6 +33,7 @@
 #import "RunPage.h"
 #import "Settings.h"
 #import "Toast.h"
+#import "Undo.h"
 #import "Updates.h"
 #import "Viewer.h"
 #import "Window.h"

@@ -43,12 +43,12 @@ final class KeptSizeChoice: NSPopUpButton {
   /// Check Now, in sight while the screen never stays the same long enough to be checked by itself.
   private lazy final var checksNow = MVPaneFoot([], [MVPlaceMain("Check Now", "auditNow", self, #selector(checkAgain))])
   @objc(_standard) final let standard = KeptSizeChoice()
-  /// ⋯: Check With Settings…, a setting alone, Baseline… and Update Baseline…, each asked before it changes anything.
+  /// ⋯: Check With Settings, a setting alone, Baseline… and Update Baseline.
   @objc(_more) final let more: NSPopUpButton = KeptSizeChoice(frame: .zero, pullsDown: true)
   final let sweepOne = NSMenuItem(title: MVWord("Check With One Setting"), action: nil, keyEquivalent: "")
   @objc(_baseline) lazy final var baseline = item("Baseline…", "auditBaselineChoose", #selector(openBaseline))
-  @objc(_update) lazy final var update = item("Update Baseline…", "auditBaselineUpdate", #selector(updateBaseline))
-  lazy final var sweepAll = MVPlaceButton("Check With Settings…", "auditSweep", self, #selector(sweepEach))
+  @objc(_update) lazy final var update = item("Update Baseline", "auditBaselineUpdate", #selector(updateBaseline))
+  lazy final var sweepAll = MVPlaceButton("Check With Settings", "auditSweep", self, #selector(sweepEach))
   @objc(_export) private lazy final var exporting = MVPlaceButton("Export", "auditExport", self, #selector(exportCheck))
   @objc(_reveal) lazy final var revealing = MVSymbolButton(
     named: "auditReveal", symbol: "folder", size: 14, label: "Show in Finder", target: self,

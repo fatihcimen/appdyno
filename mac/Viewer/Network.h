@@ -335,20 +335,18 @@ NSString *_Nullable MVNetworkMessagesNone(NSDictionary *_Nullable said, NSDictio
 - (void)showState;
 /// Where the parent's answer to what the pane sent is said in the Inspector, as the window's foot says it.
 @property(nonatomic, readonly) MVAnswerView *answer;
-/// The window it is in, or the Inspector's where it is not placed yet: a question as a window closes is asked there.
+/// The window it is in, or the Inspector's where it is not placed yet: what it says in passing is said there.
 @property(nonatomic, readonly, nullable) NSWindow *hostWindow;
 /// The device's name, for the window's title.
 @property(nonatomic, readonly, nullable) NSString *deviceName;
 @end
 
-/// The question the pane asks where a stop ends rules, a speed or another's capture.
+/// What a press does at once, and what takes it back.
 @interface MVNetworkPane (Stop)
-/// Stop pressed: asked first where it ends what a person may not mean to lose, else stopped at once.
-- (void)askStop;
-/// Whether the window may close now: no, while it asks first, where closing ends a capture it started that holds what it did not make.
-- (BOOL)closes;
-/// The capture ended by the parent, saved first where a person chose so: to the file they named, else to the Desktop.
-- (void)stop:(BOOL)save file:(nullable NSString *)file closing:(BOOL)closing;
+/// The capture ended by the parent; what it ended with it is said as it is answered, with a way to start it so again.
+- (void)stop;
+/// Whether the answer is of a deed that can be taken back, which is then said with that in a line of its window.
+- (BOOL)offersBack:(NSDictionary *)answer;
 @end
 
 NS_ASSUME_NONNULL_END

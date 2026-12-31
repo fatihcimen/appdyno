@@ -411,22 +411,13 @@ describe.runIf(serial)('the Network window, with the fixture’s own requests', 
     async () => {
       await ok('press_key', { key: 'home' });
       await click('networkGo');
-      // the request kept above would go with the list, which the window asks about first. Its Start Without Saving takes
-      // no click here: macOS counts none on a button that destroys in a window nobody sees, as one kept off every screen
-      const asks = (p: Part[]) => p.some((x) => x.text === 'Start Without Saving');
-      await within('the question about it', OPENED_MS, Date.now(), asks);
-      await click('networkStartCancel');
-      await within('the question gone', OPENED_MS, Date.now(), (p) => !asks(p));
-      poke({ request: String(kept) });
-      poke({ choose: 'networkPin' });
-      await until('it kept no longer', () => lists().findLast((m) => m.pins)?.pins?.length === 0);
-      poke({ request: '' });
-      await click('networkGo');
       await within('what to do, in words a person can act on', LISTED_MS, Date.now(), (p) =>
         p.some((x) => x.text === 'Open an app of yours to capture its requests'),
       );
       const parts = await shown('refused');
       expect(parts.some((p) => p.text === DECLINED.path)).toBe(true);
+      // the request kept above goes only with a capture that starts
+      expect(lists().findLast((m) => m.pins)?.pins).toEqual([kept]);
       expect((await call('capture_network', { action: 'read' })).error).toBe(true);
     },
     LIVE_MS,

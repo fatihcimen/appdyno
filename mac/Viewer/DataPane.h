@@ -37,14 +37,12 @@ typedef NS_CLOSED_ENUM(NSInteger, MVDataPart) { MVDataFiles,
 
 /// What a person does in it, by the buttons and fields that do it.
 @interface MVDataPane (Acts)
-/// For a test, as a person: real values shown or hidden; the key chosen set to `value`, or removed with none, past the
-/// question a removal asks; a file of this Mac pushed into the folder chosen; a query run on the database chosen.
+/// For a test, as a person: real values shown or hidden; the key chosen set to `value`, or removed with none; a file of
+/// this Mac pushed into the folder chosen; a query run on the database chosen.
 - (void)showReal:(BOOL)on;
 - (void)setChosen:(nullable NSString *)value;
 - (void)pushFile:(NSString *)file;
 - (void)query:(NSString *)text;
-/// A file a person picked to push, asked first where the app has one of its name in the folder chosen.
-- (void)pushPicked:(NSString *)file;
 /// A double-click on a folder, a preferences file or a database opens or closes it, as its triangle does.
 - (void)openRow:(nullable id)sender;
 - (void)remove:(nullable id)sender;

@@ -66,6 +66,10 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
   MVEmptyState *_none;
   NSView *_room;
   NSArray<NSDictionary *> *_appList;
+  /// The device is a simulator or an emulator, as the parent tells with its apps; and what removes one of them.
+  BOOL _virtual;
+  MVSymbolButton *_remove;
+  NSMenuItem *_removeItem;
   NSSearchField *_filter;
   NSButton *_choose, *_fresh;
   NSPopUpButton *_builds;
@@ -137,6 +141,7 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
 }
 
 - (NSView *)acts {
+  _remove = [MVSymbolButton buttonNamed:@"appRemove" symbol:@"trash" size:12 label:@"Remove…" target:self action:@selector(removeApp:)];
   MVAppActs *acts = [MVAppActs stackViewWithViews:@[
     [MVSymbolButton buttonNamed:@"appLaunch"
                          symbol:@"play.fill"
@@ -150,12 +155,7 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
                           label:@"Quit"
                          target:self
                          action:@selector(quitApp:)],
-    [MVSymbolButton buttonNamed:@"appRemove"
-                         symbol:@"trash"
-                           size:12
-                          label:@"Remove…"
-                         target:self
-                         action:@selector(removeApp:)],
+    _remove,
   ]];
   acts.spacing = 0;
   return acts;
@@ -164,6 +164,7 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
 /// The same by name, under a second click.
 - (NSMenu *)rowMenu {
   NSMenu *menu = MVCopyMenu(_apps);
+  _removeItem = [[NSMenuItem alloc] initWithTitle:MVWord(@"Remove…") action:@selector(removeApp:) keyEquivalent:@""];
   NSArray *acts = @[
     [[NSMenuItem alloc] initWithTitle:MVWord(@"Launch")
                                action:@selector(launchApp:)
@@ -172,9 +173,7 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
                                action:@selector(quitApp:)
                         keyEquivalent:@""],
     NSMenuItem.separatorItem,
-    [[NSMenuItem alloc] initWithTitle:MVWord(@"Remove…")
-                               action:@selector(removeApp:)
-                        keyEquivalent:@""],
+    _removeItem,
   ];
   for (NSMenuItem *item in acts.reverseObjectEnumerator) {
     if (item.action) item.target = self;
@@ -203,6 +202,9 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
 
 - (void)showApps:(NSDictionary *)message {
   _appList = [message[@"apps"] isKindOfClass:NSArray.class] ? message[@"apps"] : @[];
+  _virtual = [message[@"virtual"] boolValue];
+  // three points where it asks first
+  _remove.toolTip = _remove.accessibilityLabel = _removeItem.title = MVWord(_virtual ? @"Remove" : @"Remove…");
   // `Launched Settings` stands where an install's outcome does, and never over one under way; one that closed as it
   // started is no success
   if (message[@"note"] && !_answer.waiting) [_answer show:@{@"ok": @YES, @"text": message[@"note"], @"caution": message[@"caution"] ?: @NO}];
@@ -303,10 +305,12 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
   [self act:@"quit" on:[self rowFor:sender]];
 }
 
-/// As a sheet, never modal over the whole app: a person may be using something else, and this must not take it.
+/// At once on a simulator or an emulator. What an app keeps on a phone may be a person's own and nothing brings it back:
+/// asked there, as a sheet, never modal over the whole app.
 - (void)removeApp:(id)sender {
   MVRow *row = [self rowFor:sender];
   if (!row || !self.window) return;
+  if (_virtual) return [self act:@"remove" on:row];
   NSAlert *alert = [NSAlert new];
   // the app's name as it is: Watch is no word of the window's, and a comma in a name is the name's
   alert.messageText = MVFormat(@"Remove %@?", @[row.title ?: @""]);

@@ -177,7 +177,7 @@ describe.runIf(hostCan('window'))('the viewer, compiled by its first-use path', 
       'messages: each says when, which way, what and how long, then its text',
     );
     expect(named).toContain(
-      'certificate: Trust sends the one shown, by its SHA-256, and waits for the device',
+      'certificate: the one read is trusted at once, by its SHA-256, and the row waits for the device',
     );
     expect(named).toContain(
       'waterfall: a handshake measured within its connection stands at its end, and the wait follows the connection',
@@ -211,7 +211,7 @@ describe.runIf(hostCan('window'))('the viewer, compiled by its first-use path', 
       'window: pane Device: each control has words for a person who hears the window',
     );
     expect(named).toContain(
-      'sheet: stop a capture: no word of its own cut, in English and Turkish, small and large',
+      'network: a capture stopped, with Start Again: no word of its own cut, in English and Turkish, small and large',
     );
     // the states a device's window shows besides a live picture, swept as the rest
     expect(named).toContain(

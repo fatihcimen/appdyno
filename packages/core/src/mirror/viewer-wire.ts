@@ -195,7 +195,7 @@ export type ViewerOrder = Staged &
         lost?: string;
         sound?: boolean;
       }
-    | { op: 'apps'; apps: unknown[]; note?: string; caution?: boolean }
+    | { op: 'apps'; apps: unknown[]; virtual?: true; note?: string; caution?: boolean }
     | {
         op: 'attach';
         source: unknown;

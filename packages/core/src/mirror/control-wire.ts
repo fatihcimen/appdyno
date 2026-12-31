@@ -4,11 +4,14 @@ import type { PaneControl } from './pane-wire.js';
 
 /** The fields a pane's control gives, by its name: most give none. It joins the viewer's `control` message. */
 export type Control =
+  /**
+   * What the window did at once, taken back, by the number its answer carried as `undo`: once, and with `file` where
+   * what is put back is one a person chose a place for.
+   */
+  | { name: 'undo'; id: number; file?: string }
   | {
       name:
         | 'auditAgain'
-        /** What Update Baseline would put in and take out, by the check shown: the pane asks a person first. */
-        | 'auditBaselinePreview'
         /** The scan the Accessibility pane shows, whole, in a folder on the Desktop. */
         | 'auditExport'
         /** What a check with settings could not put back, put back as `set_device restore` puts it. */
@@ -27,6 +30,7 @@ export type Control =
         | 'measureStop'
         | 'networkClear'
         | 'networkRead'
+        | 'networkStop'
         | 'reconnect'
         | 'record'
         | 'recordFlow'
@@ -110,8 +114,6 @@ export type Control =
   | { name: 'networkRuleSwitch'; id: string; on: boolean }
   | { name: 'networkKeep'; strict?: boolean; unmatched?: 'pass' | 'fail' }
   | { name: 'networkThrottle'; value: string }
-  /** The capture ended, saved as a HAR on the Desktop first where `save` says so. */
-  | { name: 'networkStop'; save?: boolean; file?: string }
   /** A held request held `ms` longer, as a person asks, or while they edit it. */
   | { name: 'networkHoldLonger'; id: number; ms: number }
   /** The rules of a scenario of the project's in place of those of the one chosen before; with none, those go. */

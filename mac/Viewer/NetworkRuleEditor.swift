@@ -1,6 +1,6 @@
 // A rule open in the card's place: its form, or its text for a person who takes it to an agent; which of the requests
-// listed it would take, asked of the parent as a person types; and Save, dim while the rule cannot be set. Nothing a
-// person typed goes without a question, and a rule the parent refuses stays open as it was typed.
+// listed it would take, asked of the parent as a person types; and Save, dim while the rule cannot be set. A form
+// closed with changes in it is offered back as it stood, and a rule the parent refuses stays open as it was typed.
 import AppKit
 
 /// How long after the last key the parent is asked what the rule takes, and after a list that grows.
@@ -22,10 +22,23 @@ struct RuleTold {
   var sentence: String { form?.sentence ?? line }
 }
 
+/// A form a person closed with changes in it, as it stood.
+private struct LeftRule {
+  let id, line: String?
+  let by: String
+  let form: RuleForm
+  let opened: NSDictionary
+  /// Its text where it stood as text.
+  let text: String?
+  let openedText: String
+  let isInFields, isFromRequest: Bool
+}
+
 final class RuleEditor: NSStackView {
   var onSend: (([AnyHashable: Any]) -> Void)?
-  /// The form closed, whichever way; and the requests it takes changed.
+  /// The form closed, whichever way; one closed stands open again; and the requests it takes changed.
   var onClosed: (() -> Void)?
+  var onBack: (() -> Void)?
   var onTakes: ((Set<String>?) -> Void)?
   /// The rules as they are listed now, for the one that hides this.
   var rules: [RuleTold] = []
@@ -57,7 +70,7 @@ final class RuleEditor: NSStackView {
   private var well = NSView()
   /// The fields scroll where the window is too short for them all, and the buttons under them stay in sight.
   private lazy var page = rulePage(fields, edge: pageEdge)
-  private let remove = MVPlaceButton("Delete…", "networkRuleRemove", NSNull(), #selector(removeRule))
+  private let remove = MVPlaceButton("Delete", "networkRuleRemove", NSNull(), #selector(removeRule))
   private let twice = MVPlaceButton("Duplicate", "networkRuleDuplicate", NSNull(), #selector(duplicate))
   private let cancel = MVPlaceButton("Cancel", "networkRuleCancel", NSNull(), #selector(leaveNow))
   private let save = MVPlacePrimary("Save", "networkRuleSave", NSNull(), #selector(saveRule))
@@ -72,9 +85,8 @@ final class RuleEditor: NSStackView {
   private var read: RuleForm?
   /// The line the parent last made of the form, what it found wrong with it, and the requests it takes.
   private var line: String?, wrong: String?, takes: Set<String>?, unsure = 0, hiddenBy: String?
-  /// Sent and not answered yet, with the turn its answer carries; and what is done once it is saved.
+  /// Sent and not answered yet, with the turn its answer carries.
   private var isWaiting = false, saves = 0
-  private var afterSave: (() -> Void)?
   private var turn = 0
   private var timer: Timer?
 
@@ -113,7 +125,7 @@ final class RuleEditor: NSStackView {
   ) {
     let form = rule.map(\.form) ?? (line == nil ? form ?? .fresh : form)
     (id, isOpen, self.isFromRequest, isMoved, isWaiting) = (rule?.id, true, isFromRequest, false, false)
-    (self.line, wrong, takes, hiddenBy, read, afterSave) = (rule?.line ?? line, nil, nil, nil, nil, nil)
+    (self.line, wrong, takes, hiddenBy, read) = (rule?.line ?? line, nil, nil, nil, nil)
     unsure = 0
     maker.stringValue = (rule?.all["by"] as? String).map { MVFormat("by %@", [$0]) } ?? ""
     isInFields = form != nil
@@ -212,11 +224,8 @@ final class RuleEditor: NSStackView {
   func answered(_ isSet: Bool, turn: Int) {
     guard isWaiting, turn == saves else { return }
     isWaiting = false
-    let then = afterSave
-    afterSave = nil
     if isSet {
       close()
-      then?()
     } else {
       follow(rules)
       enable()
@@ -224,32 +233,14 @@ final class RuleEditor: NSStackView {
   }
 
   @objc private func removeRule() {
-    if let id, let rule = rules.first(where: { $0.id == id }) { askToRemove(rule) }
+    if let id, let rule = rules.first(where: { $0.id == id }) { removeNow(rule) }
   }
 
-  /// A rule goes once a person says so, from this form or from its row, with what was typed here where it is the one
-  /// open. Return says neither.
-  func askToRemove(_ rule: RuleTold) {
-    guard let id = rule.id, let window, window.attachedSheet?.identifier != Self.sheet else { return }
-    let alert = NSAlert(), losing = isOpen && self.id == id && isChanged
-    alert.messageText = MVWord("Delete this rule?")
-    alert.informativeText = [
-      rule.sentence,
-      MVWord("The capture stops using it, and it cannot be brought back.")
-        + (losing ? " " + MVWord("What you changed in it will be lost too.") : "")
-    ].joined(separator: "\n\n")
-    let yes = alert.addButton(withTitle: MVWord("Delete"))
-    yes.identifier = .init("networkRuleRemoveGo")
-    yes.hasDestructiveAction = true
-    yes.keyEquivalent = ""
-    MVAlertCancel(alert, "networkRuleRemoveCancel")
-    alert.window.identifier = Self.sheet
-    alert.beginSheetModal(for: window) { [weak self] answer in
-      guard let self, answer == .alertFirstButtonReturn else { return }
-      // one told while it was asked can have opened another form here, which stays
-      if isOpen, self.id == id { close() }
-      send("networkRuleRemove", ["id": id])
-    }
+  /// A rule goes at once, from this form or from its row; the window then offers it back as it was saved.
+  func removeNow(_ rule: RuleTold) {
+    guard let id = rule.id else { return }
+    if isOpen, self.id == id { close() }
+    send("networkRuleRemove", ["id": id])
   }
 
   @objc private func duplicate() {
@@ -261,37 +252,36 @@ final class RuleEditor: NSStackView {
 
   @objc func leaveNow() { leave {} }
 
-  /// Closed, `then` done after: asked first where a person changed something in it.
-  func leave(_ then: @escaping () -> Void) {
-    guard isChanged, let window else {
-      close()
-      then()
-      return
-    }
-    if window.attachedSheet?.identifier == Self.sheet { return }
-    let alert = NSAlert(), saves = canSave
-    alert.messageText = MVWord("Close this rule without saving it?")
-    alert.informativeText = MVWord("What you changed in it will be lost.")
-    if saves { alert.addButton(withTitle: MVWord("Save")).identifier = .init("networkRuleLeaveSave") }
-    let drop = alert.addButton(withTitle: MVWord("Close Without Saving"))
-    drop.identifier = .init("networkRuleLeaveDrop")
-    drop.hasDestructiveAction = true
-    MVAlertCancel(alert, "networkRuleLeaveCancel")
-    alert.window.identifier = Self.sheet
-    alert.beginSheetModal(for: window) { [weak self] answer in
-      guard let self else { return }
-      if answer == (saves ? .alertSecondButtonReturn : .alertFirstButtonReturn) {
-        close()
-        then()
-      } else if saves, answer == .alertFirstButtonReturn {
-        afterSave = then
-        saveRule()
-      }
+  /// Closed at once, `then` done after; what a person had changed in it is kept for as long as the window offers it back.
+  func leave(_ then: () -> Void) {
+    let left = isChanged ? LeftRule(
+      id: id, line: line, by: maker.stringValue, form: fields.form, opened: opened,
+      text: isAsText ? text.string : nil, openedText: openedText, isInFields: isInFields, isFromRequest: isFromRequest
+    ) : nil, window = window
+    close()
+    then()
+    guard let left else { return }
+    _ = MVToastUndo(window, MVWord("Rule closed without saving it"), "Undo", "Close Rule") { [weak self] in
+      // one opened since is left as this one was, and offered back in its turn
+      self?.leave { self?.stand(left) }
     }
   }
 
-  /// Either question of a rule's: one stands at a time.
-  private static let sheet = NSUserInterfaceItemIdentifier("networkRuleAsks")
+  /// A form as it was left, open again: where its rule was deleted since, it is kept as a new one.
+  private func stand(_ left: LeftRule) {
+    (id, isOpen, isFromRequest, isMoved, isWaiting) = (left.id, true, left.isFromRequest, false, false)
+    (line, wrong, takes, hiddenBy, read) = (left.line, nil, nil, nil, nil)
+    unsure = 0
+    maker.stringValue = left.by
+    (fields.form, opened, isInFields) = (left.form, left.opened, left.isInFields)
+    turnText(left.text != nil)
+    if let words = left.text { (text.string, openedText) = (words, left.openedText) }
+    lay()
+    follow(rules)
+    sayTakes()
+    ask(after: 0)
+    onBack?()
+  }
 
   private func close() {
     timer?.invalidate()

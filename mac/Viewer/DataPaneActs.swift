@@ -6,7 +6,7 @@ import AppKit
 @objc(Acts) @implementation extension MVDataPane {
   final func newEditRow() -> NSView {
     let save = MVPlaceMain("Set", "dataSet", self, #selector(save))
-    let remove = MVPlaceButton("Remove…", "dataRemove", self, #selector(remove))
+    let remove = MVPlaceButton("Remove", "dataRemove", self, #selector(remove))
     // Set, what the field is for, trailing
     let edit = NSStackView(views: [value, remove, save])
     edit.spacing = 8
@@ -161,14 +161,11 @@ import AppKit
 
   @objc(queried) final func queried() { if !query.stringValue.isEmpty { query(query.stringValue) } }
 
-  func setChosen(_ value: String?) { setter()?(value) }
-
-  /// Sets or removes the key chosen now, of the app shown now, whatever is chosen once it is called: a question stands
-  /// while the parts are read again.
-  private final func setter() -> ((String?) -> Void)? {
-    guard case let .key(name, file) = DataRow(chosen) else { return nil }
+  /// Sets or removes the key chosen, of the app shown; the window then offers its value back.
+  func setChosen(_ value: String?) {
+    guard case let .key(name, file) = DataRow(chosen) else { return }
     let message = ["op": "control", "name": "dataSet", "app": app ?? "", "file": file, "key": name]
-    return { [self] value in MVPaneSend(self, message.merging(value.map { ["value": $0] } ?? [:]) { $1 }) }
+    MVPaneSend(self, message.merging(value.map { ["value": $0] } ?? [:]) { $1 })
   }
 
   /// A key whose value is hidden or cut starts with nothing to set: Set asks for one, and empties no value unasked.
@@ -181,28 +178,7 @@ import AppKit
     setChosen(value.stringValue)
   }
 
-  /// A question as a sheet on the window, never modal over the whole app; `then` once the person says yes.
-  @objc(ask:about:yes:named:then:)
-  final func ask(_ question: String, about lost: String, yes: String, named name: String, then: @escaping () -> Void) {
-    guard let window else { return }
-    let alert = NSAlert()
-    alert.messageText = question
-    alert.informativeText = MVWord(lost)
-    alert.alertStyle = .warning
-    let button = alert.addButton(withTitle: MVWord(yes))
-    button.hasDestructiveAction = true
-    button.identifier = .init("\(name)Confirm")
-    MVAlertCancel(alert, "\(name)Cancel")
-    alert.beginSheetModal(for: window) { answer in if answer == .alertFirstButtonReturn { then() } }
-  }
-
-  func remove(_: Any?) {
-    guard case let .key(name, _) = DataRow(chosen), let set = setter() else { return }
-    ask(
-      MVFormat("Remove %@?", [name]), about: "The app's value for it is lost, and appdyno does not put it back.",
-      yes: "Remove", named: "dataRemove"
-    ) { set(nil) }
-  }
+  func remove(_: Any?) { setChosen(nil) }
 
   /// The path of the file or folder chosen.
   private final var chosenPath: String? { if case let .file(path) = DataRow(chosen) { path } else { nil } }
@@ -242,7 +218,7 @@ import AppKit
     MVPaneSend(self, ["op": "control", "name": "dataPush", "app": app ?? "", "file": file, "folder": folder])
   }
 
-  /// A file a person picks, asked first where it would take the place of one the app has.
+  /// A file a person picks; one of its name the app has goes from its place, and the window offers it back.
   @objc(push) final func push() {
     guard let window else { return }
     let panel = NSOpenPanel()
@@ -251,21 +227,7 @@ import AppKit
     // where the button says it goes, though the files are read again while the panel stands
     let folder = chosenFolder, app = app
     panel.beginSheetModal(for: window) { [self] answer in
-      if answer == .OK, let file = panel.url?.path { pushPicked(file, to: folder, of: app) }
+      if answer == .OK, let file = panel.url?.path { push(file, to: folder, of: app) }
     }
-  }
-
-  func pushPicked(_ file: String) { pushPicked(file, to: chosenFolder, of: app) }
-
-  private final func pushPicked(_ file: String, to folder: String, of app: String?) {
-    let to = (folder as NSString).appendingPathComponent((file as NSString).lastPathComponent)
-    if told.files?.mayHave(to) == false {
-      push(file, to: folder, of: app)
-      return
-    }
-    ask(
-      MVFormat("Replace %@?", [to]), about: "The app's own file of that name is lost for good.", yes: "Replace",
-      named: "dataReplace"
-    ) { [self] in push(file, to: folder, of: app) }
   }
 }

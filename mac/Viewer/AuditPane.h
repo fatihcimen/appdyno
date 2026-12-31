@@ -13,7 +13,7 @@ NS_ASSUME_NONNULL_BEGIN
 /// under the list. Check With Settings checks it again under each setting, as `check_screen` with `settings` does, and
 /// says what was not restored. Its head says where the check stands, with Refresh to check the screen shown again, and
 /// what writing the baseline file came to, or why a check failed, in the band under it; the standard and ⋯ stand in one
-/// row under it, ⋯ holding Check With Settings… and the baseline file's; Export stands at its foot.
+/// row under it, ⋯ holding Check With One Setting and the baseline file's; Export stands at its foot.
 @interface MVAuditPane : NSView <MVWatches, MVHeaded>
 /// A finding was chosen, with where it stands on the picture; nil: none.
 @property(nonatomic, copy, nullable) void (^onMark)(NSDictionary *_Nullable rect);
@@ -28,19 +28,11 @@ NS_ASSUME_NONNULL_BEGIN
 @interface MVAuditPane (Acts)
 /// A baseline file chosen for the app shown, as the open panel of Baseline… chooses it.
 - (void)chooseBaseline:(NSString *)file;
-/// The screen checked under `settings`, each restored after, as a person agreed to.
+/// The screen checked under `settings`, each restored after.
 - (void)sweep:(NSArray<NSString *> *)settings;
-/// That baseline file written from the screen shown, as a person agreed to: the parent refuses one that is no longer the
-/// app's.
+/// That baseline file written from the screen shown, which the window then offers back as it was: the parent refuses one
+/// that is no longer the app's.
 - (void)writeBaseline:(NSString *)file;
-@end
-
-/// What the pane asks a person before it changes the device's settings or writes the baseline file.
-@interface MVAuditPane (Asks)
-/// Check With Settings…: which settings it changes, each restored after, with Check and Cancel.
-- (void)askSweep:(NSArray<NSString *> *)settings;
-/// Update Baseline…: what the write would put in and take out of the file, by the check shown, with Cancel the default.
-- (void)askUpdate:(NSDictionary *)preview;
 @end
 
 NS_ASSUME_NONNULL_END

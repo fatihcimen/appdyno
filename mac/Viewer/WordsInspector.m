@@ -24,21 +24,16 @@ const MVWordRow MVWordTableInspector[] = {
     {"No apps of your own yet", "Henüz size ait uygulama yok"},
     {"Drop a build here, or choose Install…", "Bir derlemeyi buraya bırakın ya da Kur… düğmesini kullanın."},
     {"No app matches “%@”", "“%@” ile eşleşen uygulama yok"},
-    // Accessibility: ⋯, what a check with settings and a baseline's write ask first, and a check stopped
-    {"Check With Settings…", "Ayarlarla Denetle…"},
+    // Accessibility: ⋯, a baseline's write taken back, and a check stopped
+    {"Check With Settings", "Ayarlarla Denetle"},
     {"Check With One Setting", "Tek Ayarla Denetle"},
-    {"Update Baseline…", "Baseline'ı Güncelle…"},
+    {"Update Baseline", "Baseline'ı Güncelle"},
     {"A check with one setting, and the baseline file", "Tek ayarla denetim ve baseline dosyası"},
-    {"Check the screen with settings?", "Ekran ayarlarla denetlensin mi?"},
-    {"Changes %@, then restores it.", "%@ ayarını değiştirir, sonra geri yükler."},
-    {"Changes %@ settings, each restored after.", "%@ ayarı değiştirir, her birini sonra geri yükler."},
     {"Nothing was checked with settings", "Ayarlarla hiçbir şey denetlenmedi"},
+    {"The baseline file is as it was", "Baseline dosyası eski haline döndü"},
+    {"The baseline file was changed since, and stays as it is", "Baseline dosyası o zamandan beri değişti, olduğu gibi kaldı"},
     {"The rest were not tried", "Gerisi denenmedi"},
     {"Not tried: stopped", "Denenmedi: durduruldu"},
-    {"Update the baseline file?", "Baseline dosyası güncellensin mi?"},
-    {"Puts in %@:", "%@ bulgu ekler:"},
-    {"Takes out %@, no longer found here:", "Artık burada bulunmayan %@ bulguyu çıkarır:"},
     {"and %@ more", "ve %@ tane daha"},
-    {"Changes nothing: the file holds this screen as it is", "Hiçbir şeyi değiştirmez: dosya bu ekranı olduğu gibi tutuyor"},
 };
 const size_t MVWordCountInspector = sizeof(MVWordTableInspector) / sizeof(MVWordTableInspector[0]);

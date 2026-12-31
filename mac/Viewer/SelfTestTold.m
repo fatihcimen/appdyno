@@ -255,8 +255,6 @@ static void checkAudit(void) {
       @"text": @"restored text_size: 1.0; bold_text: off",
       @"hint": @"look again"},
     @{@"op": @"answer",
-      @"baselinePreview": @{@"ok": @NO, @"text": @"nothing checked yet"}},
-    @{@"op": @"answer",
       @"baselineWrite": @YES,
       @"ok": @NO,
       @"text": @"refused",

@@ -14,6 +14,7 @@ import {
 
 import { ruleForm, type RuleForm } from './window-network-form.js';
 import { savedLine } from './window-network-mock.js';
+import { UNDO_GONE } from './window-undo.js';
 
 /** The parts of a rule an older window has a field for; what has none stays as the words of its line, in `match`. */
 const FIELDS = [
@@ -220,6 +221,9 @@ export function heldBy(
 export const turnOf = (m: { name?: string; turn?: unknown }) =>
   m.name === 'networkRuleSave' && typeof m.turn === 'number' ? { turn: m.turn } : {};
 
+/** What an answer to a change carries: the turn of the Save it is for, and what puts it back once it is made. */
+export type ChangeOf = { turn?: number; back?: () => unknown };
+
 /**
  * What a person changes of the probe's rules, its speed and what it holds beside them, each by the op an agent makes
  * the change with, through `change`. One rule at a time, by its id, which the op changes alone in the list as it stands
@@ -228,12 +232,12 @@ export const turnOf = (m: { name?: string; turn?: unknown }) =>
  */
 export function ruleControls(
   serial: string,
-  /** `picked`: a file the rule answers with is one the person picked, read where it is. `of`: the Save it is for. */
+  /** `picked`: a file the rule answers with is one the person picked, read where it is. */
   change: (
     args: Record<string, unknown>,
     done: string,
     picked?: boolean,
-    of?: { turn?: number },
+    of?: ChangeOf,
   ) => Promise<void>,
   moved: (of?: { turn?: number }) => Promise<void>,
 ) {
@@ -248,6 +252,19 @@ export function ruleControls(
     const was = captures.read(serial)?.rules?.find((line) => ruleId(line) === id);
     if (was === undefined) return moved(of);
     await change({ action: 'mock', rule: id, rules: [to(was)] }, done, picked, of);
+  };
+  /**
+   * A rule taken out put back where it stood, before the one that came after it, as that stands now, else after the
+   * rest: of the capture it was of, `since`, and no other.
+   */
+  const putBack = async (line: string, after: string | undefined, since: number) => {
+    const c = captures.read(serial);
+    if (c?.since !== since) throw new Error(UNDO_GONE);
+    const next = after && c.rules?.find((l) => ruleId(l) === ruleId(after));
+    const args = next
+      ? { action: 'mock', rule: ruleId(next), rules: [line, next] }
+      : { action: 'mock', rules: [line], add: true };
+    await change(args, 'Rule restored', true);
   };
   return {
     /** A new rule after the rest, as the op adds one; with `id`, in place of the rule of that name, on or off as it was. */
@@ -270,8 +287,15 @@ export function ruleControls(
       await one(id, 'Rule saved', asItWas, false, of);
     },
     // what is taken out needs nothing of its line: the op says where it is gone already
-    networkRuleRemove: ({ id }: ViewerControl<'networkRuleRemove'>) =>
-      change({ action: 'mock', rule: id, rules: [] }, 'Rule removed'),
+    networkRuleRemove: ({ id }: ViewerControl<'networkRuleRemove'>) => {
+      const { rules = [], since } = captures.read(serial) ?? {};
+      const at = rules.findIndex((line) => ruleId(line) === id);
+      const [line, after] = at < 0 ? [] : rules.slice(at);
+      const back = line && since !== undefined && (() => putBack(line, after, since));
+      return change({ action: 'mock', rule: id, rules: [] }, 'Rule deleted', false, {
+        ...(back && { back }),
+      });
+    },
     networkRuleSwitch: ({ id, on }: ViewerControl<'networkRuleSwitch'>) =>
       // the file it answers with, where it has one, is the one it had
       one(id, on ? 'Rule turned on' : 'Rule turned off', (was) => ruleSwitched(was, on), true),

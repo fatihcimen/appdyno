@@ -271,10 +271,9 @@ describe.runIf(udid && shots)('the Network pane, looked at', () => {
         sent.slice(changing).some((m) => m.op === 'network' && m.elsewhere === true),
       );
       await looked('changed-elsewhere');
-      // what was typed in it is lost only once a person says so
+      // it closes at once, and what was typed in it comes back by the Undo said with it
       await click('networkRuleCancel');
       await looked('rules-leave');
-      await click('networkRuleLeaveDrop', 'press');
 
       // who made each rule, where that was not this window: these are a command line's
       await until(

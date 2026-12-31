@@ -1,20 +1,13 @@
-// A rule of the Network window deleted, by its row's key and by its form's button: each asks first, in one sheet that
-// says what is lost, and nothing goes by Return or by Escape.
+// A rule of the Network window deleted, by its row's key and by its form's button: it goes at once, by its name, and is
+// said with Undo once the parent has taken it out, by which the parent puts it back.
 #import "NetworkPane.h"
-#import "SelfTestHub.h"
 #import "SelfTestNetworkCompare.h"
 #import "SelfTestNetworkRules.h"
+#import "Toast.h"
 #import "WindowParts.h"
 #import "Words.h"
 
-/// The words of a sheet, as a person reads them.
-static NSString *saidIn(NSView *view) {
-  NSString *own = [view isKindOfClass:NSTextField.class] ? ((NSTextField *)view).stringValue : @"";
-  for (NSView *part in view.subviews) own = [NSString stringWithFormat:@"%@ %@", own, saidIn(part)];
-  return own;
-}
-
-/// A rule goes once a person says so, from its row and from its form, by a sheet that says what is lost.
+/// A rule goes at the press, from its row and from its form, and what is said of it takes it back.
 void MVCheckNetworkRuleDeletes(void) {
   MVNetworkPane *pane = [MVNetworkPane new];
   NSMutableArray<NSDictionary *> *sent = [NSMutableArray array];
@@ -39,36 +32,35 @@ void MVCheckNetworkRuleDeletes(void) {
   NSUInteger (^gone)(void) = ^{
     return [sent filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"name == 'networkRuleRemove'"]].count;
   };
-  for (NSNumber *turkish in @[@NO, @YES]) {
-    MVTestTurkish(turkish.boolValue);
-    key();
-    MVCheckAlertKeys(turkish.boolValue ? @"Delete a rule, in Turkish," : @"Delete a rule, in English,", pane.home, @"networkRuleRemoveGo", NO);
-  }
-  MVTestTurkish(NO);
-  BOOL none = !gone();
   key();
-  NSWindow *asks = pane.home.attachedSheet;
-  NSString *said = saidIn(asks.contentView);
-  // another put over it while it is asked: what goes is the rule the question names
+  BOOL byRow = gone() == 1 && [MVRuleSent(sent, @"networkRuleRemove")[@"id"] isEqual:@"aa1111"] && !pane.home.attachedSheet;
+  list(@[two]);
+  NSDictionary *deleted = @{@"op": @"answer", @"name": @"network", @"ok": @YES, @"text": @"Rule deleted", @"undo": @41, @"undoes": @"networkRuleRemove"};
+  [pane show:deleted];
+  MVToastView *toast = MVToastOf(pane.home);
+  NSString *said = toast.words, *foot = [[pane valueForKey:@"_answer"] said];
+  [toast.action performClick:nil];
+  NSDictionary *back = @{@"op": @"control", @"name": @"undo", @"id": @41};
+  MVCheck(@"rule form: Delete on a row takes that rule out at once, and what is said of it has Undo, which asks the parent for it back", byRow && [said isEqual:MVWord(@"Rule deleted")] && !foot.length && [sent.lastObject isEqual:back] && toast.gone, [NSString stringWithFormat:@"%d, “%@”, foot “%@”, %@", byRow, said, foot, sent.lastObject]);
+  // and by ⌘Z, for as long as the window stands, once: the toast gone by its own time
+  [pane show:deleted];
+  [MVToastOf(pane.home) leave];
+  [sent removeAllObjects];
+  NSUndoManager *undoes = pane.home.undoManager;
+  BOOL offered = undoes.canUndo && [undoes.undoActionName isEqual:MVWord(@"Delete Rule")];
+  [undoes undo];
+  BOOL once = [sent isEqual:@[back]] && !undoes.canRedo;
+  MVCheck(@"rule form: Undo in the Edit menu, by its name, brings it back once the words have gone", offered && once, [NSString stringWithFormat:@"%@ %d %d: %@", undoes.undoActionName, offered, once, sent]);
   list(@[two, one]);
-  key();
-  BOOL yes = MVRuleDelete(pane), byName = gone() == 1 && [MVRuleSent(sent, @"networkRuleRemove")[@"id"] isEqual:@"aa1111"];
-  MVCheck(@"rule form: Delete on a row asks, names the rule, and takes out that one, wherever the list moved it", none && [said containsString:@"/x"] && yes && byName && !pane.home.attachedSheet, [NSString stringWithFormat:@"%d %d %d: %@", none, yes, byName, said]);
   [sent removeAllObjects];
   MVRuleOpen(pane, 1);
   MVRuleType(pane, @"networkRuleStatus", @"418");
   NSButton *remove = MVFindControl(pane.rules, @"networkRuleRemove"), *twice = MVFindControl(pane.rules, @"networkRuleDuplicate"), *cancel = MVFindControl(pane.rules, @"networkRuleCancel");
   [pane.home layoutIfNeeded];
   double apart = NSMinX(twice.frame) - NSMaxX(remove.frame), beside = NSMinX(cancel.frame) - NSMaxX(twice.frame);
-  MVCheck(@"rule form: Delete, which asks, stands at the form's one side, and Duplicate with the others at its other", [remove.title isEqual:MVWord(@"Delete…")] && [remove.title hasSuffix:@"…"] && apart > 3 * beside && beside > 0, [NSString stringWithFormat:@"%@: %.0f from Duplicate, which is %.0f from Cancel", remove.title, apart, beside]);
+  MVCheck(@"rule form: Delete stands at the form's one side, and Duplicate with the others at its other", [remove.title isEqual:MVWord(@"Delete")] && apart > 3 * beside && beside > 0, [NSString stringWithFormat:@"%@: %.0f from Duplicate, which is %.0f from Cancel", remove.title, apart, beside]);
   [remove performClick:nil];
-  said = saidIn(pane.home.attachedSheet.contentView);
-  [MVFindControl(pane.home.attachedSheet.contentView, @"networkRuleRemoveCancel") performClick:nil];
-  MVPump(0.2);
-  BOOL kept = pane.rules.editing && [pane.rules.form[@"status"] isEqual:@"418"] && !gone();
-  [remove performClick:nil];
-  yes = MVRuleDelete(pane);
-  MVCheck(@"rule form: Delete in a form a person changed asks once, for the rule and the changes both, and left it stands as typed", [said containsString:MVWord(@"What you changed in it will be lost too.")] && kept && yes && gone() == 1 && !pane.rules.editing && !pane.home.attachedSheet, [NSString stringWithFormat:@"kept %d, asked %d, gone %lu: %@", kept, yes, (unsigned long)gone(), said]);
+  MVCheck(@"rule form: Delete in a form takes its rule out at the click, and the form closes with it", gone() == 1 && !pane.rules.editing && !pane.home.attachedSheet && !MVToastOf(pane.home), [NSString stringWithFormat:@"gone %lu, open %d", (unsigned long)gone(), pane.rules.editing]);
   [pane closeRules];
   [pane leaveHome];
 }

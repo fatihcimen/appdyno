@@ -10,8 +10,9 @@ import { sizeNow } from '@appdyno/ops';
 import type { A11yFinding, A11yScan } from '@appdyno/protocol';
 import type { WindowSession } from './controls.js';
 import { findingShown, namesOf, REWRITE } from './inspect-audit.js';
-import { theirBaseline } from './window-baseline.js';
+import { beforeWrite, theirBaseline } from './window-baseline.js';
 import type { windowSends } from './window-sends.js';
+import { undoable } from './window-undo.js';
 
 type Call = ReturnType<typeof windowSends>['call'];
 type Answer = Awaited<ReturnType<Call>>['answer'];
@@ -22,6 +23,7 @@ export const SWEEP_SAY = {
   measuring: 'Settings are not changed while a measure runs',
   writeRecording: 'No baseline file is written while recording',
   writeMeasuring: 'No baseline file is written while a measure runs',
+  putBack: 'The baseline file is as it was',
 };
 
 /** What `check_screen` answers of a sweep and of a baseline, as its data has them. */
@@ -152,13 +154,21 @@ export function windowSweep(
       return;
     }
     const args = { check: 'accessibility_baseline', baseline: b.path, ...standardOf(standard) };
-    // the person's click is the consent: the file is theirs, written where it is
+    const wrote = b.path === undefined ? undefined : beforeWrite(b.path);
+    // the file is the person's, written where it is
     const { answer, data } = await call('', 'check_screen', args, undefined, false, true);
     const written = (data as Checked | undefined)?.baseline;
+    const back = answer.ok ? wrote?.() : undefined;
+    const undo = () => {
+      back?.();
+      tell({ baselineWrite: 'done', ok: true, text: SWEEP_SAY.putBack });
+      o.judgeAgain(file);
+    };
     tell({
       baselineWrite: answer.ok ? 'done' : 'failed',
       ...answer,
       ...(answer.ok && written && { text: baselineLine(written, REWRITE) }),
+      ...(back && undoable('auditBaselineUpdate', undo)),
     });
     if (answer.ok) o.judgeAgain(file);
   };

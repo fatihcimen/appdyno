@@ -319,8 +319,6 @@ static void checkPanes(void) {
   [window configure:@{@"title": @"speed",
                       @"look": @{@"controls": @[@"home"]}}];
   [window setPicture:CGSizeMake(1206, 2622)];
-  // a pane is made as it is first wanted, and closing a window wants none: one never shown started nothing to ask about
-  MVCheck(@"panes: a window whose Network pane never showed closes at once, and makes none", [window windowShouldClose:window.nsWindow] && ![window.inspector madePane:MVPaneNetwork], nil);
   NSMutableArray<NSString *> *said = [NSMutableArray array];
   NSMutableArray<NSString *> *panes = [NSMutableArray array];
   for (NSInteger pane = 0; pane < MVPanes; pane++)

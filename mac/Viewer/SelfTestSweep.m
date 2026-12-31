@@ -327,12 +327,6 @@ static void sweepNetwork(MVWindow *window, NSSize size) {
   [window pokeClick:@"networkRule.0"];
   MVPump(0.05);
   look(home, @"window: network rule in its form");
-  [window pokeClick:@"networkGo"];
-  MVPump(0.1);
-  NSWindow *sheet = home.attachedSheet;
-  if (sheet) look(sheet, @"sheet: stop a capture");
-  else [of(gCut, @"sheet: stop a capture") addObject:[@"no sheet stood " stringByAppendingString:gVariant]];
-  if (sheet) [home endSheet:sheet returnCode:NSAlertThirdButtonReturn];
   MVSweepNetworkOpen(pane);
   if (size.width >= 1240) MVSweepNetworkActs(pane);
   [pane show:@{@"op": @"network",

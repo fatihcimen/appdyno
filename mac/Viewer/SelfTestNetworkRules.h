@@ -15,8 +15,6 @@ void MVRuleChoose(MVNetworkPane *pane, NSString *choice, NSString *title);
 BOOL MVRuleTried(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent, NSDictionary *said);
 /// Whatever is open in the form closed, what was typed in it dropped.
 void MVRuleDrop(MVNetworkPane *pane);
-/// Says yes to the question before a rule is deleted, and whether it was asked.
-BOOL MVRuleDelete(MVNetworkPane *pane);
 /// The parent set what was sent, or refused it.
 void MVRuleAnswered(MVNetworkPane *pane, NSArray<NSDictionary *> *sent, BOOL ok);
 /// What was sent last under that name.

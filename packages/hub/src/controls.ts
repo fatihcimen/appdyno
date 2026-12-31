@@ -61,6 +61,12 @@ export async function frontApp(device: Device) {
   return { app, mine: !!app && apps.some((a) => a.id === app), apps };
 }
 
+/** The app in front where it is a person's own. */
+export async function ownInFront(device: Device) {
+  const front = await frontApp(device).catch(() => undefined);
+  return front?.mine ? front.app : undefined;
+}
+
 /**
  * What a press came to, said once under the toolbar of its window, with the file it wrote for Show in Finder: a `note`
  * says how the device stands, in its capsule, for seconds.
@@ -216,6 +222,8 @@ function windowApps({ device, hardware, session, ready }: WindowParts, policy: P
     session().tell({
       op: 'apps',
       apps,
+      // on a person's phone, where nothing brings back what an app keeps, the pane asks before it removes one
+      ...(device.virtual && { virtual: true }),
       ...(done && name && { note: done.what(name), ...(done.caution && { caution: true }) }),
     });
   };

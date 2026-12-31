@@ -40,6 +40,13 @@ static void loopKeys(NSArray<NSView *> *parts) {
   for (NSUInteger i = 0; i < all.count; i++) all[i].nextKeyView = all[(i + 1) % all.count];
 }
 
+/// What an undo or a redo takes back, named in the window's words.
+static NSString *undoTitle(BOOL undo, NSUndoManager *deeds) {
+  NSString *name = undo ? deeds.undoActionName : deeds.redoActionName;
+  if (!name.length) return MVWord(undo ? @"Undo" : @"Redo");
+  return MVFormat(undo ? @"Undo %@" : @"Redo %@", @[MVWord(name)]);
+}
+
 @implementation MVOffscreenWindow
 @synthesize offscreen = _offscreen, poses = _poses;
 
@@ -114,10 +121,13 @@ static void loopKeys(NSArray<NSView *> *parts) {
   if (kept) [self setFrameOrigin:NSMakePoint(MVOffscreenAt, MVOffscreenAt)];
 }
 
-/// AppKit says Enter or Exit Full Screen in its own language: the window's words say it in the app's.
+/// AppKit says Enter or Exit Full Screen, and what Edit › Undo takes back, in its own language, which is English in a
+/// viewer run from a package, with no bundle to say what it speaks: the window's words say them in the app's.
 - (BOOL)validateMenuItem:(NSMenuItem *)item {
   BOOL valid = [super validateMenuItem:item];
   if (item.action == @selector(toggleFullScreen:)) item.title = MVWord(self.styleMask & NSWindowStyleMaskFullScreen ? @"Exit Full Screen" : @"Enter Full Screen");
+  BOOL undo = item.action == NSSelectorFromString(@"undo:");
+  if (undo || item.action == NSSelectorFromString(@"redo:")) item.title = undoTitle(undo, self.firstResponder.undoManager ?: self.undoManager);
   return valid;
 }
 @end

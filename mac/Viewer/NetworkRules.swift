@@ -12,6 +12,7 @@ private let ruleHigh = 40.0, rulesSide = 12.0
 @objc @implementation extension MVNetworkRules {
   var onSend: (([AnyHashable: Any]) -> Void)?
   var onClose: (() -> Void)?
+  var onBack: (() -> Void)?
   var onTakes: ((Set<String>?) -> Void)?
   var onShow: (() -> Void)?
   private let editor = RuleEditor()
@@ -106,6 +107,7 @@ private let ruleHigh = 40.0, rulesSide = 12.0
     editor.onSend = { [weak self] in self?.onSend?($0) }
     editor.onTakes = { [weak self] in self?.onTakes?($0) }
     editor.onClosed = { [weak self] in self?.formClosed() }
+    editor.onBack = { [weak self] in self?.formBack() }
     editor.fields.matches.onShow = { [weak self] in self?.onShow?() }
   }
 
@@ -153,7 +155,7 @@ private let ruleHigh = 40.0, rulesSide = 12.0
     editor.fields.hosts = hosts
   }
 
-  func leave(_ then: @escaping () -> Void) { editor.leave(then) }
+  func leave(_ then: () -> Void) { editor.leave(then) }
 
   func focus() {
     if editor.isOpen { editor.focus() } else { window?.makeFirstResponder(table) }
@@ -162,6 +164,13 @@ private let ruleHigh = 40.0, rulesSide = 12.0
   private final func formClosed() {
     lay()
     if editor.isFromRequest { onClose?() } else if window != nil { focus() }
+  }
+
+  /// A form left stands open again, wherever the window has gone since.
+  private final func formBack() {
+    lay()
+    onBack?()
+    editor.focus()
   }
 
   private func newRule() {
@@ -187,7 +196,7 @@ private let ruleHigh = 40.0, rulesSide = 12.0
     switch key {
     case "escape": closeRules()
     case "open" where rules.indices.contains(row): openRule(at: row)
-    case "delete" where rules.indices.contains(row): editor.askToRemove(rules[row])
+    case "delete" where rules.indices.contains(row): editor.removeNow(rules[row])
     default: return false
     }
     return true

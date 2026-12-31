@@ -17,8 +17,6 @@ import {
   checkApp,
   databasesOf,
   hiddenPref,
-  prefWrite,
-  prefWritten,
   queryOf,
   redactData,
   sizeText,
@@ -32,22 +30,11 @@ import { DeviceError } from '@appdyno/protocol';
 import { frontApp, stamp, type WindowSession } from './controls.js';
 import { appGroups, pullTo, SYSTEM_ENTRY } from './window-data-groups.js';
 import { openedIn } from './window-data-open.js';
+import { DATA_SAY, said } from './window-data-say.js';
+import { dataWrites } from './window-data-writes.js';
 import { settledScreens } from './screen-settled.js';
 
-/** What the pane is told in a person's words, which the window has in its own language too. */
-export const DATA_SAY = {
-  none: 'Open an app of yours to see its data',
-  reading: 'Reading the data of %@',
-  copying: 'Copying %@',
-  pulled: 'Copied to the Desktop',
-  pushed: 'Put %@ in %@',
-  binary: 'No text or picture to show: %@',
-  big: '%@ is too big to show here: Save copies it to the Desktop',
-  unsupported: "This device opens no app's data",
-  moved: "Another app's data is shown now: read it again before a change",
-  recording: 'A change stops the app: stop the recording first',
-  measuring: 'Not changed while a measure runs',
-};
+export { DATA_SAY };
 
 /** What a preview shows of a text, its first bytes: past them the file itself is what to read. */
 const PREVIEW_BYTES = 64 * 1024;
@@ -60,9 +47,6 @@ const cut = (v: string) => (v.length > VALUE_CHARS ? `${v.slice(0, VALUE_CHARS)}
 const MOST_ENTRIES = 2_000;
 const PICTURE = /\.(png|jpe?g|gif|heic|webp|tiff?|bmp)$/i;
 const DATABASE = /\.(db|sqlite3?|store)$/i;
-
-const said = (words: string, ...values: string[]) =>
-  values.reduce((s, v) => s.replace('%@', v), words);
 
 /** Each file and folder as the tree shows it, folders first, a folder with what its files come to, sizes as an agent reads them. */
 function treeRows(entries: DataEntry[]) {
@@ -365,21 +349,6 @@ export function windowData(
     };
   };
 
-  /** A person's edit, set here: what a removal asks of them they answered in the pane, and nothing is put back. */
-  const set = async (m: ViewerControl<'dataSet'>) => {
-    if (o.recording() || o.measuring()) {
-      tell({ ok: false, text: o.recording() ? DATA_SAY.recording : DATA_SAY.measuring });
-      return;
-    }
-    const pkg = await heldFor(m.app);
-    const own = data();
-    const value = m.value ?? null;
-    const w = await prefWrite(own, { app: pkg, path: m.file, key: m.key, value });
-    await own.setPref(pkg, w.name, m.key, w.typed);
-    tell({ ok: true, text: await prefWritten(policy, own, pkg, w.name, m.key, w.typed) });
-    await prefs(pkg);
-  };
-
   /** What the pane chose, or the whole data where it chose none, into a new folder on the Desktop. */
   const pull = async (path: string | undefined) => {
     const pkg = await held();
@@ -389,18 +358,20 @@ export function windowData(
     tell({ ok: true, text: DATA_SAY.pulled, pulled: to });
   };
 
-  const push = async (m: ViewerControl<'dataPush'>) => {
-    const pkg = await heldFor(m.app);
-    const to = dataPath(m.folder ? `${m.folder}/${basename(m.file)}` : basename(m.file));
-    await data().copyIn(pkg, m.file, to);
-    tell({ ok: true, text: said(DATA_SAY.pushed, basename(m.file), m.folder || pkg) });
-    await files(pkg);
-  };
-
   const reveal = async () => {
     const local = await data().local?.(await held());
     if (local) tell({ reveal: local });
   };
+
+  const writes = dataWrites(policy, data, tell, {
+    ...o,
+    copies: folder,
+    heldFor,
+    /** The part a change is in read again, where the app it was made in is still the one shown. */
+    again: async (pkg, part) => {
+      if (pkg === (await held())) await (part === 'prefs' ? prefs : files)(pkg);
+    },
+  });
 
   const controls: Record<string, (m: WindowControl) => Promise<void>> = {
     dataRead: (m) => read((m as Read).part, false, (m as Read).group),
@@ -411,9 +382,9 @@ export function windowData(
       real = (m as ViewerControl<'dataReal'>).on;
       return Promise.resolve();
     },
-    dataSet: (m) => set(m as ViewerControl<'dataSet'>),
+    dataSet: (m) => writes.set(m as ViewerControl<'dataSet'>),
     dataPull: (m) => pull((m as ViewerControl<'dataPull'>).path),
-    dataPush: (m) => push(m as ViewerControl<'dataPush'>),
+    dataPush: (m) => writes.push(m as ViewerControl<'dataPush'>),
     dataReveal: reveal,
   };
 

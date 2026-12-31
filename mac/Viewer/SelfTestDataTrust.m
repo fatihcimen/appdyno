@@ -83,34 +83,6 @@ static void checkLate(MVDataPane *pane) {
   MVCheck(@"data: a file or a table that comes once another row is chosen is not shown as that row's", [file containsString:@"second"] && [pane.preview hasSuffix:@"hello"], [NSString stringWithFormat:@"%@ | %@", file, pane.preview]);
 }
 
-/// The answer to a question is for what it asked of, though the parts were read again while it stood.
-static void checkAsked(MVWindow *window, MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
-  [pane show:prefsOf(@"hello")];
-  [pane choosePart:MVDataPrefs];
-  [pane choose:@"p:dev.app\ngreeting"];
-  [sent removeAllObjects];
-  [pane remove:pane];
-  MVPump(0.2);
-  [pane show:prefsOf(@"changed")];
-  MVSheetSays(window, NSAlertFirstButtonReturn, nil);
-  MVCheck(@"data: Remove removes the key it asked of, the preferences read again meanwhile", [sent.lastObject[@"name"] isEqual:@"dataSet"] && [sent.lastObject[@"key"] isEqual:@"greeting"], sent.description);
-  [pane show:filesOf(@"dev.app", NO)];
-  [pane choosePart:MVDataFiles];
-  [pane choose:@"f:Documents/a.txt"];
-  [sent removeAllObjects];
-  [pane pushPicked:@"/tmp/appdyno-elsewhere/b.txt"];
-  MVPump(0.2);
-  [pane show:filesOf(@"dev.other", NO)];
-  MVSheetSays(window, NSAlertFirstButtonReturn, nil);
-  MVCheck(@"data: Replace puts the file in the folder and the app it asked of, another app's files read meanwhile", [sent.lastObject[@"folder"] isEqual:@"Documents"] && [sent.lastObject[@"app"] isEqual:@"dev.app"], sent.description);
-  [pane show:filesOf(@"dev.app", YES)];
-  [sent removeAllObjects];
-  [pane pushPicked:@"/tmp/appdyno-elsewhere/c.txt"];
-  MVPump(0.2);
-  NSArray<NSString *> *says = MVSheetSays(window, NSAlertSecondButtonReturn, nil);
-  MVCheck(@"data: with files it does not list, one pushed asks before it takes the place of one of its name", [says containsObject:MVFormat(@"Replace %@?", @[@"c.txt"])] && !sent.count, [NSString stringWithFormat:@"%@ | %@", says, sent]);
-}
-
 /// The preferences told again as the pane reads them by itself: `prefs` with more after them, or in place of them.
 static NSDictionary *prefsAs(NSArray<NSDictionary *> *prefs) {
   NSMutableDictionary *told = [prefsOf(@"") mutableCopy];
@@ -264,7 +236,6 @@ void MVCheckDataTrust(MVWindow *window, MVDataPane *pane) {
   checkMasked(pane, sent);
   checkForgets(window, pane, sent);
   checkLate(pane);
-  checkAsked(window, pane, sent);
   checkKeyKept(pane);
   checkShownKept(pane, sent);
   checkOffRefused(pane);

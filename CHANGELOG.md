@@ -13,6 +13,9 @@
 - A simulator's own "Open in …?" is answered for any app that holds the link's scheme: with no app selected, with another one selected, and for a link sent from the Mac app. It was answered for the selected app only, and stood there for a person otherwise.
 - With nothing asked before a build, `manage_app` `build_and_run` takes no project from a folder that `transfer_files` `pull` filled, nor from appdyno's own folders for what its tools make, and `set_device` `certificate` trusts no file from there. A pull goes in no folder that a build runs from, as `scripts` or `Pods`.
 - An agent can download what an Android emulator is made of once Google's terms are accepted on this Mac, and is never asked again: in Android Studio or the SDK Manager, by the Mac app's **New Emulator**, or by the new `appdyno tools accept-license`. Until then the download is refused, naming that command, since the terms are yours to accept. An iOS runtime, which has none, is downloaded at once.
+- **The Mac app no longer asks "are you sure?"** either. It stops or starts a capture, deletes a rule, removes a preference, replaces an app's file, updates an accessibility baseline, trusts a certificate and forgets a Figma token at the click. What can be taken back says so with **Undo**, for 12 seconds beside what was done and longer in the Edit menu (⌘Z). It still asks before it removes an app from a real phone, or the pool's devices.
+- A capture stopped in the Mac app that had rules or a slowed network says what ended with it, and **Start Again** starts it with them. A new capture still offers to save the requests that were pinned in the last one.
+- `capture_network` `rule` takes several `rules`: they go where that one rule was, in their order. It took one line, or none to take the rule out.
 
 ### Fixed
 

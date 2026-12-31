@@ -28,6 +28,9 @@
   _rules.onClose = ^{
     [weak closeRules];
   };
+  _rules.onBack = ^{
+    [weak openRules];
+  };
   _rules.onShow = ^{
     [weak showNextTaken];
   };
@@ -103,7 +106,7 @@
 
 - (void)fillRule:(NSDictionary *)told {
   __weak MVNetworkPane *weak = self;
-  // one a person is writing is not written over unasked
+  // one a person is writing is offered back
   [self.rules leave:^{
     MVNetworkPane *pane = weak;
     if (!pane) return;

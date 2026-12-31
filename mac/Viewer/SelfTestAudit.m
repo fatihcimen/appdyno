@@ -54,59 +54,24 @@ static void chooseMore(MVAuditPane *pane, NSString *name) {
   MVPump(0.1);
 }
 
-/// The question answered by Escape where `button` is nil, a real key, else by Return's button, which must be `button`: nil
-/// once gone, else why not. A test's window, kept behind, is never key: posed so, its sheet takes Escape as a person's,
-/// but AppKit gives Return to the default button only in a window truly key: that button is read where AppKit keeps it,
-/// and clicked once the sheet stands. One unanswered is ended.
-static NSString *_Nullable press(MVWindow *window, NSString *_Nullable button) {
-  NSWindow *sheet = window.nsWindow.attachedSheet;
-  NSView *returns = sheet.defaultButtonCell.controlView;
-  NSString *named = button ? @"Return's button" : @"Escape", *why = [NSString stringWithFormat:@"Return's button is %@, not %@", returns.identifier ?: @"none", button];
-  if (!sheet) return [NSString stringWithFormat:@"no sheet stood to take %@", named];
-  if (!button || [returns.identifier isEqual:button]) {
-    NSEvent *escape = [NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:sheet.windowNumber context:nil characters:@"\033" charactersIgnoringModifiers:@"\033" isARepeat:NO keyCode:53];
-    if (button) MVSheetIn(window.nsWindow, NULL);
-    MVSheetPoseKey(sheet, ^{
-      if (button) MVClickControl(sheet, returns, button);
-      else if (![sheet performKeyEquivalent:escape]) [sheet sendEvent:escape];
-    });
-    // answered, it slides out over passes of its own
-    if (MVPumpUntil(5, ^BOOL {
-          return window.nsWindow.attachedSheet != sheet;
-        }))
-      return nil;
-    why = [NSString stringWithFormat:@"%@ left the sheet standing, %@", named, NSStringFromRect(sheet.frame)];
-  }
-  if (window.nsWindow.attachedSheet == sheet) [window.nsWindow endSheet:sheet returnCode:NSModalResponseAbort];
-  MVPump(0.1);
-  return why;
-}
-
-/// Update Baseline… asks the parent what it would write first, then the person, by name, with no default: Escape
-/// writes nothing, and Update asks to write the file shown, by the standard shown.
+/// Update Baseline writes the file shown at once, by the standard shown; what it put in and took out is said under the
+/// toolbar with Undo, which the parent is asked for by the deed's number.
 static void checkUpdate(MVWindow *window, MVAuditPane *pane, NSMutableArray<NSDictionary *> *sent, NSString *file) {
   NSMenuItem *update = [pane valueForKey:@"_update"];
   chooseMore(pane, @"auditBaselineUpdate");
-  MVCheck(@"audit: Update Baseline… asks what it would write first, and holds itself", [sent.lastObject isEqual:@{@"op": @"control", @"name": @"auditBaselinePreview"}] && !update.enabled, sent.description);
-  NSDictionary *preview = @{@"op": @"answer",
-                            @"name": @"accessibility",
-                            @"baselinePreview": @{@"ok": @YES, @"file": file, @"added": @[@"7kq2"], @"removed": @[@{@"id": @"x9pa",
-                                                                                                                    @"rule": @"text-contrast",
-                                                                                                                    @"criteria": @[@"1.4.11"],
-                                                                                                                    @"anchor": @"#icon_back"}]}};
-  [sent removeAllObjects];
-  [pane show:preview];
-  NSString *cut = nil;
-  NSString *asked = [MVSheetSays(window, 0, &cut) componentsJoinedByString:@"\n"];
-  NSString *returns = window.nsWindow.attachedSheet.defaultButtonCell.controlView.identifier;
-  NSString *notKept = returns ? [@"Return is " stringByAppendingString:returns] : press(window, nil);
-  NSArray<NSString *> *wants = @[MVWord(@"Update the baseline file?"), MVFormat(@"Puts in %@:", @[MVCount(1)]), @"“Faint text” · 1.4.3", MVFormat(@"Takes out %@, no longer found here:", @[MVCount(1)]), @"#icon_back · 1.4.11", [NSString stringWithFormat:@"button: %@\nbutton: %@", MVWord(@"Cancel"), MVWord(@"Update")]];
-  BOOL says = YES;
-  for (NSString *want in wants) says = says && [asked containsString:want];
-  MVCheck(@"audit: it says what the write puts in and takes out, by name; Return answers nothing, and Escape writes nothing", says && !notKept && !cut.length && !sent.count && update.enabled, [NSString stringWithFormat:@"%@ / cut %@; %@, sent %lu, Update offered %d", asked, cut, notKept ?: @"Escape pressed", (unsigned long)sent.count, update.enabled]);
-  [pane show:preview];
-  MVSheetSays(window, NSAlertFirstButtonReturn, nil);
-  MVCheck(@"audit: Update writes the file shown, by the standard shown, and holds itself", [sent.lastObject isEqual:@{@"op": @"control", @"name": @"auditBaselineUpdate", @"file": file, @"standard": @"wcag22-aa"}] && !update.enabled, sent.description);
+  MVCheck(@"audit: Update Baseline writes the file shown at once, by the standard shown, and holds itself", [sent.lastObject isEqual:@{@"op": @"control", @"name": @"auditBaselineUpdate", @"file": file, @"standard": @"wcag22-aa"}] && !window.nsWindow.attachedSheet && !update.enabled, sent.description);
+  NSString *written = [NSString stringWithFormat:@"%@ written: 1 put in, 0 taken out", file];
+  [[window.inspector answering:@"accessibility"] show:@{@"op": @"answer",
+                                                        @"name": @"accessibility",
+                                                        @"baselineWrite": @"done",
+                                                        @"ok": @YES,
+                                                        @"text": written,
+                                                        @"undo": @7,
+                                                        @"undoes": @"auditBaselineUpdate"}];
+  MVToastView *toast = MVToastOf(window.nsWindow);
+  NSString *said = toast.words;
+  [toast.action performClick:nil];
+  MVCheck(@"audit: what it wrote is said with Undo, which puts the file back as it was", [said isEqual:MVCapitalized(MVSentence(written))] && [toast.action.title isEqual:MVWord(@"Undo")] && [sent.lastObject isEqual:@{@"op": @"control", @"name": @"undo", @"id": @7}] && pane.head.band.hidden && update.enabled, [NSString stringWithFormat:@"%@ / %@", said, sent.lastObject]);
 }
 
 void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
@@ -262,24 +227,15 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
   [sent removeAllObjects];
   NSButton *settings = (NSButton *)MVFindControl(pane, @"auditSweep");
   chooseMore(pane, @"auditSweep:text");
-  NSString *asked = [MVSheetSays(window, NSAlertFirstButtonReturn, nil) componentsJoinedByString:@"\n"];
-  MVCheck(@"audit: a setting chosen under ⋯ asks first, by its name, and Check asks for it by the standard shown", [asked containsString:MVWord(@"Check the screen with settings?")] && [asked containsString:MVFormat(@"Changes %@, then restores it.", @[MVWord(@"Largest Text")])] && [sent.lastObject isEqual:@{@"op": @"control",
-                                                                                                                                                                                                                                                                                                                    @"name": @"auditSweep",
-                                                                                                                                                                                                                                                                                                                    @"settings": @[@"text"],
-                                                                                                                                                                                                                                                                                                                    @"standard": @"wcag22-aa"}],
-          [NSString stringWithFormat:@"%@ / %@", asked, sent]);
+  MVCheck(@"audit: a setting chosen under ⋯ is checked with at once, by the standard shown", !window.nsWindow.attachedSheet && [sent.lastObject isEqual:@{@"op": @"control",
+                                                                                                                                                             @"name": @"auditSweep",
+                                                                                                                                                             @"settings": @[@"text"],
+                                                                                                                                                             @"standard": @"wcag22-aa"}],
+          sent.description);
   [sent removeAllObjects];
   [window pokeClick:@"auditSweep"];
   MVPump(0.1);
-  // Escape asks for nothing, and Return's button asks for each setting. The alert stands Cancel first whichever way its
-  // buttons were added, and gives them their keys as it shows: they are read by what Escape and Return's button do
-  asked = [MVSheetSays(window, 0, nil) componentsJoinedByString:@"\n"];
-  NSString *notEscaped = press(window, nil);
-  NSString *five = [NSString stringWithFormat:@"%@\n%@", MVFormat(@"Changes %@ settings, each restored after.", @[MVCount(5)]), [@[MVWord(@"Largest Text"), MVWord(@"The Other Appearance"), MVWord(@"Increase Contrast"), MVWord(@"Bold Text"), MVWord(@"Landscape")] componentsJoinedByString:@", "]];
-  MVCheck(@"audit: Check With Settings… asks first how many settings it changes, each restored after, by name, and Escape, as Cancel, asks for nothing", [asked containsString:five] && [asked containsString:[@"button: " stringByAppendingString:MVWord(@"Check")]] && [asked containsString:[@"button: " stringByAppendingString:MVWord(@"Cancel")]] && !notEscaped && !sent.count, [NSString stringWithFormat:@"%@ / %@, sent %@", asked, notEscaped ?: @"Escape answered it", sent]);
-  [window pokeClick:@"auditSweep"];
-  NSString *notReturned = press(window, @"auditSweepCheck");
-  MVCheck(@"audit: Return's button on the sweep question is Check, and a click on it asks for each setting", !notReturned && [sent.lastObject[@"settings"] isEqual:@[@"text", @"dark", @"contrast", @"bold", @"landscape"]], [NSString stringWithFormat:@"%@, sent %@", notReturned ?: @"Check clicked", sent]);
+  MVCheck(@"audit: Check With Settings checks with each setting at the click", !window.nsWindow.attachedSheet && [sent.lastObject[@"settings"] isEqual:@[@"text", @"dark", @"contrast", @"bold", @"landscape"]], sent.description);
   id<MVAsks> answers = [window.inspector answering:@"accessibility"];
   [answers show:@{@"op": @"answer", @"name": @"accessibility", @"sweep": @"running"}];
   [answers show:@{@"op": @"answer", @"name": @"accessibility", @"line": @"Text 2.0: setting"}];
@@ -376,10 +332,8 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
   [pane chooseBaseline:@"/p/other.json"];
   MVCheck(@"audit: a file chosen is sent as the app's baseline", [sent.lastObject isEqual:@{@"op": @"control", @"name": @"auditBaseline", @"file": @"/p/other.json"}], sent.description);
   chooseMore(pane, @"auditSweep:text");
-  MVSheetSays(window, NSAlertFirstButtonReturn, nil);
   MVCheck(@"audit: a check with settings is judged against the baseline file too", [sent.lastObject[@"baseline"] isEqual:file], sent.description);
   checkUpdate(window, pane, sent, file);
-  MVCheckAuditAsked(window, sent, file);
   NSString *written = [NSString stringWithFormat:@"%@ written: 1 put in, 0 taken out", file];
   [answers show:@{@"op": @"answer",
                   @"name": @"accessibility",

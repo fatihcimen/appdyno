@@ -119,13 +119,12 @@ static NSString *const kBodiesKept = @"networkBodies";
   _parts = nil;
 }
 
-/// One at a time: a second press would race the first for what the pane says. Stop asks first where it would end what
-/// a person may not mean to lose.
+/// One at a time: a second press would race the first for what the pane says. Each does at once what it says.
 - (void)go:(id)sender {
   if (_answer.waiting) return;
   if (_har) return [self closeHar];
-  if (_capturing) return [self askStop];
-  [self askStart];
+  if (_capturing) return [self stop];
+  [self start];
 }
 
 - (void)start {
@@ -133,6 +132,7 @@ static NSString *const kBodiesKept = @"networkBodies";
   if (chosen < 0 || chosen >= (NSInteger)_ways.count) return;
   if ([_ways[chosen] isEqual:MVNetworkWifi]) return [self connectPhone];
   _asksStart = YES;
+  _pinsLeft = _pins.count;
   _unstarted = nil;
   [self foot:@{@"sending": MVWord(@"Starting the capture")}];
   [self layOut];

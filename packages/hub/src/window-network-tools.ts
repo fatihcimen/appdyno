@@ -1,4 +1,4 @@
-import { rmSync } from 'node:fs';
+import { constants, copyFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { stateDir, type Device, type NetworkEntry } from '@appdyno/core';
 import { captures, wayOf, openHar, shownEntry, type HarFile, type Policy } from '@appdyno/ops';
@@ -8,8 +8,9 @@ import { type CopyForm } from './window-network-copy.js';
 import { endedMeanwhile } from './window-network-ended.js';
 import { hitsOf, MOST_FOUND, wordsOf } from './window-network-find.js';
 import type { KeptSearch } from './window-network-har.js';
-import { networkSaves, SAVED, type SaveTo } from './window-network-save.js';
+import { networkSaves, SAVED, stampNow, type SaveTo } from './window-network-save.js';
 import { type Comparing, NO_REQUEST, networkShows, type Whole } from './window-network-shows.js';
+import { undoable } from './window-undo.js';
 
 type Called = {
   answer: { ok: boolean; text: string };
@@ -96,6 +97,34 @@ function keptCapture(serial: string) {
   };
 }
 
+/** What was pinned of the capture before the one that runs, while it can still be saved. */
+function pinsAside(
+  stopped: ReturnType<typeof keptCapture>,
+  saves: ReturnType<typeof networkSaves>,
+) {
+  const aside = `${stopped.keptFile}.before`;
+  const endAside = () => {
+    rmSync(aside, { force: true });
+  };
+  return {
+    /**
+     * Those a person pinned of the capture that is kept, put aside as another begins and takes its place; how they are
+     * saved after all goes with the start's answer, once. Nothing where none is pinned, or the file has none of them.
+     */
+    setAside: (ids: readonly number[]) => {
+      const places = ids.length > 0 ? stopped.placesOf(ids) : undefined;
+      if (!places?.length || !stopped.kept()) return undefined;
+      copyFileSync(stopped.keptFile, aside, constants.COPYFILE_FICLONE);
+      return () =>
+        undoable('networkStart', async ({ file }) => {
+          await saves.someOf(aside, places, { stamp: stampNow(), file }, ids.length);
+          endAside();
+        });
+    },
+    endAside,
+  };
+}
+
 /**
  * What a person does with one request in the Network pane beyond reading the list: see it whole, copy it as a command,
  * make a rule of its answer, and keep the capture as a file. All of it is read from the capture an agent reads.
@@ -118,6 +147,7 @@ export function networkTools(
   );
   const stopped = keptCapture(device.serial);
   const saves = networkSaves(policy, answer);
+  const { setAside, endAside } = pinsAside(stopped, saves);
 
   const whole = async (id: number): Promise<Whole | undefined> => {
     const c = captures.read(device.serial);
@@ -195,7 +225,7 @@ export function networkTools(
     showCompared,
 
     entries,
-    har,
+    setAside,
     keptFile: stopped.keptFile,
     keep: stopped.keep,
     kept: stopped.kept,
@@ -219,6 +249,11 @@ export function networkTools(
       );
     },
     forget: stopped.forget,
+    /** The window closed: nothing of any capture stays. */
+    end: () => {
+      stopped.forget();
+      endAside();
+    },
 
     /**
      * A socket's or a stream's messages by the op an agent reads them with, `words` choosing among them as its

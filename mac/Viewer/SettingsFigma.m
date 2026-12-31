@@ -5,7 +5,7 @@
 #import "Network.h"
 #import "SettingsParts.h"
 #import "Style.h"
-#import "Updates.h"
+#import "Undo.h"
 #import "Words.h"
 
 /// The scopes appdyno uses, by Figma's names, each with a person's words: a frame read, its file's version, a comment.
@@ -88,7 +88,7 @@ static NSStackView *beside(NSArray<NSView *> *views) {
     _token = (NSSecureTextField *)field([NSSecureTextField new], @"figmaToken", @"Paste a personal access token", self);
     _token.accessibilityLabel = MVWord(@"Figma token");
     _save = MVSettingsButton(@"Save", @"figmaSave", self, @selector(save:));
-    _forget = MVSettingsButton(@"Forget…", @"figmaForget", self, @selector(forget:));
+    _forget = MVSettingsButton(@"Forget", @"figmaForget", self, @selector(forget:));
     _saved = MVSettingsNote(@"");
     NSTextField *make = MVSettingsNote(@"Make one in Figma, in Settings › Security. Figma tokens last at most 90 days.");
     _view = MVSettingsPage(@[@[MVSettingsName(@"Token:"), _token], @[NSNull.null, beside(@[_save, _forget])], @[NSNull.null, _saved], @[NSNull.null, make]]);
@@ -168,7 +168,7 @@ static NSStackView *beside(NSArray<NSView *> *views) {
   NSString *said = [answer[@"said"] isKindOfClass:NSString.class] ? answer[@"said"] : nil;
   _mark.image = said ? MVSymbol(ok ? @"checkmark.circle.fill" : @"xmark.octagon.fill", ok ? MVGreen() : MVRed(), 13, NSFontWeightRegular) : nil;
   _mark.hidden = !said;
-  NSDictionary<NSString *, NSString *> *waits = @{@"save": @"Saving…", @"scopes": @"Saving…", @"forget": @"Forgetting…", @"test": @"Asking Figma…", @"clear": @"Clearing…"};
+  NSDictionary<NSString *, NSString *> *waits = @{@"save": @"Saving…", @"scopes": @"Saving…", @"forget": @"Forgetting…", @"undo": @"Saving…", @"test": @"Asking Figma…", @"clear": @"Clearing…"};
   _answer.stringValue = _waiting ? MVWord(waits[_waiting] ?: @"") : said ? MVCapitalized(MVWord(said))
                                                                          : @"";
   _answer.hidden = !_answer.stringValue.length;
@@ -177,7 +177,10 @@ static NSStackView *beside(NSArray<NSView *> *views) {
 - (void)heard:(NSNotification *)note {
   NSString *to = MVFigma.shared.answer[@"to"];
   // a status asked as another window showed answers no ask of this pane's
-  if (_waiting && [to isEqual:_waiting]) _waiting = nil;
+  if (_waiting && [to isEqual:_waiting]) {
+    _waiting = nil;
+    if ([MVFigma.shared.answer[@"undo"] isKindOfClass:NSNumber.class]) [self offerBack:MVFigma.shared.answer[@"undo"]];
+  }
   if (_made == parts()) [self refresh];
 }
 
@@ -194,18 +197,16 @@ static NSStackView *beside(NSArray<NSView *> *views) {
   [self ask:@"save" with:@{@"token": token} scopes:YES];
 }
 
+/// Forgotten at once; for a minute after it can be put back, by the window's own Undo.
 - (void)forget:(NSButton *)sender {
-  NSAlert *alert = [NSAlert new];
-  alert.messageText = MVWord(@"Forget the saved Figma token?");
-  alert.informativeText = MVWord(@"Appdyno will need a token pasted again to read frames from Figma. The token still works until you revoke it in Figma.");
-  [alert addButtonWithTitle:MVWord(@"Forget")];
-  MVAlertCancel(alert, @"figmaForgetCancel");
-  alert.buttons.firstObject.identifier = @"figmaForgetSure";
-  alert.buttons.firstObject.hasDestructiveAction = YES;
-  [alert beginSheetModalForWindow:sender.window
-                completionHandler:^(NSModalResponse answer) {
-                  if (answer == NSAlertFirstButtonReturn) [self ask:@"forget" with:nil scopes:NO];
-                }];
+  [self ask:@"forget" with:nil scopes:NO];
+}
+
+- (void)offerBack:(NSNumber *)undo {
+  __weak MVFigmaSettings *weak = self;
+  MVToastUndo(_view.window, MVWord(@"Token forgotten. It still works until you revoke it in Figma."), @"Undo", @"Forget Token", ^{
+    [weak ask:@"undo" with:@{@"id": undo} scopes:NO];
+  });
 }
 
 - (void)ticked:(NSButton *)sender {

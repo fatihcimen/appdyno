@@ -3,6 +3,7 @@
 #import "SelfTestNetworkRules.h"
 #import "Place.h"
 #import "SelfTestNetworkCompare.h"
+#import "Toast.h"
 #import "WindowParts.h"
 #import "Words.h"
 #import <Carbon/Carbon.h>
@@ -61,15 +62,7 @@ BOOL MVRuleTried(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent, NSDi
 
 void MVRuleDrop(MVNetworkPane *pane) {
   [pane.rules leave:^{}];
-  [MVFindControl(pane.home.attachedSheet.contentView, @"networkRuleLeaveDrop") performClick:nil];
-  MVPump(0.2);
-}
-
-BOOL MVRuleDelete(MVNetworkPane *pane) {
-  NSButton *yes = MVFindControl(pane.home.attachedSheet.contentView, @"networkRuleRemoveGo");
-  [yes performClick:nil];
-  MVPump(0.2);
-  return yes != nil;
+  [MVToastOf(pane.home) leave];
 }
 
 void MVRuleAnswered(MVNetworkPane *pane, NSArray<NSDictionary *> *sent, BOOL ok) {
@@ -281,9 +274,8 @@ static void checkSaves(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
   MVCheck(@"rules: and is sent as one new rule", [MVRuleSent(sent, @"networkRuleSave") isEqual:added], [MVRuleSent(sent, @"networkRuleSave") description]);
   press(window, @"networkRule.1");
   press(window, @"networkRuleRemove");
-  BOOL asked = MVRuleDelete(pane);
   NSDictionary *removed = @{@"op": @"control", @"name": @"networkRuleRemove", @"id": @"bb2222"};
-  MVCheck(@"rules: and one is removed by its name, once a person says so, the rest left as they are", asked && [sent.lastObject isEqual:removed] && !rules.editing, [sent.lastObject description]);
+  MVCheck(@"rules: and one is removed by its name at the click, the rest left as they are", !pane.home.attachedSheet && [sent.lastObject isEqual:removed] && !rules.editing, [sent.lastObject description]);
 }
 
 /// As a list takes the keyboard: the arrow keys choose, Return opens, Delete takes out the one chosen, Esc closes.
@@ -302,9 +294,9 @@ static void checkKeys(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
   BOOL back = !rules.editing && !rules.hidden && pane.home.firstResponder == table && table.selectedRow == 1;
   [sent removeAllObjects];
   keyed(pane.home, NSDeleteCharacter, kVK_Delete);
-  BOOL deleted = MVRuleDelete(pane) && [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"networkRuleRemove", @"id": @"bb2222"})];
+  BOOL deleted = !pane.home.attachedSheet && [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"networkRuleRemove", @"id": @"bb2222"})];
   keyed(pane.home, 0x1B, kVK_Escape);
-  MVCheck(@"rules: the arrow keys choose a rule, Return opens it, Delete asks and takes it out, and Esc closes the form and then the rules", down && opened && back && deleted && rules.hidden, [NSString stringWithFormat:@"down %d, opened %d, back %d, deleted %d, hidden %d", down, opened, back, deleted, rules.hidden]);
+  MVCheck(@"rules: the arrow keys choose a rule, Return opens it, Delete takes it out, and Esc closes the form and then the rules", down && opened && back && deleted && rules.hidden, [NSString stringWithFormat:@"down %d, opened %d, back %d, deleted %d, hidden %d", down, opened, back, deleted, rules.hidden]);
   press(window, @"networkShowRules");
 }
 
@@ -375,38 +367,35 @@ static void checkOthers(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   MVRuleAnswered(pane, sent, YES);
 }
 
-/// A form a person changed asks before it closes, whatever closes it.
+/// A form a person changed closes at once, whatever closes it, and stands again as it was typed by the Undo said with it.
 static void checkLeaves(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
   MVNetworkRules *rules = pane.rules;
   [pane show:holding(@[first(), second()], nil)];
   press(window, @"networkRule.0");
   press(window, @"networkRuleCancel");
-  BOOL still = !rules.editing && !pane.home.attachedSheet;
+  BOOL still = !rules.editing && !MVToastOf(pane.home);
   press(window, @"networkRule.0");
   MVRuleType(pane, @"networkRuleStatus", @"500");
   press(window, @"networkRuleCancel");
-  NSWindow *asks = pane.home.attachedSheet;
   MVLook(window, @"rules-leave");
-  [(NSButton *)MVFindControl(asks.contentView, @"networkRuleLeaveCancel") performClick:nil];
-  MVPump(0.2);
-  BOOL kept = asks && rules.editing && [rules.form[@"status"] isEqual:@"500"];
-  // the toolbar's button closes them all, and asks the same
+  MVToastView *toast = MVToastOf(pane.home);
+  BOOL closed = !rules.editing && !pane.home.attachedSheet && [toast.words isEqual:MVWord(@"Rule closed without saving it")] && [toast.action.title isEqual:MVWord(@"Undo")];
+  [toast.action performClick:nil];
+  BOOL back = rules.editing && [rules.form[@"status"] isEqual:@"500"] && [control(pane, @"networkRuleSave") isEnabled];
+  // the toolbar's button closes them all, and ⌘Z brings back the form in its place, the rule still by its name
   [control(pane, @"networkShowRules") performClick:nil];
   MVPump(0.2);
-  [sent removeAllObjects];
-  [(NSButton *)MVFindControl(pane.home.attachedSheet.contentView, @"networkRuleLeaveSave") performClick:nil];
+  BOOL all = !rules.editing && rules.hidden;
+  NSString *menu = pane.home.undoManager.undoActionName;
+  [pane.home.undoManager undo];
   MVPump(0.2);
+  [sent removeAllObjects];
+  press(window, @"networkRuleSave");
   NSDictionary *saved = MVRuleSent(sent, @"networkRuleSave");
   MVRuleAnswered(pane, sent, YES);
-  BOOL closed = [saved[@"form"][@"status"] isEqual:@"500"] && !rules.editing && rules.hidden;
-  press(window, @"networkShowRules");
-  press(window, @"networkRule.0");
-  MVRuleType(pane, @"networkRuleStatus", @"501");
-  press(window, @"networkRuleCancel");
-  [sent removeAllObjects];
-  [MVFindControl(pane.home.attachedSheet.contentView, @"networkRuleLeaveDrop") performClick:nil];
-  MVPump(0.2);
-  MVCheck(@"rules: a form a person changed asks before it closes: kept, saved first, or left; one not changed closes at once", still && kept && closed && !rules.editing && !MVRuleSent(sent, @"networkRuleSave"), [NSString stringWithFormat:@"at once %d, kept %d, saved %d: %@", still, kept, closed, saved]);
+  BOOL again = [saved[@"form"][@"status"] isEqual:@"500"] && [saved[@"id"] isEqual:@"aa1111"] && !rules.editing;
+  MVCheck(@"rules: a form a person changed closes at once, said with Undo, which opens it as it was typed; so does ⌘Z, by its name; one not changed closes with no word", still && closed && back && all && again && [menu isEqual:MVWord(@"Close Rule")], [NSString stringWithFormat:@"at once %d, closed %d “%@”, back %d, all %d, “%@”, again %d: %@", still, closed, toast.words, back, all, menu, again, saved]);
+  [pane show:holding(@[first(), second()], nil)];
 }
 
 void MVCheckNetworkRules(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {

@@ -93,7 +93,7 @@ export function certificateSends(
       }
     },
 
-    /** The one the person was shown, by its SHA-256, trusted: their click is the yes the op would ask for. */
+    /** The one the pane read, by its SHA-256, trusted: the file a person picked is what they asked for. */
     deviceCaTrust: async ({ args }: ViewerControl<'deviceCaTrust'>) => {
       const file = String(args.file);
       const sha256 = String(args.sha256);

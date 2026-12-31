@@ -6,6 +6,7 @@
 #import "Place.h"
 #import "SelfTest.h"
 #import "SelfTestNetworkCompare.h"
+#import "Toast.h"
 #import "Words.h"
 
 /// Requests as a capture lists them, by their numbers, the last of them under way.
@@ -238,21 +239,12 @@ static void checkWhere(MVNetworkPane *pane) {
   MVCheck(@"keep: a stopped capture keeps too while its requests are held here, and one that is not says why it cannot", stopped && [gone isEqual:@"Requires an active capture"] && [lost isEqual:gone], [NSString stringWithFormat:@"%d %@ %@", stopped, gone, lost]);
 }
 
-/// The names of a sheet's buttons, and one of them pressed.
-static NSString *pressIn(NSWindow *home, NSString *name) {
-  NSMutableArray<NSString *> *names = [NSMutableArray array];
-  for (NSString *one in @[@"networkSaveStart", @"networkStartNow", @"networkStartCancel"])
-    if (MVFindControl(home.attachedSheet.contentView, one)) [names addObject:one];
-  [(NSButton *)MVFindControl(home.attachedSheet.contentView, name) performClick:nil];
-  MVPump(0.05);
-  return [names componentsJoinedByString:@" "];
-}
-
 static NSString *namesIn(NSArray<NSDictionary *> *sent) {
   return [[sent valueForKey:@"name"] componentsJoinedByString:@" "];
 }
 
-/// A new capture numbers its requests anew, so what was kept of the last one goes: never unasked.
+/// A new capture numbers its requests anew, so what was kept of the last one goes: it starts at once, and what is said of
+/// it still saves them.
 static void checkStart(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
   NSMutableDictionary *stopped = [@{@"op": @"network",
                                     @"capturing": @NO,
@@ -268,46 +260,27 @@ static void checkStart(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent
   [sent removeAllObjects];
   [pane choose:@"networkGo"];
   MVPump(0.05);
-  NSString *all = pressIn(pane.home, @"networkStartCancel"), *none = namesIn(sent);
-  [pane choose:@"networkGo"];
-  MVPump(0.05);
-  pressIn(pane.home, @"networkSaveStart");
-  NSString *saved = [NSString stringWithFormat:@"%@ [%@]", namesIn(sent), sentOf(sent)];
-  // a save that failed starts nothing: what was to be kept is not in a file yet
-  NSDictionary *failed = @{@"op": @"answer",
-                           @"name": @"network",
-                           @"ok": @NO,
-                           @"text": @"No space left"};
-  [pane show:failed];
-  NSString *still = namesIn(sent);
-  [pane choose:@"networkGo"];
-  MVPump(0.05);
-  pressIn(pane.home, @"networkSaveStart");
-  // another deed's answer, which names no file, is not the save's
+  BOOL starts = [namesIn(sent) isEqual:@"networkStart"] && !pane.home.attachedSheet;
   [pane show:@{@"op": @"answer",
                @"name": @"network",
                @"ok": @YES,
-               @"text": @"Repeated"}];
-  still = [still stringByAppendingFormat:@", %@", namesIn(sent)];
-  [pane show:@{@"op": @"answer",
-               @"name": @"network",
-               @"ok": @YES,
-               @"text": @"HAR saved: 2 requests",
-               @"file": @"/tmp/kept.har"}];
-  NSString *then = namesIn(sent);
-  MVCheck(@"keep: a new capture asks first where it lets go of what is kept, and starts once that is saved, not where the save failed", [all isEqual:@"networkSaveStart networkStartNow networkStartCancel"] && !none.length && [saved isEqual:@"networkSave [networkSave 2,3]"] && [still isEqual:@"networkSave, networkSave networkSave"] && [then isEqual:@"networkSave networkSave networkStart"], [@[all, none, saved, still, then] componentsJoinedByString:@" | "]);
-  [pane show:failed];
-  [sent removeAllObjects];
-  [pane choose:@"networkGo"];
-  MVPump(0.05);
-  pressIn(pane.home, @"networkStartNow");
-  NSString *without = namesIn(sent);
-  [pane show:failed];
+               @"text": @"Capture started",
+               @"undo": @8,
+               @"undoes": @"networkStart"}];
+  MVToastView *toast = MVToastOf(pane.home);
+  NSString *said = toast.words, *title = toast.action.title;
+  BOOL undoes = pane.home.undoManager.canUndo && [pane.home.undoManager.undoActionName isEqual:MVWord(@"Save…")];
+  [toast.action performClick:nil];
+  MVCheck(@"keep: a new capture starts at once, and what is said of it still saves the requests kept of the last one", starts && [said isEqual:MVFormat(@"Capture started. The %@ requests you pinned are no longer in the list.", @[@"2"])] && [title isEqual:MVWord(@"Save…")] && !undoes && [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"undo", @"id": @8})], [NSString stringWithFormat:@"%@ | “%@” [%@] | %@", namesIn(sent), said, title, sent.lastObject]);
   [stopped removeObjectsForKeys:@[@"pins", @"past"]];
   [pane show:stopped];
   [sent removeAllObjects];
   [pane choose:@"networkGo"];
-  MVCheck(@"keep: Start Without Saving starts at once, and with none kept nothing is asked", [without isEqual:@"networkStart"] && !pane.home.attachedSheet && [namesIn(sent) isEqual:@"networkStart"], [NSString stringWithFormat:@"%@ | %@", without, namesIn(sent)]);
+  [pane show:@{@"op": @"answer",
+               @"name": @"network",
+               @"ok": @YES,
+               @"text": @"Capture started"}];
+  MVCheck(@"keep: with none kept nothing more is said of it than that it started", [namesIn(sent) isEqual:@"networkStart"] && !MVToastOf(pane.home), namesIn(sent));
 }
 
 void MVCheckNetworkKeep(void) {

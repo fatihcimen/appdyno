@@ -1,14 +1,15 @@
 // The Inspector's Apps, Logs, Data and Accessibility panes in the states a person meets past the first one each shows:
 // the apps awaited, one chosen with what is done to it, and a filter that finds none; the app's first line awaited and a
 // search that counts; a search of the app's data that finds nothing, a key that a write would quit the app for, and a
-// table's rows under their columns; the log and the data at Large text; findings, a check with settings
-// under way with its Stop, and what Check With Settings… and Update Baseline… ask first. Each is looked at as the sweep
-// looks at a surface, in a window of its own, so that the sweep's own pictures of the panes stand as they were.
+// table's rows under their columns; the log and the data at Large text; findings, a check with settings under way with
+// its Stop, and a baseline written, with its Undo. Each is looked at as the sweep looks at a surface, in a window of its
+// own, so that the sweep's own pictures of the panes stand as they were.
 #import "AppsPane.h"
 #import "AuditPane.h"
 #import "Choices.h"
 #import "DataPane.h"
 #import "SelfTestAudit.h"
+#import "Toast.h"
 #import "WindowParts.h"
 
 static void typed(NSSearchField *field, NSString *words) {
@@ -87,15 +88,6 @@ static void dataStates(MVWindow *window, NSSize size) {
   MVSweepLook(window.nsWindow, @"window: data, a table's rows");
 }
 
-/// The sheet the window stands under now looked at, then answered `answer`.
-static void sheetLooked(MVWindow *window, NSString *surface, NSModalResponse answer) {
-  NSWindow *sheet = window.nsWindow.attachedSheet;
-  if (!sheet) return MVSweepMissing(surface);
-  MVSweepLook(sheet, surface);
-  [window.nsWindow endSheet:sheet returnCode:answer];
-  MVPump(0.05);
-}
-
 static void accessibilityStates(MVWindow *window, NSSize size) {
   showing(window, MVPaneAccessibility, size);
   MVAuditPane *pane = window.inspector.audit;
@@ -120,22 +112,16 @@ static void accessibilityStates(MVWindow *window, NSSize size) {
                   @"sweep": @"stopped",
                   @"ok": @NO,
                   @"text": @"stopped"}];
-  // in a narrow window the Inspector is put away, and no click reaches it
-  [(NSButton *)MVFindControl(pane, @"auditSweep") performClick:nil];
-  MVPump(0.1);
-  // Check is first, Cancel second
-  sheetLooked(window, @"sheet: check with settings", NSAlertSecondButtonReturn);
-  [pane show:@{@"op": @"answer",
-               @"name": @"accessibility",
-               @"baselinePreview": @{@"ok": @YES,
-                                     @"file": file,
-                                     @"added": @[@"f0", @"f1"],
-                                     @"removed": @[@{@"id": @"x9pa",
-                                                     @"rule": @"text-contrast",
-                                                     @"criteria": @[@"1.4.11"],
-                                                     @"anchor": @"#icon_back"}]}}];
-  // put away by Cancel, the second
-  sheetLooked(window, @"sheet: update the baseline file", NSAlertSecondButtonReturn);
+  [answers show:@{@"op": @"answer",
+                  @"name": @"accessibility",
+                  @"baselineWrite": @"done",
+                  @"ok": @YES,
+                  @"text": [NSString stringWithFormat:@"%@ written: 2 put in, 1 taken out", file],
+                  @"undo": @7,
+                  @"undoes": @"auditBaselineUpdate"}];
+  MVPump(0.3);
+  MVSweepLook(window.nsWindow, @"window: accessibility, a baseline written, with Undo");
+  [MVToastOf(window.nsWindow) leave];
 }
 
 /// Settings › Text at Large: the log searched and a table's rows, as the states before left them, grown.

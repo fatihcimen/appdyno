@@ -71,11 +71,11 @@ import AppKit
     }
   }
 
-  /// Every setting, or the one chosen: asked first, as each changes the device until it is restored.
-  @objc final func sweepEach() { askSweep(AuditSetting.allCases.map(\.rawValue)) }
+  /// Every setting, or the one chosen: each changes the device and is restored after.
+  @objc final func sweepEach() { sweep(AuditSetting.allCases.map(\.rawValue)) }
 
   private func sweepChosen(_ sender: NSMenuItem) {
-    askSweep(AuditSetting.allCases.map(\.rawValue).filter { $0 == sender.representedObject as? String })
+    sweep(AuditSetting.allCases.map(\.rawValue).filter { $0 == sender.representedObject as? String })
   }
 
   func sweep(_ settings: [String]) {
@@ -120,14 +120,12 @@ import AppKit
     MVPaneSend(self, ["op": "control", "name": "auditBaseline", "file": file])
   }
 
-  /// Update Baseline…: what it would put in and take out is asked of the parent first, and the person asked with it.
+  /// Update Baseline: written at once, and what it put in and took out is said with a way back.
   @objc final func updateBaseline() {
-    if audit?.baselineFile == nil { return }
-    MVPaneSend(self, ["op": "control", "name": "auditBaselinePreview"])
-    update.isEnabled = false
+    if let file = audit?.baselineFile { writeBaseline(file) }
   }
 
-  /// The person's yes is the consent to write it: the parent's policy may still refuse the folder, and says so.
+  /// The parent's policy may refuse the folder, and says so.
   func writeBaseline(_ file: String) {
     MVPaneSend(self, ["op": "control", "name": "auditBaselineUpdate", "file": file, "standard": standardChoice])
     update.isEnabled = false
@@ -141,15 +139,10 @@ import AppKit
     case let .step(line): steps.append(line)
     case let .putBack(said): putBack = said
     case let .exported(folder): showExported(folder)
-    case let .preview(preview, said):
-      update.isEnabled = true
-      if said.isDone {
-        ask(toWrite: preview)
-      } else {
-        head.tell(MVCapitalized(MVSentence(said.text)), what: "", tone: .failed)
-      }
-    case let .wrote(said):
-      // what the write put in and took out, or the refusal whole with what to do, in the band under the head
+    case let .wrote(said, answer):
+      // what the write put in and took out, with a way back; or the refusal whole with what to do, in the band
+      let back = MVToastAnswered(window, answer) { [weak self] in if let self { MVPaneSend(self, $0) } }
+      if back != nil { break }
       let words = said.isDone ? MVFindingWords(said.text) : MVCapitalized(MVSentence(said.text))
       let next = said.isDone ? "" : said.hint.map(MVSentence) ?? ""
       head.tell(words, what: next, tone: said.isDone ? .done : .failed)

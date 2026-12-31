@@ -434,12 +434,6 @@ static NSString *stateWords(NSDictionary *device) {
   }
 }
 
-/// The hub closed ends what the device in it started: a capture holding what another made is asked of first, as in a
-/// window of its own.
-- (BOOL)windowShouldClose:(NSWindow *)sender {
-  return MVCapturesClose(_window);
-}
-
 - (void)windowWillClose:(NSNotification *)notification {
   MVEndRecordings();
   MVEmit(@{@"op": @"closed"});

@@ -9,6 +9,7 @@
 #import "SelfTest.h"
 #import "SelfTestNetworkCard.h"
 #import "SelfTestNetworkCompare.h"
+#import "Toast.h"
 #import "Window.h"
 #import "Words.h"
 
@@ -285,19 +286,45 @@ void MVCheckCardAheadStands(void) {
   MVCheck(@"network: a long reason's card opened first, made ahead as the rows showed, stands as one made as it opened: its head and its well within a point, at 1240 and at the window's least", same, [said componentsJoinedByString:@"; "]);
 }
 
-/// The question before a rule is deleted, over the form that is open.
+/// What is said of a rule deleted from the form that was open, with its Undo.
 static void sweepDelete(MVNetworkPane *pane) {
   [MVFindControl(pane.rules, @"networkRuleRemove") performClick:nil];
+  [pane show:@{@"op": @"answer",
+               @"name": @"network",
+               @"ok": @YES,
+               @"text": @"Rule deleted",
+               @"undo": @41,
+               @"undoes": @"networkRuleRemove"}];
   MVPump(0.1);
-  NSWindow *sheet = pane.home.attachedSheet;
-  if (!sheet) return MVSweepMissing(@"sheet: delete a rule");
-  MVSweepLook(sheet, @"sheet: delete a rule");
-  [pane.home endSheet:sheet returnCode:NSModalResponseAbort];
+  MVToastView *toast = MVToastOf(pane.home);
+  if (!toast) return MVSweepMissing(@"network: a rule deleted, with Undo");
+  MVSweepLook(pane.home, @"network: a rule deleted, with Undo");
+  [toast leave];
+}
+
+/// What is said of a capture stopped with an agent's rules and its speed, with its Start Again.
+static void sweepStopped(MVNetworkPane *pane) {
+  [pane choose:@"networkGo"];
+  [pane show:@{@"op": @"network",
+               @"capturing": @NO,
+               @"ways": @[@"probe"]}];
+  [pane show:@{@"op": @"answer",
+               @"name": @"network",
+               @"ok": @YES,
+               @"text": @"Capture stopped",
+               @"undo": @42,
+               @"undoes": @"networkStop"}];
+  MVPump(0.1);
+  MVToastView *toast = MVToastOf(pane.home);
+  if (!toast) return MVSweepMissing(@"network: a capture stopped, with Start Again");
+  MVSweepLook(pane.home, @"network: a capture stopped, with Start Again");
+  [toast leave];
 }
 
 void MVSweepNetworkOpen(MVNetworkPane *pane) {
   sweepDelete(pane);
   [pane closeRules];
+  sweepStopped(pane);
   showRequests(pane);
   choose(pane, @[@"1"]);
   [pane show:@{@"op": @"network",

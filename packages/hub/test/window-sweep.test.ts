@@ -6,8 +6,10 @@ import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
 import type { AuditIssue } from '@appdyno/protocol';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CHANGED_SINCE } from '../src/window-baseline.js';
 import { windowSends } from '../src/window-sends.js';
 import { windowSweep } from '../src/window-sweep.js';
+import { takeBack } from '../src/window-undo.js';
 
 type Answer = { ok: boolean; text: string; hint?: string };
 type Told = Record<string, unknown>;
@@ -500,6 +502,35 @@ describe("the Accessibility pane's check with settings, by the op an agent calls
         text: expect.stringContaining("is in appdyno's own state folder") as unknown,
       });
       expect(existsSync(own)).toBe(false);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  }, 30_000);
+
+  it('puts the baseline file back as it was before a write, or takes it away, but not one changed since', async () => {
+    const t = real();
+    const folder = project();
+    try {
+      const file = join(folder, 'a11y-baseline.json');
+      t.chosen.file = file;
+      const write = async () =>
+        (await t.ended({ name: 'auditBaselineUpdate', file }))?.undo as number;
+      const first = await write();
+      expect(existsSync(file)).toBe(true);
+      await takeBack(first);
+      expect(existsSync(file)).toBe(false);
+      const mine = '{"version": 1}\n';
+      writeFileSync(file, mine);
+      const second = await write();
+      expect(readFileSync(file, 'utf8')).not.toBe(mine);
+      await takeBack(second);
+      expect(readFileSync(file, 'utf8')).toBe(mine);
+      // the check shown is judged again each time the file changes
+      expect(t.judged).toHaveLength(4);
+      const third = await write();
+      writeFileSync(file, '{"version": 1, "known": []}\n');
+      await expect(takeBack(third)).rejects.toThrow(CHANGED_SINCE);
+      expect(readFileSync(file, 'utf8')).toContain('"known": []');
     } finally {
       rmSync(folder, { recursive: true, force: true });
     }

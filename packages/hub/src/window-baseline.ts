@@ -1,4 +1,4 @@
-import { realpathSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { readState, stateDir, updateState, type Evaluated } from '@appdyno/core';
 import { againstBaseline, baselineOf, ownReach, ToolError, type Policy } from '@appdyno/ops';
@@ -61,4 +61,23 @@ export function judgedByBaseline(judged: Evaluated, app: string | undefined, pol
   } catch (e) {
     return { scan: judged.scan, file, why: (e as Error).message };
   }
+}
+
+export const CHANGED_SINCE = 'The baseline file was changed since, and stays as it is';
+const textOf = (file: string) => (existsSync(file) ? readFileSync(file, 'utf8') : undefined);
+
+/**
+ * A baseline file as it stands before it is written: called once it is, it gives what puts it back so, or takes it away
+ * where there was none. One that was changed since by another hand is theirs, and stays.
+ */
+export function beforeWrite(file: string) {
+  const was = textOf(file);
+  return () => {
+    const wrote = textOf(file);
+    return () => {
+      if (textOf(file) !== wrote) throw new Error(CHANGED_SINCE);
+      if (was === undefined) rmSync(file, { force: true });
+      else writeFileSync(file, was);
+    };
+  };
 }

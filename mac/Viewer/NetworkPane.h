@@ -121,17 +121,15 @@ static NSString *const kHarNoRule = @"To mock an answer from this file, open it 
   /// The requests a person keeps, by their keys, and those of them the parent's list has no room for.
   NSSet<NSString *> *_pins;
   NSArray<NSDictionary *> *_past;
-  /// A capture starts once the save of those is answered.
-  BOOL _startsSaved;
+  /// How many of them the capture started last left behind, and what the one stopped last ended with it.
+  NSUInteger _pinsLeft;
+  NSString *_ended;
   NSUInteger _latest;
   /// How many match of the whole where the parent knows all a person's words, and the whole counted, each host's too.
   NSNumber *_matched;
   NSDictionary *_counts, *_acts;
-  /// Who started the capture and who set its speed, where not this window; whether a rule is another's.
+  /// Who started the capture and who set its speed, where not this window.
   NSString *_capturedBy, *_throttleBy;
-  BOOL _othersRules;
-  /// A stop asked for as the window closes, which closes it once answered.
-  BOOL _closing;
   /// What was last asked of the parent for a person's words, and the wait after their last key.
   NSString *_soughtKey;
   /// What was looked for last in a file or in what was kept of a capture, once it was answered.
@@ -304,10 +302,6 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 /// Those a deed on that request is of kept, or every one chosen with none named, or let go where each of them is kept already.
 - (void)turnKept:(NSArray<NSString *> *)keys;
 - (void)saveSome:(NSArray<NSString *> *)keys on:(nullable NSWindow *)window;
-/// A capture started, asked first where it lets go of what is kept: saved, as a person chose there, it starts once that is
-/// `answered` well.
-- (void)askStart;
-- (void)answered:(NSDictionary *)m;
 @end
 
 /// The rules, in the card's place beside the list.

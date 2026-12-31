@@ -1,13 +1,12 @@
-import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import type { NetworkControl, NetworkEntry, NetworkHandle, NetworkSource } from '@appdyno/core';
 import { inCall, must } from '@appdyno/core';
 import { captures, opsFor, ruleId, WINDOW } from '@appdyno/ops';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { madeBy } from '../src/window-network-rules.js';
-import { SAVED } from '../src/window-network-save.js';
 import { NO_REQUEST } from '../src/window-network-shows.js';
 import { windowNetwork } from '../src/window-network.js';
 import { windowSends } from '../src/window-sends.js';
@@ -276,28 +275,6 @@ describe('the Network pane and an agent on one capture', () => {
     p.control({ name: 'networkRead' });
     await expect.poll(() => p.said.length).toBeGreaterThan(told);
     expect(p.said.slice(told).filter((m) => m.op === 'network')).toHaveLength(1);
-  });
-
-  it('ends a capture saved first where a person asked, the HAR on their Desktop', async () => {
-    const p = pane([{ method: 'GET', url: 'https://a.test/x', status: 200, ms: 1 }]);
-    p.control({ name: 'networkStop', save: true });
-    await expect
-      .poll(() => p.answered())
-      .toMatchObject({ ok: true, text: 'Capture stopped. Saved to the Desktop' });
-    const file = String(p.answered()?.file);
-    expect(file.startsWith(join(home, 'Desktop'))).toBe(true);
-    expect(existsSync(file)).toBe(true);
-    expect(captures.read(p.t.device.serial)).toBeUndefined();
-  });
-
-  it('ends a capture saved first in the file a person chose in a save panel', async () => {
-    const p = pane([{ method: 'GET', url: 'https://a.test/x', status: 200, ms: 1 }]);
-    const file = join(home, 'chosen', 'run.har');
-    mkdirSync(dirname(file), { recursive: true });
-    p.control({ name: 'networkStop', save: true, file });
-    await expect.poll(() => p.answered()).toMatchObject({ ok: true, text: SAVED, file });
-    expect(existsSync(file)).toBe(true);
-    expect(captures.read(p.t.device.serial)).toBeUndefined();
   });
 
   it('keeps a capture it stopped, each request whole and Save HAR, until the list is cleared', async () => {

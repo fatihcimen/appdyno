@@ -242,15 +242,13 @@ static NSArray<NSString *> *namesOf(id said) {
     if ([m[@"sent"] isKindOfClass:NSNumber.class]) _sent = m;
     // an editor waiting on what it sent hears its own request's answer and no other, and says itself why it was refused
     BOOL refused = m[@"ok"] && [self editorAnswered:m] && ![m[@"ok"] boolValue];
-    [self foot:refused ? @{} : m];
+    // said once: where it can be taken back in the line that offers it, else in the foot
+    [self foot:refused || [self offersBack:m] ? @{} : m];
     if (_fileAlone && m[@"ok"]) [self heardOfFile:m];
     // a rule that waits hears the answer that names its own Save, and no other: a speed set, or a scenario, is none
     if (m[@"ok"] && [m[@"turn"] isKindOfClass:NSNumber.class]) [_rules answered:[m[@"ok"] boolValue] turn:[m[@"turn"] integerValue]];
-    if (m[@"ok"]) [self answered:m];
     if (m[@"ok"]) [self startAnswered:m];
     [self offerGo];
-    // a stop asked for as the window closed: it closes once the stop is answered, whichever way
-    if (_closing && m[@"ok"]) [_side.hostWindow close];
     return;
   }
   // what is told of one request goes to the cards that show it, beside the list and in windows of their own: nothing
@@ -279,9 +277,6 @@ static NSArray<NSString *> *namesOf(id said) {
   if (m[@"capturing"]) _kept = !capturing && [m[@"kept"] boolValue];
   _keeps = (capturing || _kept) && [m[@"bodies"] boolValue];
   if ([m[@"rules"] isKindOfClass:NSArray.class] || !capturing) [_rules show:_rulesSaid = [m[@"rules"] isKindOfClass:NSArray.class] ? m[@"rules"] : @[]];
-  if ([m[@"rules"] isKindOfClass:NSArray.class] || !capturing) _othersRules = [[_rulesSaid valueForKey:@"by"] indexOfObjectPassingTest:^BOOL(id by, __unused NSUInteger at, __unused BOOL *stop) {
-                                                                                return [by isKindOfClass:NSString.class];
-                                                                              }] != NSNotFound;
   if ([m[@"throttle"] isKindOfClass:NSString.class]) [self showThrottle:m[@"throttle"]];
   else if (!capturing) [self showThrottle:@"full"];
   if (m[@"throttle"] || !capturing) _throttleBy = [m[@"throttleBy"] isKindOfClass:NSString.class] ? m[@"throttleBy"] : nil;

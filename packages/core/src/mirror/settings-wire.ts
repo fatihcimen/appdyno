@@ -14,11 +14,13 @@ export type SettingsAsk =
   /**
    * Figma's token: saved from `token`, which goes no further than the system's secret tool, with the `scopes` a person
    * ticked, forgotten, or how it stands. `scopes` alone sets those of the token saved; `test` reads the details of the
-   * file `link` names with it; `clear` deletes the frames read from Figma and kept.
+   * file `link` names with it; `clear` deletes the frames read from Figma and kept; `undo` puts back a token forgotten
+   * a moment before, by the number that answer carried.
    */
   | {
       action: 'figma';
-      do: 'status' | 'save' | 'scopes' | 'forget' | 'test' | 'clear';
+      do: 'status' | 'save' | 'scopes' | 'forget' | 'undo' | 'test' | 'clear';
+      id?: number;
       token?: string;
       scopes?: FigmaScope[];
       link?: string;
@@ -26,9 +28,11 @@ export type SettingsAsk =
 
 /** What one ask came to, in a person's words, none of them the token. */
 export type FigmaOutcome = {
-  to: 'save' | 'scopes' | 'forget' | 'test' | 'clear';
+  to: 'save' | 'scopes' | 'forget' | 'undo' | 'test' | 'clear';
   ok: boolean;
   said: string;
+  /** The number a token just forgotten is put back by, for a minute. */
+  undo?: number;
 };
 
 /** How Figma's token stands, as the window is told it, never the token itself; and what the ask it answers came to. */

@@ -16,6 +16,8 @@ NSString *MVNetworkFailWord(NSString *fail);
 @property(nonatomic, copy, nullable) void (^onSend)(NSDictionary *message);
 /// A person closed them, or saved a rule made of a request: the request's card comes back.
 @property(nonatomic, copy, nullable) void (^onClose)(void);
+/// A form a person had left stands open again, as they took its closing back: the window shows it.
+@property(nonatomic, copy, nullable) void (^onBack)(void);
 /// The requests listed that the rule open would take, by their keys; none while none is open. And Show, which brings the
 /// next of them into sight.
 @property(nonatomic, copy, nullable) void (^onTakes)(NSSet<NSString *> *_Nullable keys);
@@ -35,8 +37,8 @@ NSString *MVNetworkFailWord(NSString *fail);
 - (void)showStrict:(BOOL)strict unmatched:(BOOL)fails;
 /// The project's scenarios, its `appdyno-network/*.rules` by name, and the one whose rules hold, to choose from.
 - (void)showScenarios:(NSArray<NSString *> *)names chosen:(nullable NSString *)chosen;
-/// The form closed, where one is open, and `then` done: asked first where a person changed something in it.
-- (void)leave:(void (^)(void))then;
+/// The form closed, where one is open, and `then` done; what a person had changed in it the window offers back.
+- (void)leave:(void (NS_NOESCAPE ^)(void))then;
 /// The first of it takes the keyboard.
 - (void)focus;
 @property(nonatomic, readonly) NSArray<NSString *> *scenarios;

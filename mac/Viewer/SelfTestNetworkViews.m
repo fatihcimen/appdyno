@@ -177,7 +177,7 @@ void MVCheckNetworkHar(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
   BOOL quiet = ![[pane valueForKey:@"_ruled"] isEnabled] && ![[pane valueForKey:@"_throttle"] isEnabled] && ![[pane valueForKey:@"_clear"] isEnabled] && [[pane valueForKey:@"_again"] isHidden] && !MVNetworkOffers(pane, @"networkSave");
   NSString *seen = [NSString stringWithFormat:@"%lu | %@ | %@ | %d %d | %@", (unsigned long)pane.rows.count, pane.stateSaid, shut.title, MVStands(shut, MVNetworkTop(pane)), quiet, pane.note];
   MVCheck(@"har: its requests stand in the list, it is named by the file with Close HAR, and nothing of a capture offered", pane.rows.count == 2 && [pane.stateSaid isEqual:named] && MVStands(shut, MVNetworkTop(pane)) && go.hidden && quiet && !pane.note.length, seen);
-  MVCheck(@"har: what the pane knows of the capture under it stands, so that a window that closes still asks before it ends another's rule", [[pane valueForKey:@"_capturing"] isEqual:@"probe"] && [[pane valueForKey:@"_othersRules"] boolValue], nil);
+  MVCheck(@"har: what the pane knows of the capture under it stands, for when the file is closed", [[pane valueForKey:@"_capturing"] isEqual:@"probe"], nil);
   [sent removeAllObjects];
   MVChooseRowForSetUp([pane valueForKey:@"_list"], @"POST /login");
   MVPump(0.1);

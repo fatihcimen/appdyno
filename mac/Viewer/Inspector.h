@@ -294,9 +294,6 @@ void MVPaneWatch(NSView<MVAsks> *pane, NSString *name, BOOL on, NSString *_Nulla
 - (void)clear;
 @end
 
-/// Whether every Network pane in a window may close, as it closes or the app quits: no, while one asks first.
-BOOL MVCapturesClose(NSWindow *window);
-
 /// The panes of the Inspector and the Send panel, by the index `showPane:` takes.
 enum { MVPanePerf,
        MVPaneFlow,

@@ -8,20 +8,28 @@ import type {
 } from '@appdyno/core';
 import { captures, redactNetwork, ruleId, takesRules, type Policy } from '@appdyno/ops';
 import { actsBeside } from './window-network-acts.js';
+import { startsAgain } from './window-network-again.js';
 import { paneFind } from './window-network-find.js';
-import { paneCapture } from './window-network-capture.js';
+import { paneCapture, REQUESTS } from './window-network-capture.js';
 import { copyControls } from './window-network-copy.js';
 import { paneHar } from './window-network-har.js';
 import { keptRequests } from './window-network-keep.js';
 import { paneList } from './window-network-list.js';
-import { stampNow } from './window-network-save.js';
-import { heldBy, RULE_MOVED, ruleControls, turnOf, type Named } from './window-network-rules.js';
+import {
+  type ChangeOf,
+  heldBy,
+  RULE_MOVED,
+  ruleControls,
+  turnOf,
+  type Named,
+} from './window-network-rules.js';
 import { heldControls } from './window-network-hold.js';
 import { repeatControls } from './window-network-repeat.js';
 import { listedOf, mockControls } from './window-network-mock.js';
 import { networkTools } from './window-network-tools.js';
 import { phoneCard } from './window-network-phone.js';
 import { paneScenarios } from './window-network-scenarios.js';
+import { undoable } from './window-undo.js';
 import type { WindowSession } from './controls.js';
 import type { windowSends } from './window-sends.js';
 
@@ -115,13 +123,13 @@ export function windowNetwork(
   };
   /**
    * A change of the rules or throttle of the probe or appdyno's proxy, by the op an agent makes it with; then what holds
-   * now. Its answer carries `of`, the turn of the Save it is for.
+   * now. Its answer carries `of`, the turn of the Save it is for, and what `back` puts back, where it was made.
    */
   const change = async (
     args: Record<string, unknown>,
     done: string,
     picked?: boolean,
-    of: { turn?: number } = {},
+    { back, ...of }: ChangeOf = {},
   ) => {
     // no capture: the op would start one, and restart the app under a person who asked for a rule
     if (!takesRules(captures.read(serial))) {
@@ -132,37 +140,33 @@ export function windowNetwork(
       const { answer: said, code } = await op(args, picked);
       // the rule named went a moment before: nothing was set. What else is not found, a rule's file, is said as it is
       if (code === 'NOT_FOUND' && args.rule !== undefined && !holds(args.rule)) return false;
-      answer({ ...(said.ok ? { ok: true, text: done } : said), ...of });
+      const did = { ok: true, text: done, ...(back && undoable('networkRuleRemove', back)) };
+      answer({ ...(said.ok ? did : said), ...of });
       await capture.read();
       return true;
     });
     if (!set) await moved(of);
   };
   const controls = {
-    networkStart: (m: ViewerControl<'networkStart'>) => capture.start(m.via, m.bodies),
-    // saved first, where a person asked, as its bodies end with it: in the file they chose, else on their Desktop. A
-    // capture read whole here is kept past its stop, as the HAR the stop writes, for its card and Save HAR, until
-    // another starts, the list is cleared or the window closes
-    networkStop: async ({ save, file }: ViewerControl<'networkStop'>) => {
+    // those pinned of the capture before it leave the list with it, and can still be saved
+    networkStart: (m: ViewerControl<'networkStart'>) =>
+      capture.start(m.via, m.bodies, undefined, tools.setAside(keeps.said().pins)),
+    // a capture that lists requests is kept past its stop, as the HAR the stop writes, for its card and Save HAR, until
+    // another starts, the list is cleared or the window closes; and what ended with it is offered again
+    networkStop: async () => {
       const was = captures.read(serial);
-      // each capture whose requests the pane lists: the probe's, appdyno's proxy's and a Flutter app's own profile
-      if (takesRules(was) || was?.via === 'dart') {
-        const data = await capture.stop(tools.keptFile, (d, entries) =>
-          tools.keep(d, entries, was?.bodies === true),
-        );
-        if (!data || data.unread) {
-          tools.forget();
-          return;
-        }
-        if (save && tools.kept())
-          await tools.save({ stamp: stampNow(), file }, 'Capture stopped. Saved to the Desktop');
-        else answer({ ok: true, text: 'Capture stopped' });
+      if (!was || !REQUESTS.includes(was.via)) {
+        await capture.stop();
         return;
       }
-      const har = save ? tools.har(stampNow(), file) : undefined;
-      const data = await capture.stop(har?.made);
-      if (har && data && !data.unread && !har.keep(data, 'Capture stopped. Saved to the Desktop'))
-        answer({ ok: true, text: 'Capture stopped' });
+      const data = await capture.stop(tools.keptFile, (d, entries) =>
+        tools.keep(d, entries, was.bodies === true),
+      );
+      if (!data || data.unread) tools.forget();
+      else {
+        const again = startsAgain(serial, was, capture.start, change);
+        answer({ ok: true, text: 'Capture stopped', ...again });
+      }
     },
     networkRead: capture.read,
     networkPhone: (m: ViewerControl<'networkPhone'>) => phone.control(m),
@@ -240,7 +244,7 @@ export function windowNetwork(
       wanted = false;
       capture.quiet();
       har.close();
-      tools.forget();
+      tools.end();
       await phone.end();
       if (!capture.ours() || !captures.read(serial)) return undefined;
       const said = await op({ action: 'stop' }).then((r) => r.answer, String);

@@ -144,13 +144,19 @@ describe("a window's Network pane", () => {
   it("offers an iPhone's trace as a way that lists requests, and lists them when it stops, reading none before", async () => {
     const t = on();
     const source = probe();
-    let reads = 0;
+    let early = 0;
+    let ended = false;
     Object.assign(t.device, {
       network: {
         ...source,
         paths: () => Promise.resolve([{ via: 'trace', sees: 'the requests' }]),
-        read: () => {
-          reads++;
+        end: () => {
+          ended = true;
+          return Promise.resolve();
+        },
+        read: (handle: NetworkHandle) => {
+          if (ended) return source.read(handle);
+          early++;
           return Promise.reject(new Error('a trace is read when its recording ends'));
         },
       },
@@ -191,8 +197,10 @@ describe("a window's Network pane", () => {
         capturing: false,
         was: 'trace',
         entries: [expect.objectContaining({ status: 200 })],
+        // so that Save HAR can still write them
+        kept: true,
       });
-    expect(reads).toBe(0);
+    expect(early).toBe(0);
   });
 
   it('captures by the op an agent calls, for the app in front, redacted, and stops what it started as the window closes', async () => {
@@ -484,7 +492,7 @@ describe("a window's Network pane", () => {
       id: ruleId('a.test/other status=200'),
     });
     await expect.poll(lines).toEqual([]);
-    expect(answered(t)).toMatchObject({ ok: true, text: 'Rule removed' });
+    expect(answered(t)).toMatchObject({ ok: true, text: 'Rule deleted' });
     expect(t.of('network').filter((m) => m.elsewhere)).toHaveLength(2);
     await pane.end();
   });
