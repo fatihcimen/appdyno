@@ -378,7 +378,6 @@ static void holdEnd(NSLayoutConstraint *_Nullable end, BOOL shown) {
   if (pane.hidden) end.priority = NSLayoutPriorityDefaultLow - 10;
   if (at < MVPanes) _paneEnds[at] = end;
   // a pane's foot stands on the Inspector's own edge, and its first part 8 under its tab's segments or 12 under the rule
-  BOOL framed = [pane conformsToProtocol:@protocol(MVHeaded)] && [pane respondsToSelector:@selector(column)];
   NSView *over = [self headOver:at];
   [NSLayoutConstraint activateConstraints:@[
     // hidden too, as wide as the Inspector at least: one let go narrower wrapped its words there, and kept them so as it
@@ -386,13 +385,11 @@ static void holdEnd(NSLayoutConstraint *_Nullable end, BOOL shown) {
     [pane.trailingAnchor constraintGreaterThanOrEqualToAnchor:self.trailingAnchor
                                                      constant:-MVInspectorInset],
     [pane.topAnchor constraintEqualToAnchor:over.bottomAnchor
-                                   constant:!framed ? 12 : over == _rule ? 11
-                                                                         : 8],
+                                   constant:over == _rule ? 11 : 8],
     [pane.leadingAnchor constraintEqualToAnchor:self.leadingAnchor
                                        constant:MVInspectorInset],
     end,
-    [pane.bottomAnchor constraintEqualToAnchor:self.bottomAnchor
-                                      constant:framed ? 0 : -MVInspectorInset],
+    [pane.bottomAnchor constraintEqualToAnchor:self.bottomAnchor],
   ]];
 }
 

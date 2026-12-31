@@ -13,14 +13,12 @@ NS_ASSUME_NONNULL_BEGIN
 - (instancetype)initWithLine:(NSTextField *)line refresh:(nullable NSString *)name target:(nullable id)target action:(nullable SEL)action;
 /// What the pane shows and how it stands: what lasts until the pane says otherwise.
 @property(nonatomic, readonly) NSTextField *line;
-/// Refresh, at the end of the head's first line; none where the pane has none.
+/// Refresh, at the line's end; none where the pane has none.
 @property(nonatomic, readonly, nullable) MVSymbolButton *refresh;
-/// Words over the line, the first a person reads.
-- (void)lead:(NSTextField *)words;
-/// Under the line: what came of an act, or why not, whole. Made the first time it says something.
+/// Over what the pane shows: what came of an act, or why not, whole. Made the first time it says something.
 @property(nonatomic, readonly) MVAnswerView *band;
-/// The line says `words`, as given: words it says already take no pass of layout. Told none, it stands out of sight: a
-/// line that says again what the pane's tab says tells a person nothing.
+/// The line says `words`, as given: words it says already take no pass of layout. Longer than its row it is cut, and whole
+/// under the pointer. Told none it keeps its height: a line that says again what the pane's tab says tells nothing.
 - (void)say:(NSString *)words;
 @property(nonatomic, readonly) NSString *said;
 /// The line says a count first, strong, and the rest after it.
@@ -29,8 +27,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)mark:(nullable NSString *)symbol color:(NSColor *)color;
 /// What else stands at the line's end, before Refresh or in its place.
 - (void)end:(NSArray<NSView *> *)views;
-/// Stands as one row of a pane's frame: the line cut where it is longer than the row, and whole under the pointer. The
-/// band is `shows`'s first, where it says something.
+/// The band stands first in `shows`, where it says something: its pane's frame says so as it takes the head.
 - (void)standIn:(NSStackView *)shows;
 /// The band says it, as `MVAnswerView` does; and says nothing, where it said anything.
 - (void)tell:(NSString *)words what:(NSString *)what tone:(MVAnswerTone)tone;

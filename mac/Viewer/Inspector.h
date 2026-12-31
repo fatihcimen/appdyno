@@ -11,7 +11,6 @@ NS_ASSUME_NONNULL_BEGIN
 /// reading again means something, which stands at its first line's end, and a band for answers.
 @protocol MVHeaded <NSObject>
 @property(nonatomic, readonly) MVPaneHead *head;
-@optional
 /// The column its parts stand in, at the heights every pane has them at.
 @property(nonatomic, readonly) MVPaneFrame *column;
 @end
