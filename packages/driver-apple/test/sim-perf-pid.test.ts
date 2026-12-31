@@ -118,7 +118,8 @@ describe("a simulator app's process, read each second", () => {
     expect(asked).toEqual(['stat=,time=,lstart=']);
     expect(next.cpuMs).toBe(100);
     expect(next.windowMs).toBeGreaterThanOrEqual(190);
-    expect(next.percent).toBe(Math.round((100 / next.windowMs) * 100));
+    // of the time as measured, where the window told is rounded to the millisecond
+    expect(Math.abs(next.percent - (100 / next.windowMs) * 100)).toBeLessThanOrEqual(1);
     // started again under the same id: nothing it used before counts, and it takes a window of its own
     began = '10:05:00';
     cpu = 5;
