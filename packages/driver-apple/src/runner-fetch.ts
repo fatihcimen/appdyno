@@ -3,28 +3,29 @@ import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promise
 import { arch } from 'node:os';
 import { dirname, join } from 'node:path';
 import { z } from 'zod';
-import { downloadPinned, noteInAnswer, reportProgress, run } from '@appdyno/core';
+import {
+  fetchesNothing,
+  fromRelease,
+  noteInAnswer,
+  ReleaseFile,
+  reportProgress,
+  run,
+} from '@appdyno/core';
 import { xcodeEnv } from './simctl.js';
 
 /**
  * What a release says of the simulator runner it built and attached: written into the package, beside the sources the
- * runner is of, so the checksum comes with the package and not from where the file does.
+ * runner is of.
  */
-const Prebuilt = z.object({
-  version: z.string(),
+const Prebuilt = ReleaseFile.extend({
   /** The first 16 of the sources' sha256, as a build is kept by. */
   id: z.string(),
-  file: z.string().regex(/^[\w.-]+$/),
-  sha256: z.string(),
-  bytes: z.number(),
   /** The Xcode that built it. */
   xcode: z.string(),
 });
 type Prebuilt = z.infer<typeof Prebuilt>;
 export const PREBUILT = 'prebuilt.json';
 
-const RELEASES = 'https://github.com/fatihcimen/appdyno/releases/download';
-const FETCH_MS = 120_000;
 /** In a runner's folder: it was fetched, and of which release. */
 const FETCHED = 'fetched.json';
 /** Beside a runner's folder: the fetched one did not start on this Mac, and is not asked for again. */
@@ -34,7 +35,7 @@ const UNFIT = 'unfit';
 export type Here = { xcode: string | undefined; arch: string; noFetch: boolean };
 
 async function here(): Promise<Here> {
-  const noFetch = process.env.APPDYNO_NO_FETCH === '1';
+  const noFetch = fetchesNothing();
   const { stdout } = noFetch
     ? { stdout: '' }
     : await run('xcodebuild', ['-version'], { timeout: 30_000, env: xcodeEnv() }).catch(() => ({
@@ -87,8 +88,7 @@ export async function fetchRunner(
     );
     const why = notFetched(prebuilt, id, out, at ?? (await here()));
     if (why || !prebuilt) throw new Error(why);
-    const base = process.env.APPDYNO_RUNNER_URL ?? `${RELEASES}/v${prebuilt.version}`;
-    const data = await downloadPinned(`${base}/${prebuilt.file}`, prebuilt.sha256, FETCH_MS);
+    const data = await fromRelease(prebuilt);
     await mkdir(dirname(out), { recursive: true, mode: 0o700 });
     // beside where it goes, so the rename crosses no volume: the folder appears whole, or not at all
     const tmp = await mkdtemp(`${out}.`);

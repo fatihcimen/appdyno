@@ -51,7 +51,7 @@ async function release(said: Record<string, unknown> = {}) {
   });
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
   onTestFinished(() => void server.close());
-  vi.stubEnv('APPDYNO_RUNNER_URL', `http://127.0.0.1:${(server.address() as AddressInfo).port}`);
+  vi.stubEnv('APPDYNO_RELEASE_URL', `http://127.0.0.1:${(server.address() as AddressInfo).port}`);
   const src = join(dir, 'ios-src');
   mkdirSync(src);
   const prebuilt = {

@@ -158,7 +158,7 @@ What a person may set is in [the CLI reference](cli.md#server-options) and the p
 | `APPDYNO_DEFAULTS`           | `scripts/check-app.mjs` and the tests    | a preferences domain of the run's own, for the app and its windows: a person's stay as they are                  |
 | `APPDYNO_VERSION`            | every `appdyno` command, for its windows | the version a window's About says, where a viewer run from the npm package has no bundle to read it from         |
 | `APPDYNO_NATIVE_DIR`         | the tests and `build-helpers.mjs`        | where the viewer and the helpers are compiled, in place of `~/Library/Caches/appdyno/native`                     |
-| `APPDYNO_RUNNER_URL`         | the tests                                | where the simulator runner's zip is asked for, in place of the release's page: its sha256 is still the package's |
+| `APPDYNO_RELEASE_URL`        | the tests                                | where a release's files are asked for, in place of its page: each sha256 is still the package's                  |
 | `APPDYNO_HELD_BY_HUB`        | the hub, for a command it runs           | the command ends with the hub                                                                                    |
 | `APPDYNO_FORM_ALLOW_DEVICES` | the desktop extension's manifest         | its install form's field for `--allow-devices`: left empty, it is no list                                        |
 | `APPDYNO_FORM_ALLOW_APPS`    | the desktop extension's manifest         | the same, for `--allow-apps`                                                                                     |

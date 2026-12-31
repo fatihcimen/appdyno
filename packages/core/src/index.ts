@@ -14,6 +14,7 @@ export { afterTimeout } from './stuck.js';
 export * from './state.js';
 export { run } from './run.js';
 export { download, downloadPinned, downloadPinnedTo, type Pin } from './download.js';
+export { fetchesNothing, fromRelease, ReleaseFile } from './release-file.js';
 export * from './usb.js';
 export * from './build.js';
 export * from './owner.js';
