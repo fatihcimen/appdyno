@@ -16,7 +16,7 @@ Open it with ⌥⌘I, in the hub or in a device's own window:
 | ⌥⌘6  | Device                      | [Settings](#settings) and [Apps](#apps)                                      |
 | ⌥⌘7  | Steps                       | [Flow Recording](../guides/record-a-flow.md) and the [AI Client](#ai-client) |
 
-⌘F searches the pane shown. ⌘R reads Accessibility, Data, Design, Device and Apps again; the others follow the app by themselves. ⌘C copies the rows you chose in Apps, Accessibility, Data and Views.
+The tab's name over the seven symbols opens a menu of them all. ⌘F searches the pane shown. ⌘R reads Accessibility, Data, Design, Device and Apps again; the others follow the app by themselves. ⌘C copies the rows you chose in Apps, Accessibility, Data and Views.
 
 Drag its edge to make it wider, up to 560 points. In a narrow window it closes by itself, and comes back when there is room.
 

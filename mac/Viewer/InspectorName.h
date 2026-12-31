@@ -11,6 +11,9 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, weak, nullable) MVInspector *named;
 /// Whether the name stands in the bar, for a test.
 @property(nonatomic, readonly) BOOL inBar;
+/// Hands the name a press on it in the window's bar, whose own empty room lies over it and would move the window; the
+/// event itself where it is none.
+- (nullable NSEvent *)handOn:(NSEvent *)event;
 @end
 
 NS_ASSUME_NONNULL_END

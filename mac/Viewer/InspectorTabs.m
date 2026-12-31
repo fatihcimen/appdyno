@@ -3,6 +3,7 @@
 // View › Inspector, or a tab by ⌥⌘ and its number. The name of the one chosen stands over them, so that no tab moves.
 #import "InspectorParts.h"
 #import "PaneFrame.h"
+#import "PaneName.h"
 #import "Words.h"
 #import <Carbon/Carbon.h>
 
@@ -255,7 +256,7 @@ NSMenu *MVInspectorMenu(SEL action) {
   }
   _kept[chosen] = pane;
   self.chosen = pane;
-  self.name.stringValue = MVWord(MVTabTitle(chosen));
+  [self.name say:MVWord(MVTabTitle(chosen))];
   self.name.superview.needsLayout = YES;
   [self standPlate:YES];
   [self segmentsOf:chosen];

@@ -10,6 +10,7 @@
 #import "Network.h"
 #import "PaneFrame.h"
 #import "PaneHead.h"
+#import "PaneName.h"
 #import "Place.h"
 #import "SendPanel.h"
 #import "ViewsPane.h"
@@ -40,8 +41,7 @@
 - (instancetype)initWithFrame:(NSRect)frame target:(id)target {
   if ((self = [super initWithFrame:frame])) {
     NSStackView *row = [self makeTabs];
-    _name = MVText(@"", MVStyleStrong);
-    _name.lineBreakMode = NSLineBreakByTruncatingTail;
+    _name = [[MVPaneName alloc] initWithTarget:target];
     _rule = MVSeparator();
     [self addSubview:_plate];
     for (NSView *part in @[row, _rule]) {

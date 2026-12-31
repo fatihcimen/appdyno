@@ -3,6 +3,7 @@
 // the Inspector's tabs over them: the one chosen says its name, and where a pane begins under them.
 #import "InspectorName.h"
 #import "InspectorParts.h"
+#import "PaneName.h"
 #import "SelfTest.h"
 #import "Viewer.h"
 #import "Window.h"
@@ -95,11 +96,11 @@ static NSArray<NSString *> *tabsWrong(MVWindow *window, NSInteger chosen) {
     right = NSMaxX(at);
   }
   if (fabs(NSMaxX(inspector) - 16 - right) > 1) [wrong addObject:[NSString stringWithFormat:@"%.0f past the last", NSMaxX(inspector) - right]];
-  NSTextField *said = window.inspector.name;
+  NSTextField *said = window.inspector.name.words;
   NSRect at = [said.superview convertRect:[said alignmentRectForFrame:said.frame] toView:nil];
   // by what its cell needs to draw it: a frame as wide as the words alone cuts them
   BOOL whole = [said.stringValue isEqual:MVWord(MVTabTitle(chosen))] && NSWidth(said.frame) + 0.5 >= [said.cell cellSizeForBounds:NSMakeRect(0, 0, 10000, 100)].width && fabs(NSMinX(at) - NSMinX(inspector) - 16) < 1;
-  BOOL inBar = ((MVSlotGround *)said.superview).inBar && NSMinY(at) >= NSMaxY(inspector);
+  BOOL inBar = ((MVSlotGround *)window.inspector.name.superview).inBar && NSMinY(at) >= NSMaxY(inspector);
   if (!whole || !inBar) [wrong addObject:[NSString stringWithFormat:@"%@ at %@, in the bar %d", said.stringValue, NSStringFromRect(at), inBar]];
   return wrong;
 }
@@ -163,7 +164,7 @@ static void checkBarless(void) {
                       @"look": @{@"controls": @[@"home"]}}];
   [window.nsWindow setContentSize:NSMakeSize(1000, 700)];
   [window showPane:MVPaneLogs];
-  NSTextField *name = window.inspector.name;
+  NSTextField *name = window.inspector.name.words;
   NSView *tabs = [[window.inspector valueForKey:@"_tabs"] firstObject];
   NSMutableArray<NSString *> *facts = [NSMutableArray array];
   NSString * (^stands)(void) = ^NSString * {
@@ -171,7 +172,7 @@ static void checkBarless(void) {
     [window.nsWindow layoutIfNeeded];
     NSRect said = [name.superview convertRect:[name alignmentRectForFrame:name.frame] toView:nil], first = [tabs convertRect:tabs.bounds toView:nil], all = window.inspectorInWindow;
     BOOL over = NSMinY(said) >= NSMaxY(first) && fabs(NSMinX(said) - NSMinX(first)) < 3;
-    [facts addObject:[NSString stringWithFormat:@"%.0f from the top of %.0f, a band of %.0f, %lu items", NSMinY(said), NSMaxY(all), name.superview.safeAreaInsets.top, (unsigned long)window.nsWindow.toolbar.items.count]];
+    [facts addObject:[NSString stringWithFormat:@"%.0f from the top of %.0f, a band of %.0f, %lu items", NSMinY(said), NSMaxY(all), window.inspector.name.superview.safeAreaInsets.top, (unsigned long)window.nsWindow.toolbar.items.count]];
     return [NSString stringWithFormat:@"%@ %@", over ? @"over" : @"across", NSMinY(said) >= NSMaxY(all) ? @"in the bar" : @"in the Inspector"];
   };
   NSToolbar *bar = window.nsWindow.toolbar;
@@ -194,6 +195,9 @@ static void checkBarless(void) {
   MVCheck(@"inspector: with no bar, or controls put on it there, the name of the tab chosen stands over the tabs, and else in the bar", [said isEqual:@[@"over in the bar", @"over in the Inspector", @"over in the bar", @"over in the Inspector"]], [NSString stringWithFormat:@"%@ | %@", [said componentsJoinedByString:@"; "], [facts componentsJoinedByString:@"; "]]);
   [window.nsWindow orderOut:nil];
 }
+
+/// The name of the tab chosen, and its menu: SelfTestName.m's.
+void MVCheckName(void);
 
 void MVCheckSegments(void) {
   checkNames();
@@ -248,4 +252,5 @@ void MVCheckSegments(void) {
   BOOL halves = fabs(NSWidth(buttons[0].frame) - NSWidth(buttons[2].frame)) < 0.5 && fabs(NSWidth(buttons[0].frame) + NSWidth(buttons[2].frame) - NSWidth(segments.frame)) < 0.5;
   MVCheck(@"segments: a section not offered takes no room, and the rest share the row", halves && whole(segments), widths(segments));
   [window close];
+  MVCheckName();
 }

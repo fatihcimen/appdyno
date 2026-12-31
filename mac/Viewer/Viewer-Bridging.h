@@ -33,6 +33,7 @@
 #import "NetworkSources.h"
 #import "Open.h"
 #import "PaneFrame.h"
+#import "PaneName.h"
 #import "Paths.h"
 #import "Place.h"
 #import "Readings.h"

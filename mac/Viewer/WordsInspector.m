@@ -3,6 +3,8 @@
 #import "Words.h"
 
 const MVWordRow MVWordTableInspector[] = {
+    // the name of the tab shown, which opens a menu of them all
+    {"Shows another part of the Inspector", "Denetçinin başka bir bölümünü gösterir"},
     // Logs: the app's first line awaited, and how many times the search's words stand in the lines kept
     {"Waiting for the app's first line", "Uygulamanın ilk satırı bekleniyor"},
     {"Lines show here as the app writes them.", "Satırlar, uygulama yazdıkça burada görünür."},

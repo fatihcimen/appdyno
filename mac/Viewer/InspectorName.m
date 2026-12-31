@@ -2,14 +2,18 @@
 // it takes no height there and no tab moves for it.
 #import "InspectorName.h"
 #import "InspectorParts.h"
+#import "PaneName.h"
+#import "Place.h"
 
-/// The least a band is one; the name's room at its left and past it, for the switch; and what it takes over the tabs.
+/// The least a band is one; the words' room at their left, and past the name, for the switch; and what it takes over the
+/// tabs.
 static const double kBand = 44, kNameIn = 16, kPastName = 60, kOverTabs = 26;
 
 static void *const kBarStands = (void *)&kBarStands;
 
 @implementation MVSlotGround {
   __weak NSWindow *_watched;
+  id _presses;
 }
 
 - (instancetype)initWithFrame:(NSRect)frame {
@@ -21,6 +25,7 @@ static void *const kBarStands = (void *)&kBarStands;
 
 - (void)dealloc {
   [NSNotificationCenter.defaultCenter removeObserver:self];
+  if (_presses) [NSEvent removeMonitor:_presses];
 }
 
 /// A bar shown or hidden, or a window full of the screen, leaves the window another room: nothing else need be laid out
@@ -30,6 +35,25 @@ static void *const kBarStands = (void *)&kBarStands;
   [_watched removeObserver:self forKeyPath:@"contentLayoutRect" context:kBarStands];
   _watched = window;
   [window addObserver:self forKeyPath:@"contentLayoutRect" options:0 context:kBarStands];
+  if (_presses) [NSEvent removeMonitor:_presses];
+  _presses = nil;
+  if (!window) return;
+  __weak MVSlotGround *me = self;
+  _presses = [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskLeftMouseDown
+                                                   handler:^NSEvent *(NSEvent *event) {
+                                                     MVSlotGround *slot = me;
+                                                     return slot ? [slot handOn:event] : event;
+                                                   }];
+}
+
+- (nullable NSEvent *)handOn:(NSEvent *)event {
+  MVPaneName *name = _named.name;
+  if (!_inBar || !name || event.window != self.window || name.isHiddenOrHasHiddenAncestor) return event;
+  if (!NSPointInRect([name convertPoint:event.locationInWindow fromView:nil], name.bounds)) return event;
+  // the window comes forward as it would for a press on anything of its bar
+  if (!MVPlaceIsBehind() && !self.window.isKeyWindow) [self.window makeKeyAndOrderFront:nil];
+  [name mouseDown:event];
+  return nil;
 }
 
 - (void)observeValueForKeyPath:(NSString *)path ofObject:(id)object change:(NSDictionary *)change context:(void *)context {
@@ -73,12 +97,11 @@ static void *const kBarStands = (void *)&kBarStands;
   double band = self.safeAreaInsets.top;
   _inBar = band >= kBand && self.barIsFree;
   [named roomForName:_inBar ? 0 : kOverTabs];
-  NSSize size = named.name.intrinsicContentSize;
-  double middle = _inBar ? band / 2 : band + 8 + size.height / 2;
-  NSRect at = NSMakeRect(kNameIn, round(middle - size.height / 2), MIN(size.width, NSWidth(self.bounds) - kNameIn - (_inBar ? kPastName : kNameIn)), size.height);
+  // over the tabs its words stand where the bar's would, 8 points under it
+  double middle = _inBar ? band / 2 : band + 8 + named.name.words.intrinsicContentSize.height / 2, left = kNameIn - MVPaneNameIn;
+  NSRect at = NSMakeRect(left, round(middle - MVPaneNameHigh / 2), MIN(ceil(named.name.needs), NSWidth(self.bounds) - left - (_inBar ? kPastName : left)), MVPaneNameHigh);
   if (!self.isFlipped) at.origin.y = NSHeight(self.bounds) - NSMaxY(at);
-  // a label's frame reaches a little past its words on each side
-  named.name.frame = [named.name frameForAlignmentRect:at];
+  named.name.frame = at;
 }
 
 @end
