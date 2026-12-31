@@ -73,17 +73,17 @@ export function windowNetwork(
     session().tell({ op: 'answer', name: 'network', ...m });
   const broke = (e: unknown, of: { turn?: number } = {}) =>
     answer({ ok: false, text: (e as Error).message, ...of });
-  const read = (args: Record<string, unknown>, picked = false) =>
-    call('network', 'capture_network', { ...args, limit: MOST }, undefined, false, picked);
+  const read = (args: Record<string, unknown>, saved = false) =>
+    call('network', 'capture_network', { ...args, limit: MOST }, undefined, false, saved && 'rule');
   // what changes the capture lands in a recording where the person made it; a read writes nothing, and waits on nothing,
   // and a release lets go what another call may be waiting on
-  const op = (args: Record<string, unknown>, picked?: boolean) =>
+  const op = (args: Record<string, unknown>, saved?: boolean) =>
     args.action === 'read' ||
     args.action === 'release' ||
     (args.action === 'mock' && Object.keys(args).length === 1) ||
     !o.inOrder
-      ? read(args, picked)
-      : o.inOrder(() => read(args, picked));
+      ? read(args, saved)
+      : o.inOrder(() => read(args, saved));
 
   const held = heldBy(serial, op, o.named);
   const kept = keptSettings(serial);

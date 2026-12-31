@@ -30,6 +30,11 @@ export type Policy = {
    * app says it opens; any other asks the person.
    */
   urls?: RegExp;
+  /**
+   * A rule may send requests to any host: a rule a person saved in their own window, whose Save is the permission. No
+   * flag gives it, and no server, flow or scenario file has it: those send only to this Mac, its network and `urls`.
+   */
+  sendsAnywhere?: true;
   /** The home key leaves the app: off where nothing may leave it. */
   allowHome: boolean;
   /** Texts never typed, set on the clipboard or shown back (a test account's secrets). */

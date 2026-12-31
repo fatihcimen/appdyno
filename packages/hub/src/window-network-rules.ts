@@ -274,11 +274,11 @@ export function ruleControls(
   serial: string,
   policy: Policy,
   kept: ReturnType<typeof keptSettings>,
-  /** `picked`: a file the rule answers with is one the person picked, read where it is. */
+  /** `saved`: a rule the person saved, whose file is one they picked, read where it is, and which sends to any host. */
   change: (
     args: Change & { action: 'mock' | 'throttle' },
     done: string,
-    picked?: boolean,
+    saved?: boolean,
     of?: ChangeOf,
   ) => Promise<void>,
   moved: (of?: { turn?: number }) => Promise<void>,

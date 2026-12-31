@@ -60,7 +60,8 @@ final class RuleFormView: NSStackView {
     ], add: "Add Change")
   private let changesNote = RuleNote()
   private let fail = NSPopUpButton()
-  private let to = RuleFormView.field("networkRuleTo", "staging.example.com", "Another Host"), toNote = RuleNote()
+  private let to = RuleFormView.field("networkRuleTo", "staging.example.com", "Another Host")
+  private let toNote = RuleNote("Cookies and tokens go there too.")
   private let pauses = NSPopUpButton()
   private let hold = RuleFormView.field("networkRuleHoldMs", "30", "For"), holdNote = RuleNote()
   private let delay = RuleFormView.field("networkRuleDelay", "0", "Delay in ms"), delayNote = RuleNote()
@@ -118,6 +119,7 @@ final class RuleFormView: NSStackView {
   /// What then happens.
   private var doing: NSStackView {
     let ms = MVText("ms", .callout), seconds = MVText("seconds", .callout)
+    toNote.identifier = .init("networkRuleToNote")
     let toLine = ruleColumn([ruleLine(ruleName("Host"), [rulePlate(to)]), toNote], ruleWrongGap)
     let holdLine = ruleLine(ruleName("For"), [rulePlate(hold, wide: numberWide), seconds, NSView()])
     deeds = [

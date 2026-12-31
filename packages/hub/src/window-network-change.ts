@@ -1,5 +1,5 @@
 import type { ViewerControl } from '@appdyno/core';
-import { captures, ownReach, ruleId, takesRules, type Policy } from '@appdyno/ops';
+import { captures, ruleId, takesRules, type Policy } from '@appdyno/ops';
 import {
   joinedWith,
   setAgain,
@@ -10,7 +10,7 @@ import {
 } from './window-network-kept.js';
 import { type ChangeOf, type heldBy, RULE_MOVED } from './window-network-rules.js';
 import type { paneScenarios } from './window-network-scenarios.js';
-import type { windowSends } from './window-sends.js';
+import { savedReach, type windowSends } from './window-sends.js';
 import { undoable } from './window-undo.js';
 
 type Called = Awaited<ReturnType<ReturnType<typeof windowSends>['call']>>;
@@ -36,7 +36,8 @@ export function settingChanges(
   kept: ReturnType<typeof keptSettings>,
   held: ReturnType<typeof heldBy>,
   scenarios: ReturnType<typeof paneScenarios>,
-  op: (args: Record<string, unknown>, picked?: boolean) => Promise<Called>,
+  /** `saved`: a rule the person saved in the window, which may send to any host and read their own file. */
+  op: (args: Record<string, unknown>, saved?: boolean) => Promise<Called>,
   answer: (m: Record<string, unknown>) => void,
   again: () => Promise<void>,
 ) {
@@ -53,7 +54,7 @@ export function settingChanges(
   const change = async (
     args: Change & { action: 'mock' | 'throttle' },
     done: string,
-    picked = false,
+    saved = false,
     { back, apart, ...of }: ChangeOf = {},
   ) => {
     const c = captures.read(serial);
@@ -68,7 +69,7 @@ export function settingChanges(
         await moved(of);
         return;
       }
-      kept.set(picked ? ownReach(policy) : policy, args);
+      kept.set(saved ? savedReach(policy) : policy, args);
       answer(did());
       await again();
       return;
@@ -79,7 +80,7 @@ export function settingChanges(
       return;
     }
     const set = await held.changing(async () => {
-      const { answer: said, code } = await op(args, picked);
+      const { answer: said, code } = await op(args, saved);
       // the rule named went a moment before: nothing was set. What else is not found, a rule's file, is said as it is
       if (code === 'NOT_FOUND' && args.rule !== undefined && !holds(args.rule)) return false;
       if (said.ok && !apart) kept.made(args);

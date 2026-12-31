@@ -121,6 +121,33 @@ static void checkListed(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sen
   MVRuleDrop(pane);
 }
 
+/// What goes with a request sent to another host is said under that host before the rule is saved, and only there: the
+/// person's Save is what lets it go to any host. With no host written, what is still to be written takes its place.
+static void checkSends(MVNetworkPane *pane) {
+  NSTextField * (^said)(void) = ^NSTextField * {
+    NSStackView *note = (NSStackView *)MVFindNamed(pane.rules, @"networkRuleToNote");
+    NSTextField *words = (NSTextField *)note.arrangedSubviews.firstObject;
+    return !note.isHiddenOrHasHiddenAncestor && [words.stringValue isEqual:MVWord(@"Cookies and tokens go there too.")] ? words : nil;
+  };
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  for (NSNumber *turkish in @[@NO, @YES]) {
+    MVTestTurkish(turkish.boolValue);
+    [pane.rules fill:@{@"form": @{@"host": @"a.test", @"does": @"answer", @"status": @"200"}}];
+    if (said()) [wrong addObject:@"said of an answer"];
+    [pane.rules fill:@{@"form": @{@"host": @"a.test", @"does": @"send", @"to": @"b.test"}}];
+    [pane.home layoutIfNeeded];
+    NSTextField *note = said();
+    NSView *to = MVFindNamed(pane.rules, @"networkRuleTo");
+    double under = NSMinY([to convertRect:to.bounds toView:nil]) - NSMaxY([note convertRect:note.bounds toView:nil]);
+    if (!note || under < 0 || under > 12 || !MVStands(note, pane)) [wrong addObject:[NSString stringWithFormat:@"%@: %.0f under", note, under]];
+    MVRuleType(pane, @"networkRuleTo", @"");
+    if (said()) [wrong addObject:@"said of no host"];
+  }
+  MVTestTurkish(NO);
+  MVCheck(@"rule form: a rule that sends to another host says under it that cookies and tokens go there too, in English and Turkish", !wrong.count, [wrong componentsJoinedByString:@" | "]);
+  MVRuleDrop(pane);
+}
+
 /// In the narrowest window a long address takes more lines, all of it in sight over the buttons; one past any room is
 /// cut at its end and whole under the pointer, and leaves the fields their place.
 static void checkRoom(MVNetworkPane *pane) {
@@ -171,6 +198,7 @@ void MVCheckNetworkRuleEffect(void) {
   checkEach(pane);
   checkFollows(pane, sent);
   checkListed(pane, sent);
+  checkSends(pane);
   checkRoom(pane);
   [pane leaveHome];
 }

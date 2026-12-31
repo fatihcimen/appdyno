@@ -244,3 +244,60 @@ describe('what a person set in the Network window', () => {
     await p.network.end();
   });
 });
+
+describe('a rule that sends requests to another host', () => {
+  const away = '"a.test/pay" to=https://staging.example.com';
+  const refused = { ok: false, text: expect.stringContaining('staging.example.com') as unknown };
+
+  it('goes to any host where its person saved it: as a form, as text, between captures and in one', async () => {
+    const p = shown();
+    const form = { host: 'a.test', path: '/form', does: 'send', to: 'https://staging.example.com' };
+    expect(await p.press({ name: 'networkRuleSave', form })).toMatchObject({ ok: true });
+    expect(await p.press(saves(away))).toMatchObject({ ok: true, text: 'Rule added' });
+    const rules = ['"a.test/form" to=https://staging.example.com', away];
+    expect(p.held()?.rules).toEqual(rules);
+    // switched off and on, deleted and taken back, as any rule of theirs is
+    const id = ruleId(away);
+    expect(await p.press({ name: 'networkRuleSwitch', id, on: false })).toMatchObject({ ok: true });
+    expect(await p.press({ name: 'networkRuleSwitch', id, on: true })).toMatchObject({ ok: true });
+    await takeBack((await p.press({ name: 'networkRuleRemove', id })).undo);
+    expect(p.held()?.rules).toEqual(rules);
+    await p.stop();
+    const near = '"a.test/near" to=https://staging.example.com';
+    expect(await p.press(saves(near))).toMatchObject({ ok: true });
+    await p.start();
+    expect(p.held()?.rules).toEqual([...rules, near]);
+    await p.network.end();
+  });
+
+  it("is refused of an agent, by the person's own line too, and leaves theirs as it is", async () => {
+    const p = shown();
+    await p.press(saves(away));
+    const id = ruleId(away);
+    const calls: Record<string, unknown>[] = [
+      { action: 'mock', rules: [away] },
+      { action: 'mock', rules: [away], add: true },
+      { action: 'mock', rule: id, rules: [`${away} delayMs=10`] },
+      { action: 'mock', rule: id, rules: [`${away} off`] },
+    ];
+    for (const args of calls) await expect(p.agent(args)).rejects.toThrow('staging.example.com');
+    expect(p.held()?.rules).toEqual([away]);
+    // its own rules stand beside the person's
+    await p.agent({ action: 'mock', rules: [theirs], add: true });
+    expect(p.held()?.rules).toEqual([away, theirs]);
+    await p.network.end();
+  });
+
+  it("is refused of a project's scenario, which no person wrote in the window", async () => {
+    const project = mkdtempSync(join(tmpdir(), 'appdyno-project-'));
+    vi.spyOn(process, 'cwd').mockReturnValue(project);
+    mkdirSync(join(project, 'appdyno-network'));
+    writeFileSync(join(project, 'appdyno-network', 'away.rules'), `${away}\n`);
+    const p = shown();
+    const chosen = { name: 'networkScenario', scenario: 'away' };
+    expect(await p.press(chosen)).toMatchObject(refused);
+    expect(p.held()?.rules ?? []).toEqual([]);
+    await p.network.end();
+    rmSync(project, { recursive: true, force: true });
+  });
+});

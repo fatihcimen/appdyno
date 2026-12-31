@@ -93,7 +93,7 @@ Gövdesi bütün olarak tutulmamış bir istek olduğu gibi yeniden gönderilmez
 - **Yanıtla**: bir durum, başlıklar ve gövdeyle
 - **Değiştir**: gerçek yanıttaki bir değeri
 - **Başarısız Kıl**: yedi yoldan biriyle
-- **Başka Bir Host'a Gönder**
+- **Başka Bir Host'a Gönder**: yazdığınız herhangi birine. Çerezler ve token'lar da oraya gider
 - **Duraklat**: yoldayken düzenlemek için
 - **Yalnızca Bekle**
 
@@ -101,7 +101,7 @@ Hepsi önce bekleyebilir ve yalnızca ilk birkaç sefer için geçerli olabilir.
 
 Kuralların altındaki **Senaryo**, projenizin `appdyno-network` klasöründeki bir dosyanın kurallarını koyar. Ağın hızı araç çubuğunda bir menüdür: Kayıplı ve Kesintili istek kaybettirir; imleç üzerindeyken her ad ne yaptığını söyler.
 
-Ajan da aynı kuralları görür ve değiştirir. Başkasının koyduğu bir kural kimin koyduğunu söyler. **Metin Olarak** ile görünen metin biçimi [Mock kuralları](network.tr.md#mock-kuralları) bölümündedir.
+Ajan da aynı kuralları görür ve değiştirir. Başkasının koyduğu bir kural kimin koyduğunu söyler. Ajanın kuralı istekleri yalnızca Mac'inize, onun ağına ve `--allow-urls`'un adlandırdığı adreslere gönderir; burada kaydettiğiniz bir kural ise herhangi bir host'a. **Metin Olarak** ile görünen metin biçimi [Mock kuralları](network.tr.md#mock-kuralları) bölümündedir.
 
 ## Bir isteği yoldayken düzenlemek
 

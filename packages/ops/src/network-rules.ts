@@ -85,9 +85,11 @@ const NEAR =
 
 /**
  * Refuses a rule that sends requests to a host that is neither near nor on the person's list of links: a request
- * goes there with its cookies and tokens, and the app reads the answer as the real server's.
+ * goes there with its cookies and tokens, and the app reads the answer as the real server's. A rule a person saved in
+ * their own window goes where they wrote.
  */
 export function checkSentTo(policy: Policy, lines: string[]) {
+  if (policy.sendsAnywhere) return;
   for (const line of lines) {
     const to = mockRule(ruleStep(line)).to;
     if (!to || NEAR.test(to.host)) continue;

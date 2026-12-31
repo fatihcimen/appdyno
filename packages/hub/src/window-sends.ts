@@ -18,6 +18,7 @@ import {
   ownReach,
   ToolError,
   type Op,
+  type Policy,
   type ServerContext,
 } from '@appdyno/ops';
 import { z } from 'zod';
@@ -107,6 +108,15 @@ function scopeOf(theirs: boolean | CallScope['ask']) {
   return { ...ask, ...(signal && { signal }) };
 }
 
+/**
+ * What a rule its person saved in the window is held to: a file it answers with is read where they have it, and it
+ * sends to the host they wrote. Only their own Save, and what puts back or sets again what they saved, is asked by it.
+ */
+export const savedReach = (policy: Policy): Policy => ({
+  ...ownReach(policy),
+  sendsAnywhere: true,
+});
+
 /** Questions asked as `ask` asks them, kept to say whether the person refused one, or it failed to be answered. */
 function refusals(ask: NonNullable<CallScope['ask']>) {
   let no = false;
@@ -163,6 +173,7 @@ export function windowSends(
   // a file the person gave the window, as a package dropped on it, is read where it is, as their own command line
   // reads it: all else the window sends, a goal's step among it, keeps to the server's folders
   const person = opened(() => windowContext(ctx, device, ownReach(ctx.policy)));
+  const saved = opened(() => windowContext(ctx, device, savedReach(ctx.policy)));
   const context = server.context;
 
   /**
@@ -176,10 +187,10 @@ export function windowSends(
     app?: string,
     /** The person asked for it, in the window: what the op would ask them is answered; or how they are asked. */
     theirs: boolean | CallScope['ask'] = false,
-    /** A path in `args` is one the person gave the window, read where it is. */
-    pathTheirs = false,
+    /** A path in `args` is one the person gave the window, read where it is; or they are a rule the person saved. */
+    pathTheirs: boolean | 'rule' = false,
   ) => {
-    const by = pathTheirs ? person : server;
+    const by = pathTheirs === 'rule' ? saved : pathTheirs ? person : server;
     const tool = must(by.ops()[op], `the op ${op}`);
     try {
       // a call no pane answers says nothing to the window as it goes, and one that answered says no more: what it

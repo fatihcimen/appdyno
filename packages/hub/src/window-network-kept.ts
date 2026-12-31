@@ -128,7 +128,7 @@ export function joinedWith(kept: Kept, was: Kept, { rules, throttle }: Parts): K
 
 type Op = (
   args: Record<string, unknown>,
-  picked: boolean,
+  saved: boolean,
 ) => Promise<{ answer: { ok: boolean; text: string } }>;
 
 /**

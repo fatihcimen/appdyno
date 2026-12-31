@@ -93,7 +93,7 @@ All three are sent from your Mac, not from the app. A new request goes without t
 - **Answer** with a status, headers and a body
 - **Change** a value in the real answer
 - **Fail**, in one of seven ways
-- **Send to Another Host**
+- **Send to Another Host**, any you write. Cookies and tokens go there too
 - **Pause**, to edit it on its way
 - **Only Wait**
 
@@ -101,7 +101,7 @@ Any of them can wait first, and can hold for the first few times only. While a r
 
 **Scenario**, under the rules, sets the rules of a file in your project's `appdyno-network` folder. The network's speed is a menu in the toolbar: Lossy and Flaky lose requests, and each name says what it does under the pointer.
 
-An agent sees and changes the same rules. A rule someone else made says by whom. [Mock rules](network.md#mock-rules) has their text form, which **As Text** shows.
+An agent sees and changes the same rules. A rule someone else made says by whom. An agent's rule sends requests only to your Mac, its network and the addresses `--allow-urls` names; one you save here sends them to any host. [Mock rules](network.md#mock-rules) has their text form, which **As Text** shows.
 
 ## Edit a request on its way
 

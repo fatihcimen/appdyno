@@ -268,6 +268,7 @@ const MVWordRow MVWordTableNetwork[] = {
     {"Only Wait", "Yalnızca Bekle"},
     {"Only waits the delay before it goes on as it was", "Olduğu gibi devam etmeden önce yalnızca gecikme kadar bekler"},
     {"Another Host", "Başka Bir Host"},
+    {"Cookies and tokens go there too.", "Çerezler ve token'lar da oraya gider."},
     // the project's scenarios, each a file of rules
     {"Scenario", "Senaryo"},
     {"Swaps in the rules of a file in the project's appdyno-network folder", "Projenin appdyno-network klasöründeki bir dosyanın kurallarına geçer"},
