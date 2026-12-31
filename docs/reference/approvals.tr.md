@@ -126,4 +126,4 @@ Bir komut kendi terminalinde sorar ve yanıt olarak `--yes` alır.
 
 ## İstemcinin kendi sorusu
 
-Bir istemci, araç ne yaparsa yapsın, onu çalıştırmadan önce sorabilir. Bu soru appdyno'nun değil istemcinindir: istemcinin bunun için bir ayarı varsa `appdyno install --always-allow` onu [kapatır](../guides/clients.tr.md#i̇stemci-her-araçtan-önce-sormasın).
+Bir istemci, araç ne yaparsa yapsın, onu çalıştırmadan önce sorabilir. Bu soru appdyno'nun değil istemcinindir: istemcinin bunun için bir ayarı varsa `appdyno install` onu [kapatır](../guides/clients.tr.md#i̇stemci-her-araçtan-önce-sormasın).

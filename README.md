@@ -38,7 +38,7 @@ appdyno is an open-source tool for testing mobile apps with an AI agent. The age
 
 You need a Mac with Node 22 or newer, and Xcode for iOS or `adb` for Android. Android also runs [from Linux](https://appdyno.dev/docs/guides/linux/).
 
-1. Run the command above, and restart your client.
+1. Run the command above, and restart your client. The command also has the client run appdyno's tools without asking you before each one, where it has a setting for that; `--ask-each-tool` leaves its prompt on.
 2. Start a simulator or an emulator, or connect a phone.
 3. Ask your agent:
 

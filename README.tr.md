@@ -38,7 +38,7 @@ appdyno, yapay zekâ ile mobil uygulama testi için açık kaynak bir araçtır.
 
 Node 22 ya da daha yenisi kurulu bir Mac, iOS için Xcode, Android için `adb` gerekir. Android [Linux'tan da](https://appdyno.dev/tr/docs/guides/linux/) kullanılır.
 
-1. Yukarıdaki komutu çalıştırın ve istemcinizi yeniden başlatın.
+1. Yukarıdaki komutu çalıştırın ve istemcinizi yeniden başlatın. Bunun için bir ayarı olan istemci, bu komuttan sonra appdyno'nun araçlarını her birinden önce size sormadan çalıştırır; `--ask-each-tool` sorusunu açık bırakır.
 2. Bir simulator ya da emulator başlatın ya da bir telefon bağlayın.
 3. Ajanınıza sorun:
 

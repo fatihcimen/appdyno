@@ -17,7 +17,7 @@ export const tr: StartWords = {
   },
   client: {
     steps: [
-      'Bunu Mac’inizde çalıştırın. Oradaki MCP istemcilerini bulur ve appdyno’yu hangilerine ekleyeceğini sorar.',
+      'Bunu Mac’inizde çalıştırın. Oradaki MCP istemcilerini bulur, appdyno’yu hangilerine ekleyeceğini sorar ve bir ayarı olanların her araçtan önce sormasını kapatır.',
       'İstemciyi yeniden başlatın.',
       'Bir simulator ya da emulator başlatın veya bir telefon bağlayın ve sorun:',
     ],

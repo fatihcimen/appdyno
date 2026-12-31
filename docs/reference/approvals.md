@@ -126,4 +126,4 @@ With `--ask`, a link that acts by itself asks: `itms-services:` installs an app,
 
 ## The client's own question
 
-A client may ask before it runs any tool, whatever the tool does. That question is the client's, not appdyno's: `appdyno install --always-allow` [turns it off](../guides/clients.md#stop-the-client-asking-before-each-tool) where the client has a setting for it.
+A client may ask before it runs any tool, whatever the tool does. That question is the client's, not appdyno's: `appdyno install` [turns it off](../guides/clients.md#stop-the-client-asking-before-each-tool) where the client has a setting for it.

@@ -15,7 +15,7 @@ export const en = {
   },
   client: {
     steps: [
-      'Run this on your Mac. It finds the MCP clients there and asks which to add appdyno to.',
+      'Run this on your Mac. It finds the MCP clients there, asks which to add appdyno to, and ends their prompt before each tool where they have a setting for it.',
       'Restart the client.',
       'Start a simulator or an emulator, or connect a phone, and ask:',
     ],

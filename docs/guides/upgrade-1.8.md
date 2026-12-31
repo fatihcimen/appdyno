@@ -11,8 +11,7 @@ From 1.8.0 appdyno does what your agent asks without asking you first. This page
 - **Your flags mean what they meant.** With `--allow-data-loss virtual`, a phone's data is still not touched.
 - **On CI,** what was refused because nobody could be asked is now done. Start the server with `--locked`, or with `--allow-data-loss virtual`.
 - **Over `--http` nothing changes.** What a flag does not allow is refused.
-
-<!-- install: other branch -->
+- **`appdyno install` now ends your client's own prompt too,** the one before each tool, where the client has [a setting for it](clients.md#stop-the-client-asking-before-each-tool). Run it once more for a client you added before. `--ask-each-tool` keeps the prompt, or brings it back.
 
 Use a test phone and test accounts. An agent can be misled by what an app or a page shows, and no question now stands in its way.
 

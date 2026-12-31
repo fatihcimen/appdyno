@@ -11,8 +11,7 @@ appdyno, 1.8.0'dan itibaren ajanınızın istediğini size sormadan yapar. Bu sa
 - **Bayraklarınızın anlamı aynı.** `--allow-data-loss virtual` ile telefonun verisine yine dokunulmaz.
 - **CI'da** soracak kimse olmadığı için reddedilenler artık yapılır. Sunucuyu `--locked` ya da `--allow-data-loss virtual` ile başlatın.
 - **`--http` için hiçbir şey değişmez.** Bir bayrağın izin vermediği reddedilir.
-
-<!-- install: other branch -->
+- **`appdyno install` artık istemcinizin kendi sorusunu da kapatır,** yani her araçtan önce sorduğunu; istemcinin [bunun için bir ayarı](clients.tr.md#i̇stemci-her-araçtan-önce-sormasın) varsa. Daha önce eklediğiniz bir istemci için bir kez daha çalıştırın. `--ask-each-tool` soruyu bırakır ya da geri getirir.
 
 Test telefonu ve test hesapları kullanın. Bir uygulamanın ya da sayfanın gösterdiği şey ajanı yanıltabilir ve artık önünde bir soru yok.
 
