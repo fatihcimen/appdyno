@@ -16,8 +16,9 @@ import { untilWithin } from './until.js';
 /**
  * A real MCP client through a real server, on a simulator we hold (APPDYNO_HUB_SIMULATOR; never a default), in the hub's real
  * window kept off every screen: its name on the device it drives, the device taken over from it and handed back, a word
- * left for it, and the one real call that earns it Connected. Its home is a folder of its own, and the fixture is
- * installed there. APPDYNO_SHOTS names a folder for pictures.
+ * left for it, the one real call that earns it Connected, and the sample app put beside it from the window. Its home is a
+ * folder of its own, the fixture is installed there, and `node scripts/build-samples.mjs` has built the sample.
+ * APPDYNO_SHOTS names a folder for pictures.
  */
 const serial = process.env.APPDYNO_HUB_SIMULATOR ?? '';
 const dist = join(import.meta.dirname, '../packages/appdyno/dist');
@@ -61,9 +62,10 @@ describe.runIf(serial)('a client driving a device in the hub', () => {
     await until(`row ${title}`, () => heard.some((m) => m.op === 'clicked'));
     expect(heard.find((m) => m.op === 'clicked')).toMatchObject({ found: true, chosen: true });
   };
-  const clickOn = async (name: string) => {
+  /** A control of that device's window, or of the room's own with no `stage`. */
+  const clickOn = async (name: string, stage: string | undefined = serial) => {
     heard.length = 0;
-    link.send({ op: 'poke', stage: serial, clickOn: name });
+    link.send({ op: 'poke', ...(stage && { stage }), clickOn: name });
     await until(`a click on ${name}`, () => heard.some((m) => m.op === 'clicked'));
     expect(heard.find((m) => m.op === 'clicked')).toMatchObject({ found: true, isIt: 1 });
   };
@@ -149,6 +151,7 @@ describe.runIf(serial)('a client driving a device in the hub', () => {
   }, 300_000);
 
   afterAll(async () => {
+    execFileSync('xcrun', ['simctl', 'uninstall', serial, 'dev.appdyno.shop']);
     // oxlint-disable-next-line typescript/no-unnecessary-condition -- unset where beforeAll failed
     await agent?.close();
     // oxlint-disable-next-line typescript/no-unnecessary-condition -- unset where beforeAll failed
@@ -240,19 +243,41 @@ describe.runIf(serial)('a client driving a device in the hub', () => {
     await looked('connected');
   });
 
-  it('fills Help with the device last chosen, and gives the room back', async () => {
+  it('fills what to ask with the device and the app last in front', async () => {
+    const words = await looked('asks-filled');
+    expect(words).toContain(
+      language === 'tr'
+        ? `${shown} cihazında ${front} uygulamasını aç, ana ekranlarını gez`
+        : `On ${shown}, open the app ${front}, go through its main screens`,
+    );
+  });
+
+  it('puts the sample app on that device, which the client holds, and gives what to paste', async () => {
+    type Run = { name: string; started?: boolean; text?: string; code?: number; prompt?: string };
+    const run = () =>
+      sent.flatMap((m) => ((m.run as Run | undefined)?.name === 'demo' ? [m.run as Run] : []));
+    sent.length = 0;
+    await clickOn('sample:install', '');
+    await until('the run', () => run().some((r) => r.started));
+    expect(await looked('sample-going')).toContain(
+      language === 'tr' ? 'Örnek yükleniyor' : 'Installing the sample',
+    );
+    await until('its end', () => run().some((r) => r.code !== undefined), 170_000);
+    const words = run().map((r) => r.text ?? '');
+    const last = run().at(-1);
+    expect(last?.code, words.join('')).toBe(0);
+    expect(last?.prompt).toContain('dev.appdyno.shop');
+    expect(await looked('sample-there')).toContain(
+      language === 'tr'
+        ? "dev.appdyno.shop'u aç, üç paket"
+        : 'open dev.appdyno.shop, buy three bags',
+    );
+    expect((await called('read_screen')).text).toContain('foreground: dev.appdyno.shop');
+  });
+
+  it('gives the room back to the device from Help', async () => {
     await clickRow('Help');
-    const words = await looked('help-filled');
-    expect(words).toContain(
-      language === 'tr'
-        ? `${shown} cihazında ${front} uygulamasında girişi dene`
-        : `On ${shown}, try sign-in in ${front}`,
-    );
-    expect(words).toContain(
-      language === 'tr'
-        ? `${shown} cihazında ${front} uygulamasının cold launch'unu ölç`
-        : `On ${shown}, measure a cold launch of ${front}`,
-    );
+    await looked('help');
     await clickRow(shown);
     await until('the stream again', () => heard.some((m) => m.op === 'first'), 90_000);
     await looked('back');
