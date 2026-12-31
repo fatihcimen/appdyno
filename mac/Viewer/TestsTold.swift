@@ -169,7 +169,8 @@ struct TestsResult {
   let rows: NSArray
   /// How many flows the folder has; nil: not asked yet, or not to be read.
   var flows: Int?
-  let compared: TestsCompared?
+  /// Nothing while a build of it is measured: what stood before is no answer then.
+  var compared: TestsCompared?
 
   init(_ all: [AnyHashable: Any]) {
     let told = Told(all)

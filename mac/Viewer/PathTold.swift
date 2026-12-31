@@ -53,10 +53,10 @@ struct GoalStep {
     return MVFormat("%@: verified on this kind of device, %@", [what, seen.words("date") ?? ""])
   }
 
-  /// Its lines under its title: `isNow`, the one to do now; `isDoing`, under way.
-  func lines(isNow: Bool, isDoing: Bool) -> String {
+  /// Its lines under its title: `isNow`, the one to do now; `doing`, how far it is where it is under way.
+  func lines(isNow: Bool, doing: String?) -> String {
     [
-      isDoing ? MVWord("Under way…") : nil, said.map(MVSentence) ?? (isNow ? MVSentence(why) : nil),
+      doing, said.map(MVSentence) ?? (isNow ? MVSentence(why) : nil),
       // a command is the person's own words to take: said as it is
       isNow ? seenLine : nil, isDone ? nil : command
     ].compactMap { $0 }.joined(separator: "\n")
@@ -82,16 +82,20 @@ func sinceSaid(_ at: Date) -> String {
 /// The goal as the parent says it stands.
 struct GoalTold {
   let path: String, title: String, folder: String?, doing: String?
+  /// The app it is about, and what a comparison is measured by.
+  let app: String?, measure: String?
   let steps: [GoalStep]
   /// The step that would not be done, and why, with what to do about it where that is known.
   let failed: String?, why: String?
   /// What a person does is recorded since then, and how many of the last seconds are kept.
   let since: NSDate?, last: Int?
+  private let run: Told
 
   init(_ told: Any) {
     let goal = Told(told)
     (path, title) = (goal.words("path") ?? "", goal.words("title") ?? "")
     (folder, doing) = (goal.words("dir"), goal.words("doing"))
+    (app, measure, run) = (goal.words("app"), goal.words("measure"), goal["run"])
     steps = goal.list("steps").filter { $0 is NSDictionary }.map(GoalStep.init)
     let failed = goal["failed"], recording = goal["recording"]
     self.failed = failed.words("step")
@@ -104,6 +108,13 @@ struct GoalTold {
   }
 
   var isBug: Bool { path == "reproduce_bug" }
+  func isDone(_ step: String) -> Bool { steps.contains { $0.id == step && $0.isDone } }
+
+  /// How far the step under way is: which of its runs, where it takes several.
+  var underWay: String {
+    if run.count("of") == 0 { return MVWord("Under way…") }
+    return MVFormat("Run %@ of %@", [String(run.count("at")), String(run.count("of"))])
+  }
   /// A bug is being recorded, and nothing of it is under way: a person makes it happen.
   var isRecording: Bool { isBug && since != nil && doing == nil }
 

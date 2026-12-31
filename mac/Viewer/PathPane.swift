@@ -110,7 +110,7 @@ private enum PageOpening { case notAsked, asked, underWay }
     var item: [AnyHashable: Any] = [
       "title": step.isOptional ? MVFormat("%@ (optional)", [title]) : title,
       "state": isDoing ? "runs" : step.isDone ? "done" : isNow ? "now" : "later",
-      "detail": step.lines(isNow: isNow || isDoing, isDoing: isDoing)
+      "detail": step.lines(isNow: isNow || isDoing, doing: isDoing ? goal.underWay : nil)
     ]
     if step.id == goal.failed { item["wrong"] = goal.why }
     // a bug's steps go in their order: one still to come has nothing to press

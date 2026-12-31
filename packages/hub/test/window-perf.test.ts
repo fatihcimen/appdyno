@@ -185,3 +185,63 @@ describe("a measure the pane's Stop ends", () => {
     expect(launch).not.toHaveBeenCalled();
   });
 });
+
+describe("a goal's step that measures", () => {
+  const paneOf = (work: () => Promise<unknown>, ready = Promise.resolve()) => {
+    const told: Record<string, unknown>[] = [];
+    const parts = {
+      device: {
+        serial: 'emulator-5554',
+        foreground: () => Promise.resolve('dev.app'),
+        launch: () => Promise.resolve(),
+        apps: { listApps: () => Promise.resolve([{ id: 'dev.app', name: 'App' }]) },
+      },
+      hardware: undefined,
+      session: () => ({ tell: (m: Record<string, unknown>) => told.push(m) }),
+      ready: () => ready,
+      note: () => undefined,
+    } as unknown as WindowParts;
+    const perf = windowPerf(parts, {
+      history: () => Promise.resolve([]),
+      goal: work,
+    } as unknown as WindowMeasures);
+    const said = () => told.filter((m) => m.op === 'measured');
+    return { perf, told, said, step: () => perf.goal([], 'dev.app', () => undefined) };
+  };
+
+  it('has the device to itself, and the pane shows what it kept with the runs it lists', async () => {
+    const seen: boolean[] = [];
+    const t = paneOf(() => {
+      seen.push(t.perf.measuring());
+      return Promise.resolve({});
+    });
+    expect(await t.step()).toEqual({});
+    expect(seen).toEqual([true]);
+    expect(t.perf.measuring()).toBe(false);
+    expect(t.told.map((m) => m.op)).toEqual(['measuring', 'measured', 'results']);
+    expect(t.said()[0]).toMatchObject({ ok: true, kept: true });
+  });
+
+  it('gives a refusal back to the goal, and the pane says it too', async () => {
+    const t = paneOf(() => Promise.reject(new Error('the device went')));
+    await expect(t.step()).rejects.toThrow('the device went');
+    expect(t.said()).toEqual([{ op: 'measured', title: 'No measure', detail: 'the device went' }]);
+    expect(t.perf.measuring()).toBe(false);
+  });
+
+  it("is refused while the pane measures, and ended by the pane's Stop", async () => {
+    const t = paneOf(
+      () =>
+        new Promise((_, refused) => {
+          callSignal()?.addEventListener('abort', () => refused(cancelled('the launches')));
+        }),
+    );
+    const first = t.step();
+    await expect(t.step()).rejects.toThrow('A measure is running');
+    t.perf.stop();
+    expect(await first).toBeUndefined();
+    expect(t.said()).toEqual([
+      { op: 'measured', title: 'Measure stopped', detail: '', stopped: true },
+    ]);
+  });
+});

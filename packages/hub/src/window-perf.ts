@@ -10,6 +10,8 @@ import {
   type ViewerTold,
 } from '@appdyno/core';
 import type { WindowParts } from './controls.js';
+import type { PathCall } from './path-checks.js';
+import type { Run } from './path-run.js';
 import {
   MEASURE_STOPPED,
   MEASURE_YOURS,
@@ -18,6 +20,9 @@ import {
   type JourneyKept,
   type WindowMeasures,
 } from './measures.js';
+
+/** Said of a second measure asked for while one goes on. */
+const RUNNING = 'A measure is running';
 
 /** How often a device's own source is told what is in front: one call to its agent while that stays the same. */
 const APP_LOOK_MS = 5_000;
@@ -186,12 +191,19 @@ export function windowPerf(parts: WindowParts, measures: WindowMeasures) {
   const saying = (line: string) =>
     session().tell({ op: 'measuring', line: person ? line.replace(id, person) : line });
 
+  /** A refusal says what to do next, which is the person's to do here, in their words. */
+  const sayRefused = (e: unknown) => {
+    const { message, hint } = e as Error & { hint?: string };
+    const said = hint && PERSON_HINTS.get(hint);
+    tellMeasured({
+      title: 'No measure',
+      detail: refusalSaid(message),
+      ...(said && { hint: said }),
+    });
+  };
+
   /** A measure has the device to itself: nothing reads over what it counts, and no second one starts. */
-  const alone = async <T>(work: () => Promise<T>) => {
-    if (measuring) {
-      note('A measure is running');
-      return undefined;
-    }
+  const apart = async <T>(work: () => Promise<T>) => {
     measuring = true;
     const stoppably = stops.begin();
     try {
@@ -204,16 +216,17 @@ export function windowPerf(parts: WindowParts, measures: WindowMeasures) {
         return await work();
       });
     } catch (e) {
-      // a refusal says what to do next, which is the person's to do here, in their words
-      const { message, hint } = e as Error & { hint?: string };
-      const said = hint && PERSON_HINTS.get(hint);
-      const detail = refusalSaid(message);
-      tellMeasured({ title: 'No measure', detail, ...(said && { hint: said }) });
-      return undefined;
+      sayRefused(e);
+      throw e;
     } finally {
       measuring = false;
       await turnReadings();
     }
+  };
+  const alone = async <T>(work: () => Promise<T>) => {
+    if (!measuring) return apart(work).catch(() => undefined);
+    note(RUNNING);
+    return undefined;
   };
 
   return {
@@ -262,6 +275,18 @@ export function windowPerf(parts: WindowParts, measures: WindowMeasures) {
         tellMeasured({ ok: true, ...said });
         return ran;
       }),
+
+    /** A goal's step that measures: a refusal is the goal's to say too, and nothing comes back of one the Stop ended. */
+    goal: async (calls: PathCall[], app: string | undefined, at: (run: Run) => void) => {
+      if (measuring) throw new Error(RUNNING);
+      return apart(async () => {
+        const did = await unlessStopped(device, app, measures.goal(calls, app, at, saying));
+        // the line the Mac keeps stands in for this one, as for any measure it kept
+        tellMeasured({ ok: true, title: 'Measured', detail: '', kept: true });
+        await tellHistory(app);
+        return did;
+      });
+    },
 
     /** The journey measured last, once more where that could decide it: the person's Measure Again. */
     again: () =>

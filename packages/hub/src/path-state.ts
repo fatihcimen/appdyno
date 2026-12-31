@@ -51,33 +51,56 @@ const Open: z.ZodType<OpenPath> = z.object({
   flow: z.string().optional(),
   measure: z.string().optional(),
   perf: z.string().optional(),
-  found: z.object({ pid: z.string().optional(), build: z.string().optional() }).optional(),
+  found: z
+    .object({
+      pid: z.string().optional(),
+      build: z.string().optional(),
+      installed: z.string().optional(),
+    })
+    .optional(),
   steps: z.record(z.string(), Note),
 });
 
 /** The path open on each device, one at a time: the hub and a client's server each read and write it. */
 const openPaths = deviceState('paths', Open);
 
-/** What the device says of the path's app now: its process, where it runs, and its build. */
+/** What the device says of the path's app now: its process, where it runs, its build, and which install of it that is. */
 export type AppLook = {
   pid(app: string): Promise<string | undefined>;
   build(app: string): Promise<string | undefined>;
+  installed?(app: string): Promise<string | undefined>;
 };
 
-/** A session's look at an app: a device that gives no process id says only that it runs. */
-export const lookOf = (s: Pick<Session, 'device'>): AppLook => ({
-  pid: async (app) =>
-    s.device.appPid
-      ? s.device.appPid(app)
-      : (await s.device.appRunning(app))
-        ? 'running'
-        : undefined,
-  build: async (app) => {
-    const info = await installedApp(s.device.apps, app);
-    const build = info && 'build' in info ? info.build : undefined;
-    return info?.version && (build ? `${info.version} (${build})` : info.version);
-  },
+const readBy = async (look: AppLook, app: string) => ({
+  pid: await look.pid(app),
+  build: await look.build(app),
+  installed: await look.installed?.(app),
 });
+
+/** A session's look at an app: a device that gives no process id says only that it runs. */
+export const lookOf = (s: Pick<Session, 'device'>): AppLook => {
+  /** Its build and its install are one read of the device. */
+  let read: { app: string; info: ReturnType<typeof installedApp> } | undefined;
+  return {
+    pid: async (app) =>
+      s.device.appPid
+        ? s.device.appPid(app)
+        : (await s.device.appRunning(app))
+          ? 'running'
+          : undefined,
+    build: async (app) => {
+      read = { app, info: installedApp(s.device.apps, app) };
+      const info = await read.info;
+      const build = info && 'build' in info ? info.build : undefined;
+      return info?.version && (build ? `${info.version} (${build})` : info.version);
+    },
+    installed: async (app) => {
+      const info = await (read?.app === app ? read.info : installedApp(s.device.apps, app));
+      read = undefined;
+      return info && 'installed' in info ? info.installed : undefined;
+    },
+  };
+};
 
 export type Opened =
   /** `closed`: the path `fresh` closed to open this one. */
@@ -105,9 +128,7 @@ export async function openPath(
   { look, fresh = false, app = want.app }: { look?: AppLook; fresh?: boolean; app?: string } = {},
 ): Promise<Opened> {
   const found =
-    (fresh || !openPaths.read(serial)) && look && app
-      ? { pid: await look.pid(app), build: await look.build(app) }
-      : undefined;
+    (fresh || !openPaths.read(serial)) && look && app ? await readBy(look, app) : undefined;
   const result: { opened?: Opened } = {};
   openPaths.update(serial, (o) => {
     const differs = o && !fresh ? differing(o, want) : undefined;
@@ -245,8 +266,7 @@ export async function pathState(
     flying: flight !== undefined && flight >= open.began,
     ...folderOf(open.dir),
     ...(flowFile !== undefined && { flow: flowAt(flowFile) }),
-    ...(o.look &&
-      app && { device: { pid: await o.look.pid(app), build: await o.look.build(app) } }),
+    ...(o.look && app && { device: await readBy(o.look, app) }),
     ...(open.path === 'check_slowdown' &&
       o.measurements &&
       o.perfDir && { perf: await perfOf(open, o.measurements, o.perfDir) }),
@@ -278,12 +298,12 @@ export const ticks = (s: PathState) =>
 /**
  * The path as a window or a program shows it: each step's words, its tick and what came of it, the words of the hub's
  * button that does it, and, given the kind of device, whether a run of what it names is recorded on that kind, or it is
- * only supported. `now`: the step the hub's window is doing, or the one it could not.
+ * only supported. `now`: the step the hub's window is doing and which of its runs, or the one it could not.
  */
 export function viewOf(
   s: PathState,
   kind?: DeviceKind,
-  now: Pick<PathView, 'doing' | 'failed'> = {},
+  now: Pick<PathView, 'doing' | 'run' | 'failed'> = {},
 ): PathView {
   const path = pathOf(s.open.path);
   const since = s.recording && s.open.steps.record?.at;
@@ -292,7 +312,10 @@ export function viewOf(
     title: path.title,
     dir: s.open.dir,
     began: new Date(s.open.began).toISOString(),
+    ...(s.open.app && { app: s.open.app }),
+    ...(s.open.measure && { measure: s.open.measure }),
     ...(now.doing && { doing: now.doing }),
+    ...(now.run && { run: now.run }),
     ...(now.failed && { failed: now.failed }),
     ...(since && {
       recording: {

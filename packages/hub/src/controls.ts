@@ -323,6 +323,7 @@ export function windowControls(
     },
 
     journey: perf.journey,
+    measureFor: perf.goal,
     stopMeasure: perf.stop,
 
     /** What is on the screen, by the device agent, which starts for it. */

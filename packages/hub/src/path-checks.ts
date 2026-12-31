@@ -32,8 +32,11 @@ export type OpenPath = {
    * hub runs in a folder of its own and reads the goal from there.
    */
   perf?: string;
-  /** The app as the path found it, where the device was asked: its process, if it ran, and its build. */
-  found?: { pid?: string; build?: string };
+  /**
+   * The app as the path found it, where the device was asked: its process, if it ran, its build, and what each install
+   * of it changes.
+   */
+  found?: { pid?: string; build?: string; installed?: string };
   steps: Partial<Record<string, StepNote>>;
 };
 
@@ -56,7 +59,7 @@ export type PathState = {
   /** The test runs kept under the folder, oldest first. */
   runs: KeptRun[];
   /** The app on the device now, where the device was asked. */
-  device?: { pid?: string; build?: string };
+  device?: { pid?: string; build?: string; installed?: string };
   /** What the performance gate keeps of the path's app and scenario: a baseline, runs and why-answers by time. */
   perf?: { baseline: boolean; runs: number[]; why: number[] };
 };

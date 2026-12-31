@@ -11,7 +11,6 @@ private let slides = 12.0
   var onOpen: (([AnyHashable: Any]) -> Void)?
   var onRecord: (([AnyHashable: Any], String) -> Void)?
   var onFree: (() -> Void)?
-  var onMeasure: (([AnyHashable: Any], String) -> Void)?
 
   @nonobjc private final let subject = TestsSubject()
   @nonobjc private final let goals: TestsGoals
@@ -23,6 +22,8 @@ private let slides = 12.0
   @nonobjc private final var shown = TestsPageName.front
   /// The pool is told while its part shows, as other processes boot and hold its devices.
   @nonobjc private final var watches = false
+  /// A measure of a comparison is under way.
+  @nonobjc private final var isUnder = false
 
   override init(frame: NSRect) {
     goals = TestsGoals(subject)
@@ -49,10 +50,10 @@ private let slides = 12.0
       guard let self, let device = subject.device else { return }
       onRecord?(device, subject.folderToRecord())
     }
-    subject.onMeasure = { [weak self] in
-      if let self, let device = subject.device { onMeasure?(device, subject.measure) }
+    goals.onOpen = { [weak self] ask in
+      self?.followed()
+      self?.onOpen?(ask)
     }
-    goals.onOpen = { [weak self] in self?.onOpen?($0) }
     runs.window = { [weak self] in self?.window }
     runs.onFree = { [weak self] in self?.onFree?() }
     runs.onHeard = { [weak self] name, ended in
@@ -153,12 +154,33 @@ private let slides = 12.0
 
   func showResults(_ results: [AnyHashable: Any]) {
     subject.told = TestsTold(results)
+    if isUnder { subject.told.compared = nil }
     refresh()
   }
 
-  func heardGoal() { goals.heard() }
+  func heardGoal() {
+    goals.heard()
+    followed()
+  }
 
-  func heardOther(_ path: String) { goals.heardOther(path) }
+  func heardOther(_ path: String) {
+    goals.heardOther(path)
+    followed()
+  }
+
+  func showGoal(_ view: [AnyHashable: Any]?, of serial: String) {
+    goals.show(view, of: serial)
+    followed()
+  }
+
+  /// While a build is measured what stood before is no answer; once it is not, what it came to is in the files it left.
+  @nonobjc private final func followed() {
+    let wasUnder = isUnder
+    isUnder = goals.comparing != nil
+    if isUnder { subject.told.compared = nil }
+    refresh()
+    if wasUnder, !isUnder { ask() }
+  }
 
   // MARK: its pages
 
@@ -184,6 +206,12 @@ private let slides = 12.0
     }
   }
 
+  /// Where a comparison open on the device stands, as its page comes: the parent tells of one again only as it changes.
+  @nonobjc private final func askGoal() {
+    guard shown == .slower, subject.isShown, let serial = subject.serial else { return }
+    MVEmit(["op": "hub", "action": "path", "do": "state", "serial": serial])
+  }
+
   /// Another of its pages in this one's place, as it was left: it comes from the side it lies on.
   @nonobjc private final func show(_ name: TestsPageName) {
     if name == shown { return }
@@ -193,6 +221,7 @@ private let slides = 12.0
     stand(page)
     refresh()
     watch()
+    askGoal()
     MVSlideIn(page, name == .front ? -slides : slides)
     guard let window else { return }
     // the row that led there, or the way back: where the keyboard goes from control to control it goes on from it
@@ -229,6 +258,7 @@ private let slides = 12.0
   }
 
   var appMenu: NSMenu { front.appMenu() }
+  var comparing: [[AnyHashable: Any]] { slower?.shown ?? [] }
   var poolPane: MVPoolPane { runs.pool }
   var toolRows: MVToolRows { runs.rows }
 }

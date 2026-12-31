@@ -2,7 +2,16 @@ import { heldSaid, pause, type PathView } from '@appdyno/core';
 import { ToolError } from '@appdyno/ops';
 import { PERSON_HINTS } from './measures.js';
 import type { PathState } from './path-checks.js';
-import { needless, NO_WINDOW, runStep, StepRefused, stepsOf, type PathWindow } from './path-run.js';
+import {
+  MEASURES,
+  needless,
+  NO_WINDOW,
+  runStep,
+  StepRefused,
+  stepsOf,
+  type PathWindow,
+  type Run,
+} from './path-run.js';
 import { closePath, pathOn, viewOf } from './path-state.js';
 
 /** A device chosen as its goal is begun gets its window by then, and is looked for this often. */
@@ -22,6 +31,8 @@ export function goalSteps(o: {
 }) {
   /** The step under way on each device. */
   const doing = new Map<string, string>();
+  /** Which of its runs that step is at, where it measures more than once. */
+  const running = new Map<string, Run>();
   /** The step that would not be done on each device, until another is asked for. */
   const failed = new Map<string, NonNullable<PathView['failed']>>();
   /** The devices whose window a goal's step turned the flight recorder on in, or recorded in: both end with the goal. */
@@ -76,10 +87,13 @@ export function goalSteps(o: {
       doing.set(serial, id);
       await o.say(serial);
       try {
-        await runStep(serial, id, s, await windowFor(serial));
+        await runStep(serial, id, s, await windowFor(serial), (run) => {
+          running.set(serial, run);
+          void o.say(serial).catch(() => undefined);
+        });
       } catch (e) {
         // a page a crash kept by itself is there, though none can be written of an app that is gone
-        const s = ids.length > 1 ? await o.stateOf(serial) : undefined;
+        const s = id === 'happened' ? await o.stateOf(serial) : undefined;
         if (s && viewOf(s).steps.find((st) => st.id === id)?.done) continue;
         if (pathOn(serial)?.began !== began) return;
         if (!(e instanceof StepRefused)) throw e;
@@ -89,6 +103,8 @@ export function goalSteps(o: {
         // beside the goal the window shows, it is said there
         if (o.isShown(serial)) return;
         throw e;
+      } finally {
+        running.delete(serial);
       }
       if (id === 'keep') flying.add(serial);
       if (id === 'record') recorded.add(serial);
@@ -120,10 +136,12 @@ export function goalSteps(o: {
     ended: (serial: string) => closing.get(serial),
 
     /** What the window is told beside the goal's ticks. */
-    now(serial: string): Pick<PathView, 'doing' | 'failed'> {
-      const [under, not] = [doing.get(serial), failed.get(serial)];
-      return { ...(under && { doing: under }), ...(not && { failed: not }) };
+    now(serial: string): Pick<PathView, 'doing' | 'run' | 'failed'> {
+      const [under, run, not] = [doing.get(serial), running.get(serial), failed.get(serial)];
+      return { ...(under && { doing: under }), ...(run && { run }), ...(not && { failed: not }) };
     },
+    /** A step that measures is under way there: a look at the device would be in its numbers. */
+    measures: (serial: string) => MEASURES.has(doing.get(serial) ?? ''),
 
     /**
      * The steps a goal begins with, once `open` opened it: nothing more where one is under way there, nor where another

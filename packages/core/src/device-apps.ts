@@ -83,8 +83,11 @@ export type AppManager = {
   icons?(): Promise<Record<string, string>>;
   /** What `listApps(false)` leaves out, said beside it, where that is more than a person would look for. */
   readonly notListed?: string;
-  /** The installed app's version and build, where one read tells them: else `listApps` has the version. */
-  appInfo?(app: string): Promise<{ version?: string; build?: string }>;
+  /**
+   * The installed app's version and build, where one read tells them: else `listApps` has the version. `installed`:
+   * what each install of it changes, whatever its version, as the time of it or the folder the system put it in.
+   */
+  appInfo?(app: string): Promise<{ version?: string; build?: string; installed?: string }>;
   /** Installed and running; `foreground` is told by the caller, which has the screen. */
   appState(app: string): Promise<Exclude<AppState, 'foreground'>>;
   /** What the answer says, where a grant or a revoke is less than its name. */

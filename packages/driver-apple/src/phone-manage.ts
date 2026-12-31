@@ -173,6 +173,12 @@ export class PhoneApps implements AppManager {
     }));
   }
 
+  /** An install puts the app in a folder of its own, also where its version stays. */
+  async appInfo(app: string) {
+    const { version, url } = (await this.ctl.app(app)) ?? {};
+    return { ...(version && { version }), ...(url && { installed: url }) };
+  }
+
   async appState(app: string) {
     if (!(await this.ctl.app(app))) return 'not_installed';
     return (await this.ctl.pids(app)).length > 0 ? 'running' : 'stopped';

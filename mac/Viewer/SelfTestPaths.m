@@ -107,7 +107,7 @@ static void checkPlace(MVHub *hub) {
   MVCheck(@"goals: left and come back to, the goal's choice stands as it was made", [tests.page isEqual:@"slower"] && [slower.title isEqual:MVWord(@"Measure Scrolling")] && slower.enabled, slower.title);
   MVPressTests(hub, @"goal:check_slowdown");
   NSDictionary *slow = asked();
-  MVCheck(@"goals: a slowdown opens on the device chosen, measured as chosen", [slow[@"do"] isEqual:@"open"] && [slow[@"path"] isEqual:@"check_slowdown"] && [slow[@"serial"] isEqual:@"u"] && [slow[@"measure"] isEqual:@"scroll"], slow.description);
+  MVCheck(@"goals: a slowdown begins on the device chosen, measured as chosen", [slow[@"do"] isEqual:@"begin"] && [slow[@"path"] isEqual:@"check_slowdown"] && [slow[@"serial"] isEqual:@"u"] && [slow[@"measure"] isEqual:@"scroll"], slow.description);
   [hub showPath:@{@"serial": @"u", @"other": @"reproduce_bug", @"view": goal(1)}];
   MVPump(0.1);
   MVCheck(@"goals: another goal open on the device brings no one there, and the place stays", hub.placeShown == tests && [MVTestsWords(hub) containsString:MVFormat(@"%@ is open on this device.", @[MVWord(@"Reproduce a bug")])], MVTestsWords(hub));

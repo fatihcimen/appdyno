@@ -33,7 +33,8 @@ import { untilWithin } from './until.js';
  * default), with the fixture installed: first as a person catches it in the hub's real window kept behind, by Start
  * Recording and It Happened there; then by an agent through the real `appdyno mcp`, with nothing but the calls its prompt gives, while
  * the hub's window shows the same goal tick. What does the bug's tapping is an agent's call both times, as a person's
- * hands would be. The goals' folders are made in a project folder of the test's own, with its state.
+ * hands would be. Last, two builds are compared from the page Did the App Get Slower? by two presses, the new one being the fixture as it is on
+ * the device, installed over itself. The goals' folders are made in a project folder of the test's own, with its state.
  */
 const serial = process.env.APPDYNO_HUB_PATHS ?? '';
 const APP = 'dev.appdyno.fixture';
@@ -254,4 +255,53 @@ describe.runIf(serial)('a goal on a device, followed in the hub and by an agent'
     expect(existsSync(dir)).toBe(true);
     holds(dir);
   }, 900_000);
+
+  /** The fixture as the device has it, installed over itself: the same version, as a build made while working on it is. */
+  const installAgain = () => {
+    const file = join(home, simulator ? 'fixture.app' : 'fixture.apk');
+    if (simulator) {
+      const at = execFileSync('xcrun', ['simctl', 'get_app_container', serial, APP, 'app']);
+      execFileSync('cp', ['-R', at.toString().trim(), file]);
+      execFileSync('xcrun', ['simctl', 'install', serial, file]);
+      return;
+    }
+    const at = execFileSync('adb', ['-s', serial, 'shell', 'pm', 'path', APP]).toString();
+    execFileSync('adb', ['-s', serial, 'pull', at.trim().replace('package:', ''), file]);
+    execFileSync('adb', ['-s', serial, 'install', '-r', file]);
+  };
+
+  it('compares two builds by two presses on their own page, and notices the new one by itself', async () => {
+    if (view()) {
+      await click('closeGoal');
+      await until('the goal closed', () => view() === undefined);
+    }
+    link.send({ op: 'poke', place: 'Tests' });
+    link.send({ op: 'poke', fill: APP });
+    await click('testsSlower');
+    const from = sent.length;
+    await click('goal:check_slowdown');
+    await until('the step under way', () => view()?.doing === 'measure-before');
+    const measured = async (id: string) => {
+      await until(
+        `${id} over`,
+        () => !view()?.doing && Boolean(step(id)?.done || view()?.failed),
+        600_000,
+      );
+      expect(view()?.failed).toBeUndefined();
+    };
+    await measured('measure-before');
+    const runs = sent.slice(from).flatMap((m) => (m as PathTold).view?.run ?? []);
+    expect(runs.at(-1)).toEqual({ at: 3, of: 3 });
+    expect(step('install')?.done).toBe(false);
+    installAgain();
+    await ticked('install');
+    await click('goal:check_slowdown');
+    await measured('verdict');
+    expect(step('measure-after')?.done).toBe(true);
+    // the same build twice: what it says is the gate's, and it says something
+    expect(step('verdict')?.said).toBeTruthy();
+    console.log(`two builds: ${String(step('verdict')?.said)}`);
+    // the page is still the one pressed on
+    await click('testsBack');
+  }, 1_800_000);
 });

@@ -1,7 +1,10 @@
 import { ToolError } from '@appdyno/ops';
-import type { PathId, PathState } from './path-checks.js';
+import type { PathCall, PathId, PathState } from './path-checks.js';
 import { notePath, openPath } from './path-state.js';
 import { pathOf } from './paths.js';
+
+/** How far a step that measures more than once is: the run it is at, of how many. */
+export type Run = { at: number; of: number };
 
 /** What a step's button reaches of the device's window: the calls its panes make, and its Flows pane's Record. */
 export type PathWindow = {
@@ -11,6 +14,15 @@ export type PathWindow = {
     args: Record<string, unknown>,
     app?: string,
   ) => Promise<{ ok: boolean; text: string; hint?: string; no?: true }>;
+  /**
+   * A step's measures, one after the other, which have the device to themselves: `busy` where the Mac was too busy for a
+   * number to stand by, and nothing where the Performance pane's Stop ended them.
+   */
+  measure: (
+    calls: PathCall[],
+    app: string | undefined,
+    at: (run: Run) => void,
+  ) => Promise<{ busy?: boolean } | undefined>;
   /** The Flows pane's Record, as a click on it: settled once a recording runs, or once the one running is saved. */
   record: () => Promise<void>;
   recording: () => boolean;
@@ -43,9 +55,16 @@ export class StepRefused extends Error {
 /** The steps a goal's own button in Tests does, one after the other, once the goal is open. */
 export const BEGINS: Partial<Record<PathId, readonly string[]>> = {
   reproduce_bug: ['start', 'keep', 'record'],
+  check_slowdown: ['measure-before'],
 };
-/** The steps a step's button goes on with: It Happened saves what was recorded, and replays it once. */
-const GOES_ON: Record<string, readonly string[]> = { happened: ['happened', 'save', 'replay'] };
+/**
+ * The steps a step's button goes on with: It Happened saves what was recorded, and replays it once; the new build, once
+ * measured, is compared with the old one.
+ */
+const GOES_ON: Record<string, readonly string[]> = {
+  happened: ['happened', 'save', 'replay'],
+  'measure-after': ['measure-after', 'verdict'],
+};
 export const stepsOf = (id: string): readonly string[] => GOES_ON[id] ?? [id];
 
 /** Whether a step on the way is needless as things stand: the app is not started again under a recording. */
@@ -59,6 +78,15 @@ export const needless = (id: string, s: PathState) => NEEDLESS[id]?.(s) ?? false
 
 /** A person's word on a step, which its `done` reads: the button says it, and nothing else of the hub does. */
 const WORD: ReadonlySet<string> = new Set(['fragile', 'clean', 'ci']);
+/** The steps that measure: the device is asked nothing else while one is under way. */
+export const MEASURES: ReadonlySet<string> = new Set(['measure-before', 'measure-after']);
+/** What a measure needs an app for: a flow may start one itself. */
+const NEEDS_APP = (id: string, s: PathState) =>
+  id === 'start' || (MEASURES.has(id) && !s.open.measure?.endsWith('.flow'));
+/** Measured, and no number of it can be held to: what a person reads where it says why two builds cannot be told apart. */
+const BUSY = 'This Mac was busy while it measured. Measure again when it is quiet.';
+const MEASURE_ENDED = 'Measure stopped';
+const RECORDS = 'A measure restarts the app: stop the recording first';
 /** A step whose answer is what came of it, kept for the line under it. */
 const ANSWERED: ReadonlySet<string> = new Set(['verdict']);
 /** Where the Flows pane's own Record does the step, as a person's click there would: it writes what is in front. */
@@ -67,12 +95,24 @@ const BY_PANE: Record<string, (w: PathWindow) => boolean> = {
   save: (w) => w.recording(),
 };
 
+/** What the window threw, as the step says it. */
+const refused = (e: unknown): never => {
+  const { message, hint } = e as Error & { hint?: string };
+  throw new StepRefused(message, hint);
+};
+
 /**
  * A step done in the hub's window, as its button asks: the calls the goal gives an agent, made as the window's panes
  * make them, so that what ticks it is what ticks an agent's; a recording by the Flows pane's own Record; a person's
  * word where the step is one. A goal opened with no app takes the one in front, where it is a person's own.
  */
-export async function runStep(serial: string, id: string, s: PathState, w: PathWindow) {
+export async function runStep(
+  serial: string,
+  id: string,
+  s: PathState,
+  w: PathWindow,
+  at: (run: Run) => void = () => undefined,
+) {
   const step = pathOf(s.open.path).steps.find((st) => st.id === id);
   if (!step?.act)
     throw new ToolError(`${s.open.path} has no step ${id} a button does`, 'INVALID_ARGUMENT');
@@ -81,10 +121,7 @@ export async function runStep(serial: string, id: string, s: PathState, w: PathW
     return;
   }
   if (BY_PANE[id]?.(w)) {
-    await w.record().catch((e: unknown) => {
-      const { message, hint } = e as Error & { hint?: string };
-      throw new StepRefused(message, hint);
-    });
+    await w.record().catch(refused);
     return;
   }
   let open = s.open;
@@ -93,9 +130,17 @@ export async function runStep(serial: string, id: string, s: PathState, w: PathW
     const opened = await openPath(serial, { path: open.path, dir: open.dir, app: front });
     if ('open' in opened) open = opened.open;
   }
-  if (id === 'start' && !open.app) throw new StepRefused(NO_APP_TO_START);
+  if (NEEDS_APP(id, s) && !open.app) throw new StepRefused(NO_APP_TO_START);
+  const calls = step.calls?.(open, s) ?? [];
+  if (MEASURES.has(id)) {
+    if (w.recording()) throw new StepRefused(RECORDS);
+    const measured = await w.measure(calls, open.app, at).catch(refused);
+    if (!measured) throw new StepRefused(MEASURE_ENDED);
+    if (measured.busy) throw new StepRefused(BUSY);
+    return;
+  }
   let said = '';
-  for (const [i, { tool, args }] of (step.calls?.(open, s) ?? []).entries()) {
+  for (const [i, { tool, args }] of calls.entries()) {
     const a = await w.call(tool, args, open.app);
     // a no after a call that went through is no "nothing was done": that call's work stands, as Run Twice's first run
     if (!a.ok) throw a.no && i > 0 ? new StepRefused(STOPPED) : new StepRefused(a.text, a.hint);

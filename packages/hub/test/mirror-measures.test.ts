@@ -109,6 +109,60 @@ describe('what a window measures', () => {
     expect(liveMirror(device.serial)?.status.state).toBe('live');
   });
 
+  it(
+    "makes a goal's measures in one hold of the device, and says which run it is at",
+    fakeTimed(async () => {
+      const device = new FakeDevice();
+      const stream = windowOf(device.serial);
+      const measures = measuresOn(device, stream);
+      const run = {
+        tool: 'measure_performance' as const,
+        args: { metric: 'launch', scenario: 'launch', app: 'dev.app' },
+      };
+      const keep = { action: 'baseline', scenario: 'launch', last: 3, app: 'dev.app' };
+      const at: unknown[] = [];
+      const goal = (calls: Parameters<typeof measures.goal>[0]) =>
+        measures.goal(
+          calls,
+          'dev.app',
+          (r) => at.push([r.at, r.of]),
+          () => undefined,
+        );
+      // each call as an agent makes it, all of them while the window's picture waits once
+      expect(await goal([run, run, run, { tool: 'compare_performance', args: keep }])).toEqual({});
+      expect(at).toEqual([
+        [1, 3],
+        [2, 3],
+        [3, 3],
+      ]);
+      expect(stream).toMatchObject({ paused: 1, resumed: 1 });
+      // a launch measures a baseline's runs by itself, and says each
+      at.length = 0;
+      expect(await goal([{ ...run, args: { ...run.args, baseline: true } }])).toEqual({});
+      expect(at).toEqual([
+        [1, 3],
+        [2, 3],
+        [3, 3],
+      ]);
+      // under load no number can stand for the old build
+      host.load = 900;
+      expect(await goal([{ ...run, args: { ...run.args, baseline: true } }])).toEqual({
+        busy: true,
+      });
+      expect(
+        await goal([
+          run,
+          run,
+          run,
+          { tool: 'compare_performance', args: { ...keep, replace: true } },
+        ]),
+      ).toEqual({ busy: true });
+      await expect(
+        goal([{ ...run, args: { ...run.args, metric: 'nothing' } }]),
+      ).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
+    }),
+  );
+
   it("carries the pane's Stop to each call its measure makes, as an agent's cancel is carried", async () => {
     const device = new FakeDevice();
     let signal: AbortSignal | undefined;

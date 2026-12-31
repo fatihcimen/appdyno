@@ -2,7 +2,8 @@ import type { DeviceProvider, PathTold } from '@appdyno/core';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
 import { hubPaths } from '../src/hub-paths.js';
-import type { PathWindow } from '../src/path-run.js';
+import type { PathCall } from '../src/path-checks.js';
+import type { PathWindow, Run } from '../src/path-run.js';
 import { nextSerial } from './window-setup.js';
 
 /** A device with the goals of the hub's window over it, and the device's own window as a step's button reaches it. */
@@ -29,12 +30,20 @@ export function goalSetup() {
     /** It is up: a device chosen a moment ago has none yet. */
     stands: true,
     front: undefined as string | undefined,
+    /** The measures its steps asked for, a list at a time, each told how far it is, and what each comes to. */
+    measures: [] as { calls: PathCall[]; app?: string }[],
+    onMeasure: (_calls: PathCall[], _at: (run: Run) => void): ReturnType<PathWindow['measure']> =>
+      Promise.resolve({}),
     end: (): Promise<void> => Promise.resolve(),
   };
   const reach: PathWindow = {
     call: (op, args, app) => {
       window.calls.push({ op, args, ...(app && { app }) });
       return window.answer(op);
+    },
+    measure: (calls, app, at) => {
+      window.measures.push({ calls, ...(app && { app }) });
+      return window.onMeasure(calls, at);
     },
     record: () => {
       window.records++;
@@ -56,5 +65,14 @@ export function goalSetup() {
     paths.ask({ action: 'path', serial: device.serial, ...m });
   const ticks = () =>
     Object.fromEntries((told.at(-1)?.view?.steps ?? []).map((st) => [st.id, st.done]));
-  return { device, paths, told, ask, ticks, window, measurements: ctx.measurementsDir };
+  return {
+    device,
+    paths,
+    told,
+    ask,
+    ticks,
+    window,
+    measurements: ctx.measurementsDir,
+    perf: ctx.perfDir,
+  };
 }

@@ -41,6 +41,10 @@ enum TestsGoal: String {
   private var asked: TestsGoal?
   /// The one whose button was pressed, until the parent says how it stands: its button says so, and asks no more.
   private var waits: TestsGoal?
+  /// The step a comparison was asked to go on from: the new build's measure, or none for one begun anew.
+  private var from: String?
+  /// The goal open on each device, as the parent told it last.
+  private var told: [String: GoalTold] = [:]
 
   init(_ subject: TestsSubject) { self.subject = subject }
 
@@ -57,29 +61,66 @@ enum TestsGoal: String {
   func refresh() {
     for (goal, act) in acts {
       let lack = subject.isShown ? goal == .test && flow == nil ? "Needs a flow" : nil : "Needs a running device"
+      if goal == .slower { continue }
       act.button.isEnabled = lack == nil && goal != waits
       act.button.toolTip = lack.map(MVWord)
       if goal == .bug { act.button.title = MVWord(goal == waits ? "Starting…" : "Start Recording") }
     }
   }
 
+  /// What its page's own button of a comparison does, which is not the same at each step of it.
+  var onCompare: (() -> Void)?
+
   @objc private func pressed(_ sender: NSButton) {
-    if let goal = acts.first(where: { $1.button === sender })?.key { open(goal) }
+    guard let goal = acts.first(where: { $1.button === sender })?.key else { return }
+    if goal == .slower { onCompare?() } else { open(goal) }
   }
 
   func open(_ goal: TestsGoal) {
     guard subject.isShown, let serial = subject.serial, goal != .test || flow != nil, waits == nil else { return }
     var ask: [AnyHashable: Any] = ["op": "hub", "action": "path", "do": "open", "serial": serial, "path": goal.rawValue]
-    // its first steps are done by the press: the app started again, and what a person does recorded
-    if goal == .bug { (ask["do"], waits) = ("begin", goal) }
+    // its first steps are done by the press: the app started again and what a person does recorded, or a build measured
+    if goal != .test { (ask["do"], waits) = ("begin", goal) }
     // the app its page names; with none, the parent takes the one in front
     if !subject.app.isEmpty { ask["app"] = subject.app }
-    if goal == .slower { ask["measure"] = subject.measure }
+    if goal == .slower {
+      ask["measure"] = subject.measure
+      if let from { ask["step"] = from }
+    }
     if goal == .test { ask["flow"] = flow }
     asked = goal
     for act in acts.values { act.note.isHidden = true }
     refresh()
     onOpen?(ask)
+  }
+
+  // MARK: a comparison, followed on its own page
+
+  /// The comparison open on the device of the app and the measure chosen; of any app, where none is.
+  var comparison: GoalTold? {
+    guard let goal = subject.serial.flatMap({ told[$0] }), goal.path == TestsGoal.slower.rawValue else { return nil }
+    let isIts = subject.app.isEmpty || goal.app == nil || goal.app == subject.app
+    return isIts && goal.measure == subject.measure ? goal : nil
+  }
+
+  /// The step of it under way, from the press on.
+  var comparing: String? {
+    if let doing = comparison?.doing { return doing }
+    return waits == .slower ? from ?? "measure-before" : nil
+  }
+
+  /// One begun with the build that is there now, or gone on with by measuring the new one.
+  func compare(from step: String?) {
+    if comparing != nil { return }
+    from = step
+    open(.slower)
+  }
+
+  func show(_ view: [AnyHashable: Any]?, of serial: String) {
+    let goal = view.map(GoalTold.init)
+    told[serial] = goal
+    // a word that came between the press and its answer is none of that answer
+    if waits == .slower, serial == subject.serial, goal?.doing != nil || goal?.failed != nil { waits = nil }
   }
 
   /// The parent said how a goal stands, or why it does not: what was pressed waits no more.
@@ -90,6 +131,7 @@ enum TestsGoal: String {
   }
 
   func heardOther(_ path: String) {
+    heard()
     guard let asked, let act = acts[asked] else { return }
     let title = TestsGoal(rawValue: path)?.title ?? path
     act.other.stringValue = MVFormat("%@ is open on this device.", [MVWord(title)])

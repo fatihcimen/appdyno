@@ -25,33 +25,39 @@ const app = (c: PathContext) => (c.app ? { app: c.app } : {});
 /** When each page the flight recorder kept in the goal's folder was saved. */
 const flights = (s: PathState) =>
   Object.entries(s.files).flatMap(([f, at]) => (f.includes('-flight-') ? [at] : []));
+const changed = (was: string | undefined, now: string | undefined) =>
+  was !== undefined && now !== undefined && now !== was;
 const repro = (c: PathContext) => `${c.dir}/repro.flow`;
 
 /**
  * A measure of the slowdown's scenario, kept for the gate; for a baseline, as many as it takes: a launch measures them
- * by itself with baseline, a scroll and a flow are measured that many times and then added.
+ * by itself with baseline, a scroll and a flow are measured that many times and then added. `anew`: they take the place
+ * of the baseline kept already, which was another build's.
  */
-function measuring(c: PathContext, baseline: boolean): PathCall[] {
+function measuring(c: PathContext, baseline: boolean, anew = false): PathCall[] {
   const scenario = scenarioOf(c);
-  if (scenario === 'launch')
+  const add: PathCall = {
+    tool: 'compare_performance',
+    args: {
+      ...{ action: 'baseline', scenario, last: MIN_BASELINE_RUNS, ...app(c) },
+      ...(anew && { replace: true }),
+    },
+  };
+  if (scenario === 'launch' && baseline && !anew)
     return [
       {
         tool: 'measure_performance',
-        args: { metric: scenario, scenario, ...app(c), ...(baseline && { baseline }) },
+        args: { metric: scenario, scenario, ...app(c), baseline },
       },
     ];
   const run: PathCall =
-    scenario === 'scroll'
+    scenario === 'launch' || scenario === 'scroll'
       ? { tool: 'measure_performance', args: { metric: scenario, scenario, ...app(c) } }
       : {
           tool: 'run_flow',
           args: { action: 'run', file: c.measure, iterations: JOURNEY_ITERATIONS, scenario },
         };
   if (!baseline) return [run];
-  const add: PathCall = {
-    tool: 'compare_performance',
-    args: { action: 'baseline', scenario, last: MIN_BASELINE_RUNS, ...app(c) },
-  };
   return [...Array<PathCall>(MIN_BASELINE_RUNS).fill(run), add];
 }
 
@@ -206,8 +212,9 @@ const checkSlowdown: Path = {
       title: 'Measure the old build',
       why: 'Three runs make the baseline that the new build is compared with.',
       doneWhen: 'a baseline is kept for this scenario',
-      calls: (c) => measuring(c, true),
+      calls: (c, s) => measuring(c, true, s?.perf?.baseline),
       pane: 'perf',
+      act: 'Measure the Old Build',
       needs: measured,
       done: (s) => s.perf?.baseline === true,
     },
@@ -215,7 +222,7 @@ const checkSlowdown: Path = {
       id: 'install',
       title: 'Install the new build',
       why: "Install it yourself, or give your agent the build's file. The goal notices the new build by itself.",
-      doneWhen: 'the installed build differs from the one the goal found',
+      doneWhen: 'the app was installed again after the goal found it',
       calls: (c) => [
         {
           tool: 'ask_person',
@@ -226,9 +233,9 @@ const checkSlowdown: Path = {
       needs: 'install',
       done: (s) =>
         noted(s, 'install') ||
-        (s.open.found?.build !== undefined &&
-          s.device?.build !== undefined &&
-          s.device.build !== s.open.found.build),
+        changed(s.open.found?.build, s.device?.build) ||
+        // the same version again, as a build made while working on it often is
+        changed(s.open.found?.installed, s.device?.installed),
     },
     {
       id: 'measure-after',
@@ -237,6 +244,7 @@ const checkSlowdown: Path = {
       doneWhen: 'a run is kept after the new build was seen',
       calls: (c) => measuring(c, false),
       pane: 'perf',
+      act: 'Measure the New Build',
       needs: measured,
       done: (s) => newer(s.perf?.runs, s.open.steps.install?.at),
     },

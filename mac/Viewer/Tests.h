@@ -17,12 +17,12 @@ NS_SWIFT_UI_ACTOR
 @property(nonatomic, copy, nullable) void (^onRecord)(NSDictionary *device, NSString *folder);
 /// The person's own tests are to run on the device: its picture is let go first, as another tool may need it whole.
 @property(nonatomic, copy, nullable) dispatch_block_t onFree;
-/// The same is to be measured again, by `measure`: the device comes up with the pane that measures it.
-@property(nonatomic, copy, nullable) void (^onMeasure)(NSDictionary *device, NSString *measure);
 /// The parent said how a goal stands, or why what was asked was not done.
 - (void)heardGoal;
 /// Another goal is open on the device, by its name: said where this one was asked for, with the way to close that one.
 - (void)heardOther:(NSString *)path;
+/// The goal open on a device as the parent says it stands, or none: a comparison of two builds is followed here.
+- (void)showGoal:(nullable NSDictionary *)view of:(NSString *)serial;
 /// What the parent says of a run, of the apps measured here, of the pool, and of what was done before.
 - (void)heard:(NSDictionary *)run;
 - (void)showApps:(NSDictionary *)message;
@@ -37,6 +37,8 @@ NS_SWIFT_UI_ACTOR
 - (void)chooseApp:(NSString *)app folder:(NSString *)folder;
 - (void)chooseFlow:(NSString *)file for:(NSString *)goal;
 @property(nonatomic, readonly) NSMenu *appMenu;
+/// The steps of a comparison as its page shows them.
+@property(nonatomic, readonly) NSArray<NSDictionary *> *comparing;
 @property(nonatomic, readonly) MVPoolPane *poolPane;
 @property(nonatomic, readonly) MVToolRows *toolRows;
 @end

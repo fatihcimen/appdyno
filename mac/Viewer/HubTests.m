@@ -19,13 +19,6 @@
   _tests.onFree = ^{
     [weak letDeviceGo];
   };
-  _tests.onMeasure = ^(NSDictionary *device, NSString *measure) {
-    // a flow's times are read in its own pane
-    [weak show:device
-          then:^(MVWindow *window) {
-            [window showPane:[measure hasSuffix:@".flow"] ? MVPaneFlow : MVPanePerf];
-          }];
-  };
   if (_devices) _tests.devices = _devices;
   return _tests;
 }

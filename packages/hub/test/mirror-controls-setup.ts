@@ -71,6 +71,7 @@ export function fixture(
     again: vi.fn((_kept: JourneyKept) =>
       Promise.resolve<MeasureWords>({ ...measured, verdict: 'pass', title: 'Journey' }),
     ),
+    goal: vi.fn(() => Promise.resolve({})),
     dashboard: vi.fn(() => Promise.resolve(undefined)),
     history: vi.fn(() => Promise.resolve([])),
   };

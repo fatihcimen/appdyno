@@ -17,9 +17,11 @@ import {
   VIRTUAL_CAUTION,
   type PastMeasure,
 } from './history.js';
-import { scenarioOf } from './path-checks.js';
+import { scenarioOf, type PathCall } from './path-checks.js';
+import type { Run } from './path-run.js';
 import { pathOn } from './path-state.js';
 import {
+  argumentsFor,
   byPerson,
   CHANGE_HINT,
   claim,
@@ -36,6 +38,7 @@ import {
   PROBE_HINT,
   release,
   ServerContext,
+  ToolError,
   type ToolResult,
   WINDOW,
 } from '@appdyno/ops';
@@ -71,6 +74,16 @@ export type WindowMeasures = {
     kept: JourneyKept,
     say: (line: string) => void,
   ) => Promise<MeasureWords | { title: string; detail: string }>;
+  /**
+   * The measures of a goal's step, made one after the other as an agent makes them, in one hold of the device: which run
+   * it is at, where it takes several. `busy`: the Mac was too busy for them to be what the next build is held to.
+   */
+  goal: (
+    calls: PathCall[],
+    app: string | undefined,
+    at: (run: Run) => void,
+    say: (line: string) => void,
+  ) => Promise<{ busy?: boolean }>;
   dashboard: () => Promise<void>;
   /** What was measured here before, for an app. */
   history: (app: string) => Promise<PastMeasure[]>;
@@ -165,6 +178,12 @@ export const NOT_AGAIN = {
   cure: 'More samples would not decide what it could not',
   busy: 'The Mac stayed busy: measure again later',
 };
+
+/** What a launch says of each run a baseline takes, and what a baseline's answer says of the runs it did not take. */
+const BASELINE_RUN = /^run (\d+) of the (\d+) a baseline takes/;
+const LEFT_OUT = /(?:^|: |; )(?:not added, |stopped after \d)/m;
+const NO_BASELINE_YET = /^not a baseline yet: /m;
+const INCONCLUSIVE = 'inconclusive: ';
 
 export { WINDOW };
 
@@ -319,6 +338,32 @@ export function windowMeasures(
           detail: gate.remeasured?.endsWith('passed') ? NOT_AGAIN.busy : NOT_AGAIN.cure,
         };
       return journeyWords({ ...last, ...gate }, ['measured again']);
+    },
+    goal: async (calls, app, at, say) => {
+      const runs = calls.filter((c) => c.tool !== 'compare_performance').length;
+      const heard = (line: string) => {
+        say(line);
+        const [, n, of] = (runs === 1 && BASELINE_RUN.exec(line)) || [];
+        if (n) at({ at: Number(n), of: Number(of) });
+      };
+      return held(heard, async () => {
+        (await own.session()).select(app);
+        for (const [i, { tool, args }] of calls.entries()) {
+          if (runs > 1 && i < runs) at({ at: i + 1, of: runs });
+          const op = must(opsFor(own)[tool], tool);
+          const { data, blocks } = await op.handler(argumentsFor(op, args));
+          if (args.action !== 'baseline' && args.baseline !== true) continue;
+          // what was kept is no baseline yet, or fewer runs than one takes: only a loud run is left out, or not begun
+          const text = blocks.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('\n');
+          if (LEFT_OUT.test(text)) return { busy: true };
+          const short = data.failed === true || NO_BASELINE_YET.test(text);
+          if (short) throw new Error(must(text.split('\n').at(-1), 'its last line'));
+        }
+        return {};
+      }).catch((e: unknown) => {
+        if (e instanceof ToolError && e.message.startsWith(INCONCLUSIVE)) return { busy: true };
+        throw e;
+      });
     },
     history: (app) => measureHistory(ctx.measurementsDir, app, serial),
     dashboard: async () => {

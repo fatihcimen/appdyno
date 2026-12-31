@@ -43,8 +43,6 @@ private let folderKept = "testsFolder"
   var onDevice: (([AnyHashable: Any]) -> Void)?
   var onOpen: ((TestsPageName) -> Void)?
   var onRecord: (() -> Void)?
-  /// The same is to be measured again, on the device.
-  var onMeasure: (() -> Void)?
 
   /// Its serial where it runs, and the id it is listed by where it does not.
   var serial: String? { device?["serial"] as? String ?? device?["id"] as? String }

@@ -3,6 +3,8 @@
 import AppKit
 
 private let choiceWide = 360.0
+/// The parent's name for the step that measures the new build, which its comparison with the old one follows.
+private let measuresNew = "measure-after"
 
 /// A step of a page that comes in passes, as `MVInPasses` takes one: plain closures in an array are not blocks.
 private typealias TestsPass = @convention(block) () -> Void
@@ -15,6 +17,8 @@ private typealias TestsPass = @convention(block) () -> Void
     names: ["measure:launch", "measure:scroll", "measure:flow"], titles: ["Launch Time", "Scrolling", "A Flow…"])
   private let file = MVParagraph("", .sub), answer = MVPlaceColumn([], 0), next = MVText("Steps", .title)
   private let steps = MVNewStepper()
+  /// The steps as they stand.
+  private(set) var shown: [[AnyHashable: Any]] = []
   private var flow = NSView(), act: TestsGoalAct?, answered: TestsAnswer?
   private let fold = MVRowButton(fold: "testsMeasures", title: "Other measurements", says: "")
   private let others = MVPlaceColumn([], 0)
@@ -58,7 +62,10 @@ private typealias TestsPass = @convention(block) () -> Void
       MVPlacePrimary("Measure Launch Time", name, owner, press)
     }
     self.act = act
-    let says = quietParagraph("The steps stand beside the device, each ticked once it is done.")
+    goals.onCompare = { [weak self] in
+      if let self { goals.compare(from: isNext ? measuresNew : nil) }
+    }
+    let says = quietParagraph("Measures restart the app.")
     let card = MVCardInset(MVPlaceColumn([steps, MVPlaceRow(says, [act.button]), act.note], 12), 12, 16)
     return MVPlaceColumn([next, card], 8)
   }
@@ -112,24 +119,59 @@ private typealias TestsPass = @convention(block) () -> Void
     file.stringValue = isFlow ? subject.measure : ""
     file.toolTip = file.stringValue
     flow.isHidden = !isFlow
-    act?.button.title = MVWord(measure.begins)
     about.stringValue = subject.measured
-    let compared = subject.told.compared.flatMap { $0.asked == subject.measure ? $0 : nil }
-    let isAnswered = compared?.isAnswered == true
+    let compared = compared, isAnswered = compared?.isAnswered == true
     showAnswer(isAnswered ? compared : nil)
-    act?.button.quiet = isAnswered
-    next.stringValue = MVWord(isAnswered ? "Compare Another Build" : "Steps")
-    let (old, new) = compared == nil ? ("now", "later") : ("done", "now")
-    steps.showItems([
-      item("Measure the old build", "Three runs make the baseline that the new build is compared with.", old),
-      item("Install the new build", "Install it yourself, or give your agent the file.", new),
-      item("Measure the new build", "The same measure on the same device.", "later"),
-      item("The result", "Says whether the app got slower, or why that cannot be decided.", "later")
-    ])
+    next.stringValue = MVWord(isAnswered && isFresh ? "Compare Another Build" : "Steps")
+    shown = items()
+    steps.showItems(shown)
+    guard let button = act?.button else { return }
+    let isReady = !isNext || isInstalled
+    button.title = MVWord(isNext ? "Measure the New Build" : measure.begins)
+    button.quiet = isAnswered
+    button.isEnabled = subject.isShown && goals.comparing == nil && isReady
+    button.toolTip =
+      !subject.isShown ? MVWord("Needs a running device") : isReady ? nil : MVWord("Install the new build first")
   }
 
-  private func item(_ title: String, _ detail: String, _ state: String) -> [AnyHashable: Any] {
-    ["title": MVWord(title), "detail": MVWord(detail), "state": state]
+  // MARK: how far it is
+
+  /// What was measured before by what is chosen now.
+  private var compared: TestsCompared? { subject.told.compared.flatMap { $0.asked == subject.measure ? $0 : nil } }
+  /// Nothing of a comparison is under way or was refused: it stands at its first step, or its answer is there.
+  private var isFresh: Bool {
+    if goals.comparing != nil || goals.comparison?.failed != nil { return false }
+    return compared?.isAnswered == true || !hasOld
+  }
+  private var hasOld: Bool { compared != nil || goals.comparison?.isDone("measure-before") == true }
+  /// The next measure is the new build's.
+  private var isNext: Bool { !isFresh && hasOld && goals.comparing != "measure-before" }
+  /// The new build is there: as the goal noticed it, or by the person's word where no goal looked for it.
+  private var isInstalled: Bool { goals.comparison?.isDone("install") ?? hasOld }
+
+  /// The steps, each done, the one to do now, under way or later: after an answer they are another comparison's.
+  private func items() -> [[AnyHashable: Any]] {
+    let all = [
+      ("measure-before", "Measure the old build", "Three runs make the baseline that the new build is compared with."),
+      ("install", "Install the new build", "Install it yourself, or give your agent the file."),
+      (measuresNew, "Measure the new build", "The same measure on the same device."),
+      ("verdict", "The result", "Says whether the app got slower, or why that cannot be decided.")
+    ]
+    let goal = goals.comparison, doing = goals.comparing, failed = goal?.failed
+    let isDone = all.map { id, _, _ in
+      if isFresh || id == failed { return false }
+      return id == "measure-before" ? hasOld : id == "install" ? hasOld && isInstalled : goal?.isDone(id) == true
+    }
+    let now = all.firstIndex { $0.0 == doing } ?? isDone.firstIndex(of: false) ?? all.count
+    return all.enumerated().map { at, step in
+      let isUnder = at == now && doing != nil
+      var item: [AnyHashable: Any] = [
+        "title": MVWord(step.1), "detail": isUnder ? goal?.underWay ?? MVWord("Under way…") : MVWord(step.2),
+        "state": at < now ? "done" : at > now ? "later" : isUnder ? "runs" : "now"
+      ]
+      if step.0 == failed, doing == nil { item["wrong"] = goal?.why }
+      return item
+    }
   }
 
   /// Made anew only as what it says changes: a run tells the page often, and its buttons keep the keyboard.
@@ -171,5 +213,5 @@ private typealias TestsPass = @convention(block) () -> Void
     if row.running == nil { row.button.performClick(nil) }
   }
 
-  @objc private func again(_: Any?) { subject.onMeasure?() }
+  @objc private func again(_: Any?) { goals.compare(from: measuresNew) }
 }

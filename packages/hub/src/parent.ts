@@ -215,6 +215,7 @@ export class Parent {
     });
     this.paths.set(serial, {
       call: sends.stepCall,
+      measure: controls.measureFor,
       record: flow.record,
       recording: flow.recording,
       front: () => ownInFront(device),

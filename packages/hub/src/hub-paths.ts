@@ -5,8 +5,8 @@ import { frontApp } from './controls.js';
 import { folderFor } from './goal.js';
 import { PATH_IDS, type PathId } from './path-checks.js';
 import { goalSteps } from './goal-steps.js';
-import { BEGINS, type PathWindow } from './path-run.js';
-import { lookOf, openPath, pathOn, pathState, viewOf } from './path-state.js';
+import { BEGINS, stepsOf, type PathWindow } from './path-run.js';
+import { lookOf, notePath, openPath, pathOn, pathState, viewOf } from './path-state.js';
 import { deviceKind, type DeviceKind } from './path-verified.js';
 import { pathOf } from './paths.js';
 
@@ -52,10 +52,10 @@ export function hubPaths(
     return app?.mine ? app.app : undefined;
   };
 
-  /** A device with no goal open is not asked anything, nor opened: its own window may be on its way. */
+  /** A device with no goal open is not asked anything, nor opened: its own window may be on its way; nor one that measures. */
   const stateOf = (serial: string) =>
     pathState(serial, {
-      ...(pathOn(serial) && { look: look(serial) }),
+      ...(pathOn(serial) && !steps.measures(serial) && { look: look(serial) }),
       measurements: ctx.measurementsDir,
       perfDir: ctx.perfDir,
     });
@@ -79,27 +79,34 @@ export function hubPaths(
     return s && viewOf(s).steps.every((st) => st.done || st.optional) ? was : undefined;
   };
 
-  /** A goal opened, or gone on with; the goal open there instead, by its name, where it is another. */
-  const open = async (m: PathAsk) => {
-    if (!isPath(m.path)) throw new ToolError(`no goal ${String(m.path)}`, 'INVALID_ARGUMENT');
-    const done = await over(m.serial, m.path);
-    if (done) await steps.close(m.serial);
+  /** What a slowdown is measured by, a flow by its whole path. */
+  const measureOf = (m: PathAsk) => (m.measure?.endsWith('.flow') ? resolve(m.measure) : m.measure);
+
+  /**
+   * A goal opened, or gone on with; the goal open there instead, by its name, where it is another. `perf`: the baselines
+   * the last one was held to, which an agent's server may keep in its project.
+   */
+  const openAs = async (m: PathAsk & { path: PathId }, perf?: string) => {
     const opened = await openPath(
       m.serial,
       {
         path: m.path,
         dir: folderFor(ctx, pathOf(m.path).out),
-        // the baselines the last one was held to, which an agent's server may keep in its project
-        ...(done?.perf && { perf: done.perf }),
+        ...(perf && { perf }),
         ...(m.app && { app: m.app }),
         ...(m.flow && { flow: resolve(m.flow) }),
-        ...(m.measure && {
-          measure: m.measure.endsWith('.flow') ? resolve(m.measure) : m.measure,
-        }),
+        ...(m.measure && { measure: measureOf(m) }),
       },
       { look: look(m.serial), ...(!m.app && { app: await front(m.serial) }) },
     );
     return 'other' in opened ? opened.other.path : undefined;
+  };
+  const open = async (m: PathAsk) => {
+    const { serial, path } = m;
+    if (!isPath(path)) throw new ToolError(`no goal ${String(path)}`, 'INVALID_ARGUMENT');
+    const done = await over(serial, path);
+    if (done) await steps.close(serial);
+    return openAs({ ...m, path }, done?.perf);
   };
 
   const steps = goalSteps({ stateOf, say, windowOf, isShown: (serial) => serial === watched });
@@ -115,17 +122,34 @@ export function hubPaths(
   let reading = false;
 
   /**
-   * A goal opened by its own button in Tests, and the steps that button promises done; pressed again meanwhile, nothing
-   * more. One whose steps are saved, or that is another app's, is begun anew, in a folder of its own.
+   * Whether the goal of that name open there is begun anew, in a folder of its own: one of another app, or measured by
+   * something else; a bug whose steps are saved; and a comparison, unless it goes on from a step, as the build that is
+   * there now is the old one of the next.
+   */
+  const anew = async (m: PathAsk, was: { path: PathId; app?: string; measure?: string }) => {
+    const others = m.app !== undefined && was.app !== undefined && m.app !== was.app;
+    if (was.path === 'check_slowdown')
+      return others || !m.step || (m.measure !== undefined && measureOf(m) !== was.measure);
+    const s = await stateOf(m.serial);
+    return s?.flow?.parsed !== undefined || (others && !s?.recording);
+  };
+
+  /**
+   * A goal opened by its own button in Tests, and the steps that button promises done, or those from `step` on; pressed
+   * again meanwhile, nothing more.
    */
   const begin = async (m: PathAsk) => {
-    const { serial, path } = m;
+    const { serial, path, step } = m;
     if (!isPath(path)) return;
-    return steps.begin(serial, BEGINS[path] ?? [], async () => {
-      const s = pathOn(serial)?.path === path ? await stateOf(serial) : undefined;
-      const others = m.app && s?.open.app && m.app !== s.open.app && !s.recording;
-      if (s?.flow?.parsed || others) await steps.close(serial);
-      return open(m);
+    return steps.begin(serial, step ? stepsOf(step) : (BEGINS[path] ?? []), async () => {
+      const on = pathOn(serial);
+      const was = on?.path === path ? on : undefined;
+      if (was && (await anew(m, was))) await steps.close(serial);
+      const other = await openAs({ ...m, path }, was?.perf);
+      // a goal closed meanwhile saw no new build come: the press that measures it says that it is there
+      if (!other && step === 'measure-after' && !pathOn(serial)?.steps.install)
+        notePath(serial, 'install');
+      return other;
     });
   };
 

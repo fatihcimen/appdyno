@@ -17,8 +17,13 @@
   return _path;
 }
 
+/// Its device comes up with the goal's steps beside it; a comparison of two builds is followed on its own page, and its
+/// device is chosen behind that where it is not yet, as its window measures.
 - (void)openGoal:(NSDictionary *)ask {
-  _pathOpening = ask[@"serial"];
+  BOOL stays = [ask[@"path"] isEqual:@"check_slowdown"];
+  _pathOpening = stays ? nil : ask[@"serial"];
+  for (NSDictionary *device in _devices)
+    if (stays && ![_chosen isEqual:ask[@"serial"]] && [(device[@"serial"] ?: device[@"id"]) isEqual:ask[@"serial"]]) [self placeChose:device];
   MVEmit(ask);
 }
 
@@ -45,11 +50,9 @@
   BOOL asked = [serial isEqual:_pathOpening];
   if (asked) [_tests heardGoal];
   if (asked) _pathOpening = nil;
-  if ([message[@"other"] isKindOfClass:NSString.class]) {
-    if (asked) [_tests heardOther:message[@"other"]];
-    return;
-  }
+  if ([message[@"other"] isKindOfClass:NSString.class]) return [_tests heardOther:message[@"other"]];
   NSDictionary *view = [message[@"view"] isKindOfClass:NSDictionary.class] ? message[@"view"] : nil;
+  [_tests showGoal:view of:serial];
   // only the answer to an open just asked for stands the device up: a goal told of otherwise takes no one from a place
   for (NSDictionary *device in _devices)
     if (asked && view && [(device[@"serial"] ?: device[@"id"]) isEqual:serial]) [self showDevice:device];

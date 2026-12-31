@@ -47,6 +47,8 @@ it("reads an installed app's version and build from what the system says of its 
     '  Package [dev.app] (a1b2c3):',
     '    versionCode=42 minSdk=24 targetSdk=35',
     '    versionName=1.4.2-beta',
+    '    lastUpdateTime=2026-12-30 23:10:04',
+    '    firstInstallTime=2026-12-01 10:00:00',
   ].join('\n');
   const answering = (out: string) =>
     new AndroidApps(
@@ -56,6 +58,10 @@ it("reads an installed app's version and build from what the system says of its 
       undefined,
       () => Promise.resolve([]),
     );
-  expect(await answering(said).appInfo('dev.app')).toEqual({ version: '1.4.2-beta', build: '42' });
+  expect(await answering(said).appInfo('dev.app')).toEqual({
+    ...{ version: '1.4.2-beta', build: '42' },
+    // an install over it changes this alone, where the version stays
+    installed: '2026-12-30 23:10:04',
+  });
   expect(await answering('Unable to find package: dev.app').appInfo('dev.app')).toEqual({});
 });

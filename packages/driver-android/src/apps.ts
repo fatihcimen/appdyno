@@ -349,7 +349,13 @@ export class AndroidApps implements AppManager {
     const out = await this.sh(`dumpsys package ${assertPkg(app)}`);
     const version = /versionName=(\S+)/.exec(out)?.[1];
     const build = /versionCode=(\d+)/.exec(out)?.[1];
-    return { ...(version && { version }), ...(build && { build }) };
+    // written at each install, an update's too
+    const installed = /lastUpdateTime=(\S+ \S+)/.exec(out)?.[1];
+    return {
+      ...(version && { version }),
+      ...(build && { build }),
+      ...(installed && { installed }),
+    };
   }
 
   async appState(app: string) {
