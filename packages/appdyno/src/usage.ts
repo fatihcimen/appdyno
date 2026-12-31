@@ -85,6 +85,11 @@ export const COMMANDS = {
     what: 'a small shop with a bug left in, installed and opened on the simulator or emulator that runs, or on the device named, and the words that have your agent find it',
   },
   version: { what: 'which version this is' },
+  help: {
+    takes: '[command]',
+    flags: { all: on },
+    what: 'the commands to start with; with --all, every command; with a command, what it takes',
+  },
   goal: {
     takes: 'reproduce_bug|check_slowdown|make_regression_test',
     flags: { ...ofApp, flow: value('file'), measure: value('launch|scroll|file'), new: on },

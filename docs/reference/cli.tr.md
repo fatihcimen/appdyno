@@ -19,7 +19,7 @@ appdyno devices
 appdyno read-screen --device emulator-5554
 appdyno check-element --selector '{"text":"Done"}' --timeout-ms 5000
 appdyno tap-screen --help
-appdyno --help
+appdyno help --all
 ```
 
 - **İşlem** ilk sözcüktür: `appdyno capture-network stop`, `appdyno record-session video start`.
@@ -101,7 +101,7 @@ Test ve ölçüm:
 
 ## Bütün seçenekler
 
-`appdyno <command> --help` bunu yazar. `[]` verilmeyebilir, `...` yeniden verilebilir.
+`appdyno <command> --help` bunu yazar. `[]` verilmeyebilir, `...` yeniden verilebilir. `appdyno` tek başına başlangıç komutlarını, `appdyno help --all` araçlarla birlikte hepsini yazar.
 
 ```text
 appdyno mcp [--device S] [--app A] [--allow-devices RE] [--allow-apps a,b] [--allow-urls RE] [--allow-data-loss virtual|all] [--allow-power virtual|all] [--ask] [--allow-write dir]... [--allow-build] [--allow-cloud] [--locked] [--toolsets core,device,apps,evidence,network,perf] [--no-other-apps] [--no-home] [--no-passcode] [--silent] [--quiet] [--takeover] [--share] [--animations on|off] [--measurements dir] [--trace-limit-gb N] [--flight-seconds N] [--full-urls] [--proxy-address IP] [--proxy-client IP] [--pool-max N] [--no-install-consent] [--accept-install-warnings] [--no-fetch] [--http 127.0.0.1:PORT]
@@ -111,6 +111,7 @@ appdyno path [--remove]
 appdyno devices [--cloud words]
 appdyno demo [--device S] [--share]
 appdyno version
+appdyno help [command] [--all]
 appdyno goal reproduce_bug|check_slowdown|make_regression_test [--device S] [--app A] [--flow file] [--measure launch|scroll|file] [--new]
 appdyno test <dir or files> [--device S]... [--install build]... [--param NAME=value]... [--env-file F] [--tag T]... [--exclude-tag T]... [--shard i/n [--timings file]] [--parallel [--each-device] [--force]] [--artifacts dir] [--junit file] [--sarif file] [--pr-body file] [--no-report] [--no-annotations] [--share] [--wait S] [--retries N [--fail-on-flaky]] [--update-baselines] [--measure [--iterations N] [--measurements dir] [--measure-tag T] [--remeasure N] [--inconclusive fail|pass] [--min-samples N]] [--no-setup] [--no-passcode] [--video off|on-failure|always] [--record-network] [--replay-network] [--scenarios a,b] [--faults [--fault-budget N]]
 appdyno test merge <dir>... --out dir [--allow-mixed] [--junit file] [--sarif file] [--pr-body file] [--inconclusive fail|pass]

@@ -45,6 +45,7 @@ import { pairCommand } from './pair.js';
 import { passcodeAsFlag, passcodeCommand } from './passcode-command.js';
 import { pushCommand } from './push-setup.js';
 import { deviceProviders as providers } from './providers.js';
+import { askedHelp, FIRST_LOOK, noCommand } from './help.js';
 import { COMMANDS, commandList, helpFor, usage } from './usage.js';
 import { SERVER_INFO } from '@appdyno/mcp';
 import { ownPaths, policyOf, serveCommand, type ServerFlags } from './serve.js';
@@ -66,7 +67,9 @@ import { simulatorCommand, takeFull } from './simulator-command.js';
 import { testCommand } from './test-command.js';
 import { flightCommand, timelineCommand } from './timeline.js';
 
-const [command, ...rest] = process.argv.slice(2);
+const words = process.argv.slice(2);
+const asked = askedHelp(words[0], words.slice(1));
+const [command, ...rest] = Array.isArray(asked) ? asked : words;
 const err = (s: string) => process.stderr.write(`${s}\n`);
 /** The tool `show_mirror`, which `appdyno mirror` hands what is not a window's. */
 const mirrorTool = (ctx: ServerContext, words: string[]) =>
@@ -289,9 +292,12 @@ async function operationCommand(command: string | undefined, rest: string[]) {
     err(`no command ${String(command)}: ${renamed}, a command as the tool is, with dashes`);
     return 2;
   }
+  if (!op && asked !== 'whole') {
+    err(noCommand(String(command), ops) ?? usage(String(command)));
+    return 2;
+  }
   if (!op) {
-    const asked = command === undefined || ['--help', '-h', 'help'].includes(command);
-    (asked ? console.log : err)(
+    console.log(
       `usage: appdyno <command> [flags]; appdyno <command> --help for its flags
 
 commands:
@@ -300,7 +306,7 @@ ${commandList()}
 operations (--device S selects the device, also for the next commands in this folder, and pool:ios a free one of the pool; --wait S waits that many seconds for one another process holds; run-flow: appdyno run-flow run a.flow --from 3 --param NAME=value --env-file F --update-baselines; appdyno run-flow import .maestro --to flows makes flows of Maestro's):
 ${listOf(ops)}`,
     );
-    return asked ? 0 : 2;
+    return 0;
   }
   try {
     // piped words are no person: what would ask them is refused, but for --yes
@@ -317,6 +323,10 @@ async function main(): Promise<number> {
   process.env.APPDYNO_VERSION = SERVER_INFO.version;
   if (['version', '--version', '-v'].includes(command ?? '')) {
     console.log(SERVER_INFO.version);
+    return 0;
+  }
+  if (asked === 'first') {
+    console.log(FIRST_LOOK);
     return 0;
   }
   const help = helpFor(command, rest);
