@@ -25,8 +25,9 @@ private let tileSide = 44.0, leadInset = 16.0
     page = MVPlacePage(column)
     super.init()
     let head = MVPageHead("Tests", "Record, measure and replay on the device chosen here.")
-    for part in [head, choice.card, choice.asks, lead(), jobs(), newest()] { column.addArrangedSubview(part) }
-    for (part, gap) in [(head, 16.0), (choice.card, 8), (choice.asks, 16)] { column.setCustomSpacing(gap, after: part) }
+    column.addArrangedSubview(head)
+    choice.stand(in: column, under: head)
+    for part in [lead(), jobs(), newest()] { column.addArrangedSubview(part) }
     // what stands at its top comes with the page, and the rest a part a pass after
     MVPlaceLater(column, 4)
     runsRow.onPress = { [weak self] in self?.subject.onOpen?(.run) }
@@ -67,7 +68,7 @@ private let tileSide = 44.0, leadInset = 16.0
   // MARK: what it shows
 
   func refresh() {
-    choice.refresh()
+    choice.refresh(subject.asks)
     record?.isEnabled = subject.isShown
     record?.toolTip = subject.isShown ? nil : MVWord("Needs a running device")
     let busy = !runs.underWay.isDisjoint(with: ["flows", "lanes"])

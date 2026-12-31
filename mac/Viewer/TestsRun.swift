@@ -5,7 +5,7 @@ import AppKit
 private let controlWide = 320.0, inset = 4.0
 
 @MainActor final class TestsRunPage: NSObject, NSTextFieldDelegate {
-  let page: NSScrollView
+  let page: NSScrollView, choice: TestsChoice
   /// Its tests run on several devices, where the pool stands.
   private(set) var isSeveral = false
   /// The part that has the pool came or went.
@@ -22,21 +22,20 @@ private let controlWide = 320.0, inset = 4.0
   private let fold = MVRowButton(fold: "testsRegression", title: "Turn a flow into a regression test", says: "")
 
   init(_ subject: TestsSubject, _ runs: TestsRuns, _ goals: TestsGoals, _ back: (NSObject, Selector)) {
-    (self.subject, self.runs, self.goals) = (subject, runs, goals)
+    (self.subject, self.runs, self.goals, choice) = (subject, runs, goals, TestsChoice(subject))
     let column = MVPlaceColumn([], MVPageApart)
     page = MVPlacePage(column)
     super.init()
-    // the device's name is its own
-    MVHoldContent(about)
     none = nothing()
     one = under(runs.row(["flows", "", "Each test runs in turn.", "df", "Run"], main: true))
     let shared = "The tests are shared out. One page opens at the end."
     several = under(runs.row(["lanes", "", shared, "", "Run…"], main: true))
     let head = testsHead("Run My Tests", about, back.0, back.1)
-    for part in [head, choices(), none, folds()] { column.addArrangedSubview(part) }
-    column.setCustomSpacing(16, after: head)
+    column.addArrangedSubview(head)
+    choice.stand(in: column, under: head)
+    for part in [choices(), none, folds()] { column.addArrangedSubview(part) }
     // its head, what it runs and Run come with the page, and the folds a pass after
-    MVPlaceLater(column, 3)
+    MVPlaceLater(column, 5)
     places.onChoose = { [weak self] at in self?.choose(several: at == 1) }
   }
 
@@ -132,10 +131,10 @@ private let controlWide = 320.0, inset = 4.0
 
   func refresh() {
     if folder.stringValue != subject.folder { folder.stringValue = subject.folder }
-    let running = subject.runs ? subject.name : nil
-    let runsOn = running.map { MVFormat("Runs on %@, the device chosen in Tests.", [$0]) }
-    let several = MVWord("Runs on the devices you pick, side by side.")
-    about.stringValue = isSeveral ? several : runsOn ?? MVWord("Choose a running device in Tests.")
+    // a test names its app itself, and a run on several devices needs none of the one chosen
+    choice.refresh(isSeveral ? nil : subject.asksOfDevice)
+    about.stringValue = MVWord(
+      isSeveral ? "Runs on the devices you pick, side by side." : "Runs on the device chosen here.")
     let isEmpty = subject.folder.isEmpty || subject.told.flows == 0
     let away = "This folder has no .flow file. Record a test, or choose another folder."
     let start = "Record one on the device, or choose a folder of .flow files."

@@ -1,4 +1,5 @@
-// The card at the head of Tests: the device and the app all its pages work on, and what is still to choose of them.
+// The card at the head of each page of Tests: the device and the app they all work on, chosen on any of them, and what
+// is still to choose of the two.
 import AppKit
 
 private let appLeast = 120.0
@@ -20,6 +21,12 @@ private let appLeast = 120.0
     card = choices()
     // the names in it are an app's and a device's own
     MVHoldContent(asks)
+  }
+
+  /// It and its line in a page's column, under the page's head.
+  func stand(in column: NSStackView, under head: NSView) {
+    for part in [card, asks] { column.addArrangedSubview(part) }
+    for (part, gap) in [(head, 16.0), (card, 8), (asks, 16)] { column.setCustomSpacing(gap, after: part) }
   }
 
   // MARK: its parts
@@ -50,10 +57,10 @@ private let appLeast = 120.0
 
   // MARK: what it shows
 
-  func refresh() {
+  /// `said`: what its page has a person choose or start first, or nothing.
+  func refresh(_ said: String?) {
     if !isTyping, app.stringValue != subject.appName { app.stringValue = subject.appName }
     app.toolTip = subject.app.isEmpty ? nil : subject.app
-    let said = subject.asks
     asks.stringValue = said ?? ""
     asks.isHidden = said == nil
   }

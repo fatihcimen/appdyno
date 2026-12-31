@@ -103,7 +103,7 @@ void MVCheckTools(MVHub *hub) {
   MVPumpUntil(5, ^BOOL { return !MVPassesDue(); });
   NSButton *save = MVFindControl(top, @"run:baseline");
   MVCheck(@"tools: a button that lacks something stands in its place, dimmed, and says what under the pointer and to VoiceOver", !save.hiddenOrHasHiddenAncestor && !save.enabled && [save.toolTip isEqual:MVWord(@"Needs an app")] && [save.accessibilityHelp isEqual:MVWord(@"Needs an app")], [NSString stringWithFormat:@"hidden %d, enabled %d, %@, heard %@", save.hiddenOrHasHiddenAncestor, save.enabled, save.toolTip, save.accessibilityHelp]);
-  NSString *choose = MVWord(@"Choose a running device in Tests.");
+  NSString *choose = MVWord(@"Choose the device and the app to work on.");
   MVCheck(@"tools: what is still to choose is said once on the page, over its rows, and by no row", [wordsOf(hub) componentsSeparatedByString:choose].count == 2 && !says(hub, @"Needs an app") && !says(hub, @"Needs a device") && !says(hub, @"Needs a folder"), wordsOf(hub));
   MVCheck(@"tools: a row that lacks something asks nothing", clicked(hub, @"run:baseline") == nil, nil);
   NSScrollView *scrolls = labelSaying(top, choose).enclosingScrollView;

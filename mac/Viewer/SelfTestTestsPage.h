@@ -20,6 +20,8 @@ NSArray<NSDictionary *> *MVTestsResults(void);
 /// Tests' first page, and in SelfTestTestsBehind.m the pages behind it, with what the hub does for them.
 void MVCheckTestsPage(void);
 void MVCheckTestsBehind(void);
+/// The device and the app, chosen on any of its pages.
+void MVCheckTestsChoice(void);
 /// Run My Tests after a run that failed.
 void MVCheckTestsFailed(void);
 /// Its pages behind the first, each part of them open, shown to `look` by the page's name.

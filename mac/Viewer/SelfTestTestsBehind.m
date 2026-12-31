@@ -64,7 +64,7 @@ static void checkRun(MVHub *hub, MVTestsHeard *heard) {
   openRow(hub, @"testsRun");
   NSString *words = MVTestsWords(hub);
   MVCheck(@"tests: with no folder, Run My Tests says there is none yet and offers to record one", [words containsString:MVWord(@"No tests yet")] && [words containsString:MVWord(@"Record one on the device, or choose a folder of .flow files.")] && [foundAs(hub, @"testsRecord") isEqual:@"stands"] && [foundAs(hub, @"run:flows") isEqual:@"hidden"], words);
-  MVCheck(@"tests: it says which device its tests run on, and where that is chosen", [words containsString:MVFormat(@"Runs on %@, the device chosen in Tests.", @[@"iPhone 17"])], words);
+  MVCheck(@"tests: it says which device its tests run on", [words containsString:MVWord(@"Runs on the device chosen here.")], words);
   [heard forget];
   [tests chooseApp:@"com.acme.shop" folder:@"/flows"];
   BOOL asked = [[heard asked:@"results"][@"folder"] isEqual:@"/flows"];
@@ -94,9 +94,9 @@ static void checkRun(MVHub *hub, MVTestsHeard *heard) {
   MVCheck(@"tests: Choose… asks for a folder in a panel", [MVLastOpened() isEqual:@"folder panel"], MVLastOpened());
   [tests fillDevice:nil];
   NSButton *waits = control(hub, @"run:flows");
-  MVCheck(@"tests: with no device Run waits, and says for what", !waits.enabled && [waits.toolTip isEqual:MVWord(@"Needs a device")] && [MVTestsWords(hub) containsString:MVWord(@"Choose a running device in Tests.")], waits.toolTip);
+  MVCheck(@"tests: with no device Run waits, and says for what", !waits.enabled && [waits.toolTip isEqual:MVWord(@"Needs a device")] && [MVTestsWords(hub) containsString:MVWord(@"Choose the device and the app to work on.")], waits.toolTip);
   [tests fillDevice:MVTestsDevice(@"SIM-A", @"iPhone 17", @"shutdown")];
-  MVCheck(@"tests: with a device that is off Run waits too, and says for what", !waits.enabled && [waits.toolTip isEqual:MVWord(@"Needs a running device")] && [MVTestsWords(hub) containsString:MVWord(@"Choose a running device in Tests.")], waits.toolTip);
+  MVCheck(@"tests: with a device that is off Run waits too, and says for what", !waits.enabled && [waits.toolTip isEqual:MVWord(@"Needs a running device")] && [MVTestsWords(hub) containsString:MVFormat(@"%@ is not running. Start it from the sidebar.", @[@"iPhone 17"])], waits.toolTip);
   [tests fillDevice:MVTestsDevice(@"SIM-A", @"iPhone 17", @"running")];
 }
 
@@ -221,7 +221,7 @@ static void checkSlower(MVHub *hub, MVTestsHeard *heard) {
   openRow(hub, @"testsSlower");
   NSString *words = MVTestsWords(hub), *name = @"goal:check_slowdown";
   MVAccentButton *begin = (MVAccentButton *)control(hub, name);
-  MVCheck(@"tests: what is measured is said, with the steps of a comparison and its one filled button", [words containsString:MVFormat(@"Measures %@ on %@, before and after a change.", @[@"com.acme.shop", @"iPhone 17"])] && [words containsString:MVWord(@"Measure the old build")] && [begin.title isEqual:MVWord(@"Measure Launch Time")] && !begin.quiet && !MVViewNamed(hub.testsPane, @"testsAnswer"), words);
+  MVCheck(@"tests: what it does is said, with the steps of a comparison and its one filled button", [words containsString:MVWord(@"Measures two builds the same way and says the difference.")] && [words containsString:MVWord(@"Measure the old build")] && [begin.title isEqual:MVWord(@"Measure Launch Time")] && !begin.quiet && !MVViewNamed(hub.testsPane, @"testsAnswer"), words);
   [heard forget];
   MVPressTests(hub, @"measure:scroll");
   BOOL scroll = [begin.title isEqual:MVWord(@"Measure Scrolling")] && [[heard asked:@"results"][@"by"] isEqual:@"scroll"] && [foundAs(hub, @"flow:check_slowdown") isEqual:@"hidden"];
@@ -264,33 +264,9 @@ static NSString *standing(MVHub *hub) {
   return all;
 }
 
-/// What it measures is said as it is: the app in front where none is chosen, and only with no device that runs is there
-/// something to choose first, and its button off.
-static void checkMeasured(MVHub *hub) {
-  MVTestsPane *tests = hub.testsPane;
-  MVAccentButton *begin = (MVAccentButton *)control(hub, @"goal:check_slowdown");
-  NSMutableArray<NSString *> *said = [NSMutableArray array];
-  void (^say)(NSString *) = ^(NSString *sentence) {
-    MVPump(0.05);
-    [said addObject:[NSString stringWithFormat:@"%d%d", [MVTestsWords(hub) containsString:sentence], begin.enabled]];
-  };
-  NSString *choose = MVWord(@"Choose a running device in Tests.");
-  [tests chooseApp:@"" folder:@"/flows"];
-  say(MVFormat(@"Measures the app in front on %@, before and after a change.", @[@"iPhone 17"]));
-  [tests fillDevice:MVTestsDevice(@"SIM-A", @"iPhone 17", @"shutdown")];
-  say(choose);
-  [tests fillDevice:nil];
-  say(choose);
-  [tests fillDevice:MVTestsDevice(@"SIM-A", @"iPhone 17", @"running")];
-  [tests chooseApp:@"com.acme.shop" folder:@"/flows"];
-  say(MVFormat(@"Measures %@ on %@, before and after a change.", @[@"com.acme.shop", @"iPhone 17"]));
-  MVCheck(@"tests: with no app the one in front is measured, and only with no device that runs is there one to choose first", [said isEqual:@[@"11", @"10", @"10", @"11"]], [said componentsJoinedByString:@" "]);
-}
-
 /// The measures of two builds, made from the page and followed on it.
 static void checkMeasuring(MVHub *hub, MVTestsHeard *heard) {
   NSString *name = @"goal:check_slowdown";
-  checkMeasured(hub);
   results(hub, @{});
   MVAccentButton *act = (MVAccentButton *)control(hub, name);
   MVCheck(@"tests: before the first press it says that measures restart the app", [MVTestsWords(hub) containsString:MVWord(@"Measures restart the app.")] && [standing(hub) isEqual:@"nlll"], standing(hub));

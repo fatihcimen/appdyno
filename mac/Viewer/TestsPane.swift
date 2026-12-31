@@ -134,7 +134,7 @@ private let slides = 12.0
     let was = subject.serial
     let ran = subject.runs
     subject.device = device
-    front.choice.fillDevices()
+    choice.fillDevices()
     if was != subject.serial || ran != subject.runs { askApps() }
     refresh()
     if was != subject.serial { ask() }
@@ -151,7 +151,7 @@ private let slides = 12.0
     let id = subject.device?["id"] as? String, ran = subject.runs
     subject.device = devices.first { $0["id"] as? String == id }
     if !ran { askApps() }
-    front.choice.fillDevices()
+    choice.fillDevices()
     refresh()
   }
 
@@ -163,7 +163,7 @@ private let slides = 12.0
   func showApps(_ message: [AnyHashable: Any]) {
     let isOther = subject.heardApps(Told(message["apps"] ?? [:]))
     refresh()
-    front.choice.showApps()
+    choice.showApps()
     if isOther { ask() }
   }
 
@@ -211,6 +211,15 @@ private let slides = 12.0
     if let page = TestsPageName(rawValue: name) { show(page) }
   }
 
+  /// The card with the device and the app on the page that stands.
+  @nonobjc private final var choice: TestsChoice {
+    switch shown {
+    case .front: front.choice
+    case .run: flows?.choice ?? front.choice
+    case .slower: slower?.choice ?? front.choice
+    }
+  }
+
   @nonobjc private final func view(of name: TestsPageName) -> NSView {
     let back = (self as NSObject, #selector(backPressed))
     switch name {
@@ -240,6 +249,7 @@ private let slides = 12.0
     view(of: left).removeFromSuperview()
     shown = name
     stand(page)
+    choice.fillDevices()
     refresh()
     watch()
     askGoal()
@@ -279,7 +289,7 @@ private let slides = 12.0
     if let goal = TestsGoal(rawValue: goal) { goals.choose(file, for: goal) }
   }
 
-  var appMenu: NSMenu { front.choice.appMenu() }
+  var appMenu: NSMenu { choice.appMenu() }
   var comparing: [[AnyHashable: Any]] { slower?.shown ?? [] }
   var poolPane: MVPoolPane { runs.pool }
   var toolRows: MVToolRows { runs.rows }

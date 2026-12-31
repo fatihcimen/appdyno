@@ -10,9 +10,8 @@ private let measuresNew = "measure-after"
 private typealias TestsPass = @convention(block) () -> Void
 
 @MainActor final class TestsSlowerPage: NSObject {
-  let page: NSScrollView
+  let page: NSScrollView, choice: TestsChoice
   private let subject: TestsSubject, runs: TestsRuns, goals: TestsGoals
-  private let about = quietParagraph("", .body)
   private let measures = MVSegments(
     names: ["measure:launch", "measure:scroll", "measure:flow"], titles: ["Launch Time", "Scrolling", "A Flow…"])
   private let file = MVParagraph("", .sub), answer = MVPlaceColumn([], 0), next = MVText("Steps", .title)
@@ -24,17 +23,17 @@ private typealias TestsPass = @convention(block) () -> Void
   private let others = MVPlaceColumn([], 0)
 
   init(_ subject: TestsSubject, _ runs: TestsRuns, _ goals: TestsGoals, _ back: (NSObject, Selector)) {
-    (self.subject, self.runs, self.goals) = (subject, runs, goals)
+    (self.subject, self.runs, self.goals, choice) = (subject, runs, goals, TestsChoice(subject))
     let column = MVPlaceColumn([], MVPageApart)
     page = MVPlacePage(column)
     super.init()
-    // an app's id and a device's name are their own
-    MVHoldContent(about)
+    let about = quietParagraph("Measures two builds the same way and says the difference.", .body)
     let head = testsHead("Did the App Get Slower?", about, back.0, back.1)
     let folded = fold.over(others)
-    for part in [head, choice(), answer, comparison(), folded] { column.addArrangedSubview(part) }
-    column.setCustomSpacing(16, after: head)
-    MVPlaceLater(column, 4)
+    column.addArrangedSubview(head)
+    choice.stand(in: column, under: head)
+    for part in [what(), answer, comparison(), folded] { column.addArrangedSubview(part) }
+    MVPlaceLater(column, 6)
     measures.onChoose = { [weak self] at in self?.measure(at) }
     // its rows are made as it is first opened: few come for them, and all of them at once are a long pass
     let turned = fold.onPress
@@ -46,7 +45,8 @@ private typealias TestsPass = @convention(block) () -> Void
 
   // MARK: its parts
 
-  private func choice() -> NSView {
+  /// What two builds are measured by.
+  private func what() -> NSView {
     measures.setAccessibilityLabel(MVWord("What to measure"))
     measures.widthAnchor.constraint(equalToConstant: choiceWide).isActive = true
     let choose = MVPlaceButton("Choose Flow…", "flow:" + TestsGoal.slower.rawValue, self, #selector(chooseFlow))
@@ -119,7 +119,7 @@ private typealias TestsPass = @convention(block) () -> Void
     file.stringValue = isFlow ? subject.measure : ""
     file.toolTip = file.stringValue
     flow.isHidden = !isFlow
-    about.stringValue = subject.measured
+    choice.refresh(subject.asks)
     let compared = compared, isAnswered = compared?.isAnswered == true
     showAnswer(isAnswered ? compared : nil)
     next.stringValue = MVWord(isAnswered && isFresh ? "Compare Another Build" : "Steps")

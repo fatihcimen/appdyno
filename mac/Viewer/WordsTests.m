@@ -28,9 +28,8 @@ const MVWordRow MVWordTableTests[] = {
     {"1 flow", "1 flow"},
     {"%@ flows", "%@ flow"},
     // run my tests
-    {"Runs on %@, the device chosen in Tests.", "Testler'de seçili cihazda çalışır: %@."},
+    {"Runs on the device chosen here.", "Burada seçtiğiniz cihazda çalışır."},
     {"Runs on the devices you pick, side by side.", "Seçtiğiniz cihazlarda yan yana çalışır."},
-    {"Choose a running device in Tests.", "Testler'de çalışan bir cihaz seçin."},
     {"Runs on", "Nerede"},
     {"This Device", "Bu Cihaz"},
     {"Several Devices", "Birkaç Cihaz"},
@@ -48,8 +47,6 @@ const MVWordRow MVWordTableTests[] = {
     {"Appdyno's own simulators and emulators, copies made to run tests side by side. Your devices stay as they are.", "Appdyno'nun kendi simulator ve emulator'ları: testleri yan yana çalıştırmak için yapılan kopyalar. Sizin cihazlarınıza dokunulmaz."},
     {"Turn a flow into a regression test", "Bir flow'u regresyon testine dönüştür"},
     // did the app get slower
-    {"Measures the app in front on %@, before and after a change.", "%@ cihazında öndeki uygulamayı bir değişiklikten önce ve sonra ölçer."},
-    {"Measures %@ on %@, before and after a change.", "%1$@ uygulamasını %2$@ üzerinde, değişiklikten önce ve sonra ölçer."},
     {"Compare Another Build", "Başka Bir Derlemeyi Karşılaştır"},
     {"Install it yourself, or give your agent the file.", "Kendiniz kurun ya da dosyayı ajanınıza verin."},
     {"Start the device to see its apps.", "Uygulamalarını görmek için cihazı başlatın."},
