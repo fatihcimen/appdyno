@@ -75,7 +75,7 @@ private let fadeSeconds = 0.2, riseSeconds = 0.18, riseFrom = -8.0
 /// Words with a file's whole path in them, which nobody reads in a line that passes: the file by its name, and the path
 /// for the pointer. An address of a server's has slashes too: a file is one by its ending.
 private func named(_ words: String) -> (words: String, path: String?) {
-  let folders = #"(?<![\w.~])~?/([^/\s:;"][^/\n:;"]*/)+"#, file = #"[^/\s:;"]*\.\w{1,8}\b"#
+  let folders = #"(?<![\w.~])~?/([^/\s:;\x22][^/\n:;\x22]*/)+"#, file = #"[^/\s:;\x22]*\.\w{1,8}\b"#
   guard let path = words.range(of: folders + file, options: .regularExpression) else { return (words, nil) }
   let whole = String(words[path])
   return (words.replacingCharacters(in: path, with: (whole as NSString).lastPathComponent), whole)
