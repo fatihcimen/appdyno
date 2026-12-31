@@ -230,7 +230,7 @@ static void checkFileActs(void) {
 /// ran over the button beside it.
 static void checkLongTitle(void) {
   NSView *row = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 400, 40)];
-  NSButton *button = MVPlaceButton(@"Record", @"long", nil, NULL);
+  NSButton *button = MVPlaceButton(@"Record", @"long", NSNull.null, @selector(description));
   button.title = @"Save “a file of a very long name indeed.json”";
   button.lineBreakMode = NSLineBreakByTruncatingMiddle;
   button.translatesAutoresizingMaskIntoConstraints = YES;
