@@ -16,6 +16,7 @@ import {
 import type { ServerContext } from './context.js';
 import { stepOf } from './flow/aim.js';
 import { activeRecording, addSteps } from './flow/shared.js';
+import { afterSteps } from './after-steps.js';
 import { shownByWaits } from './between.js';
 import { selectorOf } from './checks.js';
 import { renamedHint } from './renamed.js';
@@ -27,11 +28,11 @@ import { hintWithScreen, type Steps } from './steps.js';
 import { pastPerson } from './mirror/takeover.js';
 import { NO_DEVICE, NOT_A_STEP } from './tool-kinds.js';
 import {
-  ACT,
   beyond,
   argumentsHint,
   CHANGE_HINT,
   defineOp,
+  DESTRUCTIVE,
   inSelector,
   READ,
   refusedAction,
@@ -87,6 +88,15 @@ const readsScreen = (st: Step | undefined) =>
     st.action === 'scroll_to' ||
     ('ref' in st && !!st.ref) ||
     ('selector' in st && !!st.selector));
+
+/** How a touch whose screen nobody reads is made: settled for the next one, unless it `stays` on its screen. */
+const unread = (stays: boolean, before: string | undefined, pidOf: string | undefined) =>
+  ({
+    settle: stays ? false : SETTLE,
+    read: 'none',
+    ...(!stays && before !== undefined && { before }),
+    ...(pidOf && { pidOf }),
+  }) satisfies ActOptions;
 
 /** Where a client's call keeps its arguments, which a step gives beside its tool. */
 const NESTED = ['args', 'arguments', 'params', 'parameters', 'input'];
@@ -232,7 +242,7 @@ export function stepsOp(
     input: StepsIn,
     output: ActionOut,
     // as far as the tools it runs reach
-    annotations: beyond(ACT),
+    annotations: beyond(DESTRUCTIVE),
     run: async ({ steps: raw, read }) => {
       const { holdings } = ctx;
       const plan = raw.map((x, i) => planned(tools, x, i, wait));
@@ -268,7 +278,13 @@ export function stepsOp(
           p.device === undefined ? ctx.session() : holdings.onDevice(p.device, () => ctx.session())
         ).catch((e: unknown) => {
           if (!(e instanceof ToolError)) throw e;
-          throw new ToolError([...done, on.line(i, e.message)].join('\n'), e.code, e.hint, false);
+          const { said, stood, dispatched } = afterSteps(e.message, false, plan.slice(0, i));
+          throw new ToolError(
+            [...done, on.line(i, said), ...stood].join('\n'),
+            e.code,
+            e.hint,
+            dispatched,
+          );
         });
         if (next !== s) [s, front, seen] = [next, undefined, undefined];
         seen = front ?? s.fresh?.foreground ?? seen;
@@ -313,17 +329,9 @@ export function stepsOp(
             const app = s.watchedApp ?? fg;
             const up = app !== undefined && fg === app;
             const pidOf = up && s.device.appPid ? app : undefined;
-            const opts = !stays
-              ? ({
-                  settle: SETTLE,
-                  read: 'none',
-                  ...(s.fresh && { before: s.fresh.hash }),
-                  ...(pidOf && { pidOf }),
-                } as const)
-              : ({ settle: false, read: 'none', ...(pidOf && { pidOf }) } as const);
             const pid = up ? await pidBefore(s, app) : undefined;
             const started = Date.now();
-            const x = await attempt(opts);
+            const x = await attempt(unread(stays, s.fresh?.hash, pidOf));
             const aimed = aimedApp(s);
             s.acted();
             const looks = s.watchedApp ? up : aimed !== undefined;
@@ -385,23 +393,26 @@ export function stepsOp(
             ? undefined
             : await diedUnder(s, was.app, screen?.foreground, was.pid, since, clean, was.up);
           const between = waits.since(s.device.serial, targetOf(p.st), i + 1, e.code, screen);
+          const { said, stood, dispatched } = afterSteps(
+            own
+              ? `${e.message}\nthe app died in step ${i + 1}, ${name}: the rest were not run`
+              : `${name} failed, the rest were not run: ${e.message}`,
+            e.dispatched,
+            plan.slice(0, i),
+          );
           throw new ToolError(
             [
               ...done,
-              on.line(
-                i,
-                own
-                  ? `${e.message}\nthe app died in step ${i + 1}, ${name}: the rest were not run`
-                  : `${name} failed, the rest were not run: ${e.message}`,
-              ),
+              on.line(i, said),
               ...(between ? [between] : []),
               ...(appDied ? [`${diedLine(appDied)}, by step ${i + 1}`] : []),
+              ...stood,
               // as the call asked to read: what differs from the screen shown last, all of it, or none of it
               ...(shown ? [left(s, shown, asked === 'diff' ? 'diff' : 'full')] : []),
             ].join('\n'),
             own || appDied ? 'APP_NOT_RUNNING' : e.code,
             appDied ? diedHint(appDied) : shown ? hintWithScreen(e.hint, s, shown) : e.hint,
-            e.dispatched,
+            dispatched,
           );
         }
       }

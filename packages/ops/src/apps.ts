@@ -24,7 +24,7 @@ import type { Session } from './session.js';
 import { App, Read } from './step-schemas.js';
 import { launchOp } from './app-launch.js';
 import type { Steps } from './steps.js';
-import { ACT, beyond, defineOp, definePart, DESTRUCTIVE, reply, ToolError } from './tool.js';
+import { beyond, defineOp, definePart, DESTRUCTIVE, reply, ToolError } from './tool.js';
 import { webViewRect } from './web.js';
 
 /** A link an app says it opens, as a line: an app wrote its filters, so they stay on that line. */
@@ -221,8 +221,8 @@ export function appOps(ctx: ServerContext, { changing, afterChange }: Answers, {
         })
         .strict(),
       output: LinkOut,
-      // a link may be a page on the web
-      annotations: beyond(ACT),
+      // a link may be a page on the web, or one that acts at once: it installs an app, or runs a shortcut
+      annotations: beyond(DESTRUCTIVE),
       run: async ({ url, settings, links, verify, restart, read }) => {
         if ([url, settings, links].filter(Boolean).length !== 1)
           throw new ToolError('give url, settings or links', 'INVALID_ARGUMENT');

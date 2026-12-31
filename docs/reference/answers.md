@@ -51,6 +51,8 @@ A failed action ends with one of three sentences, and a client reads the same in
 | "the touch was sent"           | `true`       | read the screen before you go on    |
 | "the touch may have been sent" | `unknown`    | read the screen before trying again |
 
+In `run_steps` it is the whole call that is told: where a step before the one that failed acted, `dispatched` is `true`, and the answer says which steps stand, as `step 3 sent nothing; steps 1 and 2 did, and stand`. Send only what is left.
+
 A target that is not there is refused before any touch. A scroll that ran out of list has swiped, and a typing that found no field may have tapped for the focus.
 
 ### A touch looks at the screen first

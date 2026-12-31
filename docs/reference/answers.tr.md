@@ -51,6 +51,8 @@ Başarısız bir eylem üç cümleden biriyle biter ve bir istemci aynısını `
 | "the touch was sent"           | `true`       | devam etmeden önce ekranı okuyun     |
 | "the touch may have been sent" | `unknown`    | yeniden denemeden önce ekranı okuyun |
 
+`run_steps`'te bütün çağrı anlatılır: başarısız adımdan önceki bir adım bir şey yaptıysa `dispatched` `true` olur ve yanıt hangi adımların geçerli kaldığını söyler: `step 3 sent nothing; steps 1 and 2 did, and stand`. Yalnızca kalanı gönderin.
+
 Orada olmayan bir hedef, hiçbir dokunuş gönderilmeden reddedilir. Sonuna gelen bir listede kaydırma yapılmıştır; alan bulamayan bir yazma da odak için dokunmuş olabilir.
 
 ### Bir dokunuş önce ekrana bakar

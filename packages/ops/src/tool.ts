@@ -18,7 +18,8 @@ export class ToolError extends Error {
   }
 }
 
-const WORDS = {
+/** What a refused action says of its touch, as its `dispatched` does. */
+export const WORDS = {
   yes: 'the touch was sent',
   no: 'no touch was sent',
   unknown: 'the touch may have been sent: read the screen before trying again',

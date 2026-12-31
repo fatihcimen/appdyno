@@ -416,14 +416,14 @@ const HINTS: Record<string, string> = {
   swipe_screen: 'acts',
   type_text: 'acts',
   press_key: 'acts',
-  run_steps: 'acts, beyond',
+  run_steps: 'changes, beyond',
   answer_alert: 'acts',
   ask_person: 'acts',
   show_mirror: 'acts',
   launch_app: 'changes',
   manage_app: 'changes, beyond',
   transfer_files: 'changes',
-  open_link: 'acts, beyond',
+  open_link: 'changes, beyond',
   send_push: 'acts, beyond',
   read_logs: 'reads',
   capture_network: 'changes, beyond',
@@ -498,14 +498,14 @@ it('has every tool in one group, and lists a group at the size it was measured',
   for (const set of TOOLSET_NAMES) sizes[set] = await sizeOf([set]);
   // tools, then characters as the budget above counts them; each list is 12 characters of its own
   expect(sizes).toEqual({
-    core: [13, 12_630],
+    core: [13, 12_582],
     device: [4, 3_804],
     apps: [4, 5_169],
     evidence: [5, 7_231],
     network: [1, 3_292],
     perf: [2, 4_302],
   });
-  expect(await sizeOf(['core', 'network', 'perf'])).toEqual([16, 20_202]);
+  expect(await sizeOf(['core', 'network', 'perf'])).toEqual([16, 20_154]);
 });
 
 /** A page of the repository, as a reader is given it. */
