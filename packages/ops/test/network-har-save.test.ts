@@ -257,6 +257,28 @@ describe('save, where a call gives it', () => {
     expect(existsSync(open)).toBe(false);
   });
 
+  it('keeps whether a status was given it by a rule, which a file read again says', async () => {
+    const { network, device, dir } = shop();
+    const refused = { status: 500, how: 'changed' as const };
+    Object.assign(device, {
+      network: {
+        paths: () => Promise.resolve([]),
+        read: () =>
+          Promise.resolve({ entries: [sent(0, refused), sent(1, { ...refused, made: true })] }),
+        detail: (_: unknown, id: number) => detail(id),
+      },
+    });
+    captures.write(device.serial, { via: 'probe', since: 1, handle: {}, bodies: true });
+    const save = join(dir, 'made.har');
+    await network({ action: 'read', har: undefined, save });
+    const made = async (har: string) =>
+      (await network({ action: 'read', har })).data.entries?.map((e) => e.made);
+    expect(await made(save)).toEqual([undefined, true]);
+    const again = join(dir, 'again.har');
+    await network({ action: 'read', har: save, save: again });
+    expect(await made(again)).toEqual([undefined, true]);
+  });
+
   it.each(['check', 'paths', 'start', 'mock', 'throttle', 'release', 'send'])(
     'is refused with %s, which writes none',
     async (action) => {

@@ -331,7 +331,7 @@ export function networkAnswers(ctx: ServerContext) {
     const whole = window
       ? windowCounts(
           held.filter((e) => !e.inFlight),
-          (e) => graphqlParts(heard?.(e)).operation,
+          (e) => graphqlParts(heard?.(e)),
         )
       : undefined;
     const holds = heldLines(under);

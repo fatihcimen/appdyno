@@ -32,12 +32,12 @@ Yakalama yokken telefonun bu Mac üzerinden ağı olmaz. Kenar çubuğu, altınd
 
 ## Bir isteği bulmak
 
-- Kenar çubuğunda **Tüm İstekler** ve **Başarısız**, varsa **Yanıt kuralı**, **Duraklatıldı** ve **Sabitlenen**, bir de sayısıyla her host durur. Kırmızı nokta, isteği başarısız olan bir host'u gösterir.
+- Kenar çubuğunda **Tüm İstekler** ve **Sorunlar**, varsa **Yanıt kuralı**, **Duraklatıldı** ve **Sabitlenen**, bir de sayısıyla her host durur. Kırmızı nokta, sorunlu isteği olan bir host'u gösterir. Sorun, yolda başarısız olan, 4xx ya da 5xx alan veya GraphQL yanıtında hata bulunan istektir; bir kuralın başarısız kıldığı sorun sayılmaz.
 - Bir iPhone'un kendiliğinden çağırdıkları **iOS Servisleri** altında katlıdır. Oradaki göz hepsini gizler.
 - **Filtrele** listeyi **Yöntem**, **Durum**, **Tür** ve **Host**'a göre daraltır.
 - 1.060 puntodan dar bir pencerede ya da kenar çubuğu ⌃⌘S ile kaldırılınca aynı seçimler listenin üstünde durur. Orada ⌘ ile tıklamak birini ötekine ekler.
-- Arama (⌘F), yakalamanın tamamında adreslere, başlıklara, gövdelere ve bir soketin mesajlarına bakar. `500`, `5xx`, `failed` ve `#12` de çalışır.
-- **Grupla** istekleri **Host**'una ya da **Endpoint**'ine göre toplar; her birinin çağrı sayısını, başarısızlarını ve sürelerini gösterir. **Süre**'ye göre sıralayınca en yavaş endpoint üstte durur.
+- Arama (⌘F), yakalamanın tamamında adreslere, başlıklara, gövdelere ve bir soketin mesajlarına bakar. `500`, `5xx`, `problems` ve `#12` de çalışır.
+- **Grupla** istekleri **Host**'una ya da **Endpoint**'ine göre toplar; her birinin çağrı sayısını, sorunlularını ve sürelerini gösterir. **Süre**'ye göre sıralayınca en yavaş endpoint üstte durur.
 - **Grupla** menüsündeki **Eylem**, istekleri onlardan önce cihazda yapılana göre toplar: bu pencerede kendi dokunuşlarınız ve yazdıklarınız, bir de adı ve saatiyle bir ajanın çağrıları. **Düzenli Aralıklarla** hep yaklaşık aynı arayla yeniden gelenleri, **Kendiliğinden** ise her eylemden çok sonra gelenleri tutar.
 - Bir satırın menüsündeki **Bu Host'u Gizle**, kalabalık eden bir host'u listeden çıkarır.
 
@@ -45,7 +45,7 @@ Liste son 200 isteği tutar; sayılar ve arama hepsini kapsar. **Sabitle** (Boş
 
 **Zaman Çizelgesi** sütunu her isteği sürdüğü kadar uzun çizer. **Başlangıç**'a göre sıralıyken aynı anda çalışanlar bir çizgiyle birleşir.
 
-Renkler: kırmızı başarısız, kehribar bekliyor ya da yavaşlatıldı, mor bir kuraldan geldi, mavi yazan bir yöntem. Yolunda gidenin rengi yoktur. Durumun yanındaki çarpı, yanıtın başladığını ama yarıda kesildiğini söyler: çarpılı bir `200` iyi bir yanıt değildir.
+Renkler: kırmızı sorunlu, kehribar bekliyor ya da yavaşlatıldı, mor bir kuraldan geldi, mavi yazan bir yöntem. Yolunda gidenin rengi yoktur. Durumun yanındaki çarpı, yanıtın başladığını ama yarıda kesildiğini söyler: çarpılı bir `200` iyi bir yanıt değildir.
 
 ## Bir isteği okumak
 

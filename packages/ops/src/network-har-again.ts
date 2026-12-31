@@ -77,6 +77,7 @@ function again(e: HarEntry, clean: Clean) {
       ...(e.serverIPAddress && { serverIPAddress: e.serverIPAddress }),
       ...((typeof id === 'number' || typeof id === 'string') && { _id: id }),
       ...(typeof how === 'string' && { _how: clean(how) }),
+      ...(e._made === true && { _made: true }),
       ...(error !== undefined && { _error: clean(error) }),
       ...messagesAgain(e, clean),
     },

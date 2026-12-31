@@ -116,9 +116,9 @@ extension [MVRow] {
 }
 
 extension MVRow {
-  /// How many requests a group's row stands over, and how many of them failed.
+  /// How many requests a group's row stands over, and how many of them are problems.
   var countsSaid: [String] {
     let all = MVFormat(count == 1 ? "%@ request" : "%@ requests", [MVCount(count)])
-    return failed > 0 ? [all, MVFormat("%@ failed", [MVCount(failed)])] : [all]
+    return failed > 0 ? [all, problemsSaid(failed)] : [all]
   }
 }

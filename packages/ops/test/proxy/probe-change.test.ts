@@ -9,6 +9,7 @@ import { gzipSync } from 'node:zlib';
 import {
   folderDetail,
   holdLonger,
+  letGo,
   listHeld,
   onMac,
   probeEntries,
@@ -176,12 +177,12 @@ describe.runIf(onMac())("the simulator's probe, by a rule that changes what it t
     expect(events?.body).toBe('data: {"plan":"free"}\n\n');
     expect(JSON.parse(huge?.body ?? '')).toMatchObject({ data: { plan: 'free' } });
     // in the words appdyno's proxy says them
-    expect(probeEntries(log(dir)).map((e) => [e.status, e.how, e.unset])).toEqual([
-      [203, 'changed', undefined],
-      [200, 'changed', 'its body is not JSON'],
-      [200, 'changed', 'its body has no data.team.name'],
-      [200, 'changed', 'a stream of events is not changed'],
-      [200, 'changed', 'its body is over 4 MB'],
+    expect(probeEntries(log(dir)).map((e) => [e.status, e.made, e.how, e.unset])).toEqual([
+      [203, true, 'changed', undefined],
+      [200, undefined, 'changed', 'its body is not JSON'],
+      [200, undefined, 'changed', 'its body has no data.team.name'],
+      [200, undefined, 'changed', 'a stream of events is not changed'],
+      [200, undefined, 'changed', 'its body is over 4 MB'],
     ]);
   });
 
@@ -311,6 +312,34 @@ describe.runIf(onMac())("the simulator's probe, by a rule that changes what it t
     expect(probeEntries(log(dir)).at(-1)?.held).toBe(
       'let go as it was after 3 s: no one let it go',
     );
+  });
+
+  it('says whose the end of a held one is: a status or a failure given it is not the server’s', async () => {
+    writeFileSync(
+      join(dir, 'control.json'),
+      JSON.stringify({ bodies: false, rules: rulesOf(['127.0.0.1/* hold=answer'].map(ruleLine)) }),
+    );
+    const ends = [{ status: 503 }, { fail: 'dns' as const }, {}];
+    for (const go of ends) {
+      const fetched = promisify(execFile)(client, [`http://127.0.0.1:${String(port)}/given`], {
+        env: { ...process.env, APPDYNO_NET_DIR: dir },
+        timeout: 30_000,
+      });
+      let [h] = listHeld(dir);
+      for (let i = 0; i < 300 && !h; i++) {
+        await sleep(10);
+        [h] = listHeld(dir);
+      }
+      if (!h) throw new Error('nothing was held');
+      await letGo(dir, h.key, { ...go, said: 'let go' });
+      await fetched;
+    }
+    const last = probeEntries(log(dir)).slice(-ends.length);
+    expect(last.map((e) => [e.how, e.made, !!e.error])).toEqual([
+      ['held', true, false],
+      ['held', true, true],
+      ['held', undefined, false],
+    ]);
   });
 
   it('counts a rule that runs out over each start of the app, from when it was set', async () => {

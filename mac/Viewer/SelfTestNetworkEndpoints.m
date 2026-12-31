@@ -55,11 +55,11 @@ static void checkRows(MVNetworkPane *pane, MVNetworkTable *list, MVScopeMenu *me
   [pane choose:@"networkByEndpoint"];
   NSString *grouped = stands(list);
   MVCheck(@"endpoints: a list has no groups until a person asks for them, and then each endpoint's row stands closed over its calls", [first isEqual:@"#1 #2 #3 #4 #5 #6"] && [said isEqual:MVWord(@"Group")] && [grouped isEqual:@"+GET/v2/feed +GET/v2/orders/{id} +POST/v1/intents +PUT/v2/orders/{id}"] && pane.rows.count == 6 && [menu.title isEqual:[NSString stringWithFormat:@"%@ %@", MVWord(@"Group:"), MVWord(@"Endpoint")]], [@[first, said, grouped, menu.title] componentsJoinedByString:@" | "]);
-  NSString *orders = [@[@"GET /v2/orders/{id}", MVFormat(@"%@ failed", @[@"1"]), MVFormat(@"%@ requests", @[@"3"]), @"api.test", MVFormat(@"avg %@ · max %@", @[MVNetworkTook(214), MVNetworkTook(330)])] componentsJoinedByString:@"|"];
+  NSString *orders = [@[@"GET /v2/orders/{id}", MVFormat(@"%@ problem", @[@"1"]), MVFormat(@"%@ requests", @[@"3"]), @"api.test", MVFormat(@"avg %@ · max %@", @[MVNetworkTook(214), MVNetworkTook(330)])] componentsJoinedByString:@"|"];
   NSString *feed = [@[@"GET /v2/feed", @"", MVFormat(@"%@ request", @[@"1"]), @"api.test", MVNetworkTook(84)] componentsJoinedByString:@"|"];
   MVCheck(@"endpoints: a row says how many calls it had, how many failed and how long they took on average and at most, one call its own time", [drawn(list, 1) isEqual:orders] && [drawn(list, 0) isEqual:feed], [@[drawn(list, 0), drawn(list, 1)] componentsJoinedByString:@" ; "]);
   NSString *says = list.shown[1].says;
-  NSString *want = [@[@"GET /v2/orders/{id}", @"api.test", MVFormat(@"%@ requests", @[@"3"]), MVFormat(@"%@ failed", @[@"1"]), MVFormat(@"average %@, longest %@", @[MVNetworkTook(214), MVNetworkTook(330)])] componentsJoinedByString:@", "];
+  NSString *want = [@[@"GET /v2/orders/{id}", @"api.test", MVFormat(@"%@ requests", @[@"3"]), MVFormat(@"%@ problem", @[@"1"]), MVFormat(@"average %@, longest %@", @[MVNetworkTook(214), MVNetworkTook(330)])] componentsJoinedByString:@", "];
   MVCheck(@"endpoints: a screen reader hears all of it in words", [says isEqual:want], says);
 }
 
@@ -92,8 +92,8 @@ static void checkWhole(MVNetworkPane *pane, MVNetworkTable *list) {
   pane.filter.words = @"orders";
   NSString *open = stands(list), *listed = drawn(list, 0);
   pane.filter.words = @"";
-  NSString *of = [@[@"GET /v2/orders/{id}", MVFormat(@"%@ failed", @[@"30"]), MVFormat(@"%@ requests", @[@"420"]), @"api.test", MVFormat(@"avg %@ · max %@", @[MVNetworkTook(187), MVNetworkTook(2400)])] componentsJoinedByString:@"|"];
-  MVCheck(@"endpoints: a row counts the whole capture's, and of a list narrowed what is listed, every one open; one host's alone is not said", [whole isEqual:of] && [open isEqual:@"-GET/v2/orders/{id} #2 #4 #6 -PUT/v2/orders/{id} #5"] && [listed hasPrefix:[NSString stringWithFormat:@"GET /v2/orders/{id}|%@|%@||", MVFormat(@"%@ failed", @[@"1"]), MVFormat(@"%@ requests", @[@"3"])]] && [stands(list) hasPrefix:@"+GET/v2/feed +GET/v2/orders/{id}"], [@[whole, open, listed, stands(list)] componentsJoinedByString:@" ; "]);
+  NSString *of = [@[@"GET /v2/orders/{id}", MVFormat(@"%@ problems", @[@"30"]), MVFormat(@"%@ requests", @[@"420"]), @"api.test", MVFormat(@"avg %@ · max %@", @[MVNetworkTook(187), MVNetworkTook(2400)])] componentsJoinedByString:@"|"];
+  MVCheck(@"endpoints: a row counts the whole capture's, and of a list narrowed what is listed, every one open; one host's alone is not said", [whole isEqual:of] && [open isEqual:@"-GET/v2/orders/{id} #2 #4 #6 -PUT/v2/orders/{id} #5"] && [listed hasPrefix:[NSString stringWithFormat:@"GET /v2/orders/{id}|%@|%@||", MVFormat(@"%@ problem", @[@"1"]), MVFormat(@"%@ requests", @[@"3"])]] && [stands(list) hasPrefix:@"+GET/v2/feed +GET/v2/orders/{id}"], [@[whole, open, listed, stands(list)] componentsJoinedByString:@" ; "]);
   [pane show:MVNetworkProbing(calls())];
 }
 

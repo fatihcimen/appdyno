@@ -1,5 +1,5 @@
-// The sidebar of the Network window, left of its list where the window has the room: a row for all the requests, for those
-// that failed, were mocked, are paused or pinned, and for each host, with an iPhone's own services under a heading of
+// The sidebar of the Network window, left of its list where the window has the room: a row for all the requests, for the
+// problems, for those that were mocked, are paused or pinned, and for each host, with an iPhone's own services under a heading of
 // theirs. A row chosen narrows the list as the scope bar's chips and menus do, and shows what they chose.
 #import "Choices.h"
 #import "NetworkPane.h"
@@ -8,7 +8,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface MVNetworkSources : NSView
 - (instancetype)initWithFilter:(MVFilterField *)filter scope:(MVNetworkScope *)scope;
-/// Each host with how many requests it has and how many of them failed. Of an iPhone's capture, the hosts of the phone's own
+/// Each host with how many requests it has and how many are problems. Of an iPhone's capture, the hosts of the phone's own
 /// services stand apart; and those that come after a person hid them all are hidden too, so it is told before the list is
 /// narrowed.
 - (void)tellHosts:(NSDictionary<NSString *, NSArray<NSNumber *> *> *)hosts ofPhone:(BOOL)iPhone;

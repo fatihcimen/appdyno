@@ -35,7 +35,7 @@ static const double kFourWide = 840;
     _parts = [NSMutableArray array];
     _counts = @{};
     _all = [self chip:@"networkAll" words:@"All" tip:@"Shows every request" symbol:nil hue:nil];
-    _failed = [self chip:@"networkFailed" words:@"Failed" tip:@"Shows only the requests that failed" symbol:@"exclamationmark.triangle.fill" hue:MVRed()];
+    _failed = [self chip:@"networkFailed" words:@"Problems" tip:@"Shows only what went wrong: HTTP, connection and GraphQL errors" symbol:@"exclamationmark.triangle.fill" hue:MVRed()];
     _mocked = [self chip:@"networkMocked" words:@"Mocked" tip:@"Shows only the listed requests a rule answered or changed" symbol:@"arrow.triangle.turn.up.right.diamond.fill" hue:MVAgent()];
     _paused = [self chip:@"networkPaused" words:@"Paused" tip:@"Shows only the requests a rule has paused" symbol:@"pause.circle.fill" hue:MVOrange()];
     _kept = [self chip:@"networkKept" words:@"Pinned" tip:@"Shows only the requests you pinned" symbol:@"pin.fill" hue:nil];
@@ -124,16 +124,24 @@ static const double kFourWide = 840;
   _group.accessibilityLabel = all;
 }
 
-- (void)count:(NSArray<MVRow *> *)rows total:(NSUInteger)total failed:(NSUInteger)failed latest:(NSUInteger)latest {
+/// A kind of problem by its row's name in the sidebar.
+static NSString *faultNamed(MVNetworkFault fault) {
+  return @[@"networkFailed", @"networkCarried", @"networkInside"][(NSUInteger)fault];
+}
+
+- (NSUInteger)countOf:(MVNetworkFault)fault {
+  return _counts[faultNamed(fault)].unsignedIntegerValue;
+}
+
+- (void)count:(NSArray<MVRow *> *)rows total:(NSUInteger)total failed:(NSUInteger)failed inside:(NSUInteger)inside latest:(NSUInteger)latest {
   NSUInteger mocked = 0, paused = 0, kept = 0;
   for (MVRow *row in rows) {
     mocked += MVNetworkByRule(row.entry);
     paused += MVNetworkPaused(row.entry);
     kept += row.kept;
   }
-  _counts = @{_all.identifier: @(total), _failed.identifier: @(failed), _mocked.identifier: @(mocked), _paused.identifier: @(paused), _kept.identifier: @(kept)};
+  _counts = @{_all.identifier: @(total), _failed.identifier: @(failed), faultNamed(MVNetworkFaultCarried): @(failed - MIN(inside, failed)), faultNamed(MVNetworkFaultInside): @(inside), _mocked.identifier: @(mocked), _paused.identifier: @(paused), _kept.identifier: @(kept)};
   _all.count = MVCount(total);
-  _failed.count = MVCount(failed);
   _mocked.count = MVCount(mocked);
   _paused.count = MVCount(paused);
   _kept.count = MVCount(kept);
@@ -155,6 +163,9 @@ static const double kFourWide = 840;
   _mocked.state = state(narrow.mocked);
   _paused.state = state(narrow.paused);
   _kept.state = state(narrow.kept);
+  // of one kind of them, which the sidebar alone offers, it says which where it stands without it
+  _failed.title = MVWord(@[@"Problems", @"HTTP, network", @"GraphQL"][(NSUInteger)narrow.fault]);
+  _failed.count = MVCount([self countOf:narrow.fault]);
   _all.state = state(!narrow.failed && !narrow.mocked && !narrow.paused && !narrow.kept);
   NSUInteger hidden = narrow.hidden.count;
   if (hidden) _hidden.title = hidden == 1 ? MVWord(@"1 host hidden") : MVFormat(@"%@ hosts hidden", @[MVCount(hidden)]);
@@ -193,6 +204,8 @@ static const double kFourWide = 840;
 - (void)showOnly:(NSString *)chip host:(NSString *)host {
   MVNetworkNarrow *narrow = _filter.narrow;
   narrow.failed = [chip isEqual:_failed.identifier];
+  for (NSNumber *fault in @[@(MVNetworkFaultCarried), @(MVNetworkFaultInside)])
+    if ([chip isEqual:faultNamed(fault.integerValue)]) narrow.fault = fault.integerValue;
   narrow.mocked = [chip isEqual:_mocked.identifier];
   narrow.paused = [chip isEqual:_paused.identifier];
   narrow.kept = [chip isEqual:_kept.identifier];

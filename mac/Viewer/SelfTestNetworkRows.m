@@ -99,7 +99,7 @@ static void checkBroken(MVNetworkPane *pane) {
   }];
   MVCheck(@"rows: a status whose answer then broke off has a chip and a cross after it, heard as cut off, a rule's doing too; one that came whole, that the app let go of or that ended as a stream does has none", !wrong.count, [wrong componentsJoinedByString:@" | "]);
   MVRow *broke = pane.rows[1], *changed = pane.rows[3], *cut = pane.rows[4], *left = pane.rows[8];
-  MVCheck(@"rows: a screen reader hears of the whole row that it was cut off, before its figures", [broke.says isEqual:@"GET /2, failed, cut off, 200, 30.0 s, Failed: The network connection was lost."] && [changed.says hasPrefix:@"GET /4, Connection lost, cut off, 200, "] && [cut.says isEqual:@"GET /5, cut off, 200, Failed by a rule"] && ![left.says containsString:@"cut off"] && ![pane.rows[0].says containsString:@"cut off"], [@[broke.says, changed.says, cut.says, left.says] componentsJoinedByString:@" | "]);
+  MVCheck(@"rows: a screen reader hears of the whole row that it was cut off, before its figures", [broke.says isEqual:@"GET /2, failed, cut off, 200, 30.0 s, Failed: The network connection was lost."] && [changed.says hasPrefix:@"GET /4, failed, cut off, 200, "] && [cut.says isEqual:@"GET /5, cut off, 200, Failed by a rule"] && ![left.says containsString:@"cut off"] && ![pane.rows[0].says containsString:@"cut off"], [@[broke.says, changed.says, cut.says, left.says] componentsJoinedByString:@" | "]);
   // the least its column may be, in either language, holds the figure and its cross
   NSTableColumn *column = [table tableColumnWithIdentifier:@"status"];
   double was = column.width;
@@ -204,7 +204,7 @@ void MVCheckNetworkRows(MVWindow *window, MVNetworkPane *pane) {
   [pane choose:@"networkByNone"];
   NSString *flat = MVNetworkTitles(pane);
   [pane choose:@"networkSortAt"];
-  NSArray<NSString *> *wantHeads = @[[NSString stringWithFormat:@"0 api.test:8443|%@|%@", MVFormat(@"%@ failed", @[@"1"]), MVFormat(@"%@ requests", @[@"3"])], [NSString stringWithFormat:@"4 pay.test|%@|%@", MVFormat(@"%@ failed", @[@"2"]), MVFormat(@"%@ requests", @[@"5"])]];
+  NSArray<NSString *> *wantHeads = @[[NSString stringWithFormat:@"0 api.test:8443|%@|%@", MVFormat(@"%@ problem", @[@"1"]), MVFormat(@"%@ requests", @[@"3"])], [NSString stringWithFormat:@"4 pay.test|%@|%@", MVFormat(@"%@ problems", @[@"2"]), MVFormat(@"%@ requests", @[@"5"])]];
   MVCheck(@"columns: a column clicked sorts by it, also under each host's row, which says how many it has and how many failed and is never chosen; with no groups again they stand by the same column, and by Started as they began", [byStatus hasPrefix:@"POST /v1/pay|DELETE /v1/coupons/SPRING|GET /assets/hero.png|"] && [byHost hasPrefix:@"DELETE /v1/coupons/SPRING|GET /assets/hero.png|GET /v1/items|POST /v1/pay|GET /v1/profile|"] && [heads isEqual:wantHeads] && unchosen && [flat isEqual:byStatus] && [MVNetworkTitles(pane) hasPrefix:@"GET /v1/items|GET /assets/hero.png"], [NSString stringWithFormat:@"%@ ; %@ ; %@ ; %@", byStatus, flat, byHost, [heads componentsJoinedByString:@" , "]]);
   pane.filter.words = @"#4";
   MVCheck(@"rows: a request is found by the number an agent names it by", [MVNetworkTitles(pane) isEqual:@"POST /v1/pay"], MVNetworkTitles(pane));

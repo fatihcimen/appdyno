@@ -2,6 +2,8 @@ import { fold, type Device, type NetworkEntry, type ViewerTold } from '@appdyno/
 import {
   captureDetail,
   captureFind,
+  graphqlParts,
+  heardOperations,
   shownEntry,
   wayOf,
   wentWrong,
@@ -15,7 +17,7 @@ type Sought = { words?: string; failed?: boolean };
 /** What a search is told with a read of the list: what it found of all the capture holds, and where it looked. */
 type Finds = Pick<
   ViewerTold<'network'>,
-  'sought' | 'matched' | 'inside' | 'partly' | 'unread' | 'searching'
+  'sought' | 'matched' | 'others' | 'inside' | 'partly' | 'unread' | 'searching'
 > & { found?: unknown[] };
 
 /** The most requests a search tells past the list: as many as the list itself holds. */
@@ -27,12 +29,12 @@ const NUMBER = /^#\d+$/;
 export const wordsOf = (words: string) => words.trim().split(/\s+/).map(fold);
 
 /** What a request is known by without its headers and bodies, as the window's rows are matched by the same words. */
-const lineOf = (e: NetworkEntry) =>
+const lineOf = (e: NetworkEntry, wrong: boolean) =>
   [
     e.method ?? 'GET',
     e.url ?? e.host,
     e.status && `${e.status} ${Math.floor(e.status / 100)}xx`,
-    wentWrong(e) && 'failed',
+    wrong && 'failed problems',
     e.inFlight && 'in flight',
     e.how,
     e.error,
@@ -41,9 +43,11 @@ const lineOf = (e: NetworkEntry) =>
     .join(' ');
 
 /**
- * Which of a capture's requests hold every word asked, each in its line or where `held` says; with `failed`, of those
- * that failed. `known` is whether each word was found somewhere: one no request holds may be a word the window alone
- * knows, as its own language has it, and it narrows by that itself.
+ * Which of a capture's requests hold every word asked, each in its line or where `held` says; with `failed`, of the
+ * problems alone, those whose GraphQL answer holds errors among them, as `errors` knows. `known` is whether each word
+ * was found somewhere: one no request holds may be a word the window alone knows, as its own language has it, and it
+ * narrows by that itself. `matched` is how many do, told only where each word is known, and `others` how many
+ * requests that are no problem do, where no problem does.
  */
 export function hitsOf<E extends NetworkEntry & { id: number }>(
   all: E[],
@@ -51,11 +55,14 @@ export function hitsOf<E extends NetworkEntry & { id: number }>(
   held: Record<string, unknown>[],
   clean: (text: string) => string,
   failed = false,
+  errors: (e: NetworkEntry) => boolean = () => false,
 ) {
-  const lines = all.map((e) => {
-    const raw = fold(lineOf(e));
+  const wrong = all.map((e) => wentWrong(e, errors(e)));
+  const lines = all.map((e, at) => {
+    const line = lineOf(e, wrong[at] === true);
+    const raw = fold(line);
     // what is hidden finds nothing, and is taken out only of a line that has a word
-    const shown = asked.some((w) => raw.includes(w)) ? fold(clean(lineOf(e))) : '';
+    const shown = asked.some((w) => raw.includes(w)) ? fold(clean(line)) : '';
     return asked.map((w, i) =>
       // `#12` is that request alone, and no part of 120
       NUMBER.test(w) ? w === `#${e.id}` : shown.includes(w) || held[i]?.[e.id] !== undefined,
@@ -63,11 +70,22 @@ export function hitsOf<E extends NetworkEntry & { id: number }>(
   });
   const known = asked.flatMap((_, i) => (lines.some((has) => has[i]) ? [i] : []));
   const any = known.length > 0 || asked.length === 0;
-  const hits = all.filter(
-    (e, at) => any && (!failed || wentWrong(e)) && known.every((i) => lines[at]?.[i]),
-  );
-  return { hits, known: known.length === asked.length };
+  const holding = all.filter((_, at) => any && known.every((i) => lines[at]?.[i]));
+  const problems = new Set(all.filter((_, at) => wrong[at]));
+  const hits = failed ? holding.filter((e) => problems.has(e)) : holding;
+  const others = asked.length > 0 && hits.length === 0 ? holding.length : 0;
+  const told = known.length === asked.length && {
+    matched: hits.length,
+    ...(others > 0 && { others }),
+  };
+  return { hits, told };
 }
+
+/** Whether a request's GraphQL answer holds errors, as the reads of its capture heard; none where nothing is known. */
+export const errorsIn = (serial: string, c: Pick<Capture, 'since'> | undefined) => {
+  const heard = c && heardOperations(serial, c.since);
+  return (e: NetworkEntry) => graphqlParts(heard?.(e)).errors;
+};
 
 /**
  * What a person looks for in a capture that runs: in each request's address and status, and in its headers and bodies
@@ -108,7 +126,14 @@ export function paneFind(device: Device, clean: (text: string) => string) {
       going: () => sought === mine,
     }).catch(() => null);
     const held: Record<number, HeldIn>[] = inside?.inside ?? [];
-    const { hits, known } = hitsOf(all, asked, held, clean, failed);
+    const { hits, told: many } = hitsOf(
+      all,
+      asked,
+      held,
+      clean,
+      failed,
+      errorsIn(device.serial, c),
+    );
     const found = hits.slice(-MOST_FOUND).map((e) => shownEntry(e, clean));
     const listed = [data.entries, data.inFlight].flatMap(
       (of) => (of as NetworkEntry[] | undefined) ?? [],
@@ -117,7 +142,7 @@ export function paneFind(device: Device, clean: (text: string) => string) {
     return {
       sought: mine,
       found,
-      ...(known && { matched: hits.length }),
+      ...many,
       ...(inside === null && { unread: true }),
       ...(inside && {
         inside: held.map((of) =>

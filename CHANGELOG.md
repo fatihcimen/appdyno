@@ -20,6 +20,8 @@
 - **Tell the Agent…** (⌃⌘M) leaves the agent a note, such as "Use the other account", which it reads with the answer to its next call on the device. The strip says when it was read, and by whom.
 - The window says that an agent is driving for 20 seconds after its last call. It said so for 2, and went on and off while the agent was thinking.
 - The Activity pane says what a call did as a thing done, **Took a screenshot**. It said **Take a screenshot**, as if it were still to do. A call that failed keeps the name of what it was asked for.
+- **The Network window counts everything that went wrong, under Problems.** It takes the place of **Failed** and holds errors in a GraphQL answer too, which stood in the list with a red mark and in no count. Where there are some of each, **HTTP, network** and **GraphQL** stand under it. A request that a rule only delayed, paused or sent elsewhere counts when its server refused it, and one whose failure a rule or a person made does not.
+- A search in the Network window that finds nothing under **Problems** or a host says so, and how many other requests hold the words, with a button that shows them. It said "No request has" the words, though others did.
 - `capture_network` `rule` takes several `rules`: they go where that one rule was, in their order. It took one line, or none to take the rule out.
 
 ### Fixed

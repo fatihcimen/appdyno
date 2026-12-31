@@ -32,12 +32,12 @@ While no capture runs, the phone has no network through this Mac. The sidebar sa
 
 ## Find a request
 
-- The sidebar has **All Requests** and **Failed**, **Mocked**, **Paused** and **Pinned** while there are any, and each host with its count. A red dot marks a host where a request failed.
+- The sidebar has **All Requests** and **Problems**, **Mocked**, **Paused** and **Pinned** while there are any, and each host with its count. A red dot marks a host with a problem. A problem is a request that failed on its way, got a 4xx or a 5xx, or has errors in its GraphQL answer; what a rule made fail is none.
 - What an iPhone calls by itself is folded under **iOS Services**. Its eye hides them all.
 - **Filter** narrows the list by **Method**, **Status**, **Type** and **Host**.
 - In a window under 1,060 points, or with the sidebar put away by ⌃⌘S, the same choices stand over the list. There ⌘ with a click adds one to another.
-- The search (⌘F) looks in addresses, headers, bodies and a socket's messages, over the whole capture. `500`, `5xx`, `failed` and `#12` work too.
-- **Group** puts requests under their **Host** or their **Endpoint**, with calls, failures and times for each. Sorted by **Duration**, the slowest endpoint is on top.
+- The search (⌘F) looks in addresses, headers, bodies and a socket's messages, over the whole capture. `500`, `5xx`, `problems` and `#12` work too.
+- **Group** puts requests under their **Host** or their **Endpoint**, with calls, problems and times for each. Sorted by **Duration**, the slowest endpoint is on top.
 - **Group** by **Action** puts them under what was done on the device before them: your own taps and typing in this window, and an agent's calls, with its name and the time. **At Regular Intervals** has what comes again and again at about the same interval, and **On Its Own** what came long after any action.
 - **Hide This Host**, in a row's menu, takes a noisy host out of the list.
 
@@ -45,7 +45,7 @@ The list holds the latest 200 requests, and the counts and the search cover all 
 
 The **Timeline** column draws each request as long as it took. Sorted by **Started**, those that ran at once are joined by a line.
 
-Colours: red failed, amber waits or was slowed, purple came from a rule, blue is a method that writes. What went well has none. A cross after the status says that the answer began and was then cut off: a `200` with one is no good answer.
+Colours: red is a problem, amber waits or was slowed, purple came from a rule, blue is a method that writes. What went well has none. A cross after the status says that the answer began and was then cut off: a `200` with one is no good answer.
 
 ## Read a request
 

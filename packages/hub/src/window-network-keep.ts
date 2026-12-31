@@ -16,11 +16,12 @@ const NONE = { entries: [], total: 0, counts: windowCounts([]).counts };
 
 /** Counts with those of `more` in them. */
 function counted(counts: Counts, more: Listed[]): Counts {
-  const named = (e: NetworkEntry) => (e as Listed).operation;
-  const { total, failed, hosts, endpoints } = windowCounts(more, named).counts;
+  const said = (e: Listed) => ({ operation: e.operation, errors: e.graphqlErrors === true });
+  const { total, failed, graphql, hosts, endpoints } = windowCounts(more, said).counts;
   const out = {
     total: counts.total + total,
     failed: counts.failed + failed,
+    graphql: counts.graphql + graphql,
     hosts: { ...counts.hosts },
     endpoints: { ...counts.endpoints },
   };

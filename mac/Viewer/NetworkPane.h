@@ -83,7 +83,7 @@ static NSString *const kHarNoRule = @"To mock an answer from this file, open it 
   NSView *_slack;
   /// In place of a list where nothing has been captured, and where a search left none: why, and the way on.
   MVEmptyState *_card, *_none;
-  NSButton *_unfilter;
+  NSButton *_unfilter, *_widen;
   /// Why the capture asked for last did not start; and once one waits long for its first request, when that is said.
   NSString *_unstarted;
   NSTimer *_doubts;
@@ -126,7 +126,7 @@ static NSString *const kHarNoRule = @"To mock an answer from this file, open it 
   NSString *_ended;
   NSUInteger _latest;
   /// How many match of the whole where the parent knows all a person's words, and the whole counted, each host's too.
-  NSNumber *_matched;
+  NSNumber *_matched, *_others;
   NSDictionary *_counts, *_acts;
   /// Who started the capture and who set its speed, where not this window.
   NSString *_capturedBy, *_throttleBy;

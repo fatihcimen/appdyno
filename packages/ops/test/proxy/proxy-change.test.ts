@@ -72,7 +72,8 @@ describe("appdyno's proxy, by a rule that changes what it takes", () => {
       'content-length': String(Buffer.byteLength(got.body)),
     });
     const line = await ended(dir);
-    expect(line).toMatchObject({ status: 203, how: 'changed' });
+    // its status is the rule's, not the server's
+    expect(line).toMatchObject({ status: 203, how: 'changed', made: true });
     expect(line.unset).toBeUndefined();
   });
 
@@ -96,6 +97,7 @@ describe("appdyno's proxy, by a rule that changes what it takes", () => {
     const only = answered(await viaProxy(proxy.port, http('/headers')));
     expect(only.headers['x-only']).toBe('this');
     expect(JSON.parse(only.body)).toMatchObject({ path: '/headers' });
+    expect((await ended(dir)).made).toBeUndefined();
     const counted = controlLines({ rules: lines } as never, entries(dir));
     expect(counted[0]).toMatch(/\(1 taken, 1 set\)$/);
     expect(counted[1]).toMatch(/\(1 taken, 0 set; not set: its body is encoded \(gzip\)\)$/);

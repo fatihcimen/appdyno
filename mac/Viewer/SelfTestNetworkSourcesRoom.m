@@ -26,12 +26,8 @@ static void size(MVNetworkPane *pane, double wide) {
   [pane.home layoutIfNeeded];
 }
 
-static MVNetworkSources *sources(MVNetworkPane *pane) {
-  return [pane valueForKey:@"_sources"];
-}
-
 static BOOL stands(MVNetworkPane *pane) {
-  return MVStands(sources(pane), MVNetworkTop(pane)) && NSWidth(sources(pane).frame) > 0;
+  return MVStands(MVSourcesOf(pane), MVNetworkTop(pane)) && NSWidth(MVSourcesOf(pane).frame) > 0;
 }
 
 /// The parts of the scope bar that show, by their names, from its start.
@@ -57,8 +53,8 @@ static void checkRoom(void) {
   size(pane, 1280);
   BOOL empty = !stands(pane);
   [pane show:MVNetworkProbing(few())];
-  BOOL listed = stands(pane) && fabs(NSWidth(sources(pane).frame) - 200) < 0.5;
-  MVCheck(@"sources: the sidebar comes with the first request listed, 200 pt wide", empty && listed, [NSString stringWithFormat:@"empty %d, %@", empty, NSStringFromRect(sources(pane).frame)]);
+  BOOL listed = stands(pane) && fabs(NSWidth(MVSourcesOf(pane).frame) - 200) < 0.5;
+  MVCheck(@"sources: the sidebar comes with the first request listed, 200 pt wide", empty && listed, [NSString stringWithFormat:@"empty %d, %@", empty, NSStringFromRect(MVSourcesOf(pane).frame)]);
   [pane chooseRequest:@"2"];
   size(pane, 1060);
   NSView *list = [pane valueForKey:@"_list"];
@@ -85,7 +81,7 @@ static void checkRoom(void) {
   [pane.home layoutIfNeeded];
   BOOL large = !stands(pane) || NSWidth(split.frame) >= pane.besideLeast - 0.5;
   size(pane, 2400);
-  BOOL wide = stands(pane) && NSWidth(sources(pane).frame) > 300;
+  BOOL wide = stands(pane) && NSWidth(MVSourcesOf(pane).frame) > 300;
   MVSetPaneText(MVPaneTextSmall);
   MVPump(0.1);
   MVCheck(@"sources: at a larger text it is wider, and stands only where the two still have their least", large && wide, [NSString stringWithFormat:@"large %d, wide %d", large, wide]);
@@ -188,7 +184,7 @@ static void checkTurns(void) {
   [pane show:MVNetworkProbing(few())];
   MVPump(0.02);
   BOOL first = [items(pane).firstObject isEqual:@"networkSidebar"] && MVStands(button, MVNetworkTop(pane)) && button.enabled && [button.toolTip isEqual:@"Hide Sidebar"] && [button.accessibilityLabel isEqual:@"Hide Sidebar"];
-  [pane.home makeFirstResponder:sources(pane).tableView];
+  [pane.home makeFirstResponder:MVSourcesOf(pane).tableView];
   [button performClick:nil];
   BOOL away = !stands(pane) && [button.toolTip isEqual:@"Show Sidebar"] && [parts(pane) hasPrefix:@"All Failed "] && pane.home.firstResponder == ((MVNetworkTable *)[pane valueForKey:@"_list"]).tableView;
   MVNetworkPane *next = opened();
@@ -251,13 +247,13 @@ static void checkFoot(void) {
   size(file, 1280);
   [file show:@{@"op": @"network", @"har": @"shop.har", @"entries": few()}];
   MVPumpUntil(2, ^BOOL { return file.rows.count == 3; });
-  MVCheck(@"sources: a HAR file's window has it, and its button", stands(file) && [items(file).firstObject isEqual:@"networkSidebar"] && [[sources(file).said componentsJoinedByString:@" | "] hasSuffix:@"Hosts | api.shop.test, 2 requests, 1 failed | pay.shop.test, 1 request"], [sources(file).said componentsJoinedByString:@" | "]);
+  MVCheck(@"sources: a HAR file's window has it, and its button", stands(file) && [items(file).firstObject isEqual:@"networkSidebar"] && [[MVSourcesOf(file).said componentsJoinedByString:@" | "] hasSuffix:@"Hosts | api.shop.test, 2 requests, 1 problem | pay.shop.test, 1 request"], [MVSourcesOf(file).said componentsJoinedByString:@" | "]);
   [file leaveHome];
   MVNetworkPane *pane = opened();
   size(pane, 1280);
   [pane show:MVNetworkProbing(few())];
   [pane.home layoutIfNeeded];
-  MVNetworkSources *side = sources(pane);
+  MVNetworkSources *side = MVSourcesOf(pane);
   NSScrollView *rows = side.tableView.enclosingScrollView;
   double before = NSHeight(rows.frame);
   NSTextField *foot = MVText(@"Connected", MVStyleSub);
@@ -307,7 +303,7 @@ static void checkLong(void) {
   NSMutableArray<NSDictionary *> *many = [NSMutableArray array];
   for (NSInteger i = 0; i < 600; i++) [many addObject:MVNetworkRequest(i, @"GET", [NSString stringWithFormat:@"https://h%02ld.test/v1/%ld", (long)(i % 30), (long)i], 200, 5)];
   NSMutableArray<NSString *> *left = [NSMutableArray array];
-  NSTableView *hosts = sources(pane).tableView, *list = [[pane valueForKey:@"_list"] tableView];
+  NSTableView *hosts = MVSourcesOf(pane).tableView, *list = [[pane valueForKey:@"_list"] tableView];
   CFRunLoopObserverRef asleep = CFRunLoopObserverCreateWithHandler(NULL, kCFRunLoopBeforeWaiting, YES, LONG_MAX, ^(__unused CFRunLoopObserverRef observer, __unused CFRunLoopActivity activity) {
     if (!stands(pane)) return;
     NSString *state = [NSString stringWithFormat:@"%ld and %ld", (long)hosts.numberOfRows, (long)list.numberOfRows];

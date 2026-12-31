@@ -48,6 +48,9 @@ static AppdynoNetRouter *router;
 @property(nonatomic, strong) NSDictionary *change;
 @property(nonatomic, strong) NSMutableData *holding;
 @property(nonatomic, copy) NSString *unset;
+/// The status the server answered with, and whether a hold was told to fail it: a last line says whose its end is.
+@property(nonatomic) NSInteger served;
+@property(nonatomic) BOOL failedByHold;
 /// The rule that asks what the body holds, which could not be read.
 @property(nonatomic, copy) NSString *unasked;
 /// The request as a hold let it go, where it changed it: what its last line says was sent.

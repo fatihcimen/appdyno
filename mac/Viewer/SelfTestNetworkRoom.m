@@ -154,7 +154,7 @@ static void checkNone(MVNetworkPane *pane) {
   pane.filter.failedOnly = YES;
   title = wordsOf(pane, @"networkNoneTitle");
   button = clear.title;
-  MVCheck(@"room: narrowed by the bar alone, it offers the whole list", [title isEqual:MVWord(@"No matching requests")] && [button isEqual:MVWord(@"Show All")], [NSString stringWithFormat:@"%@ | %@", title, button]);
+  MVCheck(@"room: narrowed by the bar alone, it offers the whole list", [title isEqual:MVWord(@"No problems")] && [button isEqual:MVWord(@"Show All")], [NSString stringWithFormat:@"%@ | %@", title, button]);
   [clear performClick:nil];
   MVCheck(@"room: and the list is whole again", pane.rows.count == 1, @(pane.rows.count).stringValue);
 }

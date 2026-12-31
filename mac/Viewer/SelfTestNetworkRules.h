@@ -22,6 +22,9 @@ NSDictionary *_Nullable MVRuleSent(NSArray<NSDictionary *> *sent, NSString *name
 /// Every rule there can be, opened in its form and read back, from the parent's own list of them; and the fields of
 /// what a rule does.
 void MVCheckNetworkRuleForms(NSString *_Nullable fixtures);
+/// SelfTestNetworkProblems.m's: which requests are problems, by the cases the parent's own test reads too, and the rows,
+/// the counts and the search that go by them.
+void MVCheckNetworkProblems(NSString *_Nullable fixtures);
 /// Which requests the open rule takes, marked in the list and counted; and a rule made of a request, from a capture
 /// that runs, one that stopped and a HAR.
 void MVCheckNetworkRuleTakes(void);

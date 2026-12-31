@@ -32,9 +32,13 @@ export type HarEntry = {
     content?: { size?: number; mimeType?: string; text?: string; encoding?: string };
   };
   timings?: Partial<Record<(typeof PHASES)[number], number>>;
-  /** Why it failed, and what a rule did to it: no part of the format, and written by Chrome and by appdyno. */
+  /**
+   * Why it failed, what a rule did to it, and whether it ended with a status or a failure given it: no part of the
+   * format, and written by Chrome and by appdyno.
+   */
   _error?: unknown;
   _how?: unknown;
+  _made?: unknown;
 } & HarSocket;
 
 /** The phases a HAR times. */
@@ -71,6 +75,7 @@ export const toEntry = (e: HarEntry): NetworkEntry => {
     ...(error !== undefined && { error }),
     ...socketIn(e, e.request?.url),
     ...(typeof e._how === 'string' && /^[a-z]{1,20}$/.test(e._how) && { how: e._how }),
+    ...(e._made === true && { made: true }),
   };
 };
 
@@ -332,6 +337,7 @@ export async function harOf(
         ...(t?.ip && { serverIPAddress: t.ip }),
         ...(e.id !== undefined && { _id: e.id }),
         ...(e.how && { _how: e.how }),
+        ...(e.made && { _made: true }),
         ...(e.error && { _error: clean(e.error) }),
         ...harMessages(e, d, clean),
       };

@@ -46,11 +46,11 @@ static void checkCounts(MVWindow *window, MVNetworkPane *pane) {
   pane.filter.words = @"a.test";
   NSString *narrowed = heads(list);
   pane.filter.words = @"";
-  NSString *a = [NSString stringWithFormat:@"a.test|%@|%@", MVFormat(@"%@ failed", @[@"5"]), MVFormat(@"%@ requests", @[@"30"])];
-  NSString *b = [NSString stringWithFormat:@"b.test|%@|%@", MVFormat(@"%@ failed", @[@"1"]), MVFormat(@"%@ requests", @[@"10"])];
-  NSString *listed = [NSString stringWithFormat:@"a.test|%@|%@", MVFormat(@"%@ failed", @[@"1"]), MVFormat(@"%@ requests", @[@"3"])];
+  NSString *a = [NSString stringWithFormat:@"a.test|%@|%@", MVFormat(@"%@ problems", @[@"5"]), MVFormat(@"%@ requests", @[@"30"])];
+  NSString *b = [NSString stringWithFormat:@"b.test|%@|%@", MVFormat(@"%@ problem", @[@"1"]), MVFormat(@"%@ requests", @[@"10"])];
+  NSString *listed = [NSString stringWithFormat:@"a.test|%@|%@", MVFormat(@"%@ problem", @[@"1"]), MVFormat(@"%@ requests", @[@"3"])];
   MVCheck(@"group: a host's row counts the whole capture's of it where the parent counted them, and what is listed where a person narrowed the list", [whole isEqual:[NSString stringWithFormat:@"%@ ; %@", a, b]] && [narrowed isEqual:listed], [NSString stringWithFormat:@"%@ | %@", whole, narrowed]);
-  NSString *wantSays = [NSString stringWithFormat:@"a.test, %@, %@", MVFormat(@"%@ requests", @[@"30"]), MVFormat(@"%@ failed", @[@"5"])];
+  NSString *wantSays = [NSString stringWithFormat:@"a.test, %@, %@", MVFormat(@"%@ requests", @[@"30"]), MVFormat(@"%@ problems", @[@"5"])];
   MVCheck(@"group: a screen reader hears a host's row in words, and is offered nothing to do to it", [says isEqual:wantSays] && !offered.count, says);
   // the parent counts what ended: what is under way stands under the row too, and is counted here
   NSMutableDictionary *open = [asked(5, @"b.test", 200) mutableCopy];

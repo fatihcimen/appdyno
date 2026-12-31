@@ -1,0 +1,26 @@
+{"says":"a request that went well","entry":{"status":200}}
+{"says":"a redirect","entry":{"status":302}}
+{"says":"the server refused it","entry":{"status":401},"kind":"carried"}
+{"says":"the server failed","entry":{"status":503},"kind":"carried"}
+{"says":"no answer came","entry":{"error":"The request timed out."},"kind":"carried"}
+{"says":"the answer broke off","entry":{"status":200,"error":"The network connection was lost."},"kind":"carried"}
+{"says":"errors in a GraphQL answer","entry":{"status":200,"graphqlErrors":true},"kind":"inside"}
+{"says":"errors in a GraphQL answer the server refused, once","entry":{"status":500,"graphqlErrors":true},"kind":"carried"}
+{"says":"a rule only delayed it","entry":{"status":500,"how":"delayed"},"kind":"carried"}
+{"says":"a rule delayed it, and it went well","entry":{"status":200,"how":"delayed"}}
+{"says":"a rule sent it elsewhere","entry":{"status":404,"how":"sent","to":"stage.test"},"kind":"carried"}
+{"says":"a rule sent it elsewhere, where no answer came","entry":{"how":"sent","to":"stage.test","error":"connection refused"},"kind":"carried"}
+{"says":"a rule changed its headers, and the server refused it","entry":{"status":422,"how":"changed"},"kind":"carried"}
+{"says":"a rule gave it that status","entry":{"status":500,"how":"changed","made":true}}
+{"says":"a rule changed a GraphQL one, whose answer holds errors","entry":{"status":200,"how":"changed","graphqlErrors":true},"kind":"inside"}
+{"says":"a person let it go as it came","entry":{"status":500,"how":"held"},"kind":"carried"}
+{"says":"a person gave it that status","entry":{"status":500,"how":"held","made":true}}
+{"says":"a person failed it","entry":{"error":"failed by a person","how":"held","made":true}}
+{"says":"sent again, and refused","entry":{"status":403,"how":"resent"},"kind":"carried"}
+{"says":"a connection the app closed on the proxy's certificate","entry":{"how":"passed","error":"the app refused the certificate"},"kind":"carried"}
+{"says":"a rule answered it","entry":{"status":500,"how":"mocked"}}
+{"says":"a rule answered a GraphQL one with errors","entry":{"status":200,"how":"mocked","graphqlErrors":true}}
+{"says":"a rule failed it","entry":{"error":"The request timed out.","how":"failed"}}
+{"says":"no rule took it","entry":{"error":"no rule takes it","how":"unmatched"}}
+{"says":"the throttle lost it","entry":{"error":"lost","how":"lost"}}
+{"says":"under way","entry":{"inFlight":true}}

@@ -173,6 +173,7 @@ static NSHTTPURLResponse *heldResponse(NSHTTPURLResponse *answer, NSDictionary *
       self.sentSize = (int64_t)inner.HTTPBody.length;
     }
     if (go[@"method"] || go[@"url"] || go[@"headers"]) self.asSent = inner;
+    self.failedByHold = go[@"fail"] != nil;
     then(go[@"fail"]);
   });
 }
@@ -193,6 +194,7 @@ static NSHTTPURLResponse *heldResponse(NSHTTPURLResponse *answer, NSDictionary *
     // one the app gave up has its line from then
     if (self.stopped) return;
     NSString *fail = go[@"fail"];
+    self.failedByHold = fail != nil;
     BOOL later = [fail isEqual:@"stall"] || [fail isEqual:@"cut"];
     if (fail && !later) {
       NSError *error = [NSError errorWithDomain:NSURLErrorDomain code:failCode(fail) userInfo:@{NSURLErrorFailingURLErrorKey: self.request.URL}];

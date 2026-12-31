@@ -124,12 +124,13 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries, NSSet<NSString
 }
 
 /// The rows a person's words leave: each word in a row's method and address, in its figures or in how it stands, in any
-/// case and with or without the marks on a letter; and with the scope on, only what failed. What failed is counted over
+/// case and with or without the marks on a letter; and with the scope on, only the problems. Those are counted over
 /// the whole capture where the parent counted it.
 - (NSArray<MVRow *> *)siftRows {
   [self countHosts];
-  NSArray<NSString *> *words = [[MVFolded(_filter.words) componentsSeparatedByCharactersInSet:NSCharacterSet.whitespaceCharacterSet] filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"length > 0"]];
+  NSArray<NSString *> *words = MVNetworkWords(_filter.words);
   NSNumber *failed = [_counts[@"failed"] isKindOfClass:NSNumber.class] ? _counts[@"failed"] : nil;
+  NSNumber *inside = [_counts[@"graphql"] isKindOfClass:NSNumber.class] ? _counts[@"graphql"] : nil;
   _filter.failed = failed ? failed.unsignedIntegerValue : MVNetworkBad(_allRows);
   BOOL narrowed = _filter.narrows;
   MVNetworkNarrow *narrow = _filter.narrow;
@@ -143,8 +144,8 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries, NSSet<NSString
     // no words, no row's words folded: a file of thousands opened folded each of them in the pass that showed it
     if (!words.count || [self finds:row words:words]) [left addObject:row];
   }
+  [_scope count:_allRows total:_total failed:_filter.failed inside:failed ? inside.unsignedIntegerValue : MVNetworkInsides(_allRows) latest:_latest];
   _cutSays = [self listSays:left.count];
-  [_scope count:_allRows total:_total failed:_filter.failed latest:_latest];
   if (self.sourcesStand) [_sources tell];
   [_scope say:!narrowed && _latest ? MVFormat(@"Latest %@ of %@ requests", @[MVCount(_latest), MVCount(_total)]) : _cutSays whole:_cutSays];
   // in the order of the column a person sorts by: as each began, the newest last, until they choose another; each group's
@@ -156,11 +157,12 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries, NSSet<NSString
   return left;
 }
 
-/// How many stand in the list where that is not all of them. What the scope bar narrows by but Failed is known here of
-/// the listed alone: where the capture holds more, what stands is the least there are.
+/// How many stand in the list where that is not all of them. What the scope bar narrows by but the problems is known here
+/// of the listed alone: where the capture holds more, what stands is the least there are.
 - (nullable NSString *)listSays:(NSUInteger)shown {
   if (!_filter.narrow.apart) return [self cutSays:shown narrowed:_filter.narrows];
   if (!shown) return nil;
+  if ([_filter.narrow.alone isEqual:@"failed"] && !_filter.words.length) return MVFormat(@"%@ of %@ match", @[MVCount(MAX(shown, [_scope countOf:_filter.narrow.fault])), MVCount(_total)]);
   return MVFormat(_latest && !_filter.narrow.known ? @"At least %@ of %@ match" : @"%@ of %@ match", @[MVCount(shown), MVCount(_total)]);
 }
 

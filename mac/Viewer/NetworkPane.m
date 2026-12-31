@@ -334,7 +334,7 @@ static NSArray<NSString *> *namesOf(id said) {
   } else if (!capturing && !m[@"was"]) {
     // a stop that could not read its log tells no list: the one read before stands, never a list of none
     _told = _found = @[];
-    _matched = nil;
+    _matched = _others = nil;
     _counts = nil;
     [self takePins:m];
   }

@@ -68,6 +68,12 @@ describe("appdyno's proxy, by a rule that holds what it takes", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
+  /** The last request once it has ended. */
+  const last = async () => {
+    for (let i = 0; i < 100 && entries(dir).at(-1)?.inFlight; i++) await sleep(10);
+    return must(entries(dir).at(-1), 'an entry');
+  };
+
   it('holds a request with its real values, lists it held, and sends it on as it was let go, edited', async () => {
     const sent = viaProxy(proxy.port, http('/zipped?page=1'), {
       headers: { Authorization: 'Bearer real-token-123', 'X-Mine': 'old' },
@@ -137,6 +143,12 @@ describe("appdyno's proxy, by a rule that holds what it takes", () => {
       'content-length': String(Buffer.byteLength(got.body)),
     });
     expect(JSON.parse(got.body)).toEqual({ path: '/changed' });
+    // that status is the person's, not the server's
+    expect(await last()).toMatchObject({ how: 'held', status: 503, made: true });
+    const [again, k] = [viaProxy(proxy.port, http('/answer')), await heldNow(dir)];
+    await letGo(dir, k.key, goOf(k, ['body={"path":"/changed"}']));
+    await again;
+    expect((await last()).made).toBeUndefined();
   });
 
   it('gives no text of a body sent compressed, and sends the one given in its place as it is', async () => {
@@ -182,8 +194,7 @@ describe("appdyno's proxy, by a rule that holds what it takes", () => {
     await letGo(dir, h.key, goOf(h, ['fail=dns'], 'failed'));
     const got = body(await sent);
     expect(got.status).toBe(502);
-    for (let i = 0; i < 100 && entries(dir).at(-1)?.inFlight; i++) await sleep(10);
-    expect(entries(dir).at(-1)).toMatchObject({ how: 'held', held: 'failed', status: 502 });
+    expect(await last()).toMatchObject({ how: 'held', held: 'failed', status: 502, made: true });
   });
 
   it('lets a request go as it was at its time, and says so', async () => {
@@ -191,8 +202,7 @@ describe("appdyno's proxy, by a rule that holds what it takes", () => {
     const got = body(await viaProxy(proxy.port, http('/late')));
     expect(got.status).toBe(200);
     expect(Date.now() - started).toBeGreaterThanOrEqual(1_000);
-    for (let i = 0; i < 100 && entries(dir).at(-1)?.inFlight; i++) await sleep(10);
-    expect(entries(dir).at(-1)?.held).toBe('let go as it was after 1 s: no one let it go');
+    expect((await last()).held).toBe('let go as it was after 1 s: no one let it go');
   });
 
   it('holds one longer where a person asks, to its new time and no sooner, never past the longest', async () => {

@@ -59,6 +59,8 @@ type Ended = {
   rule?: NetworkRule | undefined;
   to?: string | undefined;
   detail?: string | undefined;
+  /** Its status, or its failure, is what a rule or a person gave it, not the server's. */
+  made?: boolean | undefined;
   /** What of a rule's change could not be made, and why. */
   unset?: string | undefined;
   /** The rule that asks what its body holds, which could not be read. */
@@ -71,7 +73,7 @@ type Begun = { n: number; started: number; method: string; url: string };
 /** A request's last line, by its number: how it ended, what a rule did to it, and the name of what was kept of it. */
 export const lastLine = (
   { n, started, method, url }: Begun,
-  { rule, error, how, to, detail, unset, unasked, ...e }: Ended,
+  { rule, error, how, to, detail, made, unset, unasked, ...e }: Ended,
 ) => ({
   at: Date.now(),
   method,
@@ -81,12 +83,21 @@ export const lastLine = (
   n,
   ...(error && { error }),
   ...(how && { how }),
+  ...(made && { made }),
   ...(rule && { rule: rule.id }),
   ...(to && { to }),
   ...(detail && { detail }),
   ...(unset && { unset }),
   ...(unasked && { unasked }),
 });
+
+/** The words of a failure a rule or a person gave, which no server and no network has. */
+const GIVEN: ReadonlySet<string> = new Set(Object.values(FAILED));
+
+/** Whether one that a rule changed or held ended by a failure given it, or with a status that is not its server's. */
+const madeHere = (how?: string, error?: string, status?: number, served?: number) =>
+  (how === 'changed' || how === 'held') &&
+  (error ? GIVEN.has(error) : served !== undefined && status !== served);
 
 /** What a rule or the throttle did, as the log names it. */
 export const howOf = (lost: boolean, unruled: boolean, rule: NetworkRule | undefined) =>
@@ -200,6 +211,8 @@ export async function exchange(
   const how = howOf(lost, unruled, rule);
   let ended = false;
   let status: number | undefined;
+  /** The status the server answered with, where one did. */
+  let served: number | undefined;
   let to: string | undefined;
   let received = 0;
   const kept: Buffer[] = [];
@@ -223,7 +236,8 @@ export async function exchange(
           { ...response, body: Buffer.concat(kept), size: received },
         )
       : undefined;
-    const said = { error, how, rule, to, detail, unset, unasked };
+    const made = madeHere(how, error, status, served);
+    const said = { error, how, made, rule, to, detail, unset, unasked };
     p.folder.line(lastLine(begun, { status: status ?? 0, bytes: received, ...said }));
   };
   // the app gave up: what is under way goes no further, and its line says so
@@ -333,6 +347,7 @@ export async function exchange(
   if (rule?.to)
     headers[Object.keys(headers).find((k) => /^host$/i.test(k)) ?? 'Host'] = target.host;
   const answer = (up: ServerAnswer) => {
+    served = up.statusCode ?? 502;
     const hold = holds(rule, 'answer') ? { ...held, rule, headers: sentHeaders } : undefined;
     const a = { res, fail, holdMs: p.holdMs, pass, answerWith, end, change: rule?.set, hold };
     answered(up, a).catch(() => closeOn(res));

@@ -22,6 +22,10 @@ static NSString *partNamed(NSString *part) {
   return @{@"sentHeaders": @"in the request headers", @"sent": @"in the request body", @"gotHeaders": @"in the response headers", @"messages": @"in its messages"}[part] ?: @"in the response body";
 }
 
+NSArray<NSString *> *MVNetworkWords(NSString *typed) {
+  return [[MVFolded(typed) componentsSeparatedByCharactersInSet:NSCharacterSet.whitespaceCharacterSet] filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"length > 0"]];
+}
+
 @implementation MVNetworkPane (Finds)
 
 /// The words and the scope a person set, asked of the parent once they stop typing, and only where they changed: of a
@@ -41,7 +45,7 @@ static NSString *partNamed(NSString *part) {
     if (!words.length && !failed) {
       _soughtKey = _foundKey = nil;
       if (_found.count) _found = @[];
-      _matched = nil;
+      _matched = _others = nil;
     }
   }
   if ([key isEqual:_soughtKey ?: @"0 "] || !(file || MVNetworkLists(_capturing))) return;
@@ -97,6 +101,7 @@ static NSString *partNamed(NSString *part) {
 - (void)takeFound:(NSDictionary *)m {
   _found = [m[@"found"] isKindOfClass:NSArray.class] ? m[@"found"] : @[];
   _matched = [m[@"matched"] isKindOfClass:NSNumber.class] ? m[@"matched"] : nil;
+  _others = [m[@"others"] isKindOfClass:NSNumber.class] ? m[@"others"] : nil;
 }
 
 /// What the parent found for the words and the scope that stand now: an answer to others is another search's. Of a
@@ -176,10 +181,12 @@ static NSString *partNamed(NSString *part) {
   return nil;
 }
 
-/// In place of the list, in the middle of its room: a search's mark, why nothing stands, and what brings it back.
+/// In place of the list, in the middle of its room: a search's mark, why nothing stands, and what brings it back; where
+/// other requests than those the list is narrowed to hold the words, first what shows them.
 - (NSView *)makeNone {
+  _widen = MVPlacePrimary(@"Show All Matches", @"networkWiden", self, @selector(widen:));
   _unfilter = MVPlaceButton(@"Clear Search", @"networkUnfilter", self, @selector(unfilter:));
-  _none = [[MVEmptyState alloc] initWithName:@"networkNone" symbol:@"magnifyingglass" acts:@[_unfilter] inPane:NO];
+  _none = [[MVEmptyState alloc] initWithName:@"networkNone" symbol:@"magnifyingglass" acts:@[_widen, _unfilter] inPane:NO];
   _none.hidden = YES;
   return _none.room;
 }
@@ -191,6 +198,32 @@ static NSString *partNamed(NSString *part) {
   [_filter focus];
 }
 
+/// Every request that holds the words: what narrowed the list beside them goes, and the keyboard is in the list.
+- (void)widen:(id)sender {
+  [_filter.narrow clear];
+  [_filter changed:nil];
+  [_home makeFirstResponder:_list.tableView];
+}
+
+/// How many requests hold the words past what the list is narrowed to, of those that stand here and of the whole as the
+/// parent counted it. `exact`: no more than that do.
+- (NSUInteger)othersWith:(NSString *)typed exact:(BOOL *)exact {
+  NSNumber *whole = _filter.failedOnly ? _others : _matched;
+  NSArray<NSString *> *words = MVNetworkWords(typed);
+  NSUInteger here = 0;
+  for (MVRow *row in _allRows) here += [self finds:row words:words];
+  *exact = !_latest || whole;
+  return MAX(here, whole.unsignedIntegerValue);
+}
+
+/// What no row that the list is narrowed to is, or has of the words.
+- (NSString *)noneHas:(NSString *)words {
+  NSString *alone = _filter.narrow.alone;
+  if ([alone isEqual:@"failed"]) return MVFormat(@"No problem has “%@”", @[words]);
+  if ([alone isEqual:@"host"]) return MVFormat(@"No request to %@ has “%@”", @[_filter.narrow.chosen[alone], words]);
+  return MVFormat(@"Nothing listed here has “%@”", @[words]);
+}
+
 /// Why no row stands: still looked for, or nowhere in what was looked in, with what was not: headers and bodies that
 /// could not be read, how many requests have less of them than there was, and all of them where a capture keeps none.
 - (void)sayNone:(BOOL)none {
@@ -199,14 +232,25 @@ static NSString *partNamed(NSString *part) {
   NSString *words = [_filter.words stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
   _unfilter.title = MVWord(words.length ? @"Clear Search" : @"Show All");
   _none.waits = self.looking;
+  BOOL exact = YES;
+  NSUInteger others = words.length && _filter.narrow.on && !self.looking ? [self othersWith:words exact:&exact] : 0;
+  _widen.hidden = !others;
   if (self.looking) return [_none say:MVWord(_filter.looksInside ? @"Searching headers and bodies" : @"Searching the whole capture") words:@""];
   NSMutableArray<NSString *> *says = [NSMutableArray array];
+  if (others) {
+    NSArray<NSString *> *many = @[MVCount(others)];
+    _widen.title = exact ? MVFormat(others == 1 ? @"Show %@ Match" : @"Show %@ Matches", many) : MVWord(@"Show All Matches");
+    [says addObject:exact ? MVFormat(others == 1 ? @"It is in %@ other request." : @"It is in %@ other requests.", many) : MVWord(@"Other requests have it.")];
+  }
   if (words.length && _filter.looksInside && _insideFor.length) {
-    [says addObject:MVWord(_unlooked ? @"Headers and bodies could not be searched." : @"Headers and bodies were searched too.")];
+    if (_unlooked || !others) [says addObject:MVWord(_unlooked ? @"Headers and bodies could not be searched." : @"Headers and bodies were searched too.")];
     if (_bare) [says addObject:MVFormat(@"Requests without a saved body: %@", @[MVCount(_bare)])];
     if (_partly) [says addObject:MVFormat(@"Requests with headers or a body not saved whole: %@", @[MVCount(_partly)])];
   } else if (words.length && !_keeps && (_capturing || _kept)) [says addObject:MVWord(@"This capture keeps no headers or bodies. Only the address and the status were searched.")];
-  [_none say:words.length ? MVFormat(@"No request has “%@”", @[words]) : MVWord(@"No matching requests") words:[says componentsJoinedByString:@"\n"]];
+  NSString *plain = MVWord([_filter.narrow.alone isEqual:@"failed"] ? @"No problems" : @"No matching requests");
+  [_none say:!words.length ? plain : others ? [self noneHas:words]
+                                            : MVFormat(@"No request has “%@”", @[words])
+       words:[says componentsJoinedByString:@"\n"]];
 }
 
 /// One that a person reads, edits or compares, whether it was among the latest or found past them, is kept beside what is

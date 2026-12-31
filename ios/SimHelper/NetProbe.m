@@ -182,6 +182,7 @@
 
 - (void)received:(NSURLResponse *)response {
   self.answer = [response isKindOfClass:NSHTTPURLResponse.class] ? (NSHTTPURLResponse *)response : nil;
+  self.served = self.answer.statusCode;
   if (self.keeps && isKept([self.answer valueForHTTPHeaderField:@"Content-Type"])) self.kept = [NSMutableData data];
   // a stream of events, each read as it comes, as the session hands it over opened
   NSString *type = [self.answer valueForHTTPHeaderField:@"Content-Type"] ?: @"";
@@ -308,6 +309,9 @@
     entry[@"code"] = @(error.code);
   }
   if (self.how) entry[@"how"] = self.how;
+  // the status or the failure a rule or a person gave it is not the server's
+  BOOL given = error ? self.failedByHold : self.answer.statusCode != self.served;
+  if (given && [@[@"changed", @"held"] containsObject:self.how ?: @""]) entry[@"made"] = @YES;
   if (self.unset) entry[@"unset"] = self.unset;
   if (self.unasked) entry[@"unasked"] = self.unasked;
   if (self.rule[@"id"]) entry[@"rule"] = self.rule[@"id"];

@@ -5,17 +5,27 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+/// The problems of a list: all of them; those refused or lost, by HTTP or on their way; and those whose GraphQL answer
+/// holds errors under a good status.
+typedef NS_ENUM(NSInteger, MVNetworkFault) { MVNetworkFaultAny,
+                                             MVNetworkFaultCarried,
+                                             MVNetworkFaultInside };
+
 /// What narrows the list beside a person's words: how a request went, one thing at a time or a few added together; one
 /// method, status, type and host, each chosen or not; and the hosts hidden.
 @interface MVNetworkNarrow : NSObject
 @property(nonatomic) BOOL failed, mocked, paused, kept;
+/// Which of the problems, where not all of them: a choice of its own that goes with `failed`, and sets it.
+@property(nonatomic) MVNetworkFault fault;
 /// What is chosen of each kind, by the kind: `method`, `status`, `type`, `host`.
 @property(nonatomic, readonly) NSMutableDictionary<NSString *, NSString *> *chosen;
 @property(nonatomic, readonly) NSMutableOrderedSet<NSString *> *hidden;
-/// Whether anything of it narrows; and whether anything but what failed does, which the parent does not know of.
+/// Whether anything of it narrows; and whether anything but all the problems does, which the parent does not know of.
 @property(nonatomic, readonly) BOOL on, apart;
 /// Whether every request it may leave is listed, however many more the capture holds: those kept all are.
 @property(nonatomic, readonly) BOOL known;
+/// The one thing that narrows it, `failed` or a kind of `chosen`; none where nothing does, or more than one, or another.
+@property(nonatomic, readonly, nullable) NSString *alone;
 /// Whether a request stands in the list: its host and its type as the list has them, each read only where it is asked.
 - (BOOL)takes:(MVRow *)row host:(NSString * (^)(void))host type:(NSString * (^)(void))type;
 - (void)clear;
@@ -81,20 +91,22 @@ BOOL MVNetworkIsOf(NSString *kind, NSString *_Nullable said, NSString *choice);
 - (void)showChosen;
 @end
 
-/// The bar: All, Failed, and Mocked, Paused and Pinned while there are any; the menus of what a request is; at its end the hosts
+/// The bar: All, Problems, and Mocked, Paused and Pinned while there are any; the menus of what a request is; at its end the hosts
 /// hidden, Compare while two are chosen, how many stand in the list, and the menu that groups and sorts it.
 @interface MVNetworkScope : NSView
 - (instancetype)initWithFilter:(MVFilterField *)filter list:(MVNetworkTable *)list;
 /// A deed of the pane's own, by its name: `networkByNone`, `networkCompare`.
 @property(nonatomic, copy, nullable) void (^onAct)(NSString *name);
-/// The requests all of it is counted of, how many the whole capture has and how many of them failed, and how many are
-/// listed where that is not all.
-- (void)count:(NSArray<MVRow *> *)rows total:(NSUInteger)total failed:(NSUInteger)failed latest:(NSUInteger)latest;
+/// The requests all of it is counted of, how many the whole capture has, how many of them are problems and how many of
+/// those by their GraphQL errors alone, and how many are listed where that is not all.
+- (void)count:(NSArray<MVRow *> *)rows total:(NSUInteger)total failed:(NSUInteger)failed inside:(NSUInteger)inside latest:(NSUInteger)latest;
+/// How many problems there are of a kind.
+- (NSUInteger)countOf:(MVNetworkFault)fault;
 /// How many stand in the list, in few words, and all of it said, under the pointer and to a screen reader.
 - (void)say:(nullable NSString *)few whole:(nullable NSString *)whole;
 /// Whether two are chosen to be compared, and why they cannot be.
 - (void)compares:(BOOL)two whyOff:(nullable NSString *)why;
-/// How many there are of each chip's, by its name; beside the sidebar, which says them, the bar is Filter and Group.
+/// How many there are of each chip's, by its name, and of each kind of problem, by its row's in the sidebar; beside the sidebar, which says them, the bar is Filter and Group.
 @property(nonatomic, readonly) NSDictionary<NSString *, NSNumber *> *counts;
 @property(nonatomic) BOOL light;
 /// The requests a row of the sidebar is for alone: of one chip, by its name, or to one host; every one where both are nil.

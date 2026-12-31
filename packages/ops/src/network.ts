@@ -25,6 +25,7 @@ import {
 import { endCapture, endedInTime, readToEnd } from './network-end.js';
 import { checked } from './network-check.js';
 import { captureDetail } from './network-detail.js';
+import { graphqlParts, heardOperations } from './network-graphql.js';
 import { mustHave, narrowed, readHar, readOne } from './network-read.js';
 import { tieByTime } from './network-ties.js';
 import { notRead } from './network-watch.js';
@@ -200,7 +201,8 @@ async function stopped(
   if (why || callClient() === WINDOW || AT_STOP.includes(now.via))
     return answer(s, now, told, rest, now.via, saved, true);
   const ended = end.entries.filter((e) => !e.inFlight);
-  const { total, failed } = windowCounts(ended).counts;
+  const heard = heardOperations(s.device.serial, now.since);
+  const { total, failed } = windowCounts(ended, (e) => graphqlParts(heard(e))).counts;
   const lastId = ended.at(-1)?.id;
   const counted = `${total} request${total === 1 ? '' : 's'} from ${now.via} since ${new Date(now.since).toISOString()}${lastId === undefined ? '' : `; last id ${lastId}`}${failed ? `; ${failed} went wrong` : ''}`;
   const head = endedLines(now);

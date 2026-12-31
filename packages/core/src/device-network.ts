@@ -29,6 +29,8 @@ export type NetworkEntry = {
    * throttle; `unmatched`: failed as no rule took it.
    */
   how?: string;
+  /** The status a `changed` or `held` one ended with, or its failure, is what a rule or a person gave it, not the server's. */
+  made?: boolean;
   /** What of a `changed` one's rule could not be made, and why: its body was not JSON, or was encoded. */
   unset?: string;
   /** The rule that took it. */

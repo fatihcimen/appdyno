@@ -1,12 +1,20 @@
 import { constants, copyFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { stateDir, type Device, type NetworkEntry } from '@appdyno/core';
-import { captures, wayOf, openHar, shownEntry, type HarFile, type Policy } from '@appdyno/ops';
+import {
+  captures,
+  wayOf,
+  openHar,
+  shownEntry,
+  type Capture,
+  type HarFile,
+  type Policy,
+} from '@appdyno/ops';
 
 import { capturedApart } from './window-network-apart.js';
 import { type CopyForm } from './window-network-copy.js';
 import { endedMeanwhile } from './window-network-ended.js';
-import { hitsOf, MOST_FOUND, wordsOf } from './window-network-find.js';
+import { errorsIn, hitsOf, MOST_FOUND, wordsOf } from './window-network-find.js';
 import type { KeptSearch } from './window-network-har.js';
 import { networkSaves, SAVED, stampNow, type SaveTo } from './window-network-save.js';
 import { type Comparing, NO_REQUEST, networkShows, type Whole } from './window-network-shows.js';
@@ -18,15 +26,18 @@ type Called = {
   code?: string | undefined;
 };
 
+/** What is known of a capture past its end: when it began, and whether it kept headers and bodies. */
+type Of = Pick<Capture, 'since' | 'bodies'>;
+
 /**
- * A capture this window stopped, kept as the HAR its stop wrote, as clean as an agent's: whether it kept headers and
- * bodies, each request as the list had it, which a HAR holds less of, and its place in the file, by its id.
+ * A capture this window stopped, kept as the HAR its stop wrote, as clean as an agent's: when it began and whether it
+ * kept headers and bodies, each request as the list had it, which a HAR holds less of, and its place in the file, by its id.
  */
 function keptCapture(serial: string) {
   const keptFile = join(stateDir(), 'exports', `kept ${serial.replace(/[^\w.-]/g, '_')}.har`);
   let kept:
     | {
-        bodies: boolean;
+        of: Of;
         file: HarFile | undefined;
         listed: Map<number, NetworkEntry>;
         places: Map<number, number>;
@@ -46,11 +57,11 @@ function keptCapture(serial: string) {
         : { entry: listed ?? { ...one.entry, id }, detail: one.detail, timings: one.timings };
     },
     /** What the stop wrote to `keptFile`, kept with the list it told: its requests stay whole, and Save HAR saves them. */
-    keep: async (data: Record<string, unknown>, entries: NetworkEntry[], bodies: boolean) => {
+    keep: async (data: Record<string, unknown>, entries: NetworkEntry[], of: Of) => {
       if (!data.saved) return;
       const file = await openHar(keptFile).catch(() => undefined);
       kept = {
-        bodies,
+        of,
         file,
         listed: new Map(entries.flatMap((e) => (e.id === undefined ? [] : [[e.id, e] as const]))),
         places: new Map(
@@ -84,8 +95,8 @@ function keptCapture(serial: string) {
     },
     /** The requests of the capture that is kept, as its list had them. */
     keptEntries: () => (kept ? [...kept.listed.values()] : undefined),
-    /** Whether a stopped capture is kept, and with its headers and bodies. */
-    kept: () => kept && { bodies: kept.bodies },
+    /** Whether a stopped capture is kept, since when it was, and whether with its headers and bodies. */
+    kept: () => kept?.of,
     /**
      * What was kept goes, its file too, which a stop that could not read its log may have left: another capture began,
      * the list was cleared, or the window closed.
@@ -233,6 +244,7 @@ export function networkTools(
     /** What a search looks in of the capture that is kept, `lists` telling what a person cleared from its list. */
     keptSearch: (lists: (id: number) => boolean, failed = false): KeptSearch | undefined => {
       const looked = stopped.looked();
+      const of = stopped.kept();
       return (
         looked && {
           ...looked,
@@ -240,10 +252,11 @@ export function networkTools(
           found: (words, inside) => {
             const all = stopped.all().filter((e) => lists(e.id));
             const asked = words.trim() ? wordsOf(words) : [];
-            const { hits, known } = hitsOf(all, asked, inside, clean, failed);
+            const errors = errorsIn(device.serial, of);
+            const { hits, told } = hitsOf(all, asked, inside, clean, failed, errors);
             const list = hits.slice(-MOST_FOUND).map((e) => shownEntry(e, clean));
-            const { entries: found } = capturedApart(device.serial, undefined, { entries: list });
-            return { found, ...(known && { matched: hits.length }) };
+            const { entries: found } = capturedApart(device.serial, of, { entries: list });
+            return { found, ...told };
           },
         }
       );

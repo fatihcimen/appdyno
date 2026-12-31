@@ -314,13 +314,16 @@ export type ViewerOrder = Staged &
         by?: string;
         throttleBy?: string;
         /**
-         * The whole capture counted past the latest `entries` holds: `total`, `failed`, each host's as both, and each
-         * endpoint's as both with its calls' time in ms, on average and at most.
+         * The whole capture counted past the latest `entries` holds: `total`, `failed`, which are its problems, and
+         * `graphql`, those of them by a GraphQL answer's errors alone; each host's as the first two, and each
+         * endpoint's as those with its calls' time in ms, on average and at most.
          */
         counts?: unknown;
-        /** What a person's search or the scope of what failed found of the whole, and how many match where known. */
+        /** What a person's search or the scope of the problems found of the whole, and how many match where known. */
         found?: unknown[];
         matched?: number;
+        /** How many requests that are no problem hold the words looked for among the problems, where none of those does. */
+        others?: number;
         /**
          * One request whole: as its lines, and in its parts for a window to name in its own language. `kept` says
          * whether the capture kept its headers and bodies, and each list of headers has a hidden value as `•••`.

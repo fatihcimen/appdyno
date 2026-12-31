@@ -22,8 +22,23 @@ BOOL MVNetworkIsOf(NSString *kind, NSString *_Nullable said, NSString *choice) {
   return self;
 }
 
+- (void)setFailed:(BOOL)failed {
+  _failed = failed;
+  _fault = MVNetworkFaultAny;
+}
+
+- (void)setFault:(MVNetworkFault)fault {
+  _fault = fault;
+  if (fault != MVNetworkFaultAny) _failed = YES;
+}
+
+- (NSString *)alone {
+  if (_mocked || _paused || _kept || _hidden.count || _failed + _chosen.count != 1) return nil;
+  return _failed ? @"failed" : _chosen.allKeys.firstObject;
+}
+
 - (BOOL)apart {
-  return _mocked || _paused || _kept || _chosen.count || _hidden.count;
+  return _fault != MVNetworkFaultAny || _mocked || _paused || _kept || _chosen.count || _hidden.count;
 }
 
 - (BOOL)known {
@@ -34,10 +49,15 @@ BOOL MVNetworkIsOf(NSString *kind, NSString *_Nullable said, NSString *choice) {
   return _failed || self.apart;
 }
 
+- (BOOL)takesProblem:(MVRow *)row {
+  if (!_failed || !row.bad) return NO;
+  return _fault == MVNetworkFaultAny || MVNetworkInside(row.entry) == (_fault == MVNetworkFaultInside);
+}
+
 - (BOOL)takes:(MVRow *)row host:(NSString * (^)(void))host type:(NSString * (^)(void))type {
   // how it went: any of those on, and all where none is
   BOOL scoped = _failed || _mocked || _paused || _kept;
-  if (scoped && !(_failed && row.bad) && !(_mocked && MVNetworkByRule(row.entry)) && !(_paused && MVNetworkPaused(row.entry)) && !(_kept && row.kept)) return NO;
+  if (scoped && ![self takesProblem:row] && !(_mocked && MVNetworkByRule(row.entry)) && !(_paused && MVNetworkPaused(row.entry)) && !(_kept && row.kept)) return NO;
   if (_hidden.count && [_hidden containsObject:host()]) return NO;
   for (NSString *kind in _chosen) {
     NSString *said = [kind isEqual:@"method"] ? row.method : [kind isEqual:@"status"] ? row.code
@@ -49,7 +69,7 @@ BOOL MVNetworkIsOf(NSString *kind, NSString *_Nullable said, NSString *choice) {
 }
 
 - (void)clear {
-  _failed = _mocked = _paused = _kept = NO;
+  self.failed = _mocked = _paused = _kept = NO;
   [_chosen removeAllObjects];
   [_hidden removeAllObjects];
 }

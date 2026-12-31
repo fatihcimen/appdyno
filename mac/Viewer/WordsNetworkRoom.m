@@ -55,7 +55,18 @@ const MVWordRow MVWordTableNetworkRoom[] = {
     // nothing that a person looks for
     {"No request has “%@”", "“%@” içeren istek yok"},
     {"No matching requests", "Eşleşen istek yok"},
+    {"No problems", "Sorun yok"},
     {"Clear Search", "Aramayı Temizle"},
+    // the words are in requests the list is not narrowed to
+    {"No problem has “%@”", "Sorunlarda “%@” yok"},
+    {"No request to %@ has “%@”", "%1$@ isteklerinde “%2$@” yok"},
+    {"Nothing listed here has “%@”", "Bu listede “%@” yok"},
+    {"It is in %@ other request.", "Başka %@ istekte var."},
+    {"It is in %@ other requests.", "Başka %@ istekte var."},
+    {"Other requests have it.", "Başka isteklerde var."},
+    {"Show %@ Match", "%@ Eşleşmeyi Göster"},
+    {"Show %@ Matches", "%@ Eşleşmeyi Göster"},
+    {"Show All Matches", "Tüm Eşleşmeleri Göster"},
     // the sidebar
     {"Sidebar", "Kenar Çubuğu"},
     {"Hide Sidebar", "Kenar Çubuğunu Gizle"},

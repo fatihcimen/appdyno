@@ -84,6 +84,7 @@ describe('who made what a capture holds, and what a window is told of the whole 
     expect(window.data.counts).toEqual({
       total: 300,
       failed: 19,
+      graphql: 0,
       hosts: { 'a.test': [294, 18], 'b.test:8443': [6, 1] },
       endpoints: {
         'GET a.test/{id}': [294, 18, 1, 1],

@@ -20,6 +20,8 @@
 - **Ajana Söyle…** (⌃⌘M) ajana "Öbür hesabı kullan" gibi bir not bırakır; ajan onu cihazdaki bir sonraki çağrısının yanıtıyla okur. Şerit notun ne zaman ve kim tarafından okunduğunu söyler.
 - Pencere, bir ajanın yönettiğini son çağrısından sonra 20 saniye daha söyler. 2 saniye söylüyor, ajan düşünürken bir belirip bir kayboluyordu.
 - Etkinlik bölümü bir çağrının yaptığını olmuş bir iş olarak yazar: **Ekran görüntüsü alındı**. Önceden daha yapılacakmış gibi **Ekran görüntüsü al** yazıyordu. Başarısız olan bir çağrıda, istenen işin adı kalır.
+- **Ağ penceresi ters giden her şeyi Sorunlar altında sayar.** **Başarısız**'ın yerini alır ve bir GraphQL yanıtındaki hataları da içerir; bunlar listede kırmızı işaretle duruyor ama hiçbir sayıda görünmüyordu. İkisinden de varsa altında **HTTP ve bağlantı** ile **GraphQL** durur. Bir kuralın yalnızca geciktirdiği, duraklattığı ya da başka yere gönderdiği istek, sunucusu reddettiyse sayılır; başarısızlığını bir kuralın ya da kişinin verdiği istek sayılmaz.
+- Ağ penceresinde **Sorunlar** ya da bir host içinde sonuç vermeyen arama bunu söyler, sözlerin başka kaç istekte olduğunu yazar ve onları gösteren bir düğme sunar. Başka isteklerde olsa da böyle bir istek yok diyordu.
 - `capture_network` `rule` birden çok `rules` alır: o kuralın yerine, kendi sıralarıyla geçerler. Önceden tek satır alırdı ya da kuralı çıkarmak için hiç almazdı.
 
 ### Düzeltilenler

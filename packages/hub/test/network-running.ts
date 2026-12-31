@@ -11,6 +11,7 @@ type Told = {
   entries?: { id: number }[];
   found?: { id: number; url?: string }[];
   matched?: number;
+  others?: number;
   inside?: Record<string, string>[];
   partly?: number;
   unread?: boolean;
@@ -43,7 +44,8 @@ export function opened(t: ReturnType<typeof setup>) {
   /** What the pane is told of a search, once it is told of that one. */
   const find = async (words: string, failed?: boolean) => {
     control({ name: 'networkFind', words, ...(failed && { failed }) });
-    await expect.poll(() => last().sought).toEqual({ words, ...(failed && { failed }) });
+    const sought = () => last().sought && { words: '', ...last().sought };
+    await expect.poll(sought).toEqual({ words, ...(failed && { failed }) });
     return last();
   };
   /** Runs `act`, and waits until the pane is told what it comes to: a list where `lists`. */

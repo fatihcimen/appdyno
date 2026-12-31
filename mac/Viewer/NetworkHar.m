@@ -96,7 +96,7 @@
   [self forgetSearch];
   _told = _found = _past = @[];
   _pins = nil;
-  _matched = nil;
+  _matched = _others = nil;
   _counts = _acts = nil;
   [_list selectKey:nil];
 }
@@ -110,7 +110,7 @@
   _noteSaid = [m[@"note"] isKindOfClass:NSString.class] ? m[@"note"] : nil;
   _told = [m[@"entries"] isKindOfClass:NSArray.class] ? m[@"entries"] : @[];
   _found = @[];
-  _matched = nil;
+  _matched = _others = nil;
   _counts = nil;
   [self takePins:m];
   _total = _told.count;

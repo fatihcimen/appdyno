@@ -1,8 +1,8 @@
-// What the Network window's sidebar has a row for: all the requests, those that failed, were mocked, are paused or
-// pinned, each host, and an iPhone's own services, each by the name what narrows the list knows it by.
+// What the Network window's sidebar has a row for: all the requests, the problems, those that were mocked, are paused
+// or pinned, each host, and an iPhone's own services, each by the name what narrows the list knows it by.
 import AppKit
 
-/// A host's requests: how many, and how many of them failed.
+/// A host's requests: how many, and how many of them are problems.
 struct HostCount: Equatable {
   let name: String
   let count: UInt
@@ -11,7 +11,8 @@ struct HostCount: Equatable {
 
 /// A row, as a person reads it.
 struct Source: Equatable {
-  enum Kind { case scope, heading, host, services }
+  /// A part is a kind of what the scope over it is for.
+  enum Kind { case scope, part, heading, host, services }
   let kind: Kind
   /// A chip's name, a host's own, or a heading's: no two rows have one.
   let name: String
@@ -23,23 +24,31 @@ struct Source: Equatable {
   var isHidden = false
   var isOpen = false
 
-  var isChoice: Bool { kind == .scope || kind == .host }
+  var isChoice: Bool { kind == .scope || kind == .part || kind == .host }
 
   /// What it says to a screen reader: its words, how many, and what its marks say.
   var said: String {
     if kind == .heading { return words }
     var all = [words, MVFormat(count == 1 ? "%@ request" : "%@ requests", [MVCount(count)])]
-    if failed > 0, kind == .host { all.append(MVFormat("%@ failed", [MVCount(failed)])) }
+    if failed > 0, kind == .host { all.append(problemsSaid(failed)) }
     if isHidden { all.append(MVWord("hidden")) }
     if kind == .services { all.append(MVWord(isOpen ? "open" : "closed")) }
     return all.joined(separator: ", ")
   }
 }
 
+/// How many of a host's or a group's requests are problems.
+func problemsSaid(_ count: UInt) -> String { MVFormat(count == 1 ? "%@ problem" : "%@ problems", [MVCount(count)]) }
+
+/// The kinds of problems, under them where there are some of each: a list of one says nothing more.
+private let faults = [
+  (name: "networkCarried", words: "HTTP, network"), (name: "networkInside", words: "GraphQL")
+]
+
 /// How requests went, each by its chip's name in the scope bar: the first two always have a row.
 private let scopes = [
   (name: "networkAll", words: "All Requests", symbol: "list.bullet"),
-  (name: "networkFailed", words: "Failed", symbol: "exclamationmark.triangle"),
+  (name: "networkFailed", words: "Problems", symbol: "exclamationmark.triangle"),
   (name: "networkMocked", words: "Mocked", symbol: "arrow.triangle.turn.up.right.diamond"),
   (name: "networkPaused", words: "Paused", symbol: "pause.circle"),
   (name: "networkKept", words: "Pinned", symbol: "pin")
@@ -63,7 +72,8 @@ func isPhoneService(_ host: String) -> Bool {
 extension MVNetworkNarrow {
   /// What is on of how a request went, by its chip's name.
   var scopesOn: [String] {
-    [(failed, "networkFailed"), (mocked, "networkMocked"), (paused, "networkPaused"), (kept, "networkKept")]
+    let problems = fault == .any ? "networkFailed" : faults[fault.rawValue - 1].name
+    return [(failed, problems), (mocked, "networkMocked"), (paused, "networkPaused"), (kept, "networkKept")]
       .compactMap { $0.0 ? $0.1 : nil }
   }
 
@@ -105,10 +115,14 @@ struct SourceHosts {
         kind: .host, name: host.name, words: host.name, symbol: "globe", count: host.count, failed: host.failed,
         isHidden: hidden.contains(host.name))
     }
-    var rows = scopes.enumerated().compactMap { order, one -> Source? in
-      let count = counts[one.name]?.uintValue ?? 0
-      if order > 1, count == 0, !chosen.contains(one.name) { return nil }
-      return Source(kind: .scope, name: one.name, words: MVWord(one.words), symbol: one.symbol, count: count)
+    let many = { (name: String) in counts[name]?.uintValue ?? 0 }
+    let parts = faults.allSatisfy { many($0.name) > 0 } || faults.contains { chosen.contains($0.name) }
+    var rows = scopes.enumerated().flatMap { order, one -> [Source] in
+      if order > 1, many(one.name) == 0, !chosen.contains(one.name) { return [] }
+      let row = Source(
+        kind: .scope, name: one.name, words: MVWord(one.words), symbol: one.symbol, count: many(one.name))
+      if one.name != "networkFailed" || !parts { return [row] }
+      return [row] + faults.map { Source(kind: .part, name: $0.name, words: MVWord($0.words), count: many($0.name)) }
     }
     let gone = narrow.host.flatMap { has($0) ? nil : HostCount(name: $0, count: 0, failed: 0) }
     let own = own + [gone].compactMap { $0 }

@@ -120,6 +120,7 @@ const Entry = z.object({
   code: z.number().int().optional(),
   id: z.number().int().optional(),
   how: z.string().optional(),
+  made: z.boolean().optional(),
   unset: z.string().optional(),
   unasked: z.string().optional(),
   rule: z.string().optional(),

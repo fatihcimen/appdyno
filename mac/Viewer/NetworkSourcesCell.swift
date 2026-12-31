@@ -5,7 +5,8 @@
 import AppKit
 
 /// Where the mark's middle is and where the words begin, at the standard text size; and what parts the row's end.
-private let markMiddle = 10.0, wordsFrom = 26.0, headFrom = 3.0, openFrom = 16.0, endGap = 6.0, dot = 6.0
+private let markMiddle = 10.0, wordsFrom = 26.0, headFrom = 3.0, openFrom = 16.0
+private let endGap = 6.0, dot = 6.0
 private let eyeWide = 22.0
 
 private let pill = (inset: 10.0, round: 7.0, quiet: 0.1)
@@ -68,7 +69,9 @@ final class SourceCell: NSTableCellView, MVFitsWords {
   @objc private func eyed() { onEye?() }
 
   private var isHead: Bool { !source.isChoice }
-  private var font: NSFont { isHead ? MVPaneFont(11, .semibold) : MVPaneFont(13, .regular) }
+  /// A part's words stand under those of what it is of, smaller and in the quiet ink: a step further in, they had no
+  /// room beside a count of thousands.
+  private var font: NSFont { isHead ? MVPaneFont(11, .semibold) : MVPaneFont(source.kind == .part ? 12 : 13, .regular) }
   private var figures: NSFont { MVPaneDigits(isHead ? 11 : 12, .regular) }
   private var count: String { source.kind == .heading ? "" : MVCount(source.count) }
   /// How wide the count is, measured once for its words and its font: each row asks five times as it is drawn.
@@ -90,7 +93,11 @@ final class SourceCell: NSTableCellView, MVFitsWords {
 
   private var wordsStart: CGFloat {
     let scale = MVPaneTextScale()
-    return source.kind == .heading ? headFrom : (source.kind == .services ? openFrom : wordsFrom) * scale
+    switch source.kind {
+    case .heading: return headFrom
+    case .services: return openFrom * scale
+    case .scope, .part, .host: return wordsFrom * scale
+    }
   }
 
   /// Where the words end: before how many there are, and what is marked before that.
@@ -136,10 +143,11 @@ final class SourceCell: NSTableCellView, MVFitsWords {
     let over = chosenInk, quiet = over ?? MVQuietColor(), scale = MVPaneTextScale()
     if source.kind == .services {
       put(mark(source.isOpen ? "chevron.down" : "chevron.right", 8), headFrom + 4 * scale)
-    } else if source.isChoice {
+    } else if !source.symbol.isEmpty {
       put(mark(source.symbol, 12), markMiddle * scale)
     }
-    let ink = isHead || source.isHidden ? quiet : over ?? MVInkColor()
+    let isQuiet = isHead || source.kind == .part || source.isHidden
+    let ink = isQuiet ? quiet : over ?? MVInkColor()
     let style = NSMutableParagraphStyle()
     // a host's first name and its last tell it from the others
     style.lineBreakMode = .byTruncatingMiddle

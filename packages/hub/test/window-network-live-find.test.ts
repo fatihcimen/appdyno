@@ -81,6 +81,57 @@ describe('a search in a capture that runs', () => {
     await p.network.end();
   });
 
+  it('finds a GraphQL answer with errors among the problems, by its operation and in a capture that ended too', async () => {
+    const cart = (id: number) => ({
+      requestBody: '{"operationName":"GetCart","query":"{ cart }"}',
+      responseBody: id === 2 ? '{"errors":[{"message":"sold out"}]}' : '{"data":{}}',
+    });
+    const p = running(5, cart, {
+      more: (id) => ({
+        method: 'POST',
+        url: 'https://a.test/graphql',
+        ...(id === 3 && { status: 500, how: 'delayed' }),
+        ...(id === 4 && { status: 500, how: 'changed', made: true }),
+      }),
+    });
+    const counts = { total: 5, failed: 2, graphql: 1, hosts: { 'a.test': [5, 2] } };
+    p.control({ name: 'networkRead' });
+    await expect.poll(() => p.list().counts).toMatchObject(counts);
+    const found = async () => [
+      ids((await p.find('', true)).found),
+      ids((await p.find('getcart', true)).found),
+      ids((await p.find('problems')).found),
+      ids((await p.find('failed')).found),
+    ];
+    const all = [2, 3];
+    expect(await found()).toEqual([all, all, all, all]);
+    p.control({ name: 'networkStop' });
+    await expect.poll(() => p.list().capturing).toBe(false);
+    expect(p.list().counts).toMatchObject(counts);
+    expect(await found()).toEqual([all, all, all, all]);
+    expect((await p.find('getcart', true)).found).toMatchObject([
+      { id: 2, operation: 'GetCart', graphqlErrors: true },
+      { id: 3, operation: 'GetCart' },
+    ]);
+  });
+
+  it('says how many requests hold the words where no problem does, with each body read once', async () => {
+    const p = running(250, (id) => ({ responseBody: id < 3 ? '{"code":"SOLD_OUT"}' : '' }), {
+      more: (id) => (id === 100 ? { status: 500 } : {}),
+    });
+    // past the latest the list holds, which could not count them
+    expect(await p.find('sold_out', true)).toMatchObject({ found: [], matched: 0, others: 3 });
+    expect(p.asked.flat()).toHaveLength(250);
+    // a problem has them, all are asked for, or nothing holds a word: there is nothing more to say
+    expect(await p.find('trace-100', true)).not.toHaveProperty('others');
+    expect(await p.find('sold_out')).not.toHaveProperty('others');
+    expect(await p.find('nowhere', true)).not.toHaveProperty('others');
+    p.control({ name: 'networkStop' });
+    await expect.poll(() => p.list().capturing).toBe(false);
+    expect(await p.find('sold_out', true)).toMatchObject({ found: [], matched: 0, others: 3 });
+    expect(await p.find('sold_out')).not.toHaveProperty('others');
+  });
+
   it('looks for words typed while it looked for others on their own', async () => {
     const p = running(3);
     const many = p.source.detailMany?.bind(p.source);

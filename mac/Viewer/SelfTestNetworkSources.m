@@ -44,20 +44,20 @@ static MVNetworkPane *opened(void) {
   return pane;
 }
 
-static MVNetworkSources *sources(MVNetworkPane *pane) {
+MVNetworkSources *MVSourcesOf(MVNetworkPane *pane) {
   return [pane valueForKey:@"_sources"];
 }
 
-static NSString *said(MVNetworkPane *pane) {
-  return [sources(pane).said componentsJoinedByString:@" | "];
+NSString *MVSourcesSaid(MVNetworkPane *pane) {
+  return [MVSourcesOf(pane).said componentsJoinedByString:@" | "];
 }
 
-static NSString *keys(MVNetworkPane *pane) {
+NSString *MVListedKeys(MVNetworkPane *pane) {
   return [[pane.rows valueForKey:@"key"] componentsJoinedByString:@" "];
 }
 
 static NSInteger rowOf(MVNetworkPane *pane, NSString *words) {
-  NSArray<NSString *> *all = sources(pane).said;
+  NSArray<NSString *> *all = MVSourcesOf(pane).said;
   for (NSUInteger at = 0; at < all.count; at++)
     if ([[all[at] componentsSeparatedByString:@", "].firstObject isEqual:words]) return (NSInteger)at;
   return -1;
@@ -65,7 +65,7 @@ static NSInteger rowOf(MVNetworkPane *pane, NSString *words) {
 
 /// A press of the pointer on a row, as the window gives it to the table: a test's window poses as key for it.
 static void press(MVNetworkPane *pane, NSString *words) {
-  NSTableView *table = sources(pane).tableView;
+  NSTableView *table = MVSourcesOf(pane).tableView;
   [pane.home layoutIfNeeded];
   NSInteger at = rowOf(pane, words);
   if (at < 0 || at >= table.numberOfRows) return;
@@ -98,7 +98,7 @@ static void key(MVNetworkPane *pane, unichar character) {
                                                                                      : character == NSLeftArrowFunctionKey ? 123
                                                                                                                            : 124];
   // through the app, which says what event a key chose by
-  [pane.home makeFirstResponder:sources(pane).tableView];
+  [pane.home makeFirstResponder:MVSourcesOf(pane).tableView];
   id<MVKeptBehind> kept = (id<MVKeptBehind>)pane.home;
   kept.poses = YES;
   [NSApp postEvent:event atStart:YES];
@@ -109,7 +109,7 @@ static void key(MVNetworkPane *pane, unichar character) {
 
 /// The menu of a row, made as it opens on it: the titles of its items, and one of them chosen.
 static NSArray<NSString *> *menuOf(MVNetworkPane *pane, NSString *words, NSString *_Nullable chosen) {
-  NSTableView *table = sources(pane).tableView;
+  NSTableView *table = MVSourcesOf(pane).tableView;
   NSInteger at = rowOf(pane, words);
   if (at < 0) return @[];
   [table selectRowIndexes:[NSIndexSet indexSet] byExtendingSelection:NO];
@@ -120,18 +120,18 @@ static NSArray<NSString *> *menuOf(MVNetworkPane *pane, NSString *words, NSStrin
   NSInteger item = chosen ? [menu indexOfItemWithTitle:MVWord(chosen)] : -1;
   NSArray<NSString *> *titles = [menu.itemArray valueForKey:@"title"];
   if (item >= 0) [menu performActionForItemAtIndex:item];
-  else [sources(pane) tell];
+  else [MVSourcesOf(pane) tell];
   return titles;
 }
 
 static void checkRows(void) {
   MVNetworkPane *pane = opened();
   [pane show:MVNetworkProbing(@[mixed()[0]])];
-  NSString *one = said(pane);
+  NSString *one = MVSourcesSaid(pane);
   [pane show:MVNetworkProbing(mixed())];
-  NSString *all = said(pane);
-  MVCheck(@"sources: a row for all, for what failed, and for what is mocked, paused or pinned while there is any", [one isEqual:@"All Requests, 1 request | Failed, 0 requests | Hosts | api.test, 1 request"] && [all hasPrefix:@"All Requests, 5 requests | Failed, 2 requests | Mocked, 1 request | Paused, 1 request | Hosts | "], [NSString stringWithFormat:@"%@ ; %@", one, all]);
-  MVCheck(@"sources: a row for each host with how many requests, the most first and those as many by name, and that one of them failed", [all hasSuffix:@"Hosts | api.test, 2 requests, 1 failed | pay.test, 2 requests | cdn.test, 1 request, 1 failed"], all);
+  NSString *all = MVSourcesSaid(pane);
+  MVCheck(@"sources: a row for all, for the problems, and for what is mocked, paused or pinned while there is any", [one isEqual:@"All Requests, 1 request | Problems, 0 requests | Hosts | api.test, 1 request"] && [all hasPrefix:@"All Requests, 5 requests | Problems, 2 requests | Mocked, 1 request | Paused, 1 request | Hosts | "], [NSString stringWithFormat:@"%@ ; %@", one, all]);
+  MVCheck(@"sources: a row for each host with how many requests, the most first and those as many by name, and that one of them failed", [all hasSuffix:@"Hosts | api.test, 2 requests, 1 problem | pay.test, 2 requests | cdn.test, 1 request, 1 problem"], all);
   // the parent counts the whole capture, of which the list has the latest: with what is under way, which it does not count
   NSMutableDictionary *whole = [MVNetworkProbing(mixed()) mutableCopy];
   whole[@"total"] = @900;
@@ -140,14 +140,14 @@ static void checkRows(void) {
                        @"hosts": @{@"api.test": @[@300, @0], @"pay.test": @[@500, @40], @"old.test:8443": @[@100, @0]},
                        @"endpoints": @{}};
   [pane show:whole];
-  MVCheck(@"sources: the counts are the whole capture's where the parent gives them, with what is under way", [said(pane) isEqual:@"All Requests, 901 requests | Failed, 40 requests | Mocked, 1 request | Paused, 1 request | Hosts | pay.test, 501 requests, 40 failed | api.test, 300 requests | old.test:8443, 100 requests | cdn.test, 1 request, 1 failed"], said(pane));
+  MVCheck(@"sources: the counts are the whole capture's where the parent gives them, with what is under way", [MVSourcesSaid(pane) isEqual:@"All Requests, 901 requests | Problems, 40 requests | Mocked, 1 request | Paused, 1 request | Hosts | pay.test, 501 requests, 40 problems | api.test, 300 requests | old.test:8443, 100 requests | cdn.test, 1 request, 1 problem"], MVSourcesSaid(pane));
   [pane show:MVNetworkProbing(mixed())];
   [pane show:@{@"op": @"network",
                @"pins": @[@2]}];
-  NSString *pinned = said(pane);
+  NSString *pinned = MVSourcesSaid(pane);
   [pane show:@{@"op": @"network",
                @"pins": @[]}];
-  MVCheck(@"sources: Pinned comes with the first request pinned and goes with the last", [pinned containsString:@"| Paused, 1 request | Pinned, 1 request | Hosts"] && ![said(pane) containsString:@"Pinned"], pinned);
+  MVCheck(@"sources: Pinned comes with the first request pinned and goes with the last", [pinned containsString:@"| Paused, 1 request | Pinned, 1 request | Hosts"] && ![MVSourcesSaid(pane) containsString:@"Pinned"], pinned);
   [pane leaveHome];
 }
 
@@ -156,52 +156,52 @@ static void checkChooses(void) {
   MVNetworkPane *pane = opened();
   [pane show:MVNetworkProbing(mixed())];
   MVNetworkNarrow *narrow = pane.filter.narrow;
-  BOOL first = [sources(pane).chosen isEqual:@"All Requests"];
-  press(pane, @"Failed");
-  BOOL failed = narrow.failed && !narrow.mocked && !narrow.chosen.count && [keys(pane) isEqual:@"2 5"] && [sources(pane).chosen isEqual:@"Failed"];
+  BOOL first = [MVSourcesOf(pane).chosen isEqual:@"All Requests"];
+  press(pane, @"Problems");
+  BOOL failed = narrow.failed && !narrow.mocked && !narrow.chosen.count && [MVListedKeys(pane) isEqual:@"2 5"] && [MVSourcesOf(pane).chosen isEqual:@"Problems"];
   press(pane, @"Paused");
-  BOOL paused = narrow.paused && !narrow.failed && [keys(pane) isEqual:@"4"];
+  BOOL paused = narrow.paused && !narrow.failed && [MVListedKeys(pane) isEqual:@"4"];
   press(pane, @"pay.test");
-  BOOL host = !narrow.paused && [narrow.chosen[@"host"] isEqual:@"pay.test"] && [keys(pane) isEqual:@"3 4"] && [sources(pane).chosen isEqual:@"pay.test"];
+  BOOL host = !narrow.paused && [narrow.chosen[@"host"] isEqual:@"pay.test"] && [MVListedKeys(pane) isEqual:@"3 4"] && [MVSourcesOf(pane).chosen isEqual:@"pay.test"];
   press(pane, @"Mocked");
-  BOOL mocked = narrow.mocked && !narrow.chosen.count && [keys(pane) isEqual:@"3"];
+  BOOL mocked = narrow.mocked && !narrow.chosen.count && [MVListedKeys(pane) isEqual:@"3"];
   narrow.chosen[@"method"] = @"GET";
   press(pane, @"All Requests");
-  BOOL all = !narrow.failed && !narrow.mocked && [narrow.chosen isEqual:@{@"method": @"GET"}] && [keys(pane) isEqual:@"1 2 5"];
+  BOOL all = !narrow.failed && !narrow.mocked && [narrow.chosen isEqual:@{@"method": @"GET"}] && [MVListedKeys(pane) isEqual:@"1 2 5"];
   [pane.filter clear];
   // by its name, as a test of a whole window presses it
   NSDictionary *clicked = MVClickControl(pane.home, MVViewNamed(MVNetworkTop(pane), @"networkSource.networkFailed"), @"failed");
-  MVCheckRowClick(@"sources: a click finds a row by its name, apart from its chip's", [clicked[@"found"] boolValue] && [sources(pane).chosen isEqual:@"Failed"], clicked.description);
+  MVCheckRowClick(@"sources: a click finds a row by its name, apart from its chip's", [clicked[@"found"] boolValue] && [MVSourcesOf(pane).chosen isEqual:@"Problems"], clicked.description);
   [pane.filter clear];
-  MVCheck(@"sources: a row chosen leaves its own requests in the list alone, and All Requests every one", first && failed && paused && host && mocked && all && [keys(pane) isEqual:@"1 2 3 4 5"], [NSString stringWithFormat:@"%d %d %d %d %d %d", first, failed, paused, host, mocked, all]);
+  MVCheck(@"sources: a row chosen leaves its own requests in the list alone, and All Requests every one", first && failed && paused && host && mocked && all && [MVListedKeys(pane) isEqual:@"1 2 3 4 5"], [NSString stringWithFormat:@"%d %d %d %d %d %d", first, failed, paused, host, mocked, all]);
 
   // from elsewhere: the menu bar's deed, the Filter menu, a search's Clear
   narrow.chosen[@"host"] = @"cdn.test";
   [pane.filter changed:nil];
-  NSString *menu = sources(pane).chosen;
+  NSString *menu = MVSourcesOf(pane).chosen;
   pane.filter.failedOnly = YES;
-  NSString *mix = sources(pane).chosen;
+  NSString *mix = MVSourcesOf(pane).chosen;
   // told again, as a capture that runs is: what is on stays on, though the row chosen says the host alone
   [pane show:MVNetworkProbing(mixed())];
-  BOOL stays = narrow.failed && [narrow.chosen[@"host"] isEqual:@"cdn.test"] && [sources(pane).chosen isEqual:@"cdn.test"];
+  BOOL stays = narrow.failed && [narrow.chosen[@"host"] isEqual:@"cdn.test"] && [MVSourcesOf(pane).chosen isEqual:@"cdn.test"];
   press(pane, @"cdn.test");
   BOOL alone = !narrow.failed && [narrow.chosen[@"host"] isEqual:@"cdn.test"];
   narrow.chosen[@"host"] = nil;
   narrow.failed = narrow.mocked = YES;
   [pane.filter changed:nil];
-  NSString *two = sources(pane).chosen;
+  NSString *two = MVSourcesOf(pane).chosen;
   [pane.filter clear];
-  MVCheck(@"sources: what is narrowed elsewhere is the row chosen; of a mix it is the host's, else none, and showing it changes nothing", [menu isEqual:@"cdn.test"] && [mix isEqual:@"cdn.test"] && stays && !two && [sources(pane).chosen isEqual:@"All Requests"], [NSString stringWithFormat:@"%@, %@, stays %d, %@, %@", menu, mix, stays, two, sources(pane).chosen]);
+  MVCheck(@"sources: what is narrowed elsewhere is the row chosen; of a mix it is the host's, else none, and showing it changes nothing", [menu isEqual:@"cdn.test"] && [mix isEqual:@"cdn.test"] && stays && !two && [MVSourcesOf(pane).chosen isEqual:@"All Requests"], [NSString stringWithFormat:@"%@, %@, stays %d, %@, %@", menu, mix, stays, two, MVSourcesOf(pane).chosen]);
   MVCheck(@"sources: the host's row pressed where more than it narrows leaves it alone", alone, nil);
 
   // a row that holds nothing stays while it is what narrows the list, a host's as well
   narrow.kept = YES;
   [pane.filter changed:nil];
-  NSString *kept = sources(pane).chosen;
+  NSString *kept = MVSourcesOf(pane).chosen;
   press(pane, @"cdn.test");
   [pane show:MVNetworkProbing(@[mixed()[0]])];
-  NSString *gone = said(pane);
-  MVCheck(@"sources: a row with nothing to count stands while it narrows the list", [kept isEqual:@"Pinned"] && [sources(pane).chosen isEqual:@"cdn.test"] && [gone hasSuffix:@"Hosts | api.test, 1 request | cdn.test, 0 requests"], [NSString stringWithFormat:@"%@ ; %@", kept, gone]);
+  NSString *gone = MVSourcesSaid(pane);
+  MVCheck(@"sources: a row with nothing to count stands while it narrows the list", [kept isEqual:@"Pinned"] && [MVSourcesOf(pane).chosen isEqual:@"cdn.test"] && [gone hasSuffix:@"Hosts | api.test, 1 request | cdn.test, 0 requests"], [NSString stringWithFormat:@"%@ ; %@", kept, gone]);
   [pane leaveHome];
 }
 
@@ -210,27 +210,27 @@ static void checkServices(void) {
   MVNetworkPane *pane = opened();
   NSArray<NSString *> *hosts = @[@"api.test", @"gateway.icloud.com", @"17-courier.push.apple.com:5223", @"notapple.com", @"ocsp.digicert.com", @"crl3.digicert.com", @"apple.com", @"ocsp-shop.test"];
   [pane show:of(@"ios", to(hosts))];
-  NSString *folded = said(pane);
-  MVCheck(@"sources: an iPhone's own services stand apart, folded, with their count, and what only looks like one does not", [folded isEqual:@"All Requests, 8 requests | Failed, 0 requests | Hosts | api.test, 1 request | notapple.com, 1 request | ocsp-shop.test, 1 request | iOS Services, 5 requests, closed"], folded);
+  NSString *folded = MVSourcesSaid(pane);
+  MVCheck(@"sources: an iPhone's own services stand apart, folded, with their count, and what only looks like one does not", [folded isEqual:@"All Requests, 8 requests | Problems, 0 requests | Hosts | api.test, 1 request | notapple.com, 1 request | ocsp-shop.test, 1 request | iOS Services, 5 requests, closed"], folded);
   press(pane, @"iOS Services");
-  NSString *open = said(pane);
+  NSString *open = MVSourcesSaid(pane);
   press(pane, @"iOS Services");
-  BOOL again = [said(pane) isEqual:folded] && [sources(pane).chosen isEqual:@"All Requests"];
+  BOOL again = [MVSourcesSaid(pane) isEqual:folded] && [MVSourcesOf(pane).chosen isEqual:@"All Requests"];
   MVCheck(@"sources: a press on their heading opens them under it and folds them again, and chooses nothing", again && [open hasSuffix:@"iOS Services, 5 requests, open | 17-courier.push.apple.com:5223, 1 request | apple.com, 1 request | crl3.digicert.com, 1 request | gateway.icloud.com, 1 request | ocsp.digicert.com, 1 request"], open);
-  NSButton *hides = MVFindControl(sources(pane), @"networkHideServices");
+  NSButton *hides = MVFindControl(MVSourcesOf(pane), @"networkHideServices");
   NSString *offers = hides.toolTip;
   [hides performClick:nil];
   NSMutableOrderedSet<NSString *> *hidden = pane.filter.narrow.hidden;
-  BOOL all = hidden.count == 5 && [keys(pane) isEqual:@"1 4 8"] && [said(pane) containsString:@"iOS Services, 5 requests, hidden, closed"] && [MVFindControl(sources(pane), @"networkHideServices").toolTip isEqual:@"Show iOS Services"];
+  BOOL all = hidden.count == 5 && [MVListedKeys(pane) isEqual:@"1 4 8"] && [MVSourcesSaid(pane) containsString:@"iOS Services, 5 requests, hidden, closed"] && [MVFindControl(MVSourcesOf(pane), @"networkHideServices").toolTip isEqual:@"Show iOS Services"];
   // another of them comes as the capture runs
   [pane show:of(@"ios", to([hosts arrayByAddingObject:@"init.itunes.apple.com"]))];
-  BOOL next = hidden.count == 6 && [keys(pane) isEqual:@"1 4 8"];
+  BOOL next = hidden.count == 6 && [MVListedKeys(pane) isEqual:@"1 4 8"];
   // all shown by the scope bar's Show: one that comes then is not hidden
   [hidden removeAllObjects];
   [pane.filter changed:nil];
   [pane show:of(@"ios", to([hosts arrayByAddingObjectsFromArray:@[@"init.itunes.apple.com", @"gs-loc.apple.com"]]))];
   BOOL shown = !hidden.count && pane.rows.count == 10;
-  MVCheck(@"sources: one button on their heading hides them all, one that comes later too, until a person shows them", [offers isEqual:@"Hide iOS Services"] && all && next && shown, [NSString stringWithFormat:@"%@, all %d, next %d, shown %d: %@", offers, all, next, shown, said(pane)]);
+  MVCheck(@"sources: one button on their heading hides them all, one that comes later too, until a person shows them", [offers isEqual:@"Hide iOS Services"] && all && next && shown, [NSString stringWithFormat:@"%@, all %d, next %d, shown %d: %@", offers, all, next, shown, MVSourcesSaid(pane)]);
   NSArray<NSString *> *menu = menuOf(pane, @"iOS Services", @"Hide iOS Services");
   BOOL byMenu = [menu isEqual:@[@"Hide iOS Services"]] && hidden.count == 7;
   BOOL back = [menuOf(pane, @"iOS Services", @"Show iOS Services") isEqual:@[@"Show iOS Services"]] && !hidden.count;
@@ -238,21 +238,21 @@ static void checkServices(void) {
   // one chosen from elsewhere is in sight
   pane.filter.narrow.chosen[@"host"] = @"apple.com";
   [pane.filter changed:nil];
-  MVCheck(@"sources: a service chosen elsewhere opens them, and is the row chosen", [sources(pane).chosen isEqual:@"apple.com"] && [said(pane) containsString:@"iOS Services, 7 requests, open"], said(pane));
+  MVCheck(@"sources: a service chosen elsewhere opens them, and is the row chosen", [MVSourcesOf(pane).chosen isEqual:@"apple.com"] && [MVSourcesSaid(pane) containsString:@"iOS Services, 7 requests, open"], MVSourcesSaid(pane));
   [pane.filter clear];
   [pane show:of(@"android", to(hosts))];
-  NSString *android = said(pane);
+  NSString *android = MVSourcesSaid(pane);
   [pane show:of(@"ios", to(@[@"api.test"]))];
-  NSString *none = said(pane);
+  NSString *none = MVSourcesSaid(pane);
   [pane show:of(@"ios", to(hosts))];
   [pane show:@{@"op": @"network", @"har": @"shop.har", @"entries": to(hosts)}];
-  MVCheck(@"sources: an Android phone's, a file's, and a capture with none of them have no such heading", ![android containsString:@"iOS"] && [android containsString:@"| apple.com, 1 request"] && ![none containsString:@"iOS"] && ![said(pane) containsString:@"iOS"], [NSString stringWithFormat:@"%@ ; %@ ; %@", android, none, said(pane)]);
+  MVCheck(@"sources: an Android phone's, a file's, and a capture with none of them have no such heading", ![android containsString:@"iOS"] && [android containsString:@"| apple.com, 1 request"] && ![none containsString:@"iOS"] && ![MVSourcesSaid(pane) containsString:@"iOS"], [NSString stringWithFormat:@"%@ ; %@ ; %@", android, none, MVSourcesSaid(pane)]);
   [pane leaveHome];
   // a capture an agent began before the window was opened is told with no ways
   MVNetworkPane *late = opened();
   [late show:@{@"op": @"network", @"capturing": @"probe", @"platform": @"android"}];
   [late show:MVNetworkProbing(to(hosts))];
-  MVCheck(@"sources: an Android phone's capture that ran before the window was opened has none either", [said(late) containsString:@"| apple.com, 1 request"] && ![said(late) containsString:@"iOS"], said(late));
+  MVCheck(@"sources: an Android phone's capture that ran before the window was opened has none either", [MVSourcesSaid(late) containsString:@"| apple.com, 1 request"] && ![MVSourcesSaid(late) containsString:@"iOS"], MVSourcesSaid(late));
   [late leaveHome];
 }
 
@@ -261,20 +261,20 @@ static void checkHides(void) {
   MVNetworkPane *pane = opened();
   [pane show:MVNetworkProbing(mixed())];
   NSArray<NSString *> *menu = menuOf(pane, @"pay.test", @"Hide This Host");
-  NSString *one = keys(pane);
-  BOOL marked = [said(pane) containsString:@"pay.test, 2 requests, hidden"];
+  NSString *one = MVListedKeys(pane);
+  BOOL marked = [MVSourcesSaid(pane) containsString:@"pay.test, 2 requests, hidden"];
   NSArray<NSString *> *other = menuOf(pane, @"pay.test", @"Show This Host");
-  BOOL back = [keys(pane) isEqual:@"1 2 3 4 5"];
+  BOOL back = [MVListedKeys(pane) isEqual:@"1 2 3 4 5"];
   MVCheck(@"sources: a host's menu hides it, its row saying so, and shows it again", [menu isEqual:(@[@"Show Only This Host", @"Hide This Host"])] && [one isEqual:@"1 2 5"] && marked && [other isEqual:(@[@"Show Only This Host", @"Show This Host"])] && back, [NSString stringWithFormat:@"%@ | %@ | %d | %@ | %d", menu, one, marked, other, back]);
   press(pane, @"pay.test");
   [pane act:@"networkHideHost" on:@"3"];
-  BOOL all = [keys(pane) isEqual:@"1 2 5"] && [sources(pane).chosen isEqual:@"All Requests"];
+  BOOL all = [MVListedKeys(pane) isEqual:@"1 2 5"] && [MVSourcesOf(pane).chosen isEqual:@"All Requests"];
   press(pane, @"pay.test");
-  MVCheck(@"sources: the host chosen, hidden, leaves the rest in the list and not nothing; pressed, a hidden one shows again", all && [keys(pane) isEqual:@"3 4"] && !pane.filter.narrow.hidden.count, [NSString stringWithFormat:@"%d, %@", all, keys(pane)]);
+  MVCheck(@"sources: the host chosen, hidden, leaves the rest in the list and not nothing; pressed, a hidden one shows again", all && [MVListedKeys(pane) isEqual:@"3 4"] && !pane.filter.narrow.hidden.count, [NSString stringWithFormat:@"%d, %@", all, MVListedKeys(pane)]);
   press(pane, @"All Requests");
   [pane act:@"networkHideHost" on:@"3"];
   menuOf(pane, @"cdn.test", @"Show Only This Host");
-  MVCheck(@"sources: Show Only This Host chooses its row", [sources(pane).chosen isEqual:@"cdn.test"] && [keys(pane) isEqual:@"5"], keys(pane));
+  MVCheck(@"sources: Show Only This Host chooses its row", [MVSourcesOf(pane).chosen isEqual:@"cdn.test"] && [MVListedKeys(pane) isEqual:@"5"], MVListedKeys(pane));
   [pane leaveHome];
 }
 
@@ -286,23 +286,23 @@ static void checkKeys(void) {
   NSMutableArray<NSString *> *walked = [NSMutableArray array];
   for (int i = 0; i < 5; i++) {
     key(pane, NSDownArrowFunctionKey);
-    [walked addObject:sources(pane).chosen ?: @"none"];
+    [walked addObject:MVSourcesOf(pane).chosen ?: @"none"];
   }
   BOOL hidden = [pane.filter.narrow.hidden.array isEqual:@[@"b.test"]];
   key(pane, NSRightArrowFunctionKey);
-  BOOL open = [said(pane) containsString:@"iOS Services, 1 request, open"];
+  BOOL open = [MVSourcesSaid(pane) containsString:@"iOS Services, 1 request, open"];
   key(pane, NSDownArrowFunctionKey);
-  NSString *service = sources(pane).chosen;
+  NSString *service = MVSourcesOf(pane).chosen;
   key(pane, NSUpArrowFunctionKey);
   key(pane, NSLeftArrowFunctionKey);
-  BOOL closed = [said(pane) containsString:@"iOS Services, 1 request, closed"];
-  MVCheck(@"sources: the arrows choose the rows one after another, past the headings and a host hidden, which stays so", [[walked componentsJoinedByString:@" "] isEqual:@"Failed a.test c.test c.test c.test"] && hidden, [walked componentsJoinedByString:@" "]);
+  BOOL closed = [MVSourcesSaid(pane) containsString:@"iOS Services, 1 request, closed"];
+  MVCheck(@"sources: the arrows choose the rows one after another, past the headings and a host hidden, which stays so", [[walked componentsJoinedByString:@" "] isEqual:@"Problems a.test c.test c.test c.test"] && hidden, [walked componentsJoinedByString:@" "]);
   MVCheck(@"sources: right opens the phone's own services and left folds them", open && [service isEqual:@"apple.com"] && closed, [NSString stringWithFormat:@"%d %@ %d", open, service, closed]);
-  NSTableView *table = sources(pane).tableView;
+  NSTableView *table = MVSourcesOf(pane).tableView;
   [pane.home layoutIfNeeded];
   NSView *cell = [table viewAtColumn:0 row:rowOf(pane, @"b.test") makeIfNecessary:YES], *heading = [table viewAtColumn:0 row:rowOf(pane, @"iOS Services") makeIfNecessary:YES];
   NSArray<NSString *> *acts = [[table rowViewAtRow:rowOf(pane, @"b.test") makeIfNecessary:YES].accessibilityCustomActions valueForKey:@"name"];
-  BOOL pressed = [heading accessibilityPerformPress] && [said(pane) containsString:@"iOS Services, 1 request, open"];
+  BOOL pressed = [heading accessibilityPerformPress] && [MVSourcesSaid(pane) containsString:@"iOS Services, 1 request, open"];
   MVCheck(@"sources: a screen reader has each row's words and what its menu does, and opens the heading", table.accessibilityLabel.length && [cell.accessibilityValue isEqual:@"b.test, 1 request, hidden"] && [acts isEqual:(@[@"Show Only This Host", @"Show This Host"])] && pressed && table.canBecomeKeyView, [NSString stringWithFormat:@"%@, %@, %@, %d", table.accessibilityLabel, cell.accessibilityValue, acts, pressed]);
   [pane leaveHome];
 }
@@ -314,7 +314,7 @@ static void checkLive(void) {
   for (NSInteger i = 0; i < 5000; i++) [many addObject:MVNetworkRequest(i, @"GET", [NSString stringWithFormat:@"https://h%03ld.test/v1/%ld", (long)(i % 300), (long)i], i % 97 ? 200 : 503, 5)];
   [pane show:MVNetworkProbing(many)];
   MVPumpUntil(5, ^BOOL { return pane.rows.count == many.count; });
-  NSTableView *table = sources(pane).tableView;
+  NSTableView *table = MVSourcesOf(pane).tableView;
   press(pane, @"h150.test");
   NSScrollView *scroll = table.enclosingScrollView;
   [scroll.contentView scrollToPoint:NSMakePoint(0, 2000)];
@@ -328,15 +328,15 @@ static void checkLive(void) {
   MVNetworkPane *held = pane;
   __block double took = 0;
   took = MVLongestHold(0.3, ^{ [held show:MVNetworkProbing(many)]; }, nil);
-  MVPumpUntil(5, ^BOOL { return [sources(held).said containsObject:@"new.test, 1 request"]; });
+  MVPumpUntil(5, ^BOOL { return [MVSourcesOf(held).said containsObject:@"new.test, 1 request"]; });
   [pane.home layoutIfNeeded];
-  NSArray<NSString *> *now = sources(pane).said;
+  NSArray<NSString *> *now = MVSourcesOf(pane).said;
   NSString *top = now.count > 3 ? now[3] : @"";
-  BOOL stays = [sources(pane).chosen isEqual:@"h150.test"] && fabs(NSMinY(scroll.contentView.bounds) - place) < 0.5 && [top isEqual:@"h299.test, 55 requests"];
-  MVCheck(@"sources: a capture told again leaves the row chosen and the place, the host asked the most first", stays, [NSString stringWithFormat:@"%@, %.0f of %.0f, %@", sources(pane).chosen, NSMinY(scroll.contentView.bounds), place, top]);
+  BOOL stays = [MVSourcesOf(pane).chosen isEqual:@"h150.test"] && fabs(NSMinY(scroll.contentView.bounds) - place) < 0.5 && [top isEqual:@"h299.test, 55 requests"];
+  MVCheck(@"sources: a capture told again leaves the row chosen and the place, the host asked the most first", stays, [NSString stringWithFormat:@"%@, %.0f of %.0f, %@", MVSourcesOf(pane).chosen, NSMinY(scroll.contentView.bounds), place, top]);
   MVCheck(@"sources: and a row that says the same is not made again", row && [table rowForView:row] >= 0, nil);
   double again = MVNetworkTimed(pane.home, ^{
-    [sources(held) tell];
+    [MVSourcesOf(held) tell];
   });
   MVJudgeTime(@"speed: with 5,000 requests to 300 hosts, the capture told again, the sidebar in it", took < kStallMs, [NSString stringWithFormat:@"%.1f ms, its longest pass (at most %.0f ms); the sidebar's rows with nothing new %.2f ms", took, kStallMs, again]);
   [pane leaveHome];
@@ -389,7 +389,7 @@ static void checkAddress(void) {
   [pane act:@"networkCopyUrl" on:@"5"];
   NSString *copied = [MVPlaceBoard() stringForType:NSPasteboardTypeString];
   pane.filter.words = @"cdn.test";
-  NSString *found = keys(pane);
+  NSString *found = MVListedKeys(pane);
   pane.filter.words = @"";
   MVCheck(@"sources: and that host is copied with its request's address and found by the search yet", [copied isEqual:@"https://cdn.test/c.png"] && [found isEqual:@"5"], [NSString stringWithFormat:@"%@, %@", copied, found]);
 
@@ -401,7 +401,7 @@ static void checkAddress(void) {
   press(pane, @"All Requests");
   NSString *back = addressOf(pane, @"5");
   press(pane, @"cdn.test");
-  press(pane, @"Failed");
+  press(pane, @"Problems");
   NSString *failed = addressOf(pane, @"5");
   press(pane, @"All Requests");
   MVCheck(@"sources: the column is back as the list is of every host again, by All Requests as by another row", [next isEqual:@"pay.test/pay"] && [again isEqual:next] && [back isEqual:stands] && [failed isEqual:stands] && hostItem().action, [@[next ?: @"", again ?: @"", back, failed] componentsJoinedByString:@" ; "]);

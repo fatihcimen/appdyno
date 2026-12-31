@@ -26,7 +26,7 @@ private struct GroupWords: Equatable {
     name = row.line ?? row.title
     method = row.method ?? ""
     aside = row.aside ?? ""
-    failed = row.failed > 0 ? MVFormat("%@ failed", [MVCount(row.failed)]) : ""
+    failed = row.failed > 0 ? problemsSaid(row.failed) : ""
     took = row.ends ?? ""
     brief = row.detail
     count = MVFormat(row.count == 1 ? "%@ request" : "%@ requests", [MVCount(row.count)])

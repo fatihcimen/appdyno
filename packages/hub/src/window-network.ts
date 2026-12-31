@@ -159,9 +159,7 @@ export function windowNetwork(
         await capture.stop();
         return;
       }
-      const data = await capture.stop(tools.keptFile, (d, entries) =>
-        tools.keep(d, entries, was.bodies === true),
-      );
+      const data = await capture.stop(tools.keptFile, (d, entries) => tools.keep(d, entries, was));
       if (!data || data.unread) tools.forget();
       else {
         const again = startsAgain(serial, was, capture.start, change);

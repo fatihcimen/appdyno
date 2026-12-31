@@ -45,6 +45,10 @@ void MVCheckNetworkScope(void);
 /// The sidebar: its rows and what each chooses; and where it stands, with the bar over the list as it is beside it.
 void MVCheckNetworkSources(void);
 void MVCheckNetworkSourcesRoom(void);
+/// The sidebar of a pane, what its rows say, and the numbers of the requests in its list.
+MVNetworkSources *MVSourcesOf(MVNetworkPane *pane);
+NSString *MVSourcesSaid(MVNetworkPane *pane);
+NSString *MVListedKeys(MVNetworkPane *pane);
 /// The sidebar as the sweep looks at it: an iPhone's capture with its services open, a host hidden, and one that failed.
 void MVSweepNetworkSources(MVNetworkPane *pane);
 /// The list's columns by its width and by a person's choice.

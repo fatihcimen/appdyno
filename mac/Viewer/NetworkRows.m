@@ -26,8 +26,22 @@ static BOOL endedHere(NSDictionary *e) {
   return [@[@"failed", @"unmatched", @"lost"] containsObject:e[@"how"] ?: @""];
 }
 
-BOOL MVNetworkFailed(NSDictionary *e) {
-  return ![e[@"how"] isKindOfClass:NSString.class] && ([e[@"error"] length] || [e[@"status"] integerValue] >= 400);
+/// Whether what it ended with is its server's, or the way's to it: what a rule, a person or the throttle gave it says
+/// nothing of them, where one a rule only delayed, changed or held ended as its server had it.
+static BOOL endedThere(NSDictionary *e) {
+  return ![e[@"made"] boolValue] && !endedHere(e) && ![e[@"how"] isEqual:@"mocked"];
+}
+
+static BOOL refusedOrLost(NSDictionary *e) {
+  return [e[@"error"] length] || [e[@"status"] integerValue] >= 400;
+}
+
+BOOL MVNetworkProblem(NSDictionary *e) {
+  return endedThere(e) && (refusedOrLost(e) || [e[@"graphqlErrors"] boolValue]);
+}
+
+BOOL MVNetworkInside(NSDictionary *e) {
+  return MVNetworkProblem(e) && !refusedOrLost(e);
 }
 
 /// How long a request took, or has been under way: one decimal while it ticks, so that the figure does not flicker.
@@ -138,8 +152,8 @@ NSColor *MVNetworkStatusHue(NSDictionary *e) {
   if ([e[@"inFlight"] boolValue]) return nil;
   NSString *how = [e[@"how"] isKindOfClass:NSString.class] ? e[@"how"] : @"";
   if ([how isEqual:@"lost"]) return MVOrange();
-  // a rule gave it: the figure is the rule's, and says nothing of the server
-  if ([@[@"mocked", @"failed", @"unmatched"] containsObject:how]) return MVAgent();
+  // a rule or a person gave it: the figure is theirs, and says nothing of the server
+  if ([e[@"made"] boolValue] || [@[@"mocked", @"failed", @"unmatched"] containsObject:how]) return MVAgent();
   NSInteger status = [e[@"status"] integerValue];
   return status >= 400 || MVNetworkBroke(e) || (status <= 0 && [e[@"error"] length]) ? MVMarkRed() : nil;
 }
@@ -167,6 +181,10 @@ static void mark(MVRow *row, NSDictionary *e) {
   } else if ([how isEqual:@"lost"]) {
     row.symbol = @"tortoise.fill";
     row.tint = MVMarkAmber();
+  } else if (MVNetworkInside(e)) {
+    // answered well by its status, with the errors inside what it says: a rule that only delayed it is said beside it
+    row.symbol = @"exclamationmark.bubble.fill";
+    row.tint = MVMarkRed();
   } else if ([how isEqual:@"resent"]) {
     // a request of this Mac's own, not the app's
     row.symbol = @"arrow.clockwise.circle.fill";
@@ -184,10 +202,6 @@ static void mark(MVRow *row, NSDictionary *e) {
     row.tint = MVMarkRed();
   } else if (status >= 300) {
     row.symbol = @"arrow.turn.down.right";
-  } else if ([e[@"graphqlErrors"] boolValue]) {
-    // answered well by its status, with the errors inside what it says
-    row.symbol = @"exclamationmark.bubble.fill";
-    row.tint = MVMarkRed();
   }
 }
 
@@ -232,7 +246,7 @@ MVRow *MVNetworkRow(NSDictionary *e, NSUInteger at) {
   row.help = [NSString stringWithFormat:@"#%@ %@", row.key, url];
   NSInteger status = [e[@"status"] integerValue];
   BOOL here = endedHere(e), flying = [e[@"inFlight"] boolValue];
-  row.bad = MVNetworkFailed(e);
+  row.bad = MVNetworkProblem(e);
   // a connection's words stand where a status would: it has none of a request's
   if (status > 0 && !tunnel) row.code = @(status).stringValue;
   row.strong = status >= 400 || [e[@"how"] isKindOfClass:NSString.class];
@@ -241,10 +255,10 @@ MVRow *MVNetworkRow(NSDictionary *e, NSUInteger at) {
   mark(row, e);
   row.aside = MVNetworkAside(e);
   // the op's own words for how a request stands, in English and in Turkish whatever the window speaks: a person
-  // types `failed`, `başarısız`, `5xx` or `mocked` as an agent's `status` takes them, and `#12` for the request an agent named
+  // types `problems`, `failed`, `başarısız`, `5xx` or `mocked`, and `#12` for the request an agent named
   NSMutableArray<NSString *> *finds = [NSMutableArray arrayWithObjects:url, [@"#" stringByAppendingString:row.key], nil];
   if (status >= 100) [finds addObject:[NSString stringWithFormat:@"%ldxx", (long)(status / 100)]];
-  for (NSString *word in @[row.bad ? @"failed" : @"", flying ? @"in flight" : @"", [e[@"how"] isKindOfClass:NSString.class] ? e[@"how"] : @""])
+  for (NSString *word in @[row.bad ? @"failed" : @"", row.bad ? @"Problems" : @"", flying ? @"in flight" : @"", [e[@"how"] isKindOfClass:NSString.class] ? e[@"how"] : @""])
     if (word.length) [finds addObjectsFromArray:@[word, MVInTurkish(word)]];
   if ([e[@"graphqlErrors"] boolValue]) [finds addObjectsFromArray:@[@"GraphQL errors", MVInTurkish(@"GraphQL errors")]];
   if (row.aside) [finds addObject:row.aside];
@@ -252,13 +266,21 @@ MVRow *MVNetworkRow(NSDictionary *e, NSUInteger at) {
   row.finds = [finds componentsJoinedByString:@" "];
   // what a screen reader says of the row: how it stands in words, as its mark is no word
   NSMutableArray<NSString *> *says = [NSMutableArray arrayWithObject:row.title];
-  // a reason is said with the figures below
-  if (row.aside && !row.bad) [says addObject:[row.aside stringByReplacingOccurrencesOfString:@" · " withString:@", "]];
-  if (row.bad) [says addObject:MVWord(@"failed")];
+  // a reason is said with the figures below; an answer with errors inside did come, and says those
+  BOOL failed = row.bad && !MVNetworkInside(e);
+  if (row.aside && !failed) [says addObject:[row.aside stringByReplacingOccurrencesOfString:@" · " withString:@", "]];
+  if (failed) [says addObject:MVWord(@"failed")];
   if (MVNetworkBroke(e)) [says addObject:MVWord(@"cut off")];
   if (row.detail.length) [says addObject:[row.detail stringByReplacingOccurrencesOfString:@" · " withString:@", "]];
   row.says = [says componentsJoinedByString:@", "];
   return row;
+}
+
+NSUInteger MVNetworkInsides(NSArray<MVRow *> *rows) {
+  return [rows indexesOfObjectsPassingTest:^BOOL(MVRow *row, __unused NSUInteger at, __unused BOOL *stop) {
+           return row.bad && MVNetworkInside(row.entry);
+         }]
+      .count;
 }
 
 NSUInteger MVNetworkBad(NSArray<MVRow *> *rows) {

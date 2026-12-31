@@ -63,11 +63,11 @@ static void checkGroups(MVNetworkPane *pane, MVNetworkTable *list) {
   MVScopeMenu *menu = (MVScopeMenu *)MVFindControl(pane, @"networkGroupOf");
   NSString *grouped = stands(list);
   MVCheck(@"came: grouped by action, the requests stand under what was done before them, in that order, then those that come at regular intervals and on their own", [flat isEqual:@"0 1 2 3 4 5"] && [grouped isEqual:@"-Tapped Place order #1 #3 -You tapped #4 -At Regular Intervals #2 #5 -On Its Own #0"] && [menu.title isEqual:@"Group: Action"], [@[flat, grouped, menu.title] componentsJoinedByString:@" | "]);
-  NSString *tap = [@[@"Tapped Place order", MVFormat(@"%@ failed", @[@"1"]), MVFormat(@"%@ requests", @[@"2"]), [NSString stringWithFormat:@"Test Client · %@", MVClockOf(kAt)]] componentsJoinedByString:@"|"];
+  NSString *tap = [@[@"Tapped Place order", MVFormat(@"%@ problem", @[@"1"]), MVFormat(@"%@ requests", @[@"2"]), [NSString stringWithFormat:@"Test Client · %@", MVClockOf(kAt)]] componentsJoinedByString:@"|"];
   NSString *own = [@[@"You tapped", @"", MVFormat(@"%@ request", @[@"1"]), MVClockOf(kAt + 9000)] componentsJoinedByString:@"|"];
   NSString *timer = [@[@"At Regular Intervals", @"", MVFormat(@"%@ requests", @[@"2"])] componentsJoinedByString:@"|"];
   MVCheck(@"came: an action's row says who did it and when, how many requests came after it and how many of them failed", [drawn(list, @"Tapped Place order") isEqual:tap] && [drawn(list, @"You tapped") isEqual:own] && [drawn(list, @"At Regular Intervals") isEqual:timer], [@[drawn(list, @"Tapped Place order"), drawn(list, @"You tapped"), drawn(list, @"At Regular Intervals")] componentsJoinedByString:@" ; "]);
-  NSString *says = list.shown[0].says, *want = [@[@"Tapped Place order", @"Test Client", MVClockOf(kAt), MVFormat(@"%@ requests", @[@"2"]), MVFormat(@"%@ failed", @[@"1"])] componentsJoinedByString:@", "];
+  NSString *says = list.shown[0].says, *want = [@[@"Tapped Place order", @"Test Client", MVClockOf(kAt), MVFormat(@"%@ requests", @[@"2"]), MVFormat(@"%@ problem", @[@"1"])] componentsJoinedByString:@", "];
   MVCheck(@"came: a screen reader hears all of an action's row in words", [says isEqual:want], says);
   MVCheckNetworkGroupsHigh(list, @"and under each action");
   [list turnGroup:list.shown[0].title];

@@ -33,7 +33,10 @@ export type KeptSearch = {
   /** Only what failed is looked for. */
   failed: boolean;
   /** The requests past the list that match, `inside` those that hold each word, by their ids; and how many do in all. */
-  found(words: string, inside: Record<string, string>[]): { found: unknown[]; matched?: number };
+  found(
+    words: string,
+    inside: Record<string, string>[],
+  ): { found: unknown[]; matched?: number; others?: number };
 };
 
 /**

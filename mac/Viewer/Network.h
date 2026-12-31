@@ -29,10 +29,16 @@ NSString *MVNetworkKey(NSDictionary *entry, NSUInteger at);
 /// Where the request of a key stands in a list, by its number and not by its number written out: a list of thousands is
 /// looked through several times for each request a person opens.
 NSUInteger MVNetworkPlaceOf(NSArray<NSDictionary *> *entries, NSString *_Nullable key);
-/// How many of the rows failed.
+/// The words a person typed, each as rows are matched by it.
+NSArray<NSString *> *MVNetworkWords(NSString *typed);
+/// How many of the rows are problems; and how many of those by their GraphQL errors alone.
 NSUInteger MVNetworkBad(NSArray<MVRow *> *rows);
-/// Whether a request failed: refused by its server or lost on its way, and not by a rule's doing.
-BOOL MVNetworkFailed(NSDictionary *entry);
+NSUInteger MVNetworkInsides(NSArray<MVRow *> *rows);
+/// Whether a request is a problem, as one painted red is: refused by its server, lost on its way, or answered with GraphQL
+/// errors; and not where a rule, a person or the throttle gave it that end. The parent counts a capture by the same rule.
+BOOL MVNetworkProblem(NSDictionary *entry);
+/// Whether it is one by its GraphQL errors alone: its status is good, and part of its answer may be.
+BOOL MVNetworkInside(NSDictionary *entry);
 /// Whether its answer began, so that it has a status, and then broke off: on its way or by a rule that cuts it, and not as
 /// the app let go of it. A stream that ended is none.
 BOOL MVNetworkBroke(NSDictionary *entry);
