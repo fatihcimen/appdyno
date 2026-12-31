@@ -208,7 +208,7 @@ async function onDevice(
   const asked: string[] = [];
   const device = Object.assign(new FakeDevice(), { fixture: tree });
   const ctx = new ServerContext(
-    { ...DEFAULT_POLICY, ...policy },
+    { ...DEFAULT_POLICY, asks: 'person', ...policy },
     [
       {
         list: () => Promise.resolve([{ serial: device.serial, state: 'device', ready: true }]),

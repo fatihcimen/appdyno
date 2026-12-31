@@ -184,13 +184,19 @@ describe('a flow with a setup and a teardown', () => {
       const touch = `require('fs').writeFileSync(${JSON.stringify(mark)}, '')`;
       project({ seed: [process.execPath, '-e', touch] });
       const file = write('a.flow', 'app dev.app', 'prepare seed', 'launch');
-      const e = await refusal(callerOf(context())('run_flow', { action: 'run', file }));
+      const e = await refusal(
+        callerOf(context([], { asks: 'person' }))('run_flow', { action: 'run', file }),
+      );
       expect(e.message).toContain('prepare seed asks the person first');
       expect(existsSync(mark)).toBe(false);
       expect(did()).toEqual([]);
       // a test run a tool call asked for is no command line's: its file fails on the same question
       const to = join(dir, 'artifacts', 'asked');
-      const run = await callerOf(context())('run_flow', { action: 'test', file, to });
+      const run = await callerOf(context([], { asks: 'person' }))('run_flow', {
+        action: 'test',
+        file,
+        to,
+      });
       expect(run.data.verdict).toBe('FAIL');
       expect(run.text).toContain('prepare seed asks the person first');
       expect(existsSync(mark)).toBe(false);

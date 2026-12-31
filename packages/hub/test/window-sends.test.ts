@@ -530,7 +530,7 @@ describe('what a window sends to its device', () => {
       const file = join(state, 'appdyno-repro', 'repro.flow');
       mkdirSync(dirname(file), { recursive: true });
       writeFileSync(file, 'app dev.app\nfresh clear\nassert text="Ana sayfa" timeoutMs=200\n');
-      const { sends } = sendsOn(device, { ...DEFAULT_POLICY, writeDirs: [state] });
+      const { sends } = sendsOn(device, { ...DEFAULT_POLICY, asks: 'person', writeDirs: [state] });
       return () =>
         sends.stepCall('run_flow', {
           action: 'test',

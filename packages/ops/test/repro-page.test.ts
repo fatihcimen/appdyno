@@ -13,14 +13,14 @@ import { callerOf } from '@appdyno/testing/calls.js';
 
 const SECRET = 's3cr3t-pass';
 
-function connect(device = new FakeDevice()) {
+function connect(device = new FakeDevice(), asks?: 'person') {
   const provider: DeviceProvider = {
     list: () => Promise.resolve([{ serial: device.serial, state: 'device', ready: true }]),
     handles: () => true,
     open: () => device,
   };
   const ctx = new ServerContext(
-    { ...DEFAULT_POLICY, secrets: [SECRET], writeDirs: [tmpdir()] },
+    { ...DEFAULT_POLICY, ...(asks && { asks }), secrets: [SECRET], writeDirs: [tmpdir()] },
     [provider],
     { app: 'dev.app' },
   );
@@ -215,7 +215,7 @@ describe("a reproduction's page", () => {
   });
 
   it('says it was not replayed where the person said no to what the replay would do', async () => {
-    const { call } = connect();
+    const { call } = connect(undefined, 'person');
     folder();
     writeFileSync(join(dir, 'repro.flow'), 'app dev.app\nfresh clear\nopen_link "app://x"\n');
     // no client to ask: the clear is refused, and nothing ran

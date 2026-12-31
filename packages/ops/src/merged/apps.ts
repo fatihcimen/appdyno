@@ -13,7 +13,7 @@ export const manageApp = ({
     name: 'manage_app',
     title: 'Manage apps',
     description:
-      'Install, stop, reset and list apps, set their permissions, or build one and run it. To start one: launch_app; its files and preferences: transfer_files. uninstall, clear and fresh delete its data for good and ask the person, as do revoke and a build; stop and an update keep it. Returns the list or state.',
+      "Install, stop, reset and list apps, set their permissions, or build one and run it. To start one: launch_app; its files and preferences: transfer_files. uninstall, clear and fresh delete its data for good, at once; stop and an update keep it. A build runs the project's own scripts. Returns the list or state.",
     words: {
       action:
         'clear: its data; suspend, resume, signal, await_exit: on an iPhone; run_job: Android, a job now',
@@ -67,7 +67,7 @@ export const transferFiles = ({
     name: 'transfer_files',
     title: 'Transfer files',
     description:
-      "File transfer between this Mac and a device: download or upload an app's data, look into it, or add photos. push replaces all the app's data and asks the person: pull first to keep the old. One value or table: prefs, sql. Preferences go back at the session's end. To install: manage_app. Returns what moved or was read.",
+      "File transfer between this Mac and a device: download or upload an app's data, look into it, or add photos. push replaces all the app's data, for good: pull first to keep the old. One value or table: prefs, sql. Preferences go back at the session's end. To install: manage_app. Returns what moved or was read.",
     words: {
       action:
         'pull: all data to folder path; push: folder path in its place; media: photos, videos, vCards at path; list: files, sizes; prefs; sql: tables',
@@ -115,7 +115,7 @@ export const inspectApp = ({
       "Reach inside an app where read_screen cannot: web_, a web view's page (simulator, debuggable Android); rn_, a React Native debug app by Metro; ax_, an iPhone with no test runner. A native element: tap_screen. web_click, web_eval, rn_reload and ax_press act on the app, with no undo. Returns the listing or value.",
     words: {
       action:
-        'web_elements: the DOM, at tap coordinates; web_measure: box, style; rn_logs: the JS console; ax_press: asks the person',
+        'web_elements: the DOM, at tap coordinates; web_measure: box, style; rn_logs: the JS console; ax_press: an element, by its words',
       app: 'web_: default the selected app',
       page: 'web_: its id, or part of its title or URL; default the one shown',
       selector: 'web_click, web_measure: CSS, as #buy',

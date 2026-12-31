@@ -97,7 +97,7 @@ async function onDevice(
     },
     certificates,
   };
-  const ctx = new ServerContext({ ...DEFAULT_POLICY, ...o.policy }, [
+  const ctx = new ServerContext({ ...DEFAULT_POLICY, asks: 'person', ...o.policy }, [
     {
       list: () => Promise.resolve([{ serial: device.serial, state: 'device', ready: true }]),
       handles: () => true,

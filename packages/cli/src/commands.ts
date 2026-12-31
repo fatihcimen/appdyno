@@ -103,7 +103,7 @@ function helpOf(op: Op): string {
     '  --out <file>  where an image goes',
     ...(own ? [] : ['  --device <serial>  the device, for this command and the next ones']),
     ...(Object.keys(DATA_LOSS).some((k) => k.startsWith(`${op.name} `))
-      ? ['  --yes  yes to what would ask before it loses data']
+      ? ['  --yes  yes to what would ask before it loses data, where APPDYNO_ASK=1 has it ask']
       : []),
   ].join('\n');
 }

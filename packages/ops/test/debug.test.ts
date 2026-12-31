@@ -42,7 +42,7 @@ async function onDevice(o: On = {}) {
     },
   });
   const s = await connect(device, {
-    ...(o.policy && { policy: o.policy }),
+    policy: { asks: 'person', ...o.policy },
     ...(o.answer && { answer: o.answer }),
   });
   const lldb = () => {

@@ -27,3 +27,10 @@ export const plain = (s: string) =>
     .replace(/\s+/g, ' ')
     .replace(/[\s.…?!:]+$/, '')
     .trim();
+
+/** The app a key or typed text goes to: the window with the focus, else the top one of an app. */
+export const focusedApp = (tree: Tree) =>
+  (
+    tree.windows.find((w) => w.focused) ??
+    tree.windows.filter((w) => w.type === 1).sort((a, b) => b.layer - a.layer)[0]
+  )?.pkg;

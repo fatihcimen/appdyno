@@ -53,9 +53,9 @@ describe("a window's Device pane", () => {
   });
   afterEach(() => rmSync(state, { recursive: true, force: true }));
 
-  const paneOn = (device: FakeDevice) => {
+  const paneOn = (device: FakeDevice, policy = DEFAULT_POLICY) => {
     const told: Record<string, unknown>[] = [];
-    const sends = windowSends(new ServerContext(DEFAULT_POLICY, []), device, () => ({
+    const sends = windowSends(new ServerContext(policy, []), device, () => ({
       tell: (m) => void told.push(m),
     }));
     /**
@@ -441,7 +441,7 @@ describe("a window's Device pane", () => {
         },
       });
       try {
-        const done = await paneOn(device).said('deviceSet', {
+        const done = await paneOn(device, { ...DEFAULT_POLICY, asks: 'person' }).said('deviceSet', {
           args: { name: 'locale', value: 'de-DE' },
         });
         expect(asked).toEqual(['Let appdyno put the whole device in de-DE']);

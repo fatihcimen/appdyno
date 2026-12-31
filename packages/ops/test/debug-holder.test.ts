@@ -25,6 +25,7 @@ function commandLine(o: { idleMs?: number } = {}) {
   const asked: string[] = [];
   const command = async (name: Parameters<Call>[0], args: Parameters<Call>[1]) => {
     const { call } = await connect(device, {
+      policy: { asks: 'person' },
       answer: (q) => (asked.push(q), 'accept'),
       defaults: {
         holdDebugger: async (_, app) => {

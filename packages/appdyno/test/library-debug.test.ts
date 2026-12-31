@@ -46,11 +46,11 @@ describe('a debugger from a program', () => {
       expect(data).toMatchObject({
         stopped: { at: 'breakpoint Cart.swift:31', frame: 'total(_:)' },
       });
-      // a program has no person to ask: what runs code in the app is refused with nothing evaluated
-      await expect(
-        d.tool('debug_app', { action: 'evaluate', expression: 'total()' }),
-      ).rejects.toMatchObject({ code: 'PERMISSION_REQUIRED' });
-      expect(lldb?.asked.map((a) => a.command)).not.toContain('evaluate');
+      if (lldb) lldb.answers.evaluate = () => ({ result: '3', type: 'Int', variablesReference: 0 });
+      // what runs code in the app is asked of nobody, and the answer says where it ran
+      const ran = await d.tool('debug_app', { action: 'evaluate', expression: 'n' });
+      expect(ran).toMatchObject({ data: { done: 'n: Int = 3' } });
+      expect(ran.text).toContain('which on a simulator is a program of this Mac');
     } finally {
       await expect(d.close()).resolves.toEqual({ cleanup: [] });
     }
@@ -58,18 +58,24 @@ describe('a debugger from a program', () => {
     expect(debuggers.at(-1)?.asked.at(-1)?.command).toBe('disconnect');
   });
 
-  it('evaluates where the program allows what runs on this Mac', async () => {
-    const d = library.connect({ app: 'dev.app', allowBuild: true });
-    try {
-      await d.tool('debug_app', { action: 'break', at: 'Cart.swift:31' });
-      const lldb = debuggers.at(-1);
-      lldb?.stop({ reason: 'breakpoint', hitBreakpointIds: [1] });
-      if (lldb) lldb.answers.evaluate = () => ({ result: '3', type: 'Int', variablesReference: 0 });
-      await expect(
-        d.tool('debug_app', { action: 'evaluate', expression: 'n' }),
-      ).resolves.toMatchObject({ data: { done: 'n: Int = 3' } });
-    } finally {
-      await d.close();
-    }
+  it('is refused under APPDYNO_ASK, as a program has no person to ask, but where it allows what runs here', async () => {
+    vi.stubEnv('APPDYNO_ASK', '1');
+    const evaluated = async (allowBuild: boolean) => {
+      const d = library.connect({ app: 'dev.app', allowBuild });
+      try {
+        await d.tool('debug_app', { action: 'break', at: 'Cart.swift:31' });
+        const lldb = debuggers.at(-1);
+        lldb?.stop({ reason: 'breakpoint', hitBreakpointIds: [1] });
+        if (lldb)
+          lldb.answers.evaluate = () => ({ result: '3', type: 'Int', variablesReference: 0 });
+        const r = d.tool('debug_app', { action: 'evaluate', expression: 'n' });
+        if (allowBuild) await expect(r).resolves.toMatchObject({ data: { done: 'n: Int = 3' } });
+        else await expect(r).rejects.toMatchObject({ code: 'PERMISSION_REQUIRED' });
+        return lldb?.asked.some((a) => a.command === 'evaluate');
+      } finally {
+        await d.close();
+      }
+    };
+    expect([await evaluated(false), await evaluated(true)]).toEqual([false, true]);
   });
 });

@@ -1,11 +1,18 @@
 import type { PlatformScreen, Screen, SystemAlert } from '@appdyno/core';
 import { NODE_FLAGS, type Point, type Tree } from '@appdyno/protocol';
-import { ALLOW_POWER, approvePower } from './approval.js';
+import { ALLOW_POWER, approvePower, asksOf, powerAllowed } from './approval.js';
 import { heldTo } from './other-apps.js';
 import { byPerson, type Policy } from './policy.js';
 import { BUTTONS, LEAVES, SIDE_KEYS } from './keys.js';
 import { systemAsks } from './noticed.js';
-import { inAlert, overTheApp, powerGuard, type Input, type InputGuard } from './power.js';
+import {
+  inAlert,
+  namesControl,
+  overTheApp,
+  powerGuard,
+  type Input,
+  type InputGuard,
+} from './power.js';
 import { windowAt } from './power-tree.js';
 import type { Session } from './session.js';
 import { ToolError } from './tool.js';
@@ -115,11 +122,12 @@ export const appsGuard =
   };
 
 /** What a person can do in place of a press by name, which no look at the screen can judge. */
-const BY_NAME_AHEAD = `a press by name has no place on the screen to tell a power, emergency, erase or call control by, so each one asks; a person allows them ahead in this server's own command line: ${ALLOW_POWER}`;
+const BY_NAME_AHEAD = `a press by name has no place on the screen to tell a power, emergency, erase or call control by: tap_element looks at the screen, and goes where it is an app's own; a person allows them ahead in this server's own command line: ${ALLOW_POWER}`;
 
 /**
  * An element pressed by its words or id alone, as an iPhone's inspector does, may be any app's and any control: refused
- * where the server holds to an app, else asked of the person.
+ * where the server holds to an app, and by its words on a phone where they are those of a control left to a person; each
+ * is asked of the person under `--ask`.
  */
 async function pressedByName(policy: Policy, s: Session, name: string) {
   const held = heldTo(policy, s.appId);
@@ -134,6 +142,7 @@ async function pressedByName(policy: Policy, s: Session, name: string) {
       'POLICY_DENIED',
       byPerson(how),
     );
+  if (powerAllowed(policy, s) || (!asksOf(policy) && !namesControl(name))) return;
   await approvePower(
     policy,
     s,

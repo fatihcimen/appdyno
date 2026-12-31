@@ -18,9 +18,10 @@ const P = madeFiles(['shop.aab', 'Shop.ipa', 'shop.apk']);
  * The Apps pane's sends on a device whose installs write down what they were given, as `install` says, with the app on
  * it as `state` says, and an uninstall written down as one.
  */
-function pane(install: AppManager['install'], state = 'not_installed') {
+function pane(install: AppManager['install'], state = 'not_installed', asks?: 'person') {
   const device = new FakeDevice(nextSerial());
   const t = setup(device);
+  if (asks) t.ctx.policy.asks = asks;
   const given: unknown[][] = [];
   device.apps = {
     installs: ['apk', 'aab'],
@@ -117,10 +118,14 @@ describe("the Apps pane's install, by the op an agent calls", () => {
   it('asks in the window before a fresh install uninstalls, and on a no uninstalls nothing', async () => {
     for (const allow of [true, false]) {
       vi.stubEnv('APPDYNO_STATE_DIR', mkdtempSync(join(tmpdir(), 'appdyno-install-state-')));
-      const p = pane(async (_path, allowed) => {
-        await allowed?.('dev.shop');
-        return [];
-      }, 'running');
+      const p = pane(
+        async (_path, allowed) => {
+          await allowed?.('dev.shop');
+          return [];
+        },
+        'running',
+        'person',
+      );
       // a window stands on the device, which asks the person in its own question
       writeMirrorFile({
         pid: process.pid,

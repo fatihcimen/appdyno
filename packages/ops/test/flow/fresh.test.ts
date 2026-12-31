@@ -116,7 +116,9 @@ describe('what stands around each go at a file: its fresh, a retry, --no-setup a
       'fresh clear: the data of dev.app is cleared before the setup of each attempt at 1 file',
     );
     device.calls = [];
-    const e = await refusal(callerOf(context())('run_flow', { action: 'run', file }));
+    const e = await refusal(
+      callerOf(context([], { asks: 'person' }))('run_flow', { action: 'run', file }),
+    );
     expect(e.code).toBe('PERMISSION_REQUIRED');
     expect(e.message).toContain('manage_app clear asks the person first');
     expect(did()).toEqual([]);
@@ -138,7 +140,9 @@ describe('what stands around each go at a file: its fresh, a retry, --no-setup a
       'clear: the data of dev.other is cleared by a step of 1 file',
     ]);
     device.calls = [];
-    const e = await refusal(callerOf(context())('run_flow', { action: 'run', file }));
+    const e = await refusal(
+      callerOf(context([], { asks: 'person' }))('run_flow', { action: 'run', file }),
+    );
     expect(e.code).toBe('PERMISSION_REQUIRED');
     expect(e.message).toContain('step 2 failed: clear');
     expect(did()).toEqual(['launch dev.app']);
@@ -301,7 +305,11 @@ describe('what stands around each go at a file: its fresh, a retry, --no-setup a
       project({ cleanup: cleanup(mark) });
       const file = write('a.flow', 'app dev.app', 'launch');
       const to = join(dir, 'artifacts', 'asked');
-      const run = await callerOf(context())('run_flow', { action: 'test', file, to });
+      const run = await callerOf(context([], { asks: 'person' }))('run_flow', {
+        action: 'test',
+        file,
+        to,
+      });
       expect(run.data.verdict).toBe('FAIL');
       expect(run.text).toContain('cleanup asks the person first');
       expect(existsSync(mark)).toBe(false);

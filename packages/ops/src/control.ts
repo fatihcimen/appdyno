@@ -392,7 +392,7 @@ function simulatorOp(ctx: ServerContext) {
     name: 'manage_simulator',
     title: 'Simulators and emulators',
     description:
-      'Boot, shut down, create or download simulators and Android emulators, only when asked to. What runs: list_devices; to drive one: use_device. None is deleted, apps and data stay. A download is gigabytes: it asks the person. Returns the list or the serial.',
+      'Boot, shut down, create or download simulators and Android emulators, only when asked to. What runs: list_devices; to drive one: use_device. None is deleted, apps and data stay. A download is gigabytes. Returns the list or the serial.',
     words: {
       action:
         'systems: iOS runtimes and Android images, here and to download, with sizes; download again: progress; shutdown with no name: all this tool started',

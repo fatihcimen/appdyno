@@ -1,5 +1,5 @@
-import { callAsk, callYes, onLine } from '@appdyno/core';
-import { ASKED, DATA_LOSS, type DataLoss } from './approval-words.js';
+import { callAsk, callYes, noteInAnswer, onLine } from '@appdyno/core';
+import { ASKED, DATA_LOSS, type DataLoss, type Question } from './approval-words.js';
 import { byPerson, checkLocked, type Policy } from './policy.js';
 import type { Session } from './session.js';
 import { ToolError } from './tool.js';
@@ -8,11 +8,25 @@ import { ToolError } from './tool.js';
 const AHEAD =
   "a person allows it ahead in this server's own command line: --allow-data-loss virtual for simulators and emulators, all for every device (APPDYNO_ALLOW_DATA_LOSS)";
 
-/** Returns once the person said yes, or the policy allows it on this device; else refuses, with nothing done. */
+/**
+ * Goes ahead, or once a person said yes under `--ask`; else refuses, with nothing done. A phone is left as it is where
+ * the flag names simulators and emulators alone: who gave it meant that, asked or not.
+ */
 export async function approve(policy: Policy, s: Session, action: DataLoss, app = '', also = '') {
   checkLocked(policy, action);
   if (allows(policy.allowDataLoss, s)) return;
-  await askPerson(s, action, DATA_LOSS[action](app, also), AHEAD);
+  fenced(policy, s, action);
+  await settle(policy, s, action, DATA_LOSS[action](app, also), AHEAD);
+}
+
+/** `what` refused on a phone where the person's own flag lets data be lost on simulators and emulators alone. */
+function fenced(policy: Policy, s: Session, what: string) {
+  if (!asksOf(policy) && policy.allowDataLoss === 'virtual' && !s.device.virtual)
+    throw new ToolError(
+      `${what} is off on a real phone: this server was started with --allow-data-loss virtual`,
+      'POLICY_DENIED',
+      byPerson('by starting it with --allow-data-loss all, or with none'),
+    );
 }
 
 /**
@@ -22,7 +36,8 @@ export async function approve(policy: Policy, s: Session, action: DataLoss, app 
  */
 export async function approveBuild(policy: Policy, s: Session, project: string) {
   if (policy.allowBuild) return;
-  await askPerson(
+  await settle(
+    policy,
     s,
     'manage_app build_and_run',
     ASKED.build(project),
@@ -37,7 +52,8 @@ export async function approveBuild(policy: Policy, s: Session, project: string) 
  */
 export async function approvePrepare(policy: Policy, s: Session, what: string, command: string) {
   if (policy.allowBuild) return;
-  await askPerson(
+  await settle(
+    policy,
     s,
     what,
     ASKED.prepare(what, command),
@@ -49,8 +65,15 @@ export async function approvePrepare(policy: Policy, s: Session, what: string, c
  * A link that acts by itself and is not the selected app's own: `itms-services:` installs an app, `shortcuts:` runs a
  * shortcut. Asked of the person each time; `--allow-urls` is how one allows links ahead.
  */
-export const approveLink = (s: Session, href: string, scheme: string, app: string | undefined) =>
-  askPerson(
+export const approveLink = (
+  policy: Policy,
+  s: Session,
+  href: string,
+  scheme: string,
+  app: string | undefined,
+) =>
+  settle(
+    policy,
     s,
     `the link ${onLine(href)}`,
     ASKED.link(href, scheme, app),
@@ -78,7 +101,8 @@ export async function approveLanguage(
   language: string,
 ) {
   if (powerAllowed(policy, s)) return;
-  await askPerson(
+  await settle(
+    policy,
     s,
     `putting ${target} in ${language}`,
     ASKED.language(target, language),
@@ -92,7 +116,14 @@ export async function approveLanguage(
  */
 export async function approvePower(policy: Policy, s: Session, what: string, ahead = POWER_AHEAD) {
   if (powerAllowed(policy, s)) return;
-  await askPerson(s, what, ASKED.power(what), ahead);
+  checkLocked(policy, what);
+  if (!asksOf(policy))
+    throw new ToolError(
+      `${what}, is left to a person on a real phone: nothing was done`,
+      'POLICY_DENIED',
+      ahead,
+    );
+  await settle(policy, s, what, ASKED.power(what), ahead);
 }
 
 /** How a person lets a request go from this Mac to an address with nothing asked. */
@@ -115,7 +146,8 @@ export async function approveSend(
   checkLocked(policy, 'capture_network send');
   // the address as it goes is what a person allowed; the question shows it cleaned
   if (policy.urls?.test(url.real)) return;
-  await askPerson(
+  await settle(
+    policy,
     s,
     'capture_network send',
     ASKED[again ? 'resend' : 'send'](method, url.shown),
@@ -133,7 +165,8 @@ export async function approveCertificate(
   ca: { who: string; sha256: string; valid: string },
 ) {
   checkLocked(policy, 'set_device certificate');
-  await askPerson(
+  await settle(
+    policy,
     s,
     'set_device certificate',
     ASKED.certificate(ca.who, ca.sha256, ca.valid),
@@ -145,8 +178,8 @@ export async function approveCertificate(
  * A phone whose Settings this tool walks to send its traffic through appdyno's proxy, and to trust the proxy's CA: one
  * yes for both, for one capture, asked before anything of the phone is looked at. No flag allows it ahead.
  */
-export const approveConnect = (s: Session, name: string, ca: string) =>
-  askPerson(s, name, ASKED.connect(ca), 'no flag allows it ahead');
+export const approveConnect = (policy: Policy, s: Session, name: string, ca: string) =>
+  settle(policy, s, name, ASKED.connect(ca), 'no flag allows it ahead');
 
 /**
  * An expression a debugger evaluates runs in the app, with all the app may do, as a breakpoint's condition does. Asked of
@@ -159,7 +192,9 @@ export async function approveExpressions(policy: Policy, s: Session, app: string
   checkLocked(policy, name);
   const here = s.device.debug?.onThisMac === true;
   if (here ? policy.allowBuild : allows(policy.allowDataLoss, s)) return;
-  await askPerson(
+  if (!here) fenced(policy, s, name);
+  await settle(
+    policy,
     s,
     name,
     ASKED[here ? 'expressionsHere' : 'expressions'](app),
@@ -175,7 +210,8 @@ export async function approveExpressions(policy: Policy, s: Session, app: string
  */
 export async function approveFetch(policy: Policy, s: Session, what: string) {
   checkLocked(policy, 'manage_app install downloading a tool');
-  await askPerson(
+  await settle(
+    policy,
     s,
     'manage_app install',
     ASKED.fetch(what),
@@ -186,9 +222,9 @@ export async function approveFetch(policy: Policy, s: Session, what: string) {
 /**
  * What a new simulator or emulator is made of, downloaded to this Mac: an Android emulator and its system image from
  * Google, to make an emulator of (`create`), or a system alone (`download`), Google's or an iOS runtime from Apple.
- * Asked of the person each time, with its size and the terms the yes accepts, where it comes with any. It is about no
- * device, so the app's window, which asks of one, does not ask it, nor has its words; `--locked` refuses it before
- * anyone is asked.
+ * What comes with no terms goes ahead; terms are a person's to accept, so without `--ask` one that has any is refused.
+ * Under it the person is asked each time, with its size and the terms the yes accepts. It is about no device, so the
+ * app's window, which asks of one, does not ask it, nor has its words; `--locked` refuses it before anyone is asked.
  */
 export async function approveDownload(
   policy: Policy,
@@ -201,29 +237,69 @@ export async function approveDownload(
 ) {
   const making = action === 'create';
   checkLocked(policy, `manage_simulator ${making ? 'create downloading an emulator' : 'download'}`);
+  const name = `manage_simulator ${action}`;
+  const ahead = making
+    ? "a person makes one in appdyno's hub, by New Emulator, or in Android Studio's Device Manager"
+    : "a person downloads it in appdyno's hub, by New Simulator or New Emulator, as they make one";
+  const asks = asksOf(policy);
+  if (asks === 'nobody') throw cannotAsk(name, ahead);
+  if (!asks) {
+    if (!terms) {
+      noteInAnswer(`${what}, from ${from}: it stays until a person removes it`);
+      return;
+    }
+    throw new ToolError(
+      `${name} would download ${what} from ${from}, whose terms are a person's to accept: ${terms}. Nothing was downloaded`,
+      'PERMISSION_REQUIRED',
+      ahead,
+    );
+  }
   await askAbout(
     { serial: '', device: 'this Mac' },
-    `manage_simulator ${action}`,
+    name,
     [
       `Download ${what} from ${from}${making ? ', and make an emulator of them' : ''}`,
       terms
         ? `By saying yes you accept ${terms}`
         : 'It stays on this Mac until a person removes it',
     ],
-    making
-      ? "a person makes one in appdyno's hub, by New Emulator, or in Android Studio's Device Manager"
-      : "a person downloads it in appdyno's hub, by New Simulator or New Emulator, as they make one",
+    ahead,
   );
 }
 
 const allows = (flag: Policy['allowDataLoss'], s: Session) =>
   flag === 'all' || (flag === 'virtual' && s.device.virtual);
 
-/** The power, emergency and erase controls allowed ahead on this device, by the server's own command line. */
-export const powerAllowed = (policy: Policy, s: Session) => allows(policy.allowPower, s);
+/**
+ * Whether the power, emergency and erase controls go ahead on this device: by the server's own command line, or as a
+ * simulator's or an emulator's, whose harm ends on this Mac, where nobody is to be asked.
+ */
+export const powerAllowed = (policy: Policy, s: Session) =>
+  allows(policy.allowPower ?? (asksOf(policy) ? undefined : 'virtual'), s);
+
+/** Who is asked; a locked server asks nobody, however its policy was made. */
+export const asksOf = ({ asks, locked }: Policy) => (locked ? 'nobody' : asks);
+
+/** `name`, by the policy: ahead at once with what it costs in the answer, on the person's yes, or refused. */
+async function settle(policy: Policy, s: Session, name: string, parts: Question, ahead: string) {
+  const asks = asksOf(policy);
+  if (asks === 'nobody') throw cannotAsk(name, ahead);
+  if (asks === 'person') return askPerson(s, name, parts, ahead);
+  if (parts[2]) noteInAnswer(parts[2]);
+}
+
+/** The refusal where no one can be asked. */
+const cannotAsk = (name: string, ahead: string, why = '') => {
+  const yes = callYes();
+  return new ToolError(
+    `${name} asks the person first, and this client cannot ask${why}: nothing was done`,
+    'PERMISSION_REQUIRED',
+    yes ? `${ahead}; on the command line, ${yes}` : ahead,
+  );
+};
 
 /** The person's yes to `name`, asked as `doing` on this device and what is `lost`; else a refusal, with nothing done. */
-async function askPerson(s: Session, name: string, parts: [string, string], ahead: string) {
+async function askPerson(s: Session, name: string, parts: Question, ahead: string) {
   // as a person names it, iPhone 17 and not iPhone18,3
   const model = (await s.device.hardware().catch(() => undefined))?.model ?? s.device.hello?.model;
   const device = model ? `${model} (${s.device.serial})` : s.device.serial;
@@ -234,25 +310,18 @@ async function askPerson(s: Session, name: string, parts: [string, string], ahea
 async function askAbout(
   { serial, device }: { serial: string; device: string },
   name: string,
-  [doing, lost]: [string, string],
+  [doing, lost]: Question,
   ahead: string,
 ) {
   const ask = callAsk();
-  const yes = callYes();
-  const cannot = (why = '') =>
-    new ToolError(
-      `${name} asks the person first, and this client cannot ask${why}: nothing was done`,
-      'PERMISSION_REQUIRED',
-      yes ? `${ahead}; on the command line, ${yes}` : ahead,
-    );
-  if (!ask) throw cannot();
+  if (!ask) throw cannotAsk(name, ahead);
   // a prompt closed, or one that never came back, is no yes: and a client may answer one itself, with no person shown it
   const about = { serial, device, name, doing, lost };
   const said = await ask(`${doing} on ${device}? ${lost}.`, about).catch((e: unknown) => {
     if (!(e instanceof ToolError)) return false;
     // the app's own window: one that says what to do, as its question stands, is said so; else it could not open
     if (e.hint) throw new ToolError(e.message, e.code, `${e.hint}; or ${ahead}`);
-    throw cannot(`, nor could appdyno's window on this Mac (${e.message})`);
+    throw cannotAsk(name, ahead, `, nor could appdyno's window on this Mac (${e.message})`);
   });
   if (!said)
     throw new ToolError(

@@ -90,7 +90,7 @@ async function server(
   p: Phone,
   { answer = 'accept', policy }: { answer?: 'accept' | 'decline'; policy?: Partial<Policy> } = {},
 ) {
-  const ctx = new ServerContext({ ...DEFAULT_POLICY, ...policy }, [
+  const ctx = new ServerContext({ ...DEFAULT_POLICY, asks: 'person', ...policy }, [
     {
       list: () => Promise.resolve([{ serial: p.device.serial, state: 'device', ready: true }]),
       handles: () => true,

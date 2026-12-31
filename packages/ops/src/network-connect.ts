@@ -81,7 +81,7 @@ export async function connectPhone(
   const { serial, settings } = s.device;
   // this Mac's own file: nothing is on the phone yet
   const ca = await keptCa(keptCaHome(serial), await macName());
-  await approveConnect(s, DOING, ca.name).catch((e: unknown) => {
+  await approveConnect(policy, s, DOING, ca.name).catch((e: unknown) => {
     throw orInTheApp(e);
   });
   endPairing(s);

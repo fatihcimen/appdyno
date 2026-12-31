@@ -47,7 +47,7 @@ async function onMac(
   inApp = false,
 ) {
   const ctx = new ServerContext(
-    { ...DEFAULT_POLICY, ...policy },
+    { ...DEFAULT_POLICY, asks: 'person', ...policy },
     [
       {
         list: () => Promise.resolve([]),

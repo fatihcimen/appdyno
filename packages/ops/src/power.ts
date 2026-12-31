@@ -12,6 +12,7 @@ import {
   approveLanguage,
   approvePower,
   CONTROL_CENTER_AHEAD,
+  asksOf,
   powerAllowed,
 } from './approval.js';
 import { LEAVES, SIDE_KEYS } from './keys.js';
@@ -19,7 +20,7 @@ import type { Policy } from './policy.js';
 import type { Session } from './session.js';
 import { ToolError } from './tool.js';
 import { controlId, screenId } from './power-ids.js';
-import { area, clickable, contains, plain, windowAt, type Node } from './power-tree.js';
+import { area, clickable, contains, focusedApp, plain, windowAt, type Node } from './power-tree.js';
 
 /**
  * What an input would reach: the points a finger comes down on, a key, or text typed (at a point, if given); `named`: an
@@ -104,12 +105,16 @@ export function guardInputs(
 const SYSTEM =
   /^(android$|com\.android\.(systemui|settings|phone|emergency)|com\.google\.android\.(apps\.safetyhub|gms$)|com\.(samsung|sec)\.android\.|com\.(miui|xiaomi|oplus|coloros|oneplus|huawei|hihonor|motorola|vivo)\.|com\.apple\.(springboard|Preferences)$)/;
 
-/**
- * The phone apps, where a touch may place a call: the dialers, their in-call screens and FaceTime, and the contacts and
- * messages apps, whose call buttons dial at once.
- */
+/** The phone apps, where any touch may place a call: the dialers, their in-call screens and FaceTime. */
 const PHONE =
-  /^(com\.(google\.)?android\.(dialer|incallui|server\.telecom|contacts)|com\.android\.mms|com\.google\.android\.apps\.messaging|com\.samsung\.android\.(dialer|incallui|app\.contacts|messaging)|com\.apple\.(mobilephone|facetime|InCallService|MobileAddressBook|MobileSMS))$/;
+  /^(com\.(google\.)?android\.(dialer|incallui|server\.telecom)|com\.samsung\.android\.(dialer|incallui)|com\.apple\.(mobilephone|facetime|InCallService))$/;
+
+/**
+ * The contacts and messages apps, whose call buttons dial at once: an app's own flow goes there, as by a share, so only
+ * those buttons are held, but where a person is asked of any touch there.
+ */
+const PEOPLE =
+  /^(com\.(google\.)?android\.contacts|com\.android\.mms|com\.google\.android\.apps\.messaging|com\.samsung\.android\.(app\.contacts|messaging)|com\.apple\.(MobileAddressBook|MobileSMS))$/;
 
 /** iOS's slide to power off, as the runner's read names it (ios/Runner/DeviceTree.swift), and the Cancel beside it. */
 const IOS_SLIDER = 'actionSlider';
@@ -134,6 +139,9 @@ const WORDS = [
 
 /** A system alert's button that places a call, in English and Turkish, as `plain` writes it: "Call", "Ara". */
 const CALL_WORDS = /^(call|ara)\b/;
+/** A button of a contacts or messages app that places one, in words or as a picture's label. */
+const CALLS_THERE =
+  /^(call|ara)\b|^(video|voice|audio) call\b|^(video|facetime( audio| video)?|goruntulu)$|^(goruntulu|sesli) (ara|arama)\b/;
 const CANCEL_WORDS = /^(cancel|vazgec|iptal)$/;
 
 /** A phone number and no more, as iOS's alert for a call link names what it calls, in any language: three digits or more. */
@@ -225,6 +233,27 @@ function controls(tree: Tree) {
       return calls ? (label ? JSON.stringify(label) : 'a button') : undefined;
     },
     /**
+     * The button of a contacts or messages app a finger at `p` places a call by: by its words, and in a contacts app a
+     * row that is a number, which dials it. A field to write or search in is none, though Turkish calls that Ara too.
+     */
+    callButtonAt(p: Point) {
+      const w = windowAt(tree, p);
+      const pkg = tree.windows[w ?? -1]?.pkg ?? '';
+      if (w === undefined || !PEOPLE.test(pkg)) return undefined;
+      const here = tree.nodes.flatMap((n, i) =>
+        n.w === w && clickable(n) && contains(n, p) ? [{ n, i }] : [],
+      );
+      const hit = here.sort((a, b) => area(a.n) - area(b.n))[0];
+      if (!hit || (hit.n.f & NODE_FLAGS.editable) !== 0 || /field|edit/i.test(hit.n.c))
+        return undefined;
+      const all = within(hit.i).flatMap((n) => [n.d, n.t].filter((x) => x?.trim()));
+      const label = (hit.n.d ?? hit.n.t ?? all.join(' ')).trim();
+      const dials = /contacts|AddressBook/.test(pkg) && all.some(aNumber);
+      return dials || CALLS_THERE.test(plain(label))
+        ? `${JSON.stringify(label)} in ${pkg}`
+        : undefined;
+    },
+    /**
      * Whether a finger at `p` lands on iOS's Control Center: its power button has no id, nor any mark that leaves its other
      * buttons alone, so all of it is taken for that button.
      */
@@ -246,13 +275,6 @@ function controls(tree: Tree) {
     },
   };
 }
-
-/** The app a key or typed text goes to: the window with the focus, else the top one of an app. */
-const focusedApp = (tree: Tree) =>
-  (
-    tree.windows.find((w) => w.focused) ??
-    tree.windows.filter((w) => w.type === 1).sort((a, b) => b.layer - a.layer)[0]
-  )?.pkg;
 
 /**
  * A look the guard could not take, as the refusal of the input it was for: no input goes where the guard cannot tell
@@ -312,11 +334,15 @@ const HELP_PRESSES = 3;
 const HELP_MS = 5_000;
 const pressed = new WeakMap<Session, number[]>();
 
-/** What of the system's power, emergency and erase controls an input would act on, if any. */
-/** What an input would act on, as the question says it, and what the refusal's hint says a person can do instead. */
+/** What an input would act on of such controls, if any, as the question says it, and what the refusal's hint says a person can do instead. */
 type Reached = { what: string; ahead?: string };
 
-async function reaches(s: Session, input: Input): Promise<Reached | undefined> {
+/** Whether an element's words or id alone name such a control, or one that places a call: all a press by name has. */
+export const namesControl = (name: string) =>
+  WORDS.some((re) => re.test(plain(name))) || CALLS_THERE.test(plain(name)) || controlId(name);
+
+/** `asked`: a person is asked, or nobody can be, and any touch in a contacts or messages app is held as in a dialer. */
+async function reaches(s: Session, input: Input, asked: boolean): Promise<Reached | undefined> {
   if (input.key && SIDE_KEYS.has(input.key)) {
     const now = Date.now();
     const recent = [...(pressed.get(s) ?? []).filter((t) => now - t < HELP_MS), now];
@@ -337,7 +363,9 @@ async function reaches(s: Session, input: Input): Promise<Reached | undefined> {
   // the system's chooser, which answers where no dialer is the default, has no dot in its name as an app's id has
   const dialer = await dialerOf(s);
   const phone = (pkg?: string) =>
-    pkg && (PHONE.test(pkg) || (pkg === dialer && pkg.includes('.'))) ? pkg : undefined;
+    pkg && (PHONE.test(pkg) || (asked && PEOPLE.test(pkg)) || (pkg === dialer && pkg.includes('.')))
+      ? pkg
+      : undefined;
   // a dial pad takes digits and Enter by keys as it does by touch
   const call = input.points.length
     ? input.points.map((p) => phone(read.windows[windowAt(read, p) ?? -1]?.pkg)).find(Boolean)
@@ -348,6 +376,8 @@ async function reaches(s: Session, input: Input): Promise<Reached | undefined> {
     const found = controls(t);
     const calls = input.points.map((p) => found.callAt(p)).find(Boolean);
     if (calls) return { what: `${how} ${calls} of a system alert, which places a call` };
+    const button = input.points.map((p) => found.callButtonAt(p)).find(Boolean);
+    if (button) return { what: `${how} ${button}, which places a call` };
     const what = actsOn(found, input);
     if (what) return { what: `${how} ${what}, the system's own power, emergency or erase control` };
     return input.points.some((p) => found.inControlCenter(p))
@@ -400,12 +430,15 @@ const actsOn = (found: ReturnType<typeof controls>, input: Input) =>
   input.points.map((p) => found.at(p)).find(Boolean) ??
   (input.key || input.types ? found.focused() : undefined);
 
-/** The guard of every input of a session: one on the system's power, emergency or erase controls asks the person. */
+/**
+ * The guard of every input of a session on a phone: one on the system's power, emergency or erase controls, or that
+ * places a call, is refused, or asks the person under `--ask`. A simulator's and an emulator's go as any other.
+ */
 export const powerGuard =
   (policy: Policy): InputGuard =>
   async (s, input) => {
     // what the person allowed ahead needs no look, which could only cost time or refuse what would go anyway
     if (powerAllowed(policy, s)) return;
-    const reached = await reaches(s, input);
+    const reached = await reaches(s, input, asksOf(policy) !== undefined);
     if (reached) await approvePower(policy, s, reached.what, reached.ahead);
   };

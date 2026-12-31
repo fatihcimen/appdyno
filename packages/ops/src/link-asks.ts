@@ -35,10 +35,10 @@ export async function askOfScheme(
   const listed = policy.urls !== undefined || policy.apps.length > 0;
   if (listed || !ACTING_LINK.test(href)) return;
   const scheme = must(schemeOf(href), 'its scheme');
-  if (!app) return approveLink(s, href, scheme, app);
+  if (!app) return approveLink(policy, s, href, scheme, app);
   // a device that sends a link to the app it names and to no other, as an iPhone, has said what takes it
   const held = await openerOf(s, href, app);
   const declared = held === app ? [] : await linksOf(s, app);
   if (held === app || declared.some((l) => schemeOf(l.url) === scheme)) return;
-  await approveLink(s, href, scheme, app);
+  await approveLink(policy, s, href, scheme, app);
 }

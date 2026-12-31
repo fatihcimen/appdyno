@@ -4,6 +4,14 @@
 
 ## Yayımlanmamış
 
+### Değişenler
+
+- **appdyno artık bir şey yapmadan önce sormuyor.** Bir uygulamanın verisini silmeden, bir projeyi derlemeden, bir iPhone'u proxy'ye bağlamadan, bir isteği yeniden göndermeden, kendi başına iş yapan bir bağlantıyı açmadan ya da hata ayıklayıcının bir ifadesini çalıştırmadan önce bir kişiye sorardı. Artık ajanınızın istediğini yapar, yanıtı da neyin geri alınamayacağını söyler. `--ask` ya da `APPDYNO_ASK=1` bütün soruları geri getirir.
+- Gerçek telefonda silme ya da sıfırlama, kapatma ya da yeniden başlatma, acil arama ve arama yapma sorulmadan reddedilir ve size kalır. `--allow-power all` bunlara izin verir. Simulator'larda ve emulator'larda yapılırlar; oradaki bir dokunuş, hangisinin telefon uygulaması olduğuna bakılmasını da artık beklemez.
+- Telefonun kişiler ve mesajlar uygulamalarında yalnızca arama yapan şeyler durdurulur. Oradaki her dokunuş soruyordu.
+- `--allow-data-loss virtual` telefonun verisini yine korur: onu kaybettirecek işlem sorulmadan reddedilir. `--http` üzerinden ve `--locked` ile, hiçbir seçeneğin izin vermediği her şey eskisi gibi reddedilir; `--locked` artık sorduğu güç denetimlerini de reddeder.
+- Bir Android sistem görüntüsü ajan için indirilmez, çünkü koşullarını kabul etmek size düşer: bunu Mac uygulamasındaki **Yeni Emulator** yapar. Koşulu olmayan bir iOS çalışma ortamı indirilir.
+
 ### Düzeltilenler
 
 - Kenar çubuğu her telefonu bulunur bulunmaz listeliyor. Ne olduğunu geç söyleyen bir telefon ya da yanıt vermeyen bir iPhone aracı, Android telefonlar dahil öteki bütün cihazları bekletiyordu. Adını söyleyemeyen, örneğin kilidi henüz açılmamış bir telefona yeniden soruluyor; uygulama yeniden başlatılana kadar adının yerinde seri numarası kalmıyor.

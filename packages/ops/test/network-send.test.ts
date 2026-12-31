@@ -173,7 +173,7 @@ describe('a request sent from this Mac', () => {
   });
 
   it('asks the person first for a method that may change what its server holds, and goes with a yes', async () => {
-    const call = callerOf(context());
+    const call = callerOf(context([], { asks: 'person' }));
     await call('capture_network', { action: 'start', via: 'probe', bodies: true });
     captured('POST', '{"items":[1]}');
     const asked = await refusal(call('capture_network', { action: 'send', id: 0 }));
@@ -183,7 +183,7 @@ describe('a request sent from this Mac', () => {
     );
     expect(got).toEqual([]);
     // a person's own server, its address allowed ahead on the server's command line: no one is asked
-    const ctx = context();
+    const ctx = context([], { asks: 'person' });
     // by its address as it goes, its token too, which the question shows hidden
     Object.assign(ctx.policy, { urls: /^http:\/\/localhost:\d+\/v1\/cart\?token=abc$/ });
     const sent = await callerOf(ctx)('capture_network', { action: 'send', id: 0 });
@@ -297,7 +297,7 @@ describe('a request sent from this Mac', () => {
   });
 
   it('with no id, makes a new request of its words alone, to a host the app reached, and stands as a row of its own', async () => {
-    const call = callerOf(context());
+    const call = callerOf(context([], { asks: 'person' }));
     await call('capture_network', { action: 'start', via: 'probe', bodies: true });
     captured('GET');
     const url = `http://localhost:${port}/v2/new?q=1`;

@@ -124,8 +124,15 @@ export function policyOf(values: ServerFlags, env: NodeJS.ProcessEnv = process.e
   if (power !== undefined && power !== 'virtual' && power !== 'all')
     throw new Error(`--allow-power takes virtual or all, not ${power}`);
   const named = projectHidden();
+  // over HTTP whoever holds the token would answer its own question, so nobody is asked there, `--ask` or not
+  const asks = values.http
+    ? 'nobody'
+    : values.ask || env.APPDYNO_ASK === '1'
+      ? 'person'
+      : undefined;
   const policy: Policy = {
     ...DEFAULT_POLICY,
+    ...(asks && { asks }),
     ...(devices && { devices }),
     ...(urls && { urls }),
     apps: listOf(given('allow-apps', 'APPDYNO_ALLOW_APPS')),
@@ -181,9 +188,9 @@ function locked(policy: Policy): Policy {
   );
   if (given.length > 0)
     throw new Error(
-      `--locked refuses ${given.join(', ')} (or its variable): a locked server loses no data, builds nothing, takes no billed phone, asks before a power control and writes only in its own folders`,
+      `--locked refuses ${given.join(', ')} (or its variable): a locked server loses no data, builds nothing, takes no billed phone, touches no power control and writes only in its own folders`,
     );
-  return { ...policy, locked: true };
+  return { ...policy, asks: 'nobody', locked: true };
 }
 
 /**
@@ -261,7 +268,9 @@ export async function serveCommand(
     // either revision, as the client's first message says
     const ops = inToolsets(opsFor(ctx), listed);
     // the person who started the client is at this Mac: where it cannot ask, the app's own window does
-    serveStdio(() => createServer(ops, log, undefined, askInApp(ctx, CALL_MS), goalsOf(ctx, ops)));
+    const { asks } = ctx.policy;
+    const inApp = askInApp(ctx, CALL_MS);
+    serveStdio(() => createServer(ops, log, undefined, inApp, goalsOf(ctx, ops), asks));
     return;
   }
   const listen = listenOn(values.http);

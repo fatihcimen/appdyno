@@ -54,7 +54,13 @@ export function flowHelpers(deviceOf: () => FakeDevice, dirOf: () => string) {
       app = 'dev.app',
       env,
       updateBaselines,
-    }: { app?: string | null; env?: NodeJS.ProcessEnv; updateBaselines?: boolean } = {},
+      asks,
+    }: {
+      app?: string | null;
+      env?: NodeJS.ProcessEnv;
+      updateBaselines?: boolean;
+      asks?: 'person';
+    } = {},
   ) => {
     const provider: DeviceProvider = {
       list: () => Promise.resolve([{ serial: deviceOf().serial, state: 'device', ready: true }]),
@@ -64,6 +70,7 @@ export function flowHelpers(deviceOf: () => FakeDevice, dirOf: () => string) {
     return new ServerContext(
       {
         ...DEFAULT_POLICY,
+        ...(asks && { asks }),
         secrets,
         writeDirs: ['flows', 'shots', 'artifacts'].map((f) => join(dirOf(), f)),
       },

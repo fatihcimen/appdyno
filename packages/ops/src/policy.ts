@@ -9,6 +9,12 @@ import { ToolError } from './tool.js';
 
 /** What this server may do; set by its command line, never by a tool call. */
 export type Policy = {
+  /**
+   * What becomes of a call that loses data, runs the project's own scripts, sends a request again or changes whom the
+   * device trusts: with none it goes ahead, and its answer says what it cost. `person`, `--ask`: a person is asked first.
+   * `nobody`: refused where no flag allows it, as over HTTP, whose caller would answer its own question, and `--locked`.
+   */
+  asks?: 'person' | 'nobody';
   /** Device serials this server may drive (a pattern); others are listed but refused. */
   devices?: RegExp;
   /** Apps that may be launched and stopped; empty: any. */
@@ -32,9 +38,15 @@ export type Policy = {
    * lists, read once as the server starts: a file, as the allow lists are flags, that no call changes.
    */
   named?: Named;
-  /** What loses data goes ahead with no question asked: on simulators and emulators, or on every device. */
+  /**
+   * Where what loses data goes ahead with no question asked: on simulators and emulators, or on every device. Given as
+   * `virtual`, a phone's data is not lost at all, asked or not.
+   */
   allowDataLoss?: 'virtual' | 'all';
-  /** An input on the system's own power, emergency or erase controls goes ahead with no question asked, as above. */
+  /**
+   * Where an input on the system's own power, emergency or erase controls, or one that places a call, goes ahead: with
+   * none, on simulators and emulators, and a phone's are left to a person.
+   */
   allowPower?: 'virtual' | 'all';
   /**
    * `manage_app build_and_run` runs a project's own build on this Mac with no question asked, and `debug_app evaluate`

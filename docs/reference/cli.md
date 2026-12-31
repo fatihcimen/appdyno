@@ -30,7 +30,7 @@ appdyno --help
 
 The answer is the text an agent gets, with the same hints. `read-screen` has two more: `--raw` adds the elements, one JSON line each, and `--views` prints the app's [native views](screen.md#a-read-line-by-line).
 
-A command that loses data asks in the terminal first, and `--yes` answers it. With no terminal and no `--yes` it is refused, unless `APPDYNO_ALLOW_DATA_LOSS` or `APPDYNO_ALLOW_POWER` allows it. [What asks the person first](tools.md#what-asks-the-person-first) lists them.
+A command that loses data does it at once, and its answer says so. With `APPDYNO_ASK=1` it asks in the terminal first, and `--yes` answers it; with no terminal and no `--yes` it is then refused. [What asks the person first](tools.md#what-asks-the-person-first) lists them.
 
 ## Exit codes
 
@@ -101,7 +101,7 @@ Testing and measuring:
 This is what `appdyno <command> --help` prints. `[]` may be left out, and `...` may be given again.
 
 ```text
-appdyno mcp [--device S] [--app A] [--allow-devices RE] [--allow-apps a,b] [--allow-urls RE] [--allow-data-loss virtual|all] [--allow-power virtual|all] [--allow-write dir]... [--allow-build] [--allow-cloud] [--locked] [--toolsets core,device,apps,evidence,network,perf] [--no-other-apps] [--no-home] [--no-passcode] [--silent] [--quiet] [--takeover] [--share] [--animations on|off] [--measurements dir] [--trace-limit-gb N] [--flight-seconds N] [--full-urls] [--proxy-address IP] [--proxy-client IP] [--pool-max N] [--no-install-consent] [--accept-install-warnings] [--no-fetch] [--http 127.0.0.1:PORT]
+appdyno mcp [--device S] [--app A] [--allow-devices RE] [--allow-apps a,b] [--allow-urls RE] [--allow-data-loss virtual|all] [--allow-power virtual|all] [--ask] [--allow-write dir]... [--allow-build] [--allow-cloud] [--locked] [--toolsets core,device,apps,evidence,network,perf] [--no-other-apps] [--no-home] [--no-passcode] [--silent] [--quiet] [--takeover] [--share] [--animations on|off] [--measurements dir] [--trace-limit-gb N] [--flight-seconds N] [--full-urls] [--proxy-address IP] [--proxy-client IP] [--pool-max N] [--no-install-consent] [--accept-install-warnings] [--no-fetch] [--http 127.0.0.1:PORT]
 appdyno install [--yes] [--dry-run] [--remove] [--always-allow] [--check [--serial S]]
 appdyno update [--check]
 appdyno path [--remove]
@@ -196,18 +196,24 @@ What the server may touch:
 | `--toolsets`         | `APPDYNO_TOOLSETS`        | lists only these [groups of tools](tools.md#listing-only-some-tools), as in `core,network,perf`                                            |
 | `--locked`           |                           | for CI and a shared Mac: refuses instead of asking, and starts only with all three allow lists: see [SECURITY](../../SECURITY.md#--locked) |
 
-What goes ahead without asking a person:
+Nothing asks a person first. What each of these changes:
+
+| flag                  | variable                  | what it does                                                                                                                                           |
+| --------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--ask`               | `APPDYNO_ASK=1`           | asks a person before what loses data, runs a project's own scripts, sends a request again or acts on the device's power: see [What asks](approvals.md) |
+| `--allow-data-loss V` | `APPDYNO_ALLOW_DATA_LOSS` | with `virtual`, what loses data is done on simulators and emulators, and refused on a phone. `all`, or no flag: on every device                        |
+| `--allow-power V`     | `APPDYNO_ALLOW_POWER`     | the system's own power, emergency and erase controls, and placing a call: `virtual`, or no flag, on simulators and emulators; `all` on phones too      |
+
+What a person allows besides:
 
 | flag                        | variable                            | what it does                                                                                                                                        |
 | --------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--allow-data-loss V`       | `APPDYNO_ALLOW_DATA_LOSS`           | what loses data: on simulators and emulators with `virtual`, on every device with `all`                                                             |
-| `--allow-power V`           | `APPDYNO_ALLOW_POWER`               | the system's own power, emergency and erase controls, with the same two values                                                                      |
 | `--allow-build`             | `APPDYNO_ALLOW_BUILD=1`             | what runs on this Mac: `manage_app build_and_run`, for a project in a folder the server may write in, and `debug_app evaluate` in a simulator's app |
 | `--allow-cloud`             | `APPDYNO_ALLOW_CLOUD=1`             | a phone of [BrowserStack or TestMu](../guides/cloud-phones.md), billed by the minute                                                                |
 | `--accept-install-warnings` | `APPDYNO_ACCEPT_INSTALL_WARNINGS=1` | passes a Play Protect warning, and quotes it in the answer                                                                                          |
 | `--no-install-consent`      | `APPDYNO_NO_INSTALL_CONSENT=1`      | the other way: a person answers every prompt a phone shows on an install                                                                            |
 
-In CI, use `virtual`. `all` covers real phones: with `--allow-power all`, a touch on a phone's power-off, emergency-call or erase screen goes ahead with nobody asked. Give it only for a test phone that holds nothing you need.
+In CI, use `virtual`. With `--allow-power all`, a touch on a phone's power-off, emergency-call or erase screen goes ahead. Give it only for a test phone that holds nothing you need. Over `--http` nobody can be asked: what loses data, runs scripts or acts on the power is refused unless its flag is given, `--allow-build` for the scripts.
 
 How it behaves:
 

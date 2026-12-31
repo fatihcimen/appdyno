@@ -24,6 +24,7 @@ export const COMMANDS = {
       'allow-urls': value('RE'),
       'allow-data-loss': value('virtual|all'),
       'allow-power': value('virtual|all'),
+      ask: on,
       'allow-write': values('dir'),
       'allow-build': on,
       'allow-cloud': on,

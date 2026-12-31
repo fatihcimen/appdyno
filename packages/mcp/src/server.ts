@@ -110,7 +110,7 @@ function slim(schema: unknown): unknown {
  * own flag, as SECURITY.md has it. `inApp` is how the Mac app asks the person where the client cannot: a server a client
  * started on this Mac over stdio gives it, and over `--http` it is never asked, as that client may be on another machine.
  * `prompts`, where given, are listed and filled in beside the tools. The instructions name only the tools and prompts
- * served.
+ * served, and say by `asks` whether what loses data asks a person first, as over `--http`, where it is refused.
  */
 export function createServer(
   ops: Record<string, Op>,
@@ -118,11 +118,13 @@ export function createServer(
   http?: { client: string | undefined },
   inApp?: (question: string, about: Approval) => Promise<boolean>,
   prompts?: Prompts,
+  asks?: 'person' | 'nobody',
 ): McpServer {
   const server = new McpServer(SERVER_INFO, {
     instructions: instructionsFor(
       Object.keys(ops),
       (prompts?.list ?? []).map((p) => p.name),
+      http !== undefined || asks !== undefined,
     ),
     inputRequired: { roundTimeoutMs: ASK_MS },
     requestState: { verify: verifyRound },

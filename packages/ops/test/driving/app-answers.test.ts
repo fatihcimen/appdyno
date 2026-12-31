@@ -55,7 +55,9 @@ describe("an app's answers and links, put back", () => {
 
   it('asks the person first, as a revoke does, and a device with none to reset says so before it asks', async () => {
     const { device, sent } = answering();
-    const { call } = await connect(Object.assign(device, { virtual: false }));
+    const { call } = await connect(Object.assign(device, { virtual: false }), {
+      policy: { asks: 'person' },
+    });
     const r = await call('manage_app', { action: 'reset_permission', service: 'location' });
     expect([r.error, r.text]).toEqual([
       true,

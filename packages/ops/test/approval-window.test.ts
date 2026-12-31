@@ -18,6 +18,7 @@ import {
 } from '../src/index.js';
 import { APPROVAL_MS } from '../src/mirror/approval-window.js';
 import { CALL_MS } from '../src/context-options.js';
+import type { Policy } from '../src/index.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { checkedOps, linkedClient, opCaller, REVISIONS } from '@appdyno/testing/calls.js';
 import { fakeTimed, onFakeTime } from '@appdyno/testing/fake-time.js';
@@ -31,7 +32,7 @@ function onDevice(
   alert = vi.fn(),
   mirrorCommand?: string[],
   serial = 'asked',
-  policy = DEFAULT_POLICY,
+  policy: Policy = { ...DEFAULT_POLICY, asks: 'person' },
 ) {
   const done: string[] = [];
   const device = Object.assign(new FakeDevice(serial), {

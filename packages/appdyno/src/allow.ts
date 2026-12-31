@@ -57,6 +57,7 @@ export function policyFor(given: Allowed): ToolPolicy {
     ...(devices && { devices }),
     ...(urls && { urls }),
     ...(given.allowBuild === true && { allowBuild: true }),
+    ...(process.env.APPDYNO_ASK === '1' && { asks: 'person' as const }),
     // a program names such a phone itself, and it is reached by its name alone
     allowCloud: true,
     // off by either: the variable that turns it off for a server turns it off for a program too

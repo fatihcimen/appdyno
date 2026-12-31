@@ -264,6 +264,22 @@ it('gives a server it starts the devices and apps it keeps to, by flag, which th
   expect(allowFlags(policyOf({}, {}))).toEqual([]);
 });
 
+describe('who is asked', () => {
+  it('is nobody, with everything done, unless --ask or its variable says so', () => {
+    expect(policyOf({}, {}).asks).toBeUndefined();
+    expect(policyOf({ ask: true }, {}).asks).toBe('person');
+    expect(policyOf({}, { APPDYNO_ASK: '1' }).asks).toBe('person');
+    expect(policyOf({}, { APPDYNO_ASK: '0' }).asks).toBeUndefined();
+    expect(policyFor({}).asks).toBeUndefined();
+  });
+
+  it('is nobody over --http, where what no flag allows is refused, --ask or not', () => {
+    const http = '127.0.0.1:0';
+    expect(policyOf({ http }, {}).asks).toBe('nobody');
+    expect(policyOf({ http, ask: true }, { APPDYNO_ASK: '1' }).asks).toBe('nobody');
+  });
+});
+
 describe('--locked', () => {
   const lists = {
     locked: true,
@@ -279,6 +295,8 @@ describe('--locked', () => {
     // by the variables and the install form alike
     const env = { APPDYNO_ALLOW_DEVICES: '^emulator-', APPDYNO_FORM_ALLOW_APPS: 'a.b' };
     expect(policyOf({ locked: true, 'allow-urls': '^a:' }, env).locked).toBe(true);
+    // nor is anyone asked, by its word either
+    expect(policyOf({ locked: true, ask: true, 'allow-urls': '^a:' }, env).asks).toBe('nobody');
   });
 
   it('refuses to start with an allow list left out, naming each', () => {

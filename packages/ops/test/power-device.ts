@@ -19,7 +19,10 @@ export function middle(tree: Tree, label: string) {
   return { x: (n.b[0] + n.b[2]) / 2, y: (n.b[1] + n.b[3]) / 2 };
 }
 
-/** A device showing `screen`; a client that answers each question as `answer` says, or cannot ask. */
+/**
+ * A device showing `screen`, on a server that asks, as `--ask` has it; a client that answers each question as `answer`
+ * says, or cannot ask.
+ */
 export async function onDevice(
   screen: string | Tree,
   o: {
@@ -35,7 +38,7 @@ export async function onDevice(
   const device =
     o.device ?? Object.assign(new FakeDevice(), { virtual: o.virtual ?? true, fixture: tree });
   const ctx = new ServerContext(
-    { ...DEFAULT_POLICY, ...o.policy },
+    { ...DEFAULT_POLICY, asks: 'person', ...o.policy },
     [
       {
         list: () => Promise.resolve([{ serial: device.serial, state: 'device', ready: true }]),

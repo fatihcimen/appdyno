@@ -277,7 +277,7 @@ describe('the Network pane on a request a rule holds', () => {
 });
 
 /** A window on a capture that holds one POST to a server of this Mac, what that server got, and what was asked of a person. */
-async function sending() {
+async function sending(asks?: 'person') {
   const got: { method: string; url: string; auth: string | undefined; body: string }[] = [];
   const web = createServer((req, res) => {
     const parts: Buffer[] = [];
@@ -295,6 +295,7 @@ async function sending() {
   await new Promise<void>((r) => web.listen(0, '127.0.0.1', r));
   const port = (web.address() as AddressInfo).port;
   const t = setup(new FakeDevice());
+  if (asks) t.ctx.policy.asks = asks;
   const { dir, log } = captureFolder();
   writeControl(dir, { bodies: true, rules: [] });
   writeFileSync(
@@ -356,7 +357,7 @@ async function sending() {
 
 describe('the Network pane sending a request again from this Mac', () => {
   it('shows it cleaned, asks the window first for a POST, and sends what the editor changed with what it hid', async () => {
-    const { got, port, asked, control, told, answered, close } = await sending();
+    const { got, port, asked, control, told, answered, close } = await sending('person');
     control({ name: 'networkRepeatForm', id: 0 });
     await expect
       .poll(() => told('repeat').repeat)
@@ -412,7 +413,7 @@ describe('the Network pane sending a request again from this Mac', () => {
   });
 
   it('sends a new one with only what a person wrote, and opens it by its number', async () => {
-    const { got, port, asked, control, answered, close } = await sending();
+    const { got, port, asked, control, answered, close } = await sending('person');
     control({
       name: 'networkNew',
       url: ` http://localhost:${port}/health?deep=1 `,

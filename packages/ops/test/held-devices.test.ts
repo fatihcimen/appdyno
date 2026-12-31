@@ -38,7 +38,11 @@ function devicesOf(
       return must(devices.get(serial), serial);
     },
   };
-  const ctx = new ServerContext({ ...DEFAULT_POLICY, ...policy }, [provider], options);
+  const ctx = new ServerContext(
+    { ...DEFAULT_POLICY, asks: 'person', ...policy },
+    [provider],
+    options,
+  );
   const device = (serial: string) => must(devices.get(serial), serial);
   return { ctx, call: opCaller(checkedOps(ctx)), device, opened };
 }

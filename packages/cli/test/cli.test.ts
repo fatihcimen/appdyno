@@ -559,7 +559,7 @@ describe('a command that loses data', () => {
       open: () => device,
     };
     const ops = checkedOps(
-      new ServerContext({ ...DEFAULT_POLICY, writeDirs: [tmpdir()] }, [provider], {
+      new ServerContext({ ...DEFAULT_POLICY, asks: 'person', writeDirs: [tmpdir()] }, [provider], {
         app: 'dev.app',
       }),
     );

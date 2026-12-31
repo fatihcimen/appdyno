@@ -30,7 +30,7 @@ appdyno --help
 
 Yanıt, ajanın aldığı metindir, aynı ipuçlarıyla. `read-screen`'in iki seçeneği daha vardır: `--raw` öğeleri her biri bir JSON satırı olarak ekler, `--views` uygulamanın [yerel görünümlerini](screen.tr.md#bir-okuma-satır-satır) yazar.
 
-Veri kaybettiren bir komut önce terminalde sorar, `--yes` soruyu yanıtlar. Terminal de `--yes` de yoksa reddedilir; `APPDYNO_ALLOW_DATA_LOSS` ya da `APPDYNO_ALLOW_POWER` izin veriyorsa çalışır. Hangileri olduğu [Önce kişiye sorulanlar](tools.tr.md#önce-kişiye-sorulanlar) bölümündedir.
+Veri kaybettiren bir komut bunu hemen yapar ve yanıtında söyler. `APPDYNO_ASK=1` ile önce terminalde sorar, `--yes` soruyu yanıtlar; terminal de `--yes` de yoksa o zaman reddedilir. Hangileri olduğu [Önce kişiye sorulanlar](tools.tr.md#önce-kişiye-sorulanlar) bölümündedir.
 
 ## Çıkış kodları
 
@@ -101,7 +101,7 @@ Test ve ölçüm:
 `appdyno <command> --help` bunu yazar. `[]` verilmeyebilir, `...` yeniden verilebilir.
 
 ```text
-appdyno mcp [--device S] [--app A] [--allow-devices RE] [--allow-apps a,b] [--allow-urls RE] [--allow-data-loss virtual|all] [--allow-power virtual|all] [--allow-write dir]... [--allow-build] [--allow-cloud] [--locked] [--toolsets core,device,apps,evidence,network,perf] [--no-other-apps] [--no-home] [--no-passcode] [--silent] [--quiet] [--takeover] [--share] [--animations on|off] [--measurements dir] [--trace-limit-gb N] [--flight-seconds N] [--full-urls] [--proxy-address IP] [--proxy-client IP] [--pool-max N] [--no-install-consent] [--accept-install-warnings] [--no-fetch] [--http 127.0.0.1:PORT]
+appdyno mcp [--device S] [--app A] [--allow-devices RE] [--allow-apps a,b] [--allow-urls RE] [--allow-data-loss virtual|all] [--allow-power virtual|all] [--ask] [--allow-write dir]... [--allow-build] [--allow-cloud] [--locked] [--toolsets core,device,apps,evidence,network,perf] [--no-other-apps] [--no-home] [--no-passcode] [--silent] [--quiet] [--takeover] [--share] [--animations on|off] [--measurements dir] [--trace-limit-gb N] [--flight-seconds N] [--full-urls] [--proxy-address IP] [--proxy-client IP] [--pool-max N] [--no-install-consent] [--accept-install-warnings] [--no-fetch] [--http 127.0.0.1:PORT]
 appdyno install [--yes] [--dry-run] [--remove] [--always-allow] [--check [--serial S]]
 appdyno update [--check]
 appdyno path [--remove]
@@ -196,18 +196,24 @@ Sunucu neye dokunabilir:
 | `--toolsets`         | `APPDYNO_TOOLSETS`        | yalnızca bu [araç gruplarını](tools.tr.md#yalnızca-bazı-araçları-listelemek) listeler, `core,network,perf` gibi                           |
 | `--locked`           |                           | CI ve paylaşılan bir Mac için: sormak yerine reddeder, yalnızca üç izin listesiyle başlar: bkz. [SECURITY](../../SECURITY.tr.md#--locked) |
 
-Kişiye sorulmadan ne yapılabilir:
+Hiçbir şey önce bir kişiye sormaz. Bunların her biri neyi değiştirir:
+
+| seçenek               | değişken                  | ne yapar                                                                                                                                                                           |
+| --------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--ask`               | `APPDYNO_ASK=1`           | veri kaybettiren, projenin kendi betiklerini çalıştıran, bir isteği yeniden gönderen ya da cihazın gücüne dokunan işlemden önce bir kişiye sorar: bkz. [Ne sorar](approvals.tr.md) |
+| `--allow-data-loss V` | `APPDYNO_ALLOW_DATA_LOSS` | `virtual` ile veri kaybettiren işlemler simulator'larda ve emulator'larda yapılır, telefonda reddedilir. `all` ile ya da seçenek yokken: her cihazda                               |
+| `--allow-power V`     | `APPDYNO_ALLOW_POWER`     | sistemin güç, acil durum ve silme denetimleri ile arama yapmak: `virtual` ile ya da seçenek yokken simulator'larda ve emulator'larda; `all` ile telefonlarda da                    |
+
+Bir kişinin ayrıca izin verdikleri:
 
 | seçenek                     | değişken                            | ne yapar                                                                                                                                             |
 | --------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--allow-data-loss V`       | `APPDYNO_ALLOW_DATA_LOSS`           | veri kaybettiren işlemler: `virtual` ile simulator'larda ve emulator'larda, `all` ile her cihazda                                                    |
-| `--allow-power V`           | `APPDYNO_ALLOW_POWER`               | sistemin güç, acil durum ve silme denetimleri, aynı iki değerle                                                                                      |
 | `--allow-build`             | `APPDYNO_ALLOW_BUILD=1`             | bu Mac'te çalışan: sunucunun yazabildiği bir klasördeki proje için `manage_app build_and_run` ve bir simulator'ın uygulamasında `debug_app evaluate` |
 | `--allow-cloud`             | `APPDYNO_ALLOW_CLOUD=1`             | [BrowserStack'in ya da TestMu'nun](../guides/cloud-phones.tr.md) dakikayla ücretlenen bir telefonu                                                   |
 | `--accept-install-warnings` | `APPDYNO_ACCEPT_INSTALL_WARNINGS=1` | bir Play Protect uyarısını geçer ve yanıtta aktarır                                                                                                  |
 | `--no-install-consent`      | `APPDYNO_NO_INSTALL_CONSENT=1`      | tersi: telefonun kurulumda gösterdiği her soruyu bir kişi yanıtlar                                                                                   |
 
-CI'da `virtual` kullanın. `all` gerçek telefonları da kapsar: `--allow-power all` ile bir telefonun kapatma, acil arama ya da silme ekranındaki bir dokunuş kimseye sorulmadan yapılır. Onu yalnızca içinde ihtiyacınız olan bir şey bulunmayan bir test telefonunda verin.
+CI'da `virtual` kullanın. `--allow-power all` ile bir telefonun kapatma, acil arama ya da silme ekranındaki bir dokunuş yapılır. Onu yalnızca içinde ihtiyacınız olan bir şey bulunmayan bir test telefonunda verin. `--http` üzerinden kimseye sorulamaz: veri kaybettiren, betik çalıştıran ya da güce dokunan işlem, seçeneği verilmedikçe reddedilir; betikler için bu `--allow-build` seçeneğidir.
 
 Nasıl davranır:
 

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { clientCalls, promptTried } from '@appdyno/core';
 import type { DeviceProvider, DeviceSettings, SettingName } from '@appdyno/core';
-import { DEFAULT_POLICY, opsFor, ServerContext } from '@appdyno/ops';
+import { DEFAULT_POLICY, opsFor, ServerContext, type Policy } from '@appdyno/ops';
 import {
   Client,
   StreamableHTTPClientTransport,
@@ -20,8 +20,11 @@ const bearer = { authorization: `Bearer ${TOKEN}` };
 
 const stops: (() => Promise<void>)[] = [];
 
+/** Who holds the token would answer its own question: `appdyno mcp --http` starts with nobody to ask. */
+const OVER_HTTP: Policy = { ...DEFAULT_POLICY, asks: 'nobody' };
+
 /** A server with one fake device; the settings show whether a client's conditions went back. */
-async function serving(idleMs?: number, policy = DEFAULT_POLICY) {
+async function serving(idleMs?: number, policy = OVER_HTTP) {
   const dark = { value: 'no' };
   const settings = {
     get: () => Promise.resolve(dark.value),
@@ -283,7 +286,7 @@ describe('asking the person over HTTP', () => {
   });
 
   it("goes ahead by the person's own flag, with nothing asked", async () => {
-    const { url, device } = await serving(undefined, { ...DEFAULT_POLICY, allowDataLoss: 'all' });
+    const { url, device } = await serving(undefined, { ...OVER_HTTP, allowDataLoss: 'all' });
     const resets = vi.fn(() => Promise.resolve(3));
     Object.assign(device, { events: { ...device.events, resetKeychain: resets } });
     const client = await clientOf(url, 'asks', bearer, '2026-07-28', { elicitation: {} });

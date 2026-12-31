@@ -122,7 +122,7 @@ const emulators = () =>
 /** A server over these drivers, whose client answers a question as `answer` says. */
 function onMac(makers: Maker[], policy: Partial<Policy> = {}) {
   return new ServerContext(
-    { ...DEFAULT_POLICY, ...policy },
+    { ...DEFAULT_POLICY, asks: 'person', ...policy },
     makers.map((virtual) => ({
       list: () => Promise.resolve([]),
       handles: () => true,

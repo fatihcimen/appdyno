@@ -58,7 +58,7 @@ describe('install keeping data or fresh', () => {
 
   it('asks before a fresh install loses the data, and with no yes leaves the app as it was', async () => {
     const { log, d } = device();
-    const { call } = await connect(d);
+    const { call } = await connect(d, { policy: { asks: 'person' } });
     const r = await call('manage_app', { action: 'install', path: `${B}/a.apk`, fresh: true });
     expect(r.text).toMatch(
       /^PERMISSION_REQUIRED: manage_app uninstall asks the person first, and this client cannot ask: nothing was done/,
@@ -66,7 +66,7 @@ describe('install keeping data or fresh', () => {
     expect(log).toEqual([]);
     // an app not there loses nothing, and nothing is asked
     const none = device('dev.app', 'not_installed');
-    const quiet = await connect(none.d);
+    const quiet = await connect(none.d, { policy: { asks: 'person' } });
     expect(
       (await quiet.call('manage_app', { action: 'install', path: `${B}/a.apk`, fresh: true })).done,
     ).toBe(`installed dev.app from ${B}/a.apk`);
@@ -101,7 +101,7 @@ describe('install keeping data or fresh', () => {
         return [];
       },
     };
-    const { call } = await connect(d, { policy: { allowDataLoss: 'all' } });
+    const { call } = await connect(d, { policy: { asks: 'person', allowDataLoss: 'all' } });
     const r = await call('manage_app', { action: 'install', path: `${B}/app.aab` });
     expect(r.text).toBe(
       'PERMISSION_REQUIRED: manage_app install asks the person first, and this client cannot ask: nothing was done\nhint: a person fetches it ahead at a terminal, by appdyno tools install bundletool',
