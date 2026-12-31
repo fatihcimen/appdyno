@@ -76,6 +76,7 @@ const tree = () => {
   for (const f of VIEWER) put(`mac/Viewer/${f}`);
   put('mac/Viewer/Viewer.h');
   put('mac/App/Menu.m');
+  put('mac/App/Run.h');
   put('mac/App/appdyno.rb');
   put('mac/TextScan/TextScan.m');
   for (const f of ['SimHID', 'SimPresents', 'SimEnergy', ...HELPERS]) put(`ios/SimHelper/${f}.m`);

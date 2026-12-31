@@ -50,7 +50,7 @@ check swiftlint swiftlint lint --strict --quiet
 check ktlint ktlint --relative 'android/*/src/**/*.kt' 'android/*.kts' 'android/*/*.kts'
 check android-lint android/gradlew -p android --console=plain --quiet :agent:lintDebug :netprobe:lintRelease :fixture:lintDebug :push-fixture:lintDebug :shop:lintDebug
 
-objc=(mac/Viewer/*.m mac/Viewer/*.h mac/App/*.m mac/TextScan/*.m ios/SimHelper/*.m ios/SimHelper/*.h)
+objc=(mac/Viewer/*.m mac/Viewer/*.h mac/App/*.m mac/App/*.h mac/TextScan/*.m ios/SimHelper/*.m ios/SimHelper/*.h)
 check clang-format clang-format --dry-run --Werror "${objc[@]}"
 
 # Xcode's recommended warnings, on top of -Wall -Wextra. Here and not in the flags a user's Mac compiles with on
@@ -221,7 +221,7 @@ if [ ${#viewer_swift[@]} -gt 0 ]; then
   check viewer-swift "${swift[@]}" "${viewer_swift[@]}"
   check viewer-test-swift "${swift[@]}" -D MV_SELFTEST -Xcc -DMV_SELFTEST "${viewer_swift_test[@]}"
 fi
-compiles app "${macos[@]}" mac/App/Menu.m mac/Viewer/Updates.m mac/Viewer/Defaults.m mac/Viewer/Words*.m
+compiles app "${macos[@]}" mac/App/*.m mac/Viewer/Updates.m mac/Viewer/Defaults.m mac/Viewer/Words*.m
 compiles text-scan "${macos[@]}" mac/TextScan/TextScan.m
 compiles sim-hid clang -fobjc-arc ios/SimHelper/SimHID.m
 compiles sim-presents clang -fobjc-arc ios/SimHelper/SimPresents.m
@@ -232,7 +232,7 @@ compiles sim-helpers "${simulator[@]}" ios/SimHelper/{SimAX,SimOpen,SimAccess,Si
 analyzed() { # xcrun's words…, then one file
   queued "$@" --analyze -Xanalyzer -analyzer-output=text -o /dev/null
 }
-for f in "${viewer_test[@]}" mac/App/Menu.m mac/TextScan/TextScan.m; do analyzed "${macos[@]}" -DMV_SELFTEST "$f"; done
+for f in "${viewer_test[@]}" mac/App/*.m mac/TextScan/TextScan.m; do analyzed "${macos[@]}" -DMV_SELFTEST "$f"; done
 analyzed clang -fobjc-arc ios/SimHelper/SimHID.m
 analyzed clang -fobjc-arc ios/SimHelper/SimPresents.m
 analyzed clang ios/SimHelper/SimEnergy.m

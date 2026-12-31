@@ -586,7 +586,7 @@ describe('the table of words', () => {
       /(?:buttonWithTitle|addItemWithTitle|addButtonWithTitle|labelWithString|initWithTitle|withTitle|(?:NSButton|NSMenuItem)\(title):\s*@"([^"]+)"|(?:placeholderString|toolTip|accessibilityLabel|messageText|informativeText) = @"([^"]+)"|(?:MVText|MVWrappedText|MVPaneNote|MVPaneHeading|MVParagraph|MVFormat|MVPlaceButton|MVPlacePrimary|MVWord|caption|note|heading|line|add)\(\s*@"([^"]+)"|\badd:@"([^"]+)"/g;
     const missed: string[] = [];
     // the app's item in the menu bar says the window's words
-    for (const file of [...files, '../App/Menu.m']) {
+    for (const file of [...files, '../App/Menu.m', '../App/Run.m']) {
       if (file.startsWith('Words')) continue;
       for (const m of source(file).matchAll(shown)) {
         const word = must(m[1] ?? m[2] ?? m[3] ?? m[4], 'a word');

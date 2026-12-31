@@ -196,6 +196,7 @@ function assemble() {
   const menu = join(macos, NAME);
   // the menu says the window's words, and puts what a look for a release found as the window does
   const viewer = join(repo, 'mac/Viewer');
+  const own = readdirSync(join(repo, 'mac/App')).filter((f) => f.endsWith('.m'));
   const shared = readdirSync(viewer)
     .filter((f) => /^(Words\w*|Updates|Defaults)\.m$/.test(f))
     .map((f) => join(viewer, f));
@@ -209,7 +210,7 @@ function assemble() {
     'AppKit',
     '-o',
     menu,
-    join(repo, 'mac/App/Menu.m'),
+    ...own.map((f) => join(repo, 'mac/App', f)),
     ...shared,
   );
   sh('strip', '-x', menu);

@@ -8,6 +8,7 @@
 #import "../Viewer/Defaults.h"
 #import "../Viewer/Updates.h"
 #import "../Viewer/Words.h"
+#import "Run.h"
 #import <Cocoa/Cocoa.h>
 #import <libproc.h>
 
@@ -19,39 +20,6 @@ static NSString *const SaidNo = @"declinedUpdate";
 static NSString *const LookedAt = @"lastUpdateCheck";
 /// A look a day, by the clock on the wall: a timer of a day counts no sleep, and a laptop sleeps most of its days.
 static const NSTimeInterval kDay = 24 * 60 * 60, kHour = 60 * 60;
-
-static NSString *Command(void) {
-  return [NSBundle.mainBundle.resourcePath stringByAppendingPathComponent:@"bin/appdyno"];
-}
-
-/// `ended` is set before it runs, so that one that ends at once is heard too.
-static NSTask *Start(NSArray<NSString *> *words, id output, void (^ended)(NSTask *)) {
-  NSTask *task = [NSTask new];
-  task.terminationHandler = ended;
-  task.executableURL = [NSURL fileURLWithPath:Command()];
-  task.arguments = words;
-  task.standardInput = NSFileHandle.fileHandleWithNullDevice;
-  task.standardOutput = output;
-  task.standardError = output;
-  return [task launchAndReturnError:NULL] ? task : nil;
-}
-
-/// What a command says, whole, on the main queue, once it has ended.
-static void Ask(NSArray<NSString *> *words, void (^done)(int code, NSString *said)) {
-  NSPipe *pipe = NSPipe.pipe;
-  NSTask *task = Start(words, pipe, nil);
-  if (!task) return done(127, MVWord(@"appdyno could not be started"));
-  [pipe.fileHandleForWriting closeFile];
-  dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-    NSData *data = [pipe.fileHandleForReading readDataToEndOfFile];
-    [task waitUntilExit];
-    NSString *said = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] ?: @"";
-    int code = task.terminationStatus;
-    dispatch_async(dispatch_get_main_queue(), ^{
-      done(code, [said stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]);
-    });
-  });
-}
 
 @interface AppMenu : NSObject <NSApplicationDelegate, NSMenuDelegate>
 @end
