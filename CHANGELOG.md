@@ -25,6 +25,8 @@
 - **Changes sets a request that went wrong beside the last one like it that worked.** It took the one just before, which had often failed the same way. A line says how each ended and how much longer the later took, the response body comes first and the headers last, and **Answer Like #31…** makes a rule that gives the request that answer.
 - **The Network window's search hands the keyboard on.** Return or ↓ goes to what it found, and Esc, once it is empty, goes back to the list with its request still chosen.
 - **A request of a HAR file begins with what works on it.** Pin and **Copy Request** lead, what needs a capture is in More alone, and the window says **HAR · Read Only**. The copy of a body is **Copy Body**.
+- **Save in a rule's form goes to what is missing.** It was dim, with a line that said some field was empty or wrong. It takes you to the first such field, which says in red what it wants.
+- A long path in a request's title is broken between its parts, not in the middle of a word.
 - `capture_network` `read` with `diff` lists what differs in the response body before the request body, so that a long request leaves out none of the answer.
 - `capture_network` `rule` takes several `rules`: they go where that one rule was, in their order. It took one line, or none to take the rule out.
 

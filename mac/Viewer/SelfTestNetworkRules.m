@@ -60,6 +60,16 @@ BOOL MVRuleTried(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent, NSDi
   return turn != nil;
 }
 
+NSString *MVRuleHeldAt(MVNetworkPane *pane) {
+  NSButton *save = MVFindControl(pane.rules, @"networkRuleSave");
+  if (!save.enabled) return @"dim";
+  [save performClick:nil];
+  if (!save.enabled) return @"sent";
+  id keyed = pane.rules.window.firstResponder;
+  if ([keyed isKindOfClass:NSTextView.class] && [keyed isFieldEditor]) keyed = [keyed delegate];
+  return [keyed isKindOfClass:NSView.class] ? [keyed identifier] ?: @"no name" : @"none";
+}
+
 void MVRuleDrop(MVNetworkPane *pane) {
   [pane.rules leave:^{}];
   [MVToastOf(pane.home) leave];
@@ -258,13 +268,13 @@ static void checkSaves(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
   [pane show:holding(@[first(), second()], nil)];
   MVCheck(@"rules: a change of this window's own is not said to be another's", !rules.moved, nil);
   press(window, @"networkRuleNew");
-  MVCheck(@"rules: a new one opens as an answer of 200, to be saved once it says of what", rules.editing && [rules.form isEqual:(@{@"host": @"", @"does": @"answer", @"status": @"200"})] && !save.enabled && control(pane, @"networkRuleRemove").isHiddenOrHasHiddenAncestor, rules.form.description);
+  MVCheck(@"rules: a new one opens as an answer of 200, to be saved once it says of what", rules.editing && [rules.form isEqual:(@{@"host": @"", @"does": @"answer", @"status": @"200"})] && [MVRuleHeldAt(pane) isEqual:@"networkRuleHost"] && control(pane, @"networkRuleRemove").isHiddenOrHasHiddenAncestor, rules.form.description);
   MVRuleType(pane, @"networkRuleHost", @"a.test");
-  BOOL whole = save.enabled;
   MVRuleType(pane, @"networkRuleStatus", @"");
-  BOOL lacks = !save.enabled;
+  NSString *lacks = MVRuleHeldAt(pane);
   MVRuleType(pane, @"networkRuleStatus", @"20");
-  MVCheck(@"rules: Save is dim while a field lacks something or says what no rule can", lacks && whole && !save.enabled, [NSString stringWithFormat:@"%d %d %d", lacks, whole, save.enabled]);
+  NSString *wrong = MVRuleHeldAt(pane);
+  MVCheck(@"rules: nothing is saved while a field lacks something or says what no rule can", [lacks isEqual:@"networkRuleStatus"] && [wrong isEqual:lacks], [NSString stringWithFormat:@"%@ %@", lacks, wrong]);
   MVRuleType(pane, @"networkRuleStatus", @"200");
   press(window, @"networkRuleSave");
   MVRuleAnswered(pane, sent, YES);

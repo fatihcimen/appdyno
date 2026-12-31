@@ -25,6 +25,8 @@
 - **Farklar, ters giden bir isteği benzerlerinden çalışan sonuncunun yanına koyar.** Önceden hemen öncekini alıyordu, o da çoğu zaman aynı biçimde başarısız olmuştu. Bir satır her birinin nasıl bittiğini ve sonrakinin ne kadar uzun sürdüğünü söyler, yanıt gövdesi önce, başlıklar en sonda gelir, **#31 Gibi Yanıtla…** da isteğe o yanıtı veren bir kural yapar.
 - **Ağ penceresinin araması klavyeyi listeye geçirir.** Return ya da ↓ bulunana geçer; arama boşken Esc, seçili istek yerinde kalarak listeye döner.
 - **HAR dosyasındaki bir isteğin kartı, onda çalışanlarla başlar.** Sabitle ve **İsteği Kopyala** öndedir, yakalama gerektirenler yalnızca Diğer altındadır, pencere **HAR · Salt Okunur** der. Gövdeyi kopyalayan düğmenin adı da **Gövdeyi Kopyala** oldu.
+- **Kural formunda Kaydet, eksik olana götürür.** Önceden soluktu ve bir satır, bir alanın boş ya da yanlış olduğunu söylüyordu. Artık böyle ilk alana geçer, alan da ne istediğini kırmızıyla yazar.
+- Bir isteğin başlığındaki uzun yol, bir sözcüğün ortasından değil parçalarının arasından bölünür.
 - `capture_network` `read`, `diff` ile yanıt gövdesindeki farkları istek gövdesindekilerden önce listeler; böylece uzun bir istek yanıttan hiçbir farkı dışarıda bırakmaz.
 - `capture_network` `rule` birden çok `rules` alır: o kuralın yerine, kendi sıralarıyla geçerler. Önceden tek satır alırdı ya da kuralı çıkarmak için hiç almazdı.
 

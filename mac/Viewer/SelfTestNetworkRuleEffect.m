@@ -75,7 +75,7 @@ static void checkFollows(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *se
   note();
   MVRuleType(pane, @"networkRuleHost", @"b.test");
   note();
-  NSString *none = @"No effect yet: a field above is empty or wrong";
+  NSString *none = @"No effect yet";
   NSArray<NSString *> *want = @[none, @"a.test answers 200", @"a.test/x answers 404", none, @"a.test/x fails: Timeout", none, @"b.test/x fails: Timeout"];
   MVCheck(@"rule effect: it follows each field as it is typed or chosen, and says that a form that is no rule yet does nothing", [said isEqual:want], [said componentsJoinedByString:@" | "]);
   MVRuleDrop(pane);

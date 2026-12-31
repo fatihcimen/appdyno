@@ -115,6 +115,24 @@ static void checkTitle(void) {
     return [said hasPrefix:@"DELETE /v2/fi"] && [said hasSuffix:@"last-of-it"] && [said componentsSeparatedByString:@"…"].count == 2;
   };
   MVCheck(@"head: a long path stands on two lines at most, on one in a low card, and loses its middle", sound(cut) && two > line * 1.5 && two <= line * 2 + 4 && sound(low) && low.length < cut.length && one <= MVLineHeight(title.font) + 4 && [head.said containsString:path] && [host.stringValue isEqual:@"api.example.test:8443"], [NSString stringWithFormat:@"%@, %.0f high of lines of %.0f | %@, %.0f | %@", cut, two, line, low, one, host.stringValue]);
+  // broken between its parts, where that takes no more lines than anywhere: a part longer than a line breaks where it must
+  NSString * (^lines)(NSString *) = ^NSString *(NSString *way) {
+    show(asked(5, @"GET", @{@"url": [@"https://api.example.test" stringByAppendingString:way]}), 420, 700);
+    NSTextStorage *text = [[NSTextStorage alloc] initWithAttributedString:title.attributedStringValue];
+    NSLayoutManager *lays = [NSLayoutManager new];
+    NSTextContainer *room = [[NSTextContainer alloc] initWithSize:NSMakeSize(NSWidth(title.frame), 1000)];
+    room.lineFragmentPadding = 2;
+    [lays addTextContainer:room];
+    [text addLayoutManager:lays];
+    NSMutableArray<NSString *> *said = [NSMutableArray array];
+    [lays enumerateLineFragmentsForGlyphRange:[lays glyphRangeForTextContainer:room]
+                                   usingBlock:^(NSRect box, NSRect used, NSTextContainer *in, NSRange glyphs, BOOL *stop) {
+                                     [said addObject:[text.string substringWithRange:[lays characterRangeForGlyphRange:glyphs actualGlyphRange:NULL]]];
+                                   }];
+    return [said componentsJoinedByString:@"⏎"];
+  };
+  NSString *parts = lines(@"/v2/customers/current/subscriptions/monthly/invoices/latest"), *solid = lines([@"/v2/" stringByPaddingToLength:80 withString:@"abcdefghij" startingAtIndex:0]);
+  MVCheck(@"head: a path of two lines is broken after a part of it, and one with no part to break at fills its first line", [parts containsString:@"/⏎"] && solid.length && ![solid hasPrefix:@"GET ⏎"] && ![solid hasPrefix:@"GET /v2/⏎"], [NSString stringWithFormat:@"%@ | %@", parts, solid]);
   // wide again, all of it that has the room
   show(far, 2600, 700);
   BOOL whole = [title.stringValue isEqual:[@"DELETE " stringByAppendingString:path]];

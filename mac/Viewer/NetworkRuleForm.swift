@@ -253,6 +253,25 @@ extension RuleFormView {
     return deed == .answer ? answer.first : deed == .send ? to : host
   }
 
+  /// The first field that keeps it from being a rule, from the top, once a person has tried to save it: what each wants
+  /// is said in red then, as they meant it as done.
+  func tried() -> NSView? {
+    let problems = form.problems
+    guard let first = problems.keys.min(by: { $0.place < $1.place }) else { return nil }
+    say(problems.mapValues(\.tried))
+    switch first {
+    case .condition(let at): return conditions.field(of: at)
+    case .change(let at): return changes.field(of: at)
+    case .header(let at): return answer.field(ofHeader: at)
+    default:
+      let own: [RuleField: NSView] = [
+        .host: host, .path: path, .status: answer.first, .changes: changes, .to: to, .hold: hold, .delay: delay,
+        .times: times
+      ]
+      return own[first]
+    }
+  }
+
   /// What the capture kept of the body the rule was made of: a `part`, or `none`.
   func lacks(_ kept: String?) { answer.lacks(kept) }
 

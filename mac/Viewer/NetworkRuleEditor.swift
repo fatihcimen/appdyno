@@ -179,9 +179,9 @@ final class RuleEditor: NSStackView {
     enable()
   }
 
+  /// A form that is no rule yet can be saved too: that goes to what it lacks.
   private var canSave: Bool {
-    if off != nil || isWaiting || wrong != nil { return false }
-    return isAsText ? !text.string.trimmed.isEmpty : fields.form.problems.isEmpty
+    off == nil && !isWaiting && wrong == nil && !(isAsText && text.string.trimmed.isEmpty)
   }
 
   private func enable() {
@@ -204,6 +204,10 @@ final class RuleEditor: NSStackView {
 
   @objc func saveRule() {
     if !isOpen || !canSave { return }
+    if !isAsText, let field = fields.tried() {
+      show(field)
+      return
+    }
     // the rule as it was is set already
     if id != nil, !isChanged {
       close()
@@ -303,6 +307,13 @@ final class RuleEditor: NSStackView {
     first.scrollToVisible(first.bounds.insetBy(dx: 0, dy: -10))
   }
 
+  /// A field takes the keyboard, in sight with what it wants under it.
+  private func show(_ field: NSView) {
+    if field.acceptsFirstResponder { window?.makeFirstResponder(field) }
+    window?.layoutIfNeeded()
+    field.scrollToVisible(field.bounds.insetBy(dx: 0, dy: -30))
+  }
+
   override func cancelOperation(_: Any?) { leaveNow() }
 }
 
@@ -351,8 +362,7 @@ extension RuleEditor {
   private func sayEffect() {
     let isText = isTyped || !isInFields, form = isText ? read : fields.form
     if wrong != nil || (isText ? text.string.trimmed.isEmpty : !fields.form.problems.isEmpty) {
-      let field = "No effect yet: a field above is empty or wrong"
-      effect.tell(MVWord(isText ? "No effect yet: the text is not a rule" : field), MVQuietColor())
+      effect.tell(MVWord(isText ? "No effect yet: the text is not a rule" : "No effect yet"), MVQuietColor())
       return
     }
     let isOff = rules.contains { $0.id == id && $0.id != nil && $0.isOff }, says = form?.effect ?? ""

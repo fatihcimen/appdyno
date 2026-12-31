@@ -76,12 +76,18 @@ struct Ended {
 /// field cuts the last of its lines alone. Kept as it was cut, as a card asks for its height each time it is laid out.
 private final class NameCut {
   private struct Asked: Equatable { var name: String, font: NSFont, lines: Int, wide: CGFloat }
+  /// Where its lines are broken: after a part of it, or at any letter.
+  typealias Breaks = NSLineBreakMode
   private var asked: Asked?
-  private var cut = ""
+  private var cut = (words: "", breaks: Breaks.byCharWrapping)
   /// The most letters that may stand on two lines of the widest screen: past them nothing is measured.
   private static let most = 1500
 
-  func cut(_ name: String, _ font: NSFont, lines: Int, in wide: CGFloat, high: (String) -> CGFloat) -> String {
+  /// What stands of it on its lines, which are broken after its parts where it takes no more of them so: a path has few
+  /// places to break, and a line broken at each may leave half of one empty.
+  func cut(
+    _ name: String, _ font: NSFont, lines: Int, in wide: CGFloat, high: (String, Breaks) -> CGFloat
+  ) -> (words: String, breaks: Breaks) {
     let now = Asked(name: name, font: font, lines: lines, wide: wide)
     if now == asked { return cut }
     asked = now
@@ -90,14 +96,21 @@ private final class NameCut {
     let kept = { (many: Int) in
       String(letters.prefix(many * 2 / 5)) + "…" + String(letters.suffix(many - many * 2 / 5))
     }
-    cut = name
-    if letters.count <= Self.most, high(name) < room { return cut }
+    func laid(_ said: String) -> (String, Breaks) {
+      let isSame = lines > 1 && high(said, .byWordWrapping) <= high(said, .byCharWrapping)
+      return (said, isSame ? .byWordWrapping : .byCharWrapping)
+    }
+    cut = (name, .byCharWrapping)
+    if letters.count <= Self.most, high(name, .byCharWrapping) < room {
+      cut = laid(name)
+      return cut
+    }
     var fits = 0, over = min(letters.count, Self.most)
     while over - fits > 1 {
       let middle = (fits + over) / 2
-      if high(kept(middle)) < room { fits = middle } else { over = middle }
+      if high(kept(middle), .byCharWrapping) < room { fits = middle } else { over = middle }
     }
-    cut = kept(fits)
+    cut = laid(kept(fits))
     return cut
   }
 }
@@ -150,8 +163,6 @@ final class ChipGround: NSView {
       field.lineBreakMode = .byWordWrapping
       field.maximumNumberOfLines = 0
     }
-    // at any letter: a path has few places to break, and a line broken at each left half of one empty
-    for field in [title, gauge] { field.lineBreakMode = .byCharWrapping }
     host.cell?.wraps = false
     host.lineBreakMode = .byTruncatingMiddle
     host.maximumNumberOfLines = 1
@@ -322,10 +333,11 @@ final class ChipGround: NSView {
   @nonobjc private final func cutName(_ points: CGFloat, lines: Int, in wide: CGFloat) -> NSSize {
     let font = MVPaneFont(points, .semibold)
     if title.font != font { (title.font, gauge.font) = (font, font) }
-    let said = cut.cut(name, font, lines: lines, in: wide) { said in
-      gauge.stringValue = said
+    let (said, breaks) = cut.cut(name, font, lines: lines, in: wide) { said, breaks in
+      (gauge.lineBreakMode, gauge.stringValue) = (breaks, said)
       return fit(gauge, in: wide).height
     }
+    if title.lineBreakMode != breaks { title.lineBreakMode = breaks }
     if title.stringValue != said { title.stringValue = said }
     return fit(title, in: wide)
   }

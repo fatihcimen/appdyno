@@ -23,11 +23,32 @@ struct RuleEntry: Equatable {
 /// Where in the form something is wrong. A row of a list is named by its place in it.
 enum RuleField: Hashable {
   case host, path, condition(Int), status, header(Int), change(Int), changes, to, hold, delay, times
+
+  /// How far down the form it stands: its part, and its row in a list.
+  var place: (Int, Int) {
+    switch self {
+    case .host: (0, 0)
+    case .path: (1, 0)
+    case .condition(let at): (2, at)
+    case .status, .to, .hold: (3, 0)
+    case .header(let at), .change(let at): (4, at)
+    case .changes: (5, 0)
+    case .delay: (6, 0)
+    case .times: (7, 0)
+    }
+  }
 }
 
 /// What keeps a rule from being saved, in English: a field still to be filled, or one that says what no rule can.
 enum RuleProblem: Equatable {
   case lacks(String), wrong(String)
+
+  /// What is still to be written is in the way too, once a person has tried to save.
+  var tried: RuleProblem {
+    switch self {
+    case .lacks(let says), .wrong(let says): .wrong(says)
+    }
+  }
 }
 
 struct RuleForm: Equatable {

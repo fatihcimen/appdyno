@@ -13,6 +13,8 @@ void MVRuleType(MVNetworkPane *pane, NSString *field, NSString *words);
 void MVRuleChoose(MVNetworkPane *pane, NSString *choice, NSString *title);
 /// The parent's answer to the form as it was last asked of, once the window asks: whether it asked.
 BOOL MVRuleTried(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent, NSDictionary *said);
+/// Save pressed on a form that is no rule yet: the name of the field that has the keyboard then, or `sent`, or `dim`.
+NSString *MVRuleHeldAt(MVNetworkPane *pane);
 /// Whatever is open in the form closed, what was typed in it dropped.
 void MVRuleDrop(MVNetworkPane *pane);
 /// The parent set what was sent, or refused it.

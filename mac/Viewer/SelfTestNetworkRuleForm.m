@@ -100,7 +100,7 @@ static void checkRows(MVNetworkPane *pane) {
   MVRuleType(pane, @"networkRuleStatus", @"200");
   NSButton *add = MVFindControl(rules, @"networkRuleConditionAdd"), *save = MVFindControl(rules, @"networkRuleSave");
   for (int i = 0; i < 3; i++) [add performClick:nil];
-  BOOL lacks = !save.enabled;
+  NSString *lacks = MVRuleHeldAt(pane);
   MVRuleType(pane, @"networkRuleCondition.0.name", @"page");
   MVRuleType(pane, @"networkRuleCondition.0.value", @"2");
   MVRuleChoose(pane, @"networkRuleCondition.1.kind", @"Operation");
@@ -108,13 +108,49 @@ static void checkRows(MVNetworkPane *pane) {
   MVRuleChoose(pane, @"networkRuleCondition.2.kind", @"Header");
   MVRuleType(pane, @"networkRuleCondition.2.name", @"X-Api");
   MVRuleType(pane, @"networkRuleCondition.2.value", @"2*");
-  BOOL wrong = !save.enabled;
+  NSString *wrong = MVRuleHeldAt(pane);
   MVRuleType(pane, @"networkRuleCondition.1.value", @"GetCart");
   NSArray *all = @[@{@"is": @"query", @"name": @"page", @"value": @"2"}, @{@"is": @"operation", @"value": @"GetCart"}, @{@"is": @"header", @"name": @"X-Api", @"value": @"2*"}];
-  BOOL whole = save.enabled && [rules.form[@"conditions"] isEqual:all];
+  BOOL whole = [rules.form[@"conditions"] isEqual:all];
   [MVFindControl(rules, @"networkRuleCondition.0.remove") performClick:nil];
   BOOL fewer = [rules.form[@"conditions"] isEqual:[all subarrayWithRange:NSMakeRange(1, 2)]];
-  MVCheck(@"rule form: a condition is a row, by what it is; one that lacks its name or says no operation keeps Save dim, and one taken out is gone", lacks && wrong && whole && fewer, [NSString stringWithFormat:@"%d %d %d %d %@", lacks, wrong, whole, fewer, rules.form]);
+  MVCheck(@"rule form: a condition is a row, by what it is; one that lacks its name or says no operation is not saved, and has the keyboard, and one taken out is gone", [lacks isEqual:@"networkRuleCondition.0.name"] && [wrong isEqual:@"networkRuleCondition.1.value"] && whole && fewer, [NSString stringWithFormat:@"%@ %@ %d %d %@", lacks, wrong, whole, fewer, rules.form]);
+}
+
+/// How a note of the form is written: red, quiet, or none.
+static NSString *inkOf(NSView *form, NSString *words) {
+  if ([form isKindOfClass:NSTextField.class] && [((NSTextField *)form).stringValue isEqual:words]) return [((NSTextField *)form).textColor isEqual:MVRed()] ? @"red" : @"quiet";
+  for (NSView *part in form.subviews) {
+    NSString *ink = part.hidden ? @"none" : inkOf(part, words);
+    if (![ink isEqual:@"none"]) return ink;
+  }
+  return @"none";
+}
+
+/// Save on a form that is no rule yet goes to the first field in its way, from the top, and what that wants is red then.
+static void checkSaveGoes(MVNetworkPane *pane) {
+  MVNetworkRules *rules = pane.rules;
+  newRule(pane);
+  NSString *lacks = @"Write a host, or * for every host", *before = inkOf(rules, lacks);
+  NSMutableArray<NSString *> *went = [NSMutableArray arrayWithObject:MVRuleHeldAt(pane)];
+  NSString *after = inkOf(rules, lacks);
+  MVRuleType(pane, @"networkRuleHost", @"a.test");
+  MVRuleType(pane, @"networkRuleStatus", @"999");
+  [MVFindControl(rules, @"networkRuleConditionAdd") performClick:nil];
+  MVRuleType(pane, @"networkRulePath", @"x");
+  [went addObject:MVRuleHeldAt(pane)];
+  MVRuleType(pane, @"networkRulePath", @"/x");
+  [went addObject:MVRuleHeldAt(pane)];
+  MVRuleType(pane, @"networkRuleCondition.0.name", @"page");
+  [went addObject:MVRuleHeldAt(pane)];
+  MVRuleChoose(pane, @"networkRuleDoes", @"Send to Another Host");
+  MVRuleType(pane, @"networkRuleDelay", @"soon");
+  [went addObject:MVRuleHeldAt(pane)];
+  MVRuleType(pane, @"networkRuleTo", @"b.test");
+  [went addObject:MVRuleHeldAt(pane)];
+  NSArray<NSString *> *want = @[@"networkRuleHost", @"networkRulePath", @"networkRuleCondition.0.name", @"networkRuleStatus", @"networkRuleTo", @"networkRuleDelay"];
+  MVCheck(@"rule form: Save goes to the first field that keeps it from being a rule, from the top, and what it lacks is red once a person has tried", [went isEqual:want] && [before isEqual:@"quiet"] && [after isEqual:@"red"], [NSString stringWithFormat:@"%@ | %@, then %@", [went componentsJoinedByString:@" "], before, after]);
+  MVRuleDrop(pane);
 }
 
 /// A body: what is wrong with its JSON by its line, and a file in its place.
@@ -222,6 +258,7 @@ void MVCheckNetworkRuleForms(NSString *fixtures) {
   checkRoundTrip(pane, fixtures);
   checkDoes(pane);
   checkRows(pane);
+  checkSaveGoes(pane);
   MVRuleDrop(pane);
   [pane openRules];
   checkBody(pane);

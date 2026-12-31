@@ -95,6 +95,8 @@ final class RuleAnswer: NSStackView, NSTextFieldDelegate, NSTextViewDelegate {
   /// Its first field, for the keyboard.
   var first: NSView { status }
 
+  func field(ofHeader at: Int) -> NSView { headers.field(of: at) }
+
   private func edited() {
     saySelf()
     onEdit?()

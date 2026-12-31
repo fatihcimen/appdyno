@@ -404,6 +404,12 @@ final class RuleRows: NSStackView, NSTextFieldDelegate {
     field.currentEditor()?.selectedRange = NSRange(location: field.stringValue.utf16.count, length: 0)
   }
 
+  /// The field a row asks for first: its name, or its value where it has none.
+  func field(of at: Int) -> NSView {
+    guard rows.indices.contains(at) else { return self }
+    return rows[at].chosen.name == nil ? rows[at].value : rows[at].name
+  }
+
   @objc private func addRow() {
     unfold()
     append(RuleEntry(kind: kinds.first?.key ?? ""))
