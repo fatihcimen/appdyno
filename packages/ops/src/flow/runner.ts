@@ -27,6 +27,7 @@ import type { Answers } from '../answers.js';
 import { asStepBegan } from '../app-death.js';
 import { overApp } from '../between.js';
 import type { ServerContext } from '../context.js';
+import { pastPerson } from '../mirror/takeover.js';
 import { checkApp } from '../policy.js';
 import { LOOKS_ONLY, showSelector } from '../step-schemas.js';
 import { selectorOf } from '../checks.js';
@@ -319,7 +320,8 @@ export function flowRunner(
 
   // the run's failure is read from what these throw, and a replay from code has no op around it
   const executor = (s: Session, was: Was, at: Place): Executor => ({
-    prepare: (st) => {
+    prepare: async (st) => {
+      await pastPerson(ctx, s.device.serial).catch(refused);
       Object.assign(was, {
         ...asStepBegan(s, s.fresh?.foreground),
         since: was.began,

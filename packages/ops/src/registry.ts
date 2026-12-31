@@ -1,4 +1,10 @@
-import { callSignal, namingDevices, reportProgress, type DeviceQueue } from '@appdyno/core';
+import {
+  callDeadline,
+  callSignal,
+  namingDevices,
+  reportProgress,
+  type DeviceQueue,
+} from '@appdyno/core';
 import { z } from 'zod';
 import { activityFor } from './activity.js';
 import { sayingStops } from './debug/answers.js';
@@ -12,9 +18,10 @@ import { runLanes } from './flow/test-lanes.js';
 import { runTests, type TestOptions } from './flow/test-run.js';
 import { reportFor } from './report.js';
 import { stepsFor, type Steps } from './steps.js';
-import { KIND_NAMES, NO_DEVICE } from './tool-kinds.js';
+import { BESIDE_A_PERSON, KIND_NAMES, NO_DEVICE } from './tool-kinds.js';
 import { ownReach } from './writes.js';
 import { sayingLeftovers } from './leftovers.js';
+import { heldByPerson, sayingPerson } from './mirror/takeover.js';
 import { lockedHintOff } from './passcode.js';
 import { redact, type Policy } from './policy.js';
 import { givenUp, onlyReads, refused, ToolError, type Op } from './tool.js';
@@ -31,19 +38,25 @@ const everyOp = (
 
 /**
  * An op that acts waits for the one before it: a tap sent with another aimed at the screen before the first, and landed
- * where its ref had been on the screen the first opened. One that only reads runs beside them.
+ * where its ref had been on the screen the first opened. One that only reads runs beside them. And one that acts waits
+ * for a person who took the device over, before its turn and as it comes.
  */
-const inTurn = (queue: DeviceQueue, op: Op): Op =>
+const inTurn = (ctx: ServerContext, queue: DeviceQueue, op: Op): Op =>
   onlyReads(op)
     ? op
     : {
         ...op,
-        handler: (args) => {
+        handler: async (args) => {
           if (holding.getStore() === queue || op.readsOnly?.(args)) return op.handler(args);
+          const by = callDeadline();
+          const held = () => (BESIDE_A_PERSON.has(op.name) ? undefined : heldByPerson(ctx, by));
+          const before = held();
+          if (before) await before();
           if (queue.busy)
             reportProgress('waiting its turn: an action this client sent before it still runs');
           return queue
-            .run(() => {
+            .run(async () => {
+              await held()?.();
               // a call its client gave up while it waited does nothing
               if (callSignal()?.aborted) throw givenUp(op.name);
               return holding.run(queue, () => op.handler(args));
@@ -154,7 +167,10 @@ function build(ctx: ServerContext) {
       op.name,
       hiding(
         ctx,
-        sayingLeftovers(ctx, naming(ctx, onDevice(ctx, inTurn(ctx.acting, recorder.wrap(op))))),
+        sayingLeftovers(
+          ctx,
+          naming(ctx, onDevice(ctx, sayingPerson(ctx, inTurn(ctx, ctx.acting, recorder.wrap(op))))),
+        ),
       ),
     ]),
   );

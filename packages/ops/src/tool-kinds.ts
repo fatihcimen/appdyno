@@ -25,6 +25,13 @@ const MOVES_THE_APP_NAMES = [
   'set_device',
   'run_flow',
 ] as const;
+const BESIDE_A_PERSON_NAMES = [
+  'use_device',
+  'record_session',
+  'show_mirror',
+  'ask_person',
+  'manage_simulator',
+] as const;
 const NO_DEVICE_NAMES = ['use_device', 'list_devices', 'manage_simulator'] as const;
 
 /** Every name of the lists here, for registry.ts to hold to the tools there are. */
@@ -34,6 +41,7 @@ export const KIND_NAMES = [
   ...NOT_ACTION_NAMES,
   ...BY_STEP_NAMES,
   ...MOVES_THE_APP_NAMES,
+  ...BESIDE_A_PERSON_NAMES,
   ...NO_DEVICE_NAMES,
 ] as const;
 
@@ -55,6 +63,12 @@ export const notAStepOfAReport = (name: string, args: unknown) =>
 
 /** No action of a flow, as they pick the device, film it or run the recording; nor is what a report leaves out. */
 export const NOT_ACTIONS: ReadonlySet<string> = new Set(NOT_ACTION_NAMES);
+
+/**
+ * Tools a person who took the device over does not hold up, as they touch nothing on it. manage_simulator names its own
+ * device, and waits for that one's person before it is shut down.
+ */
+export const BESIDE_A_PERSON: ReadonlySet<string> = new Set(BESIDE_A_PERSON_NAMES);
 
 /**
  * Tools that take no `device`: use_device names its own, list_devices lists every one, and manage_simulator names

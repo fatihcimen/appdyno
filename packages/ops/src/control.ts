@@ -27,6 +27,7 @@ import type { ServerContext } from './context.js';
 import { refuseOwnInside } from './data-inside.js';
 import { checkVirtual, namedVirtual, RanAs, ranAsFile, virtuals } from './device-names.js';
 import { emptyFolder, refusePulled } from './pulled.js';
+import { pastPerson } from './mirror/takeover.js';
 import { byPerson, checkApp, checkCreate, checkLocked, noApp, type Policy } from './policy.js';
 import { AppOut, VirtualOut } from './schemas.js';
 import type { Session } from './session.js';
@@ -325,6 +326,8 @@ async function shutDownVirtual(ctx: ServerContext, device: string | undefined, m
   const selected = targets
     .filter(({ d }) => (d.serial ?? d.id) === ctx.selected)
     .map(({ d }) => d.name);
+  // none of them goes from under a person who took it over
+  for (const { d } of targets) await pastPerson(ctx, d.serial ?? d.id);
   const restored: string[] = [];
   const failed: string[] = [];
   for (const { d, on } of targets) {

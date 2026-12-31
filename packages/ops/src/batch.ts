@@ -24,6 +24,7 @@ import { ActionOut, DoneOut } from './schemas.js';
 import type { Done } from './step-call.js';
 import { LOOKS_ONLY, MAX_WAIT_MS, Read, showSelector, Step } from './step-schemas.js';
 import { hintWithScreen, type Steps } from './steps.js';
+import { pastPerson } from './mirror/takeover.js';
 import { NO_DEVICE, NOT_A_STEP } from './tool-kinds.js';
 import {
   ACT,
@@ -276,6 +277,7 @@ export function stepsOp(
         try {
           throwIfCancelled('run_steps');
           reportProgress(`step ${i + 1} of ${plan.length}: ${name}`);
+          await pastPerson(ctx, s.device.serial);
           if (p.op) {
             // an image asked for at a step is that step's evidence, even of a screen that has not changed
             if (name === 'take_screenshot') s.pictured();
