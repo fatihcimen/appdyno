@@ -294,9 +294,11 @@ static NSString *_Nullable lineIn(NSString *said) {
 /// the recording's lines come.
 - (void)chose:(nullable MVRow *)row {
   // with no step yet, what makes one; with steps, how to name one
-  _naming.stringValue = MVWord(_steps.rows.count ? @"Click a step to name it: a measure keeps its numbers by the name." : @"No steps yet. Press Record, then click the device: each click is a step here.");
-  // one instruction a state: while it records, its line says what Stop does; a failure's details open take its room
-  _naming.hidden = _steps.rows.count && (row != nil || _replaying || _on || _failure.open);
+  _naming.stringValue = MVWord(_steps.rows.count ? @"Click a step to name it: a measure keeps its numbers by the name." : _on ? @"No steps yet. Click the device: each click is a step here."
+                                                                                                                              : @"No steps yet. Press Record, then click the device: each click is a step here.");
+  // one instruction a state: while it records, its line says what Stop does; a failure's details open take its room; and as
+  // a recording starts there is nothing to do yet
+  _naming.hidden = _steps.rows.count ? row != nil || _replaying || _on || _failure.open : _starting;
   // an empty list takes no room: what makes a step stands under the heading
   _steps.hidden = !_steps.rows.count;
   _filler.hidden = !_steps.hidden;

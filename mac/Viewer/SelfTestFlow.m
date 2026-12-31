@@ -363,6 +363,13 @@ void MVCheckFlow(void) {
   NSTextField *naming = [pane valueForKey:@"_naming"];
   NSView *steps = [pane valueForKey:@"_steps"];
   MVCheck(@"flow: no steps yet says how to make them", !naming.hidden && steps.hidden && [naming.stringValue isEqual:MVWord(@"No steps yet. Press Record, then click the device: each click is a step here.")], naming.stringValue);
+  [pane show:@{@"starting": @YES}];
+  BOOL waits = naming.hidden;
+  [pane show:@{@"on": @YES,
+               @"saves": @"to the Desktop"}];
+  BOOL click = !naming.hidden && [naming.stringValue isEqual:MVWord(@"No steps yet. Click the device: each click is a step here.")];
+  [pane show:@{}];
+  MVCheck(@"flow: once Record is pressed it says to click the device, and to press Record no more", waits && click && [naming.stringValue containsString:MVWord(@"Record")], [NSString stringWithFormat:@"%d %d %@", waits, click, naming.stringValue]);
   [pane chooseClick:@"copy"];
   MVCheck(@"flow: a click can copy", [pane.clickDoes isEqual:@"copy"], nil);
   [pane chooseClick:@"assert"];
