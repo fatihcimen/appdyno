@@ -38,6 +38,19 @@ void MVFlowOpenMenu(NSButton *button);
 /// A save panel on `window` for the YAML of the flow `flow`, beside it by default: `then` takes the file chosen.
 void MVFlowPickYaml(NSWindow *window, NSString *flow, void (^then)(NSString *file));
 
+/// The element under the pointer, on a card, and what a click on the device does there.
+@interface MVFlowPointer : NSStackView
+/// What a click does instead of touching the device; nil: it touches. `onChoose` is called as it is chosen.
+@property(nonatomic, readonly, nullable) NSString *does;
+@property(nonatomic, copy, nullable) void (^onChoose)(void);
+- (void)choose:(NSString *)does;
+/// The element as the parent says it; and what the card says of it now.
+- (void)show:(NSDictionary *)element;
+@property(nonatomic, readonly) NSString *shown;
+/// Its words wrap in a pane this wide.
+- (void)wrapAt:(CGFloat)wide;
+@end
+
 /// All a failed replay said, as an agent reads it, under Details: as tall as its lines at its width, which a short window
 /// takes but for its first two, the rest a scroll away; a selection copies all of it.
 @interface MVFlowDetail : NSScrollView
