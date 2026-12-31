@@ -62,7 +62,7 @@ Ekranınızda bir hata mı var? [Sorun giderme](guides/troubleshooting.tr.md) on
 | [Loglar ve crash'ler](reference/logs.tr.md)                  | hangi cihazdan ne okunduğu                                              |
 | [Hata ayıklayıcı](reference/debugger.tr.md)                  | çalışan bir uygulama neden çöktü, dondu ya da yanlış değer gösteriyor   |
 | [Simulator ve emulator'lar](reference/virtual-devices.tr.md) | başlatmak, hafifletmek, indirmek ve paylaşmak                           |
-| [Kişiye sorulanlar](reference/approvals.tr.md)               | nasıl sorulduğu ve nasıl önceden izin verileceği                        |
+| [Hemen yapılanlar](reference/approvals.tr.md)                | telefonun reddettikleri ve önce size soran `--ask`                      |
 | [Ayrıntılarıyla güvenlik](reference/security-details.tr.md)  | her sınır neyi tutar, bir yakalama neyi görür, ne indirilir             |
 | [Komut satırı](reference/cli.tr.md)                          | her komut, sunucunun seçenekleri ve değişkenleri                        |
 | [Flow dosyaları](reference/flow-files.tr.md)                 | bir `.flow`'un her adımı, seçeneği ve denetimi                          |
@@ -87,6 +87,7 @@ Ekranınızda bir hata mı var? [Sorun giderme](guides/troubleshooting.tr.md) on
 
 | sayfa                                     | ne için okunur                                                                 |
 | ----------------------------------------- | ------------------------------------------------------------------------------ |
+| [1.7'den 1.8'e](guides/upgrade-1.8.tr.md) | soruları geri getirmek ya da onlarsız telefonun verisini korumak               |
 | [1.4'ten 1.5'e](guides/upgrade-1.5.tr.md) | bir flow'un `audit` adımını ve bir bulgunun `rule` alanını okuyan kodu taşımak |
 | [1.3'ten 1.4'e](guides/upgrade-1.4.tr.md) | bir CI adımını kapının 3 çıkış koduna uydurmak                                 |
 | [1.2'den 1.3'e](guides/upgrade-1.3.tr.md) | 1.3'ün araç adlarına geçmek                                                    |

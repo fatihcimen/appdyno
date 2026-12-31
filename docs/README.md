@@ -62,7 +62,7 @@ An error on your screen? [Troubleshooting](guides/troubleshooting.md) goes by it
 | [Logs and crashes](reference/logs.md)                         | what is read from which device                                       |
 | [The debugger](reference/debugger.md)                         | why a running app crashed, hangs or shows a wrong value              |
 | [Simulators and emulators](reference/virtual-devices.md)      | start, slim down, download and share                                 |
-| [What asks the person](reference/approvals.md)                | how it asks, and how to allow it ahead                               |
+| [What goes ahead](reference/approvals.md)                     | what a phone refuses, and `--ask`, which asks you first              |
 | [Security in detail](reference/security-details.md)           | what each limit holds, what a capture can see, what is fetched       |
 | [Command line](reference/cli.md)                              | every command, and the server's flags and variables                  |
 | [Flow files](reference/flow-files.md)                         | every step, option and check of a `.flow`                            |
@@ -87,6 +87,7 @@ An error on your screen? [Troubleshooting](guides/troubleshooting.md) goes by it
 
 | page                                     | read it to                                                         |
 | ---------------------------------------- | ------------------------------------------------------------------ |
+| [From 1.7 to 1.8](guides/upgrade-1.8.md) | have the questions back, or keep a phone's data without them       |
 | [From 1.4 to 1.5](guides/upgrade-1.5.md) | move a flow's `audit` step, and code that reads a finding's `rule` |
 | [From 1.3 to 1.4](guides/upgrade-1.4.md) | move a CI step to the gate's exit code 3                           |
 | [From 1.2 to 1.3](guides/upgrade-1.3.md) | move to the tool names of 1.3                                      |

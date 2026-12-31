@@ -52,7 +52,7 @@ npx -y appdyno install --always-allow
 | Gemini CLI                               | appdyno'nun girdisine `"trust": true`                                                    |
 | başka her istemci                        | hiçbir şey: bir araçtan önce soruyorsa araçlara istemcinin kendi penceresinde izin verin |
 
-`--yes` tek başına bunu hiç yazmaz. appdyno'nun kendi soruları kalır: veri kaybettirmeden, bir bağlantıyla uygulama kurmadan ya da arama yapmadan önce yine sorar ve [her birinin kendi bayrağı vardır](../reference/approvals.tr.md).
+`--yes` tek başına bunu hiç yazmaz. appdyno, onu `--ask` ile başlatmadıysanız, kendisi hiçbir şey sormaz: [hemen yapılanlar](../reference/approvals.tr.md).
 
 ## Çalıştığını doğrulayın
 

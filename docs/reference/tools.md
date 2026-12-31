@@ -40,7 +40,7 @@ Each is also [a command](cli.md), and a call in [the library](library.md). What 
 |                                 | `compare_performance` | gate runs against a baseline, or query a kept trace                          |
 | [Replaying](#replaying)         | `run_flow`            | record a flow, replay it with no model, export it                            |
 
-Coming from an older version: [from 1.2](../guides/upgrade-1.3.md), [from 1.3](../guides/upgrade-1.4.md), [from 1.4](../guides/upgrade-1.5.md).
+Coming from an older version: [from 1.2](../guides/upgrade-1.3.md), [from 1.3](../guides/upgrade-1.4.md), [from 1.4](../guides/upgrade-1.5.md), [from 1.7](../guides/upgrade-1.8.md).
 
 ## How a call runs
 

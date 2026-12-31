@@ -13,7 +13,7 @@ Then restart your client: a running MCP server keeps the old code until its clie
 
 The Mac app updates itself: Check for Updates, in the Appdyno menu.
 
-Moving to a new minor version may need a change in your flows or CI: [1.5](upgrade-1.5.md), [1.4](upgrade-1.4.md), [1.3](upgrade-1.3.md).
+Moving to a new minor version may need a change in your flows or CI: [1.8](upgrade-1.8.md), [1.5](upgrade-1.5.md), [1.4](upgrade-1.4.md), [1.3](upgrade-1.3.md).
 
 ## What it does, by how you installed
 

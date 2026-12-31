@@ -52,7 +52,7 @@ npx -y appdyno install --always-allow
 | Gemini CLI                       | `"trust": true` in appdyno's entry                                            |
 | any other                        | nothing: if it asks before a tool, allow the tools in the client's own window |
 
-`--yes` alone never writes it. appdyno's own questions stay: it still asks before it loses data, installs an app from a link or places a call, and [each has a flag of its own](../reference/approvals.md).
+`--yes` alone never writes it. appdyno asks nothing of its own, unless you start it with `--ask`: [what goes ahead](../reference/approvals.md).
 
 ## Check that it works
 

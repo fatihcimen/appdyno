@@ -52,6 +52,8 @@ appdyno read-screen --device emulator-5554
 
 Code `POLICY_DENIED`. The device, app, link or folder is outside what the server was started with. No call can widen that: change `--allow-devices`, `--allow-apps`, `--allow-urls` or `--allow-write` where the server starts, and restart it.
 
+`is left to a person on a real phone`: erasing, powering off, restarting and calling are yours on a phone. Do it by hand, or start the server with `--allow-power all`. `is off on a real phone`: the server was started with `--allow-data-loss virtual`, which keeps a phone's data.
+
 ## DEVICE_LOCKED
 
 The phone is locked behind its passcode, so nothing was read or touched. Unlock it by hand, and ask again.
@@ -153,7 +155,11 @@ This device cannot do it, and the hint says what to use instead. [What each plat
 
 ### PERMISSION_REQUIRED
 
-It waits for a person: a call that would lose data, a build, a link that asks. Answer the question in the client or in the Mac app. For runs nobody watches, allow it when the server starts: [What asks the person first](../reference/tools.md#what-asks-the-person-first).
+It needs a person, and the hint says for what.
+
+- An Android emulator or system image comes with Google's terms. Make the emulator in the Mac app, by **New Emulator**.
+- A server started with `--ask` got no yes. Answer the question in the client or in the Mac app, or start the server without `--ask`.
+- Over `--http` nobody can be asked. Allow it when the server starts: [The flags](../reference/approvals.md#be-asked-first).
 
 ## A flow run fails
 

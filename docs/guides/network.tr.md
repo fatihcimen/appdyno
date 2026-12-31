@@ -126,7 +126,7 @@ Birçok hatayı birden denemek için bkz. [Uygulamanın ağını bilerek bozmak]
 { "action": "send", "id": 42, "edit": ["body={\"amount\":10}"] }
 ```
 
-POST gibi, sunucuda bir şeyi değiştirebilecek bir metot önce size sorar.
+Hemen gider, POST gibi sunucuda bir şeyi değiştirebilecek bir metotla da. Önce size sorulması için sunucuyu `--ask` ile başlatın.
 
 ## Bulduğunuzu saklayın
 

@@ -54,6 +54,7 @@ From adb 37 and Android 17 a paired phone joins by itself on a network it trusts
 - **Push.** A debuggable build that includes Firebase Messaging takes a push as a real FCM message, with no Firebase project or key. Any other build takes `tapped` only, and the answer says what the rest need: [Push notifications](../reference/push-and-links.md#push-notifications).
 - **Conditions.** A slow network holds for a phone's downloads, on Android 13 and later. A fingerprint, an incoming call, an SMS and the sensors are an emulator's alone.
 - **App data.** `transfer_files` downloads and replaces the data of a debuggable build.
+- **What is left to you.** Erasing the phone, powering it off or restarting it, an emergency call and placing a call are refused, with no question: [What a real phone refuses](../reference/approvals.md#what-a-real-phone-refuses).
 - **What is refused.** Each is refused with the reason: [What each platform can do](../reference/tools.md#what-each-platform-can-do).
 
 ## Next

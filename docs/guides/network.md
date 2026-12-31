@@ -126,7 +126,7 @@ To try many failures at once, see [Break an app's network on purpose](network-fa
 { "action": "send", "id": 42, "edit": ["body={\"amount\":10}"] }
 ```
 
-A method that may change something on the server, as a POST, asks you first.
+It goes at once, also by a method that may change something on the server, as a POST. Start the server with `--ask` to be asked first.
 
 ## Keep what you found
 

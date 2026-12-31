@@ -52,6 +52,8 @@ appdyno read-screen --device emulator-5554
 
 Kodu `POLICY_DENIED`. Cihaz, uygulama, bağlantı ya da klasör, sunucunun başlatıldığı sınırların dışında. Hiçbir çağrı bunu genişletemez: sunucunun başladığı yerde `--allow-devices`, `--allow-apps`, `--allow-urls` ya da `--allow-write` seçeneğini değiştirin ve onu yeniden başlatın.
 
+`is left to a person on a real phone`: telefonda silmek, kapatmak, yeniden başlatmak ve arama yapmak size kalır. Elle yapın ya da sunucuyu `--allow-power all` ile başlatın. `is off on a real phone`: sunucu, telefonun verisini koruyan `--allow-data-loss virtual` ile başlatılmış.
+
 ## DEVICE_LOCKED
 
 Telefon parolasının arkasında kilitli, bu yüzden hiçbir şey okunmadı, hiçbir şeye dokunulmadı. Kilidi elle açın ve yeniden isteyin.
@@ -153,7 +155,11 @@ Bu cihaz bunu yapamaz; ipucu bunun yerine ne kullanılacağını söyler. Tablon
 
 ### PERMISSION_REQUIRED
 
-Bir kişiyi bekliyor: veri kaybettirecek bir çağrı, bir build, soran bir bağlantı. Soruyu istemcide ya da Mac uygulamasında yanıtlayın. Kimsenin izlemediği çalıştırmalar için sunucu başlarken izin verin: [Önce kişiye sorulanlar](../reference/tools.tr.md#önce-kişiye-sorulanlar).
+Bir kişi gerekiyor; ipucu ne için olduğunu söyler.
+
+- Bir Android emulator'ı ya da system image'ı Google'ın koşullarıyla gelir. Emulator'ı Mac uygulamasında **Yeni Emulator** ile yapın.
+- `--ask` ile başlatılmış bir sunucuya evet denmedi. Soruyu istemcide ya da Mac uygulamasında yanıtlayın ya da sunucuyu `--ask` olmadan başlatın.
+- `--http` üzerinden kimseye sorulamaz. Sunucu başlarken izin verin: [Bayraklar](../reference/approvals.tr.md#önce-size-sorulsun).
 
 ## Bir flow çalıştırması başarısız
 

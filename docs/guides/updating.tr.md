@@ -13,7 +13,7 @@ Ardından istemcinizi yeniden başlatın: çalışan bir MCP sunucusu, istemcisi
 
 Mac uygulaması kendini günceller: Appdyno menüsünde Güncellemeleri Denetle.
 
-Yeni bir alt sürüme geçmek flow'larınızda ya da CI'ınızda bir değişiklik isteyebilir: [1.5](upgrade-1.5.tr.md), [1.4](upgrade-1.4.tr.md), [1.3](upgrade-1.3.tr.md).
+Yeni bir alt sürüme geçmek flow'larınızda ya da CI'ınızda bir değişiklik isteyebilir: [1.8](upgrade-1.8.tr.md), [1.5](upgrade-1.5.tr.md), [1.4](upgrade-1.4.tr.md), [1.3](upgrade-1.3.tr.md).
 
 ## Nasıl kurduğunuza göre ne yapar
 

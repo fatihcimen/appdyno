@@ -94,6 +94,7 @@ Böyle belirtilen bir profil olduğu gibi kullanılır, hiç yeniden yapılmaz: 
 - **Push.** APNs kurulana kadar gerçek bir iPhone push almaz; yanıt bunu söyler. Onu bir kişi `appdyno push setup apns` ile kurar: [Push bildirimleri](../reference/push-and-links.tr.md#push-bildirimleri).
 - **Ayarlar.** Runner; Web Denetçisi'ni, Otomatik Kilit'i, AssistiveTouch'ı ve telefonun dilini Ayarlar uygulamasında bir insanın yaptığı gibi ayarlar ve her birini eski haline döndürür.
 - **Kilitli bir telefon.** Kaydedilmiş bir parola kilitli bir cihazı açar. Yalnızca yazılarak kaydedilir, cihazın kendi kilit ekranında girilir ve hiçbir şey onu geri okumaz.
+- **Size kalanlar.** Telefonu silmek, kapatmak ya da yeniden başlatmak, acil arama ve arama yapmak sorulmadan reddedilir: [Gerçek bir telefonun reddettikleri](../reference/approvals.tr.md#gerçek-bir-telefonun-reddettikleri).
 - **Reddedilenler.** Native view'lar, biyometri, uçak modu ve anahtar zinciri nedeniyle birlikte reddedilir: [Her platform neyi yapabilir](../reference/tools.tr.md#her-platform-neyi-yapabilir).
 - **Canlı görüntü.** iPhone'un canlı görüntüsü deneyseldir; Apple'ın belgelenmemiş, değişebilecek servislerine dayanır.
 
