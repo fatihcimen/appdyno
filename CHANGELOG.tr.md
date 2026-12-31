@@ -4,9 +4,13 @@
 
 ## Yayımlanmamış
 
-appdyno 1.8.0 ile ajanınız size sormadan çalışır: her adımını görür, istediğiniz an cihazı devralır, işiniz bitince geri verirsiniz. Ajanınız istediğinizi yapar ve geri alınamayanı söyler; gerçek telefonda silme, yeniden başlatma ve arama sizde kalır. Başka cihaza geçtiğinizde telefon bağlı kalır, görüntüsü duran kendiliğinden geri gelir. Ağ penceresi ters giden her şeyi **Sorunlar** altında sayar, yeni **Testler** sayfası da yakaladığınız hatayı bir teste dönüştürür.
+appdyno 1.8.0'da ajanınız size sormadan çalışır: her adımını görür, istediğiniz an cihazı devralır, işiniz bitince geri verirsiniz. Ajanınız istediğinizi yapar ve geri alınamayanı söyler; gerçek telefonda silme, yeniden başlatma ve arama sizde kalır. Başka cihaza geçtiğinizde telefon bağlı kalır, görüntüsü duran kendiliğinden geri gelir. Ağ penceresi ters giden her şeyi **Sorunlar** altında sayar, yeni **Testler** sayfası da yakaladığınız hatayı bir teste dönüştürür.
 
-**1.7'den geçiyorsanız:** ajanınız artık veri silme, derleme ve istek göndermeden önce sormaz. Mac uygulamasında **Ayarlar › Genel**'deki **Veri silmeden ya da derlemeden önce bana sor** ya da `--ask` soruları geri getirir. Yapay zekâ istemcinizin de sormaması için `appdyno install` komutunu bir kez daha çalıştırın. Gerisi [1.7'den yükseltme](docs/guides/upgrade-1.8.tr.md) sayfasında.
+### Uyumluluğu bozan değişiklikler
+
+- **Ajanınız artık** veri silmeden, derlemeden ya da istek göndermeden önce **sormaz.** Mac uygulamasında **Ayarlar › Genel**'deki **Veri silmeden ya da derlemeden önce bana sor** ya da `--ask` soruları geri getirir.
+- **`appdyno install`, yapay zekâ istemcinizin** her araçtan önceki **sorusunu da kapatır.** Daha önce eklediğiniz bir istemci için bir kez daha çalıştırın; `--ask-each-tool` soruyu açık bırakır.
+- Gerçek telefonda silme, yeniden başlatma ve arama reddedilir. Gerisi [1.7'den yükseltme](docs/guides/upgrade-1.8.tr.md) sayfasında.
 
 ### Eklenenler
 

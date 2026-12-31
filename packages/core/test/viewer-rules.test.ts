@@ -109,7 +109,9 @@ describe("the window's corners", () => {
         .filter((round) => !ROUND.includes(round))
         .map((round) => `${l.file}:${l.at} ${round}`),
     );
-    expect(off.filter((l) => ![...MARKS, ...DRAWN].includes(l.split(':')[0]!))).toEqual([]);
+    expect(off.filter((l) => ![...MARKS, ...DRAWN].includes(l.slice(0, l.indexOf(':'))))).toEqual(
+      [],
+    );
   });
 });
 

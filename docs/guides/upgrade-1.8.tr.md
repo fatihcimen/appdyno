@@ -4,7 +4,7 @@
 
 appdyno, 1.8.0'dan itibaren ajanınızın istediğini size sormadan yapar. Bu sayfa neyin değiştiğini ve soruların nasıl geri geleceğini anlatır.
 
-**appdyno artık bir şey yapmadan önce sormuyor.** 1.7'ye kadar bir uygulamanın verisini silmeden, bir projeyi derlemeden, bir iPhone'u proxy'ye bağlamadan ya da bir isteği yeniden göndermeden önce size sorardı. 1.8.0'dan itibaren ajanınızın istediğini yapar; yanıtı neyin silindiğini ya da değiştiğini söyler.
+1.7'ye kadar bir uygulamanın verisini silmeden, bir projeyi derlemeden, bir iPhone'u proxy'ye bağlamadan ya da bir isteği yeniden göndermeden önce size sorardı. Artık yanıtı neyin silindiğini ya da değiştiğini söyler.
 
 - **Soruları geri istiyorsanız** Mac uygulamasında **Ayarlar › Genel**'deki **Veri silmeden ya da derlemeden önce bana sor**'u açın; o Mac'teki her sunucu için geçerlidir. Ya da tek bir sunucuyu `--ask` ile başlatın veya `APPDYNO_ASK=1` ayarlayın.
 - **Gerçek telefonda dört şey hâlâ size kalır** ve sorulmadan reddedilir: silme ya da sıfırlama, kapatma ya da yeniden başlatma, acil arama ve arama yapma. `--allow-power all` bunlara izin verir.

@@ -6,7 +6,11 @@
 
 appdyno 1.8.0 lets your agent work without stopping to ask: you see every step it takes, take the device when you want, and hand it back. Your agent does what you asked and says what cannot be undone, while erasing, restarting or calling on a real phone stays with you. A phone you leave for another stays connected, and one whose picture stopped comes back by itself. The Network window counts everything that went wrong under **Problems**, and a new page, **Tests**, makes a test of the bug you caught.
 
-**If you update from 1.7:** your agent now clears data, builds and sends requests without asking. **Ask me before data is lost or a build runs** in the Mac app's **Settings › General**, or `--ask`, brings the questions back. Run `appdyno install` once more so that your AI client stops asking too. [Upgrading from 1.7](docs/guides/upgrade-1.8.md) has the rest.
+### Breaking
+
+- **Your agent no longer asks** before it clears data, builds or sends a request. **Ask me before data is lost or a build runs** in the Mac app's **Settings › General**, or `--ask`, brings the questions back.
+- **`appdyno install` turns off your AI client's own question** before each tool. Run it once more for a client you added before; `--ask-each-tool` leaves the question on.
+- On a real phone, erasing, restarting and calling are refused. [Upgrading from 1.7](docs/guides/upgrade-1.8.md) has the rest.
 
 ### Added
 
