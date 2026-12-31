@@ -25,6 +25,7 @@ import { windowViews } from './window-views.js';
 import { windowNetwork } from './window-network.js';
 import { windowSends } from './window-sends.js';
 import { windowSettings } from './settings.js';
+import { stateFile } from './state-file.js';
 import { windowSweep } from './window-sweep.js';
 import { windowTakeover } from './window-takeover.js';
 import { windowUndo } from './window-undo.js';
@@ -155,6 +156,7 @@ export class Parent {
     };
     let said = '';
     let live = false;
+    const keep = stateFile();
     const own = this.o.knownAs?.(serial) ?? (await this.hardware(serial, device));
     const named = this.o.nameOf?.(serial);
     const hardware = own && named ? { ...own, name: named } : own;
@@ -260,7 +262,7 @@ export class Parent {
         }
         // a stop is the end of its file; a status written after would look like a mirror
         if (status.state !== 'stopped')
-          writeMirrorFile({ ...file, status, ...(this.unseen.has(serial) && { kept: true }) });
+          keep({ ...file, status, ...(this.unseen.has(serial) && { kept: true }) });
         // what a window was told is gone with a viewer that came up again
         if (status.state === 'live' && !live) {
           this.pair?.again(serial);

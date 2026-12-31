@@ -73,6 +73,7 @@ Yayın önce uzak masaüstü profilini ister, yapılandırmaya göre 20 ile 60 M
 iki uç da onu tuttuğu anda diskten kaldırılır. Paketlerdeki bir boşluk, bir anahtar görüntü gelene kadar görüntüyü tutar: donma olur, asla
 bozuk görüntü olmaz. En çok üç görüntü bekler; ötesinde biri atılır ve bu da görüntüyü bir anahtar görüntüye kadar tutar.
 `show_mirror stats`, yayın başladığından beri `lostPackets`, `latePackets`, `heldPictures` ve `droppedPictures` değerlerini verir.
+Sayıları en çok 10 s eskidir: bir pencere dosyasını durum değiştiğinde hemen, yalnızca sayılar için 10 s'de bir yazar.
 
 Bir yayının teklifi, telefondan, varsayılan bir saatlik süre yerine, bizden 30 s boyunca rapor gelmezse yayını bitirmesini ister: doğrudan
 öldürülen bir süreç telefonun yayınını 28 ile 30 s arasında açık bıraktı, tek çalıştırmada, göstergesini de onunla birlikte. Başlattığımız yayınlar hatırlanır,

@@ -138,6 +138,37 @@ it('asks a device what it is only where the list does not know it: an iPhone tak
   await parent.stopAll('done');
 });
 
+it('writes its file for what changed at once, and for the numbers of each second every 10 s', async () => {
+  const { parent, says } = parentOf();
+  await parent.open('S');
+  const say = must(says.get('S'), "the window's words");
+  const numbers = (shown: number) => say({ op: 'stats', decoded: 0, shown });
+  const kept = () => liveMirror('S')?.status;
+  let now = Date.now();
+  const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
+  try {
+    // the first are told at once: a caller reads "no numbers yet" until then
+    numbers(1);
+    expect(kept()?.stats).toMatchObject({ shown: 1 });
+    for (let s = 2; s <= 9; s++) {
+      now += 1_000;
+      numbers(s);
+    }
+    expect(kept()?.stats).toMatchObject({ shown: 1 });
+    now += 2_000;
+    numbers(11);
+    expect(kept()?.stats).toMatchObject({ shown: 11 });
+    // a person's touch is told with the second it was in, as it always was
+    now += 1_000;
+    say({ op: 'touch', p: 0, x: 0.5, y: 0.5 });
+    numbers(12);
+    expect(kept()).toMatchObject({ stats: { shown: 12 }, touchedAt: expect.any(Number) as number });
+  } finally {
+    clock.mockRestore();
+    await parent.stopAll('done');
+  }
+});
+
 it("says in its file where a device stands in the hub's window, which no other process may end for one device", async () => {
   const alone = parentOf().parent;
   await alone.open('S');

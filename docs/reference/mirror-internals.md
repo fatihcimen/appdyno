@@ -73,6 +73,7 @@ in 4:2:0, if a phone refuses it or `--quality standard` asks. Pictures go to the
 disk as soon as both ends hold it. A gap in the packets holds the picture until a key picture comes: a freeze, never
 garbage. Three pictures wait at most, and past them one is dropped, which also holds the picture until a key.
 `show_mirror stats` has `lostPackets`, `latePackets`, `heldPictures` and `droppedPictures`, since the stream began.
+Its numbers are at most 10 s old: a window writes its file at once for a change of state, and every 10 s for numbers alone.
 
 A stream's offer asks the phone to end it after 30 s with no report from us, in place of its default hour: a process killed
 outright left the phone's stream for 28 to 30 s, one run, and its indicator with it. Streams we started are remembered,
