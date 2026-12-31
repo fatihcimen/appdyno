@@ -28,9 +28,13 @@ export const NATIVE_PARTS = {
   netprobe: { repo: 'android/netprobe/build/outputs/apk/release', packaged: 'android' },
   /** The Mac's programs as a release built them, for both kinds of Mac, and in CARRIED the sources each is of. */
   helpers: { repo: '.app-build/helpers', packaged: 'mac' },
+  /** The sample shop as a release builds it, and in SAMPLES what each build of it is. */
+  samples: { repo: '.app-build', packaged: 'samples' },
 } as const;
 /** In the folder of `helpers`: the `nativeId` of what each program there was built from, by its name. */
 export const CARRIED = 'prebuilt.json';
+/** In the folder of `samples`: the file for an Android device and the one for a simulator, each with its sha256. */
+export const SAMPLES = 'samples.json';
 type NativePart = keyof typeof NATIVE_PARTS;
 
 const here = dirname(fileURLToPath(import.meta.url));
