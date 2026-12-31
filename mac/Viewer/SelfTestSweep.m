@@ -282,7 +282,7 @@ static void fill(MVWindow *window, NSInteger pane) {
                                   @"reset": @YES,
                                   @"app": @"appdyno fixture"}];
     [window.inspector.logs show:@{@"op": @"logs",
-                                  @"lines": @[@{@"text": @"I Fixture: started"}, @{@"text": @"E Fixture: the feed failed to load", @"level": @"error"}]}];
+                                  @"lines": @[@{@"text": @"Fixture: started", @"level": @"info"}, @{@"text": @"Fixture: the feed failed to load", @"level": @"error"}]}];
   }
 }
 
