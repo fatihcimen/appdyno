@@ -110,6 +110,9 @@ enum TestsGoal: String {
     return waits == .slower ? from ?? "measure-before" : nil
   }
 
+  /// Whether a build is measured on that device now, whatever app and measure the page has chosen since.
+  func measures(_ serial: String) -> Bool { told[serial]?.doing?.hasPrefix("measure-") == true }
+
   /// One begun with the build that is there now, or gone on with by measuring the new one.
   func compare(from step: String?) {
     if comparing != nil { return }

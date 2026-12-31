@@ -288,6 +288,48 @@ static NSString *listed(MVHub *hub) {
   return [said componentsJoinedByString:@"|"];
 }
 
+/// A measure has the device to itself: a list of its apps would be read over the agent it waits to be gone.
+static void checkMeasuredAlone(MVHub *hub, MVTestsHeard *heard) {
+  MVTestsPane *tests = hub.testsPane;
+  NSDictionary *ipad = MVTestsDevice(@"SIM-E", @"iPad", @"running"), *phone = MVTestsDevice(@"SIM-D", @"iPhone 16", @"running");
+  NSString *after = MVWord(@"The apps are read once the measure ends.");
+  // around the tests of another runner, begun by the page's own button, which needs an app
+  [tests chooseApp:@"com.acme.news" folder:@""];
+  [tests openPage:@"slower"];
+  MVPressTests(hub, @"testsMeasures");
+  [heard forget];
+  MVPressTests(hub, @"run:measure");
+  BOOL began = [[heard asked:@"run"][@"name"] isEqual:@"measure"];
+  [hub showClients:@{@"run": @{@"name": @"measure", @"started": @YES, @"command": @"appdyno measure"}}];
+  [tests openPage:@"front"];
+  [heard forget];
+  MVPressTests(hub, @"appList");
+  BOOL alone = ![heard asked:@"apps"];
+  [tests fillDevice:phone];
+  BOOL other = [[heard asked:@"apps"][@"device"] isEqual:@"SIM-D"];
+  [heard forget];
+  [tests fillDevice:ipad];
+  BOOL back = ![heard asked:@"apps"] && [listed(hub) isEqual:after];
+  [hub showClients:@{@"run": @{@"name": @"measure", @"code": @0}}];
+  BOOL ended = [[heard asked:@"apps"][@"device"] isEqual:@"SIM-E"];
+  MVCheck(@"tests: a device is not asked for its apps while it is measured, another is, and it is once the measure ends", began && alone && other && back && ended, [NSString stringWithFormat:@"%d %d %d %d %d %@", began, alone, other, back, ended, listed(hub)]);
+  // one of a comparison's two builds
+  NSMutableDictionary *view = [@{@"path": @"check_slowdown",
+                                 @"title": @"Did this change slow it down?",
+                                 @"dir": @"/x",
+                                 @"steps": @[],
+                                 @"doing": @"measure-before"} mutableCopy];
+  [hub showPath:@{@"serial": @"SIM-E", @"view": view}];
+  [heard forget];
+  MVPressTests(hub, @"appList");
+  alone = ![heard asked:@"apps"];
+  [view removeObjectForKey:@"doing"];
+  [hub showPath:@{@"serial": @"SIM-E", @"view": view}];
+  ended = [[heard asked:@"apps"][@"device"] isEqual:@"SIM-E"];
+  [hub showPath:@{@"serial": @"SIM-E"}];
+  MVCheck(@"tests: nor while a comparison measures a build on it", alone && ended, [NSString stringWithFormat:@"%d %d", alone, ended]);
+}
+
 /// The apps are the chosen device's own, by their names, and nothing a person chose is changed by a list that comes late.
 static void checkApp(MVHub *hub, MVTestsHeard *heard) {
   MVTestsPane *tests = hub.testsPane;
@@ -333,6 +375,7 @@ static void checkApp(MVHub *hub, MVTestsHeard *heard) {
   [heard forget];
   MVPressTests(hub, @"appList");
   MVCheck(@"tests: a device that comes to run is asked for its apps, and the list opened asks again", now && [[heard asked:@"apps"][@"device"] isEqual:@"SIM-E"] && heard.asks.count == 1, heard.asks.description);
+  checkMeasuredAlone(hub, heard);
   [tests fillDevice:MVTestsDevice(@"SIM-A", @"iPhone 17", @"running")];
   [tests chooseApp:@"com.acme.news" folder:@""];
 }

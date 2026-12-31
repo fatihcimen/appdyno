@@ -12,6 +12,9 @@ import AppKit
   var onFree: (() -> Void)?
   /// The runs under way, by name: a page says so of one whose row it has not made yet.
   private(set) var underWay: Set<String> = []
+  /// The device measured now around the tests of another runner.
+  var measured: String? { underWay.contains("measure") ? measuredOn : nil }
+  private var measuredOn: String?
   private let subject: TestsSubject
   private var sheet: MVRunSheet?
   /// What the run in lanes last asked, for Run Anyway.
@@ -63,6 +66,7 @@ import AppKit
     case "timeline": return chosen.merging(["seconds": "30"]) { $1 }
     case "measure":
       onFree?()
+      measuredOn = subject.serial
       return chosen
     default: return chosen
     }

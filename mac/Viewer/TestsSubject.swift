@@ -107,8 +107,13 @@ enum TestsReading { case notRead, reading, read, unread }
     appOn = key
   }
 
+  /// Whether the device chosen is measured now, which it has to be alone for: its apps are read once that is over.
+  var isMeasured: () -> Bool = { false }
+  private(set) var owesApps = false
+
   func askApps() {
-    guard runs, let serial else { return }
+    owesApps = runs && isMeasured()
+    guard runs, !owesApps, let serial else { return }
     if reading != .read { reading = .reading }
     MVAskClients("apps", ["device": serial])
   }
@@ -132,6 +137,7 @@ enum TestsReading { case notRead, reading, read, unread }
   /// What the list of apps says where it has none to show yet, or not all of them.
   var appsSaid: String? {
     if !runs { return MVWord("Start the device to see its apps.") }
+    if owesApps, reading != .read { return MVWord("The apps are read once the measure ends.") }
     return switch reading {
     case .notRead, .reading: MVWord("Reading the apps") + "…"
     case .unread: MVWord("The device did not answer. Try again.")

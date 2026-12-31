@@ -45,6 +45,10 @@ private let slides = 12.0
     }
     subject.onType = { [weak self] in self?.refresh() }
     subject.onDevice = { [weak self] in self?.onDevice?($0) }
+    subject.isMeasured = { [weak self] in
+      guard let self, let serial = subject.serial else { return false }
+      return runs.measured == serial || goals.measures(serial)
+    }
     subject.onOpen = { [weak self] in self?.show($0) }
     subject.onRecord = { [weak self] in
       guard let self, let device = subject.device else { return }
@@ -74,6 +78,7 @@ private let slides = 12.0
 
   /// Every page made so far, as things now are.
   @nonobjc private final func refresh() {
+    if subject.owesApps { askApps() }
     runs.refresh()
     goals.refresh()
     front.refresh()

@@ -53,6 +53,7 @@ const MVWordRow MVWordTableTests[] = {
     {"Compare Another Build", "Başka Bir Derlemeyi Karşılaştır"},
     {"Install it yourself, or give your agent the file.", "Kendiniz kurun ya da dosyayı ajanınıza verin."},
     {"Start the device to see its apps.", "Uygulamalarını görmek için cihazı başlatın."},
+    {"The apps are read once the measure ends.", "Uygulamalar ölçüm bitince okunur."},
     {"Measures restart the app.", "Ölçüm uygulamayı yeniden başlatır."},
     {"Install the new build first", "Önce yeni derlemeyi kurun"},
     {"Other measurements", "Diğer ölçümler"},

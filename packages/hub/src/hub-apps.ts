@@ -4,7 +4,8 @@ import { frontApp, testRunner } from './controls.js';
 /**
  * The apps of a device as the App menu of Tests lists them, read as its page asks: the one in front, where it is a
  * person's own, then theirs, then the rest that has a name, which a phone takes seconds to list and which comes by
- * itself after. Nothing waits for it, and asks that come while one is read are that one's.
+ * itself after. Nothing waits for it, and asks that come while one is read are that one's. The device is let go of once
+ * they are read: a connection kept would keep an Android's one UI automation from a measure or another runner.
  */
 export function hubApps(
   deviceOf: (serial: string) => Device,
@@ -17,8 +18,9 @@ export function hubApps(
   });
 
   const read = async (serial: string) => {
+    let device: Device | undefined;
     try {
-      const device = deviceOf(serial);
+      device = deviceOf(serial);
       const rest = device.apps.listApps(true).catch(() => []);
       const { app, mine, apps } = await frontApp(device);
       const said = { of: serial, ...(mine && { front: app }), own: apps.map(named) };
@@ -32,6 +34,8 @@ export function hubApps(
       tell({ apps: { ...said, listed: listed.map(named) } });
     } catch {
       tell({ apps: { of: serial, unread: true } });
+    } finally {
+      device?.close(true);
     }
   };
 

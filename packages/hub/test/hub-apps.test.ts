@@ -25,6 +25,7 @@ function setup(front = 'com.acme.shop') {
     serial: 'A',
     foreground: vi.fn(() => Promise.resolve(front)),
     apps: { listApps },
+    close: vi.fn(),
   };
   const told: Record<string, unknown>[] = [];
   const ask = hubApps(
@@ -92,6 +93,25 @@ describe("a device's apps, for the App menu of Tests", () => {
     expect(t.told.at(-1)?.apps).toMatchObject({ own: [{}, {}], listed: [] });
   });
 
+  // a connection left open kept an Android's one UI automation for as long as the hub ran: no measure could begin
+  it('let go of the device once all are read, or where they could not be', async () => {
+    const t = setup();
+    let rest: (apps: AppEntry[]) => void = () => undefined;
+    const own = await t.listApps(false);
+    t.device.apps.listApps = vi.fn((every: boolean) =>
+      every ? new Promise<AppEntry[]>((done) => (rest = done)) : Promise.resolve(own),
+    );
+    const asked = t.ask('A');
+    await vi.waitFor(() => expect(t.told).toHaveLength(1));
+    expect(t.device.close).not.toHaveBeenCalled();
+    rest([]);
+    await asked;
+    expect(t.device.close.mock.calls).toEqual([[true]]);
+    t.device.apps.listApps = vi.fn(() => Promise.reject(new Error('the device went')));
+    await t.ask('A');
+    expect(t.device.close.mock.calls).toEqual([[true], [true]]);
+  });
+
   it('are read by the hub itself as its window asks, and its services are not asked', async () => {
     const folder = mkdtempSync(join(tmpdir(), 'appdyno-state-'));
     vi.stubEnv('APPDYNO_STATE_DIR', folder);
@@ -100,7 +120,6 @@ describe("a device's apps, for the App menu of Tests", () => {
     const open = () =>
       Object.assign(device, {
         hardware: () => Promise.resolve({ platform: 'android', controls: [], model: 'SM-S918B' }),
-        close: () => Promise.resolve(),
       }) as unknown as Device;
     const ctx = new ServerContext(
       DEFAULT_POLICY,
