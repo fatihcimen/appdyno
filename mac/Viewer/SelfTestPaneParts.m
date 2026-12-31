@@ -9,6 +9,7 @@
 #import "Place.h"
 #import "RowCopy.h"
 #import "SelfTest.h"
+#import "SelfTestColumn.h"
 #import "SelfTestNetworkCompare.h"
 #import "WindowParts.h"
 #import "Words.h"
@@ -337,6 +338,7 @@ static void checkListsInLine(void) {
 }
 
 void MVCheckPaneParts(void) {
+  MVCheckColumn();
   checkListsInLine();
   checkReadGround();
   checkSections();

@@ -32,6 +32,7 @@
 #import "NetworkScope.h"
 #import "NetworkSources.h"
 #import "Open.h"
+#import "PaneFrame.h"
 #import "Paths.h"
 #import "Place.h"
 #import "Readings.h"

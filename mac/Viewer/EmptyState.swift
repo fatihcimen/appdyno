@@ -8,6 +8,7 @@ import AppKit
 private struct EmptyLook {
   let widest, mark, underMark, underWords: Double
   let title, words: MVStyle
+  var isPane: Bool { title == .strong }
 
   static let window = EmptyLook(widest: 360, mark: 28, underMark: 12, underWords: 16, title: .hero, words: .body)
   static let pane = EmptyLook(widest: 240, mark: 28, underMark: 12, underWords: 16, title: .strong, words: .callout)
@@ -20,6 +21,8 @@ private let titleSize = 13.0, wordsSize = 12.0
 /// Where its middle stands in the room: at the half, words read as too low.
 private let height = 0.9
 private let leastOver = 24.0, leastUnder = 12.0
+/// A pane's state stands where every pane's does, and in the middle only of a room lower than this.
+private let leastPlaced = 160.0
 /// A wait's wheel is seen only past this, so that a quick answer never flashes one; and how long what appears takes to.
 private let wheelAfter = 0.3, comesIn = 0.18
 
@@ -33,6 +36,9 @@ private let wheelAfter = 0.3, comesIn = 0.18
   private final let about: NSTextField
   /// The room has no height for its mark.
   @nonobjc private final var isShort = false
+  /// Its middle in its room, or its title at the height every pane of the Inspector has it.
+  @nonobjc private final var middle: NSLayoutConstraint?
+  @nonobjc private final var line: NSLayoutConstraint?
 
   init(name: String, symbol: String, acts: [NSView], inPane: Bool) {
     look = inPane ? .pane : .window
@@ -169,7 +175,9 @@ private let wheelAfter = 0.3, comesIn = 0.18
     let middle = NSLayoutConstraint(
       item: self, attribute: .centerY, relatedBy: .equal, toItem: room, attribute: .centerY, multiplier: height,
       constant: 0)
-    middle.priority = .defaultLow
+    let line = title.topAnchor.constraint(equalTo: room.topAnchor)
+    for way in [middle, line] { way.priority = .defaultLow }
+    (self.middle, self.line) = (middle, line)
     // in a room too short for all of it the window keeps its size, and what stands last gives way
     let under = room.bottomAnchor.constraint(greaterThanOrEqualTo: bottomAnchor, constant: leastUnder)
     under.priority = NSLayoutConstraint.Priority(NSLayoutConstraint.Priority.windowSizeStayPut.rawValue - 1)
@@ -179,6 +187,21 @@ private let wheelAfter = 0.3, comesIn = 0.18
       topAnchor.constraint(greaterThanOrEqualTo: room.topAnchor, constant: leastOver)
     ])
     return room
+  }
+
+  /// Its title on the line every pane of the Inspector has it on, whatever stands over the room or under it; whether
+  /// that moved it.
+  fileprivate final func place(in room: NSView) -> Bool {
+    guard look.isPane, let inspector = room.inspector, let line, let middle else { return false }
+    let at = inspector.convert(room.bounds, from: room), high = inspector.bounds.height
+    let over = inspector.isFlipped ? at.minY : high - at.maxY
+    let half = (title.font.map { $0.ascender - $0.descender } ?? 0) / 2
+    let want = inspector.stateLine - over - half, isPlaced = room.bounds.height >= leastPlaced
+    if line.isActive == isPlaced, !isPlaced || abs(line.constant - want) < 0.5 { return false }
+    line.constant = want
+    (isPlaced ? middle : line).isActive = false
+    (isPlaced ? line : middle).isActive = true
+    return true
   }
 
   /// A wheel no person sees turns for nothing, and one stands still for a person who asked for less motion.
@@ -224,7 +247,16 @@ private final class EmptyRoom: NSView {
 
   override func layout() {
     super.layout()
-    if state?.fit(bounds.height) == true { super.layout() }
+    guard let state else { return }
+    let isFitted = state.fit(bounds.height), isMoved = state.place(in: self)
+    if isFitted || isMoved { super.layout() }
+  }
+}
+
+extension NSView {
+  /// The Inspector this stands in.
+  fileprivate var inspector: MVInspector? {
+    sequence(first: self, next: \.superview).lazy.compactMap { $0 as? MVInspector }.first
   }
 }
 

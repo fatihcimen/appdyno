@@ -29,13 +29,17 @@ private struct LogTold {
 @objc @implementation extension MVLogPane {
   var onSend: (([AnyHashable: Any]) -> Void)?
   var watching = false { didSet { say() } }
-  /// Whose log it follows, or that it is paused, and nothing before, as the tab says it is a log; and what a device
-  /// says of its log, in the band under. No Refresh: the log comes as it is written, and a pause holds it.
+  /// Whose log it follows and whether it is paused, and nothing before, as the tab says it is a log; and what a device
+  /// says of its log, in the band. No Refresh: the log comes as it is written, and Pause, in its place, holds it.
   let head = MVPaneHead(saying: "", refresh: nil, target: nil, action: nil)
+
+  lazy var column = MVPaneFrame(
+    in: self, segments: sections, head: head, narrows: [bar.search, bar.level], shows: [logPart, crashes.view],
+    adds: [bar.clear], acts: [bar.copies])
 
   @objc(_sections) private final let sections = MVSegments(
     names: ["logShowLog", "logShowCrashes"], titles: ["Log", "Crashes"])
-  @objc(_find) private final let bar = LogBar()
+  @nonobjc private final let bar = LogBar()
   @objc(_text) private final let text: NSTextView
   @objc(_logCard) private final let card: NSView
   /// Over the card while no line stands in it, in a room of its own: the first is waited for, or none holds what is
@@ -69,7 +73,7 @@ private struct LogTold {
     (text, card) = readText("logText", "The app's log")
     room = none.room()
     awayRoom = away.room()
-    logPart = MVPaneStack([bar, card, awayRoom], 8)
+    logPart = MVPaneStack([card, awayRoom], 8)
     super.init(frame: frame)
     bar.act(on: self)
     sections.setAccessibilityLabel(MVWord("Logs"))
@@ -77,7 +81,7 @@ private struct LogTold {
     MVPinEdges(room, card)
     awayRoom.isHidden = true
     card.setContentHuggingPriority(.init(1), for: .vertical)
-    MVPaneFill(self, [head, sections, logPart, crashes.view], 10)
+    column.head.end([bar.found, bar.searching, bar.pause])
     showSection(crashes: false)
     // the card says what it waits for before the parent's first word, which a slow device keeps for seconds
     showEmpty()
@@ -95,7 +99,7 @@ private struct LogTold {
   @objc(_level) private final var level: NSPopUpButton { bar.level }
   @objc(_found) private final var found: NSTextField { bar.found }
   @objc(_searching) private final var searching: NSProgressIndicator { bar.searching }
-  @objc(_copy) private final var copies: MVSymbolButton { bar.copies }
+  @objc(_copy) private final var copies: NSButton { bar.copies }
   @objc(_report) private final var report: NSTextView { crashes.report }
 
   private final var sought: String { bar.search.stringValue }
@@ -131,6 +135,20 @@ private struct LogTold {
     logPart.isHidden = shows
     crashes.view.isHidden = !shows
     if shows { crashes.openFirst() }
+    placeBar()
+    sayAbout()
+  }
+
+  /// What works on the log stands only over a log: not over the crash reports, nor where the device gives none.
+  private final func placeBar() {
+    let isLog = !logPart.isHidden && awayRoom.isHidden
+    column.hasNarrows = isLog
+    column.hasFoot = isLog
+    for part in [bar.pause, bar.found, bar.searching] where !isLog { part.isHidden = true }
+    if isLog, bar.pause.isHidden {
+      bar.pause.isHidden = false
+      showEmpty()
+    }
   }
 
   /// What Copy would take now, in its name: the lines a selection touches, else each one that shows.
@@ -143,6 +161,7 @@ private struct LogTold {
     }
     let one = all ? "Copy the one line shown" : "Copy the line chosen"
     let many = all ? "Copy all %@ lines shown" : "Copy the %@ lines chosen"
+    bar.copies.title = MVWord(all ? "Copy All" : "Copy Selected")
     bar.copies.toolTip = lines == 1 ? MVWord(one) : MVFormat(many, [MVCount(UInt(lines))])
     bar.copies.setAccessibilityLabel(bar.copies.toolTip)
     bar.copies.isEnabled = lines > 0
@@ -272,8 +291,9 @@ private struct LogTold {
       note = said
       // a device that gives no log at all, or no app to read: why alone, and what works on a log hidden, until another
       // comes
-      for part in [bar, bar.buttons, card] { part.isHidden = told.isNone }
+      card.isHidden = told.isNone
       awayRoom.isHidden = !told.isNone
+      placeBar()
       if told.isNone { away.say(MVWord("No log to show"), words: MVSentence(note)) }
     }
     if let said = told.aside { aside = said }
@@ -281,16 +301,19 @@ private struct LogTold {
     sayAbout()
   }
 
-  /// The head: paused; else whose log it is, as it comes, where a device says nothing of it; and what a device says of
-  /// its log, whole, in the band under, or in the pane's middle where there is no log to stand over. What is so of a
-  /// log with nothing wrong is in the band too, and no alarm.
+  /// The head: whose log it is, and that it comes, or is paused; the crash reports' app by its name alone. And what a
+  /// device says of its log, whole, in the band, or in the pane's middle where there is no log to stand over. What is
+  /// so of a log with nothing wrong is in the band too, and no alarm.
   private final func sayAbout() {
     // the app's name, and what a device says of its log, keep its words as they are
-    let follows = !app.isEmpty && note.isEmpty
-    let line = follows ? MVFormat("The log of %@, as it comes", [app]) : ""
-    head.say(isPaused ? MVWord("Paused") : line)
-    let quiet = note.isEmpty, words = quiet ? (app.isEmpty ? "" : aside) : note
-    if words.isEmpty || !awayRoom.isHidden {
+    let quiet = note.isEmpty
+    if app.isEmpty || !awayRoom.isHidden {
+      head.say(isPaused ? MVWord("Paused") : "")
+    } else if logPart.isHidden || !quiet && !isPaused {
+      head.say(app)
+    } else { head.say(MVFormat(isPaused ? "%@ · paused" : "%@ · live", [app])) }
+    let words = quiet ? (app.isEmpty ? "" : aside) : note
+    if words.isEmpty || !awayRoom.isHidden || logPart.isHidden {
       head.clear()
     } else {
       head.tell(MVSentence(words), what: "", tone: quiet ? .note : .caution)
@@ -304,7 +327,11 @@ private struct LogTold {
 }
 
 extension MVLogPane: LogActs {
-  func levelChosen() { say() }
+  func levelChosen() {
+    bar.level.invalidateIntrinsicContentSize()
+    say()
+  }
+
   func searched() { render() }
 
   /// A pause holds what comes, and the parent stops reading; a resume shows what was held and reads on from there.

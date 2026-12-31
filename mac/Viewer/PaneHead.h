@@ -23,6 +23,15 @@ NS_ASSUME_NONNULL_BEGIN
 /// line that says again what the pane's tab says tells a person nothing.
 - (void)say:(NSString *)words;
 @property(nonatomic, readonly) NSString *said;
+/// The line says a count first, strong, and the rest after it.
+- (void)say:(NSString *)count then:(NSString *)rest;
+/// A symbol before the line, where how it stands has one; none, and it takes no room.
+- (void)mark:(nullable NSString *)symbol color:(NSColor *)color;
+/// What else stands at the line's end, before Refresh or in its place.
+- (void)end:(NSArray<NSView *> *)views;
+/// Stands as one row of a pane's frame: the line cut where it is longer than the row, and whole under the pointer. The
+/// band is `shows`'s first, where it says something.
+- (void)standIn:(NSStackView *)shows;
 /// The band says it, as `MVAnswerView` does; and says nothing, where it said anything.
 - (void)tell:(NSString *)words what:(NSString *)what tone:(MVAnswerTone)tone;
 - (void)show:(NSDictionary *)answer;

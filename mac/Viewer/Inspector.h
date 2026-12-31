@@ -5,12 +5,15 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-@class MVAuditPane, MVDataPane, MVDesignPane, MVNetworkPane, MVPaneHead, MVRow, MVViewsPane;
+@class MVAuditPane, MVDataPane, MVDesignPane, MVNetworkPane, MVPaneFrame, MVPaneHead, MVRow, MVViewsPane;
 
 /// A pane that wears the one head the Inspector's panes share: a line of what it shows and how it stands, Refresh where
 /// reading again means something, which stands at its first line's end, and a band for answers.
 @protocol MVHeaded <NSObject>
 @property(nonatomic, readonly) MVPaneHead *head;
+@optional
+/// The column its parts stand in, at the heights every pane has them at.
+@property(nonatomic, readonly) MVPaneFrame *column;
 @end
 
 /// A longer look at the readings, and the real measures of the app in front, which the parent runs.

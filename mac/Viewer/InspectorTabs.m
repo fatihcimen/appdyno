@@ -2,10 +2,15 @@
 // pane: what each is called, in the order they stand, which pane each shows, and how a person reaches each by its name in
 // View › Inspector, or a tab by ⌥⌘ and its number. The name of the one chosen stands over them, so that no tab moves.
 #import "InspectorParts.h"
+#import "PaneFrame.h"
 #import "Words.h"
 #import <Carbon/Carbon.h>
 
 static const double kTabHigh = 24, kTabRound = 6, kSegmentsInset = 16, kDim = 0.45;
+
+/// Where a state's title stands, of the column's height; and the least it stands under the tabs: past the segments, the line
+/// of state, what narrows and its own mark.
+static const double kStateAt = 0.4, kUnderTabs = 188;
 
 const double MVTabAlpha = 0.14;
 
@@ -125,6 +130,18 @@ NSMenu *MVInspectorMenu(SEL action) {
 
 @end
 
+@implementation MVInspector (Column)
+
+/// Of the slot's whole height, the window's bar over the Inspector with it: that is the column a person sees. In a short
+/// window it is what stands clear under the most a pane has over what it shows, so that it is one height there too.
+- (double)stateLine {
+  NSView *slot = self.superview ?: self;
+  double over = NSHeight(slot.bounds) - NSHeight(self.frame), under = _rowTop.constant + kTabHigh + kUnderTabs;
+  return MAX(kStateAt * NSHeight(slot.bounds) - over, under);
+}
+
+@end
+
 @implementation MVInspector (Tabs)
 
 - (NSStackView *)makeTabs {
@@ -195,7 +212,7 @@ NSMenu *MVInspectorMenu(SEL action) {
   [self addSubview:segments];
   [NSLayoutConstraint activateConstraints:@[
     [segments.topAnchor constraintEqualToAnchor:_rule.bottomAnchor
-                                       constant:10],
+                                       constant:11],
     [segments.leadingAnchor constraintEqualToAnchor:self.leadingAnchor
                                            constant:kSegmentsInset],
     [segments.trailingAnchor constraintEqualToAnchor:self.trailingAnchor

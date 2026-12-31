@@ -52,7 +52,7 @@ double MVLogSearch(MVLogPane *pane, NSString *words) {
   });
 }
 
-/// Past a tenth of a second, a search says it is under way with a spinner where its count stands, the search beside it;
+/// Past a tenth of a second, a search says it is under way with a spinner where its count stands, on the line of state;
 /// and only the newest search shows, where one typed after another was made after it.
 static void checkUnderWay(MVLogPane *pane, NSUInteger kept) {
   NSSearchField *field = [pane valueForKey:@"_search"];
@@ -60,9 +60,10 @@ static void checkUnderWay(MVLogPane *pane, NSUInteger kept) {
   field.stringValue = @"e";
   [NSApp sendAction:field.action to:field.target from:field];
   MVPump(0.15);
-  NSString *name = @"logs: a search under way past a tenth of a second says so with a spinner at the search's end, the search beside it";
-  NSRect a = [field convertRect:field.bounds toView:nil], b = [spinner convertRect:spinner.bounds toView:nil];
-  if (making(pane)) MVCheck(name, !spinner.isHiddenOrHasHiddenAncestor && NSMaxX(a) <= NSMinX(b) && NSMaxX(a) > NSMinX(b) - 12, [NSString stringWithFormat:@"search %@, spinner %@", NSStringFromRect(a), NSStringFromRect(b)]);
+  NSString *name = @"logs: a search under way past a tenth of a second says so with a spinner on the line of state, before Pause";
+  NSView *pause = MVFindControl(pane, @"logPause");
+  NSRect a = [pause convertRect:pause.bounds toView:nil], b = [spinner convertRect:spinner.bounds toView:nil];
+  if (making(pane)) MVCheck(name, !spinner.isHiddenOrHasHiddenAncestor && NSMaxX(b) <= NSMinX(a) && NSMaxX(b) > NSMinX(a) - 12 && fabs(NSMidY(a) - NSMidY(b)) < 1, [NSString stringWithFormat:@"Pause %@, spinner %@", NSStringFromRect(a), NSStringFromRect(b)]);
   else MVSkip(name, @"this Mac made the search within a tenth of a second");
   // another search typed while the first is made: the first's log never shows
   field.stringValue = @"line 99";
@@ -169,7 +170,7 @@ void MVCheckLogFind(MVWindow *window) {
   MVCheck(@"logs: of 10,000 lines that come, the newest 2,000 to 2,500 stand", kept >= 2000 && kept <= 2500 && [all.lastObject hasSuffix:@"line 9999"], [NSString stringWithFormat:@"%lu kept", (unsigned long)kept]);
   NSUInteger want = counted(all, @"e");
   BOOL said = [found.stringValue isEqual:MVFormat(@"%@ matches", @[MVCount(want)])] && !found.isHiddenOrHasHiddenAncestor;
-  MVCheck(@"logs: a search of one letter in any case counts each time it stands in the lines kept, beside the search", said && all.count == kept, [NSString stringWithFormat:@"%@ for %lu", found.stringValue, (unsigned long)want]);
+  MVCheck(@"logs: a search of one letter in any case counts each time it stands in the lines kept, on the line of state", said && all.count == kept, [NSString stringWithFormat:@"%@ for %lu", found.stringValue, (unsigned long)want]);
   MVJudgeTime(@"speed: a search of one letter over 2,500 lines of a 10,000-line log, and 10,000 lines coming, each holding the main thread within a hitch", took[@"letter"].doubleValue < 100 && took[@"coming"].doubleValue < 100 && !took[@"making"].boolValue, [NSString stringWithFormat:@"the search held it %.1f ms at the most, the slowest read of 2,000 %.1f ms", took[@"letter"].doubleValue, took[@"coming"].doubleValue]);
   MVCheck(@"logs: the count and the marks read alike, the text's size changed since: the last line's letters are marked where the count found them", [text.textStorage attribute:NSBackgroundColorAttributeName atIndex:[text.string rangeOfString:@"e" options:NSBackwardsSearch].location effectiveRange:NULL] != nil, nil);
   CGFloat was = took[@"was"].doubleValue, grown = took[@"grown"].doubleValue, back = took[@"back"].doubleValue;

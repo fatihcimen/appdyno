@@ -7,7 +7,7 @@
 /// The Inspector's width, less what it leaves at its sides: the most the line is measured at.
 static const CGFloat kLineWide = 288;
 /// Refresh's symbol, and the room it and the space before it take of the words beside it.
-static const CGFloat kRefreshSize = 14, kRefreshRoom = 32, kFirstLineIn = 5;
+static const CGFloat kRefreshSize = 14, kRefreshRoom = 32, kFirstLineIn = 5, kLineSize = 12;
 
 NSTextField *MVPaneNote(NSString *text) {
   return MVWrappedText(text, MVStyleSub);
@@ -81,6 +81,9 @@ NSSearchField *MVPaneFilter(NSString *name, NSString *label, id target, SEL acti
   MVAnswerView *_band;
   /// The column the head's words stand in: the head itself, or one beside Refresh.
   __weak NSStackView *_words;
+  /// In a frame, what the pane shows, the band over it; and what stands before the line.
+  __weak NSStackView *_shows;
+  MVInk *_mark;
 }
 
 - (instancetype)initSaying:(NSString *)words refresh:(nullable NSString *)name target:(nullable id)target action:(nullable SEL)action {
@@ -114,9 +117,44 @@ NSSearchField *MVPaneFilter(NSString *name, NSString *label, id target, SEL acti
   return self;
 }
 
+- (void)standIn:(NSStackView *)shows {
+  _shows = shows;
+  for (NSView *part in self.arrangedSubviews) [self removeView:part];
+  self.orientation = NSUserInterfaceLayoutOrientationHorizontal;
+  self.alignment = NSLayoutAttributeCenterY;
+  self.spacing = 8;
+  self.edgeInsets = NSEdgeInsetsZero;
+  _line.hidden = NO;
+  _line.font = [NSFont systemFontOfSize:kLineSize];
+  _line.maximumNumberOfLines = 1;
+  _line.usesSingleLineMode = YES;
+  _line.lineBreakMode = NSLineBreakByTruncatingTail;
+  _line.allowsExpansionToolTips = YES;
+  // what the line says never widens the Inspector, and what stands at its end keeps its own width beside it
+  [_line setContentCompressionResistancePriority:NSLayoutPriorityFittingSizeCompression - 1 forOrientation:NSLayoutConstraintOrientationHorizontal];
+  for (NSView *part in _refresh ? @[_line, _refresh] : @[_line]) [self addArrangedSubview:part];
+}
+
+- (void)end:(NSArray<NSView *> *)views {
+  NSUInteger at = [self.arrangedSubviews indexOfObject:_line];
+  for (NSView *view in views) [self insertArrangedSubview:view atIndex:++at];
+}
+
+- (void)mark:(nullable NSString *)symbol color:(NSColor *)color {
+  if (!symbol && !_mark) return;
+  if (!_mark) {
+    _mark = [[MVInk alloc] initWithSymbol:symbol color:color size:kLineSize];
+    [self insertArrangedSubview:_mark atIndex:0];
+    [self setCustomSpacing:4 afterView:_mark];
+  }
+  if (symbol) [_mark paint:symbol color:color];
+  _mark.hidden = !symbol;
+}
+
 /// The first line stands at one height in every pane, with Refresh beside it or none, and takes no room while it says
 /// nothing.
 - (void)standLine {
+  if (_shows) return;
   _line.hidden = !_line.stringValue.length;
   self.edgeInsets = NSEdgeInsetsMake(_refresh || _line.hidden ? 0 : kFirstLineIn, 0, 0, 0);
 }
@@ -164,7 +202,8 @@ NSSearchField *MVPaneFilter(NSString *name, NSString *label, id target, SEL acti
   // made as it first says something: a pane's first show pays for no band it has nothing to say in. Hidden, it takes
   // no room under the line
   _band = [MVAnswerView new];
-  [self addArrangedSubview:_band];
+  if (_shows) [_shows insertArrangedSubview:_band atIndex:0];
+  else [self addArrangedSubview:_band];
   return _band;
 }
 
@@ -172,6 +211,16 @@ NSSearchField *MVPaneFilter(NSString *name, NSString *label, id target, SEL acti
   if ([_line.stringValue isEqual:words]) return;
   _line.stringValue = words;
   [self standLine];
+}
+
+- (void)say:(NSString *)count then:(NSString *)rest {
+  NSString *whole = [count stringByAppendingString:rest];
+  if ([_line.stringValue isEqual:whole]) return;
+  NSMutableParagraphStyle *cut = [NSMutableParagraphStyle new];
+  cut.lineBreakMode = NSLineBreakByTruncatingTail;
+  NSMutableAttributedString *said = [[NSMutableAttributedString alloc] initWithString:whole attributes:@{NSFontAttributeName: _line.font, NSForegroundColorAttributeName: MVQuietColor(), NSParagraphStyleAttributeName: cut}];
+  [said addAttributes:@{NSFontAttributeName: [NSFont systemFontOfSize:kLineSize weight:NSFontWeightSemibold], NSForegroundColorAttributeName: MVInkColor()} range:NSMakeRange(0, count.length)];
+  _line.attributedStringValue = said;
 }
 
 - (NSString *)said {

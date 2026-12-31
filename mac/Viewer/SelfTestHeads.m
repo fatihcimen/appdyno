@@ -4,6 +4,7 @@
 #import "AuditPane.h"
 #import "DataPane.h"
 #import "EmptyState.h"
+#import "PaneFrame.h"
 #import "PaneHead.h"
 #import "SelfTest.h"
 #import "SelfTestNetworkCompare.h"
@@ -51,10 +52,16 @@ static NSString *nameOf(size_t i) {
   return [NSString stringWithFormat:@"head: %s", kHeads[i].name];
 }
 
+/// The column the pane stands in, or none for one not yet in it.
+static MVPaneFrame *columnOf(NSView *pane) {
+  return [pane respondsToSelector:@selector(column)] ? ((id<MVHeaded>)pane).column : nil;
+}
+
 /// Its first line as far under the head's top in every pane: 5 points, where Refresh's symbol beside it has its middle.
-static void checkLineHigh(MVPaneHead *head, size_t i) {
+static void checkLineHigh(MVPaneHead *head, size_t i, BOOL framed) {
   NSView *line = head.line;
   NSRect at = [line convertRect:line.bounds toView:nil], in = [head convertRect:head.bounds toView:nil];
+  if (framed) return MVCheck([nameOf(i) stringByAppendingString:@": its line stands in the middle of the head's one row"], fabs(NSMidY(in) - NSMidY(at)) < 1, [NSString stringWithFormat:@"%@ in %@", NSStringFromRect(at), NSStringFromRect(in)]);
   MVCheck([nameOf(i) stringByAppendingString:@": its first line stands as high as in the other panes"], fabs(NSMaxY(in) - NSMaxY(at) - 5) < 1, [NSString stringWithFormat:@"%.1f under the head's top", NSMaxY(in) - NSMaxY(at)]);
 }
 
@@ -63,12 +70,14 @@ static void checkLineHigh(MVPaneHead *head, size_t i) {
 static void checkHead(MVWindow *window, size_t i) {
   NSView *pane = shown(window, i);
   MVPaneHead *head = headOf(window, kHeads[i].pane);
+  MVPaneFrame *framed = columnOf(pane);
   NSStackView *column = (NSStackView *)head.superview;
-  BOOL first = [column isKindOfClass:NSStackView.class] && column.arrangedSubviews.firstObject == head && [head isDescendantOf:pane];
-  BOOL says = !head.line.isHiddenOrHasHiddenAncestor && head.said.length > 0, empty = head.line.hidden && !head.said.length;
+  BOOL first = framed ? framed.head == head : [column isKindOfClass:NSStackView.class] && column.arrangedSubviews.firstObject == head;
+  first = first && [head isDescendantOf:pane];
+  BOOL says = !head.line.isHiddenOrHasHiddenAncestor && head.said.length > 0, empty = (framed || head.line.hidden) && !head.said.length;
   BOOL line = [head.line isDescendantOf:head] && (kHeads[i].silent ? empty : says);
   MVCheck([nameOf(i) stringByAppendingString:@": the pane wears the head, its line first in its column and saying where it stands"], head && first && line, head.said);
-  if (!kHeads[i].silent) checkLineHigh(head, i);
+  if (!kHeads[i].silent) checkLineHigh(head, i, framed != nil);
   NSButton *refresh = head.refresh;
   if (!kHeads[i].refresh) {
     MVCheck([nameOf(i) stringByAppendingString:@": it has no Refresh"], !refresh, refresh.description);
@@ -158,7 +167,7 @@ static void checkRefused(MVWindow *window, size_t i) {
   NSRect line = [head.line convertRect:head.line.bounds toView:nil], under = [band convertRect:band.bounds toView:nil];
   // a pane whose line says nothing yet has the band in its place
   NSRect in = [head convertRect:head.bounds toView:nil];
-  BOOL placed = band.superview == head && !band.isHiddenOrHasHiddenAncestor && (head.line.hidden ? kHeads[i].silent && fabs(NSMaxY(under) - NSMaxY(in)) < 1 : NSMaxY(under) <= NSMinY(line) + 0.5);
+  BOOL placed = band.superview == (columnOf(pane).shows ?: head) && !band.isHiddenOrHasHiddenAncestor && (head.line.hidden ? kHeads[i].silent && fabs(NSMaxY(under) - NSMaxY(in)) < 1 : NSMaxY(under) <= NSMinY(line) + 0.5);
   BOOL whole = [band.said isEqual:words] && !cut.count && ![head.said isEqual:words] && band.tone != MVAnswerDone;
   MVCheck([nameOf(i) stringByAppendingString:@": a refusal is said whole in the band under its line, the line kept"], placed && whole, cut.count ? [cut componentsJoinedByString:@"; "] : band.said);
 }

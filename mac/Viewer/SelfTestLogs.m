@@ -1,6 +1,7 @@
 // The Logs pane as a person works it, and as a busy app fills it: lines that come by the hundred, each with its time and
 // level, read as a person reads them and kept up with in a pass of the main thread each, at the most the pane keeps.
 #import "EmptyState.h"
+#import "PaneFrame.h"
 #import "PaneHead.h"
 #import "Place.h"
 #import "SelfTest.h"
@@ -37,7 +38,7 @@ static void checkLogs(MVWindow *window) {
                @"lines": @[@{@"text": @"I Dev: third"}]}];
   MVCheck(@"logs: lines come in as they are told, each once", [pane.shownLines isEqual:@[@"I Dev: first", @"E Dev: it broke", @"I Dev: third"]], [pane.shownLines componentsJoinedByString:@"|"]);
   NSTextField *about = pane.head.line;
-  MVCheck(@"logs: its head names the app it follows", [about.stringValue isEqual:MVWord(@"The log of Dev App, as it comes")] && about.superview == pane.head, about.stringValue);
+  MVCheck(@"logs: its head names the app it follows", [about.stringValue isEqual:MVFormat(@"%@ · live", @[@"Dev App"])] && about.superview == pane.head, about.stringValue);
   NSSearchField *search = [pane valueForKey:@"_search"];
   search.stringValue = @"broke";
   [NSApp sendAction:search.action to:search.target from:search];
@@ -73,9 +74,10 @@ static void checkLogs(MVWindow *window) {
   MVCheck(@"logs: its controls stand whole in the Inspector", within(level, pane) && within([pane valueForKey:@"_copy"], pane) && within(search, pane), nil);
   NSView *pause = MVFindControl(pane, @"logPause"), *clear = MVFindControl(pane, @"logClear");
   NSView *logCard = [pane valueForKey:@"_logCard"];
-  NSRect to = [clear convertRect:clear.bounds toView:pane], card = [logCard convertRect:logCard.bounds toView:pane];
-  // Pause, Copy and Clear were three wide buttons on a row of their own, over a card that took what was left
-  MVCheck(@"logs: Pause, Copy and Clear are symbols at the end of the search's line, named for a screen reader, and the log takes the room", NSMaxX(to) > NSWidth(pane.bounds) - 1 && NSWidth(to) < 30 && [pause.accessibilityLabel isEqual:MVWord(@"Pause")] && NSHeight(card) > NSHeight(pane.bounds) * 0.6, [NSString stringWithFormat:@"%@, card %@ of %@", NSStringFromRect(to), NSStringFromRect(card), NSStringFromRect(pane.bounds)]);
+  NSRect to = [pause convertRect:pause.bounds toView:pane], card = [logCard convertRect:logCard.bounds toView:pane];
+  NSString *stands = [NSString stringWithFormat:@"%@, card %@ of %@", NSStringFromRect(to), NSStringFromRect(card), NSStringFromRect(pane.bounds)];
+  // three symbols at the search's end left it a third of the row, and none of them said which it was
+  MVCheck(@"logs: Pause stands at the end of the line that says the log is live, Clear and Copy All by their names at the foot, and the log takes the room", [pause isDescendantOf:pane.head] && NSMaxX(to) > NSWidth(pane.bounds) - 1 && [pause.accessibilityLabel isEqual:MVWord(@"Pause")] && [clear isDescendantOf:pane.column.foot] && [[pane valueForKey:@"_copy"] isDescendantOf:pane.column.foot] && NSHeight(card) > NSHeight(pane.bounds) * 0.6, stands);
   // an iPhone gives no log: a level, a search, Pause, Copy, Clear and a big empty box stood over a note that said so
   NSString *noLog = @"An iPhone gives this Mac no log of an app while it runs. Its crash reports are under Crashes, and Console on this Mac shows the phone's own log.";
   [pane show:@{@"op": @"logs",
@@ -84,7 +86,7 @@ static void checkLogs(MVWindow *window) {
                @"none": @YES}];
   [window.nsWindow layoutIfNeeded];
   MVEmptyState *away = [pane valueForKey:@"_away"];
-  MVCheck(@"logs: where no log comes, only its note stands, whole in the pane's middle, and Crashes", level.isHiddenOrHasHiddenAncestor && pause.isHiddenOrHasHiddenAncestor && logCard.isHiddenOrHasHiddenAncestor && !away.isHiddenOrHasHiddenAncestor && [away.words.stringValue isEqual:MVWord(noLog)] && !pane.head.band.said.length && !about.stringValue.length && about.hidden && !MVFindControl(pane, @"logShowCrashes").isHiddenOrHasHiddenAncestor, away.words.stringValue);
+  MVCheck(@"logs: where no log comes, only its note stands, whole in the pane's middle, and Crashes", level.isHiddenOrHasHiddenAncestor && pause.isHiddenOrHasHiddenAncestor && logCard.isHiddenOrHasHiddenAncestor && !away.isHiddenOrHasHiddenAncestor && [away.words.stringValue isEqual:MVWord(noLog)] && !pane.head.band.said.length && !about.stringValue.length && !pane.column.hasFoot && !MVFindControl(pane, @"logShowCrashes").isHiddenOrHasHiddenAncestor, away.words.stringValue);
   [pane show:@{@"op": @"logs",
                @"lines": @[],
                @"note": @""}];
@@ -147,7 +149,7 @@ static void checkAside(MVLogPane *pane) {
                @"note": @"",
                @"aside": slow}];
   MVAnswerView *band = pane.head.band;
-  BOOL quiet = !band.hidden && band.tone == MVAnswerNote && [band.said isEqual:MVSentence(slow)] && [pane.head.said isEqual:MVFormat(@"The log of %@, as it comes", @[@"Dev App"])];
+  BOOL quiet = !band.hidden && band.tone == MVAnswerNote && [band.said isEqual:MVSentence(slow)] && [pane.head.said isEqual:MVFormat(@"%@ · live", @[@"Dev App"])];
   [pane show:@{@"op": @"logs", @"note": kept}];
   BOOL wrong = band.tone == MVAnswerCaution && [band.said isEqual:MVSentence(kept)];
   [pane show:@{@"op": @"logs", @"note": @""}];
@@ -190,7 +192,7 @@ void MVCheckBusyLog(MVWindow *window) {
                @"none": @YES}];
   [window.nsWindow layoutIfNeeded];
   MVEmptyState *away = [pane valueForKey:@"_away"];
-  MVCheck(@"logs: with no app in front its middle says what to open, once, with no search or card", !away.isHiddenOrHasHiddenAncestor && [away.words.stringValue isEqual:MVWord(@"Open an app of yours to read its log")] && !pane.head.band.said.length && [[pane valueForKey:@"_find"] isHidden] && [[pane valueForKey:@"_logCard"] isHidden], away.words.stringValue);
+  MVCheck(@"logs: with no app in front its middle says what to open, once, with no search or card", !away.isHiddenOrHasHiddenAncestor && [away.words.stringValue isEqual:MVWord(@"Open an app of yours to read its log")] && !pane.head.band.said.length && !pane.column.hasNarrows && pane.column.narrows.hidden && [[pane valueForKey:@"_logCard"] isHidden], away.words.stringValue);
   [pane show:@{@"op": @"logs",
                @"reset": @YES,
                @"app": @"Dev App",
@@ -199,8 +201,8 @@ void MVCheckBusyLog(MVWindow *window) {
   NSView *field = [pane valueForKey:@"_search"], *level = [pane valueForKey:@"_level"], *card = [pane valueForKey:@"_logCard"];
   NSRect a = [field convertRect:field.bounds toView:nil], b = [level convertRect:level.bounds toView:nil], c = [card convertRect:card.bounds toView:nil];
   // where its place is ambiguous, a view keeps the frame it had last: here, at times, its least width
-  NSView *line = [pane valueForKey:@"_find"];
-  MVCheck(@"logs: a log after none, its search the card's width again, and its level under the search's start, their places fixed", !line.hasAmbiguousLayout && !field.hasAmbiguousLayout && fabs(NSMinX(a) - NSMinX(c)) < 1 && fabs(NSWidth(a) - NSWidth(c)) < 1 && fabs(NSMinX(b) - NSMinX(c)) < 1, [NSString stringWithFormat:@"search %@, level %@, card %@; ambiguous %d %d", NSStringFromRect(a), NSStringFromRect(b), NSStringFromRect(c), line.hasAmbiguousLayout, field.hasAmbiguousLayout]);
+  NSView *line = pane.column.narrows;
+  MVCheck(@"logs: a log after none, its search and its level across the card's width again in one row, their places fixed", !line.hasAmbiguousLayout && !field.hasAmbiguousLayout && fabs(NSMinX(a) - NSMinX(c)) < 1 && fabs(NSMaxX(b) - NSMaxX(c)) < 1 && fabs(NSMinX(b) - NSMaxX(a) - 8) < 1 && fabs(NSMidY(a) - NSMidY(b)) < 1, [NSString stringWithFormat:@"search %@, level %@, card %@; ambiguous %d %d", NSStringFromRect(a), NSStringFromRect(b), NSStringFromRect(c), line.hasAmbiguousLayout, field.hasAmbiguousLayout]);
   MVEmptyState *empty = [pane valueForKey:@"_none"];
   MVCheck(@"logs: an empty log's card says the app's first line is awaited, with a spinner that runs", !empty.isHiddenOrHasHiddenAncestor && empty.waits && [empty.title.stringValue isEqual:MVWord(@"Waiting for the app's first line")], empty.title.stringValue);
   // 3,000 lines in reads of 200, as a busy app's two seconds each, the last ones past what the pane keeps
@@ -286,7 +288,7 @@ void MVCheckBusyLog(MVWindow *window) {
   NSString *paused = about.stringValue;
   NSUInteger before = pane.shownLines.count;
   [window pokeClick:@"logPause"];
-  MVCheck(@"logs: paused, the head's line says so, and a resume shows what came", about.superview == pane.head && [paused isEqual:MVWord(@"Paused")] && before == 0 && pane.shownLines.count == 2 && [about.stringValue isEqual:MVFormat(@"The log of %@, as it comes", @[@"Dev App"])], [NSString stringWithFormat:@"%@ | %lu | %@", paused, (unsigned long)before, about.stringValue]);
+  MVCheck(@"logs: paused, the head's line says so, and a resume shows what came", about.superview == pane.head && [paused isEqual:MVFormat(@"%@ · paused", @[@"Dev App"])] && before == 0 && pane.shownLines.count == 2 && [about.stringValue isEqual:MVFormat(@"%@ · live", @[@"Dev App"])], [NSString stringWithFormat:@"%@ | %lu | %@", paused, (unsigned long)before, about.stringValue]);
   checkAside(pane);
   checkHeldPastKept(window, pane);
   checkCrashesAgain(window, pane);

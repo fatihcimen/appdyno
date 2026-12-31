@@ -3,7 +3,6 @@
 #import "Activity.h"
 #import "AppsPane.h"
 #import "AuditPane.h"
-#import "EmptyState.h"
 #import "List.h"
 #import "Place.h"
 #import "SelfTestAudit.h"

@@ -1,5 +1,5 @@
-// What works on the log, over its card: the search, the pane's width, with how many times it found its words at its
-// end, or a spinner while a long log is searched; and under it the level, and what holds, copies and clears what shows.
+// What works on the log, each where the Inspector's column has its kind: the search and the level over it, how many
+// times the search found its words and Pause on the line of state, and Clear and Copy at the foot.
 import AppKit
 
 /// What the bar's controls do to the log, which is the pane's.
@@ -11,33 +11,32 @@ import AppKit
   func clear()
 }
 
-final class LogBar: NSView {
+/// A choice as wide as what is chosen, not as the longest it offers: beside a filter that takes the rest of the row.
+final class ChosenChoice: NSPopUpButton {
+  private static var sizes: [String: NSSize] = [:]
+
+  override var intrinsicContentSize: NSSize {
+    let said = titleOfSelectedItem ?? ""
+    if let kept = Self.sizes[said] { return kept }
+    let alone = NSPopUpButton()
+    alone.addItem(withTitle: said)
+    let size = alone.intrinsicContentSize
+    Self.sizes[said] = size
+    return size
+  }
+}
+
+@MainActor final class LogBar {
   let search = MVPaneFilter("logSearch", "Search the log", NSNull(), #selector(LogActs.searched))
-  let level = NSPopUpButton(), found = MVPaneNote(""), searching = NSProgressIndicator()
-  // symbols on the line of what the pane follows, as a Mac's own log windows have them: the log keeps the room
+  let level: NSPopUpButton = ChosenChoice(), found = MVPaneNote(""), searching = NSProgressIndicator()
   let pause = MVSymbolButton(
     named: "logPause", symbol: "pause.fill", size: 13, label: "Pause", target: NSNull(),
     action: #selector(LogActs.pauseOrResume))
-  let copies = MVSymbolButton(
-    named: "logCopy", symbol: "doc.on.doc", size: 13, label: "Copy", target: NSNull(),
-    action: #selector(LogActs.copyLines))
-  private let clear = MVSymbolButton(
-    named: "logClear", symbol: "trash", size: 13, label: "Clear View", target: NSNull(),
-    action: #selector(LogActs.clear))
-  let buttons: NSStackView
-  /// The count, or the spinner in its place: a stack, which takes no room for the one hidden.
-  private let end: NSStackView
-  /// The search the pane's width, or beside what stands at its end: a hidden count keeps its width, and held the search
-  /// 63 points short.
-  private lazy var toEnd = search.trailingAnchor.constraint(equalTo: trailingAnchor)
-  private lazy var beside = search.trailingAnchor.constraint(equalTo: end.leadingAnchor, constant: -6)
+  let copies = MVPlaceButton("Copy All", "logCopy", NSNull(), #selector(LogActs.copyLines))
+  let clear = MVPlaceButton("Clear View", "logClear", NSNull(), #selector(LogActs.clear))
 
   init() {
-    buttons = NSStackView(views: [pause, copies, clear])
-    end = NSStackView(views: [searching, found])
-    super.init(frame: .zero)
     clear.toolTip = MVWord("Empties this view: the device keeps its log")
-    buttons.spacing = 10
     for one in LogLevel.allCases { level.addItem(withTitle: MVWord(one.title)) }
     level.selectItem(at: LogLevel.allCases.firstIndex(of: .info) ?? 0)
     level.identifier = .init("logLevel")
@@ -54,37 +53,9 @@ final class LogBar: NSView {
     searching.identifier = .init("logSearching")
     searching.toolTip = MVWord("Searching the log")
     searching.setAccessibilityLabel(searching.toolTip)
-    layOut()
   }
-
-  @available(*, unavailable)
-  required init?(coder _: NSCoder) { nil }
 
   func act(on log: any LogActs) { for control in [search, level, pause, copies, clear] { control.target = log } }
-
-  /// The search the pane's width, then the level and what acts on the log on one line: at the Inspector's width the
-  /// three on one line left the search too narrow for its own word. A view of its own, as the card is, not a stack: a
-  /// stack hidden and shown again in the column came back at times at its least width, against the column's end.
-  private func layOut() {
-    for part in [search, end, level, buttons] {
-      part.translatesAutoresizingMaskIntoConstraints = false
-      addSubview(part)
-    }
-    NSLayoutConstraint.activate([
-      search.topAnchor.constraint(equalTo: topAnchor),
-      search.leadingAnchor.constraint(equalTo: leadingAnchor),
-      // how many it found, at the search's end, as a Mac's Find bar counts them
-      end.centerYAnchor.constraint(equalTo: search.centerYAnchor),
-      end.trailingAnchor.constraint(equalTo: trailingAnchor),
-      level.topAnchor.constraint(equalTo: search.bottomAnchor, constant: 8),
-      level.leadingAnchor.constraint(equalTo: leadingAnchor),
-      level.bottomAnchor.constraint(equalTo: bottomAnchor),
-      buttons.centerYAnchor.constraint(equalTo: level.centerYAnchor),
-      buttons.trailingAnchor.constraint(equalTo: trailingAnchor),
-      buttons.leadingAnchor.constraint(greaterThanOrEqualTo: level.trailingAnchor, constant: 8),
-      toEnd
-    ])
-  }
 
   var lowest: LogLevel { LogLevel.allCases.dropFirst(level.indexOfSelectedItem).first ?? .verbose }
 
@@ -97,23 +68,14 @@ final class LogBar: NSView {
     case 1: MVWord("1 match")
     default: MVFormat("%@ matches", [MVCount(UInt(many))])
     }
-    place()
   }
 
-  /// A long log's making past a hitch: a spinner at the search's end, where its count stood.
+  /// A long log's making past a hitch: a spinner where the count stood.
   func spin(_ spins: Bool) {
     searching.isHidden = !spins
     if spins {
       found.isHidden = true
       searching.startAnimation(nil)
     } else { searching.stopAnimation(nil) }
-    place()
-  }
-
-  private func place() {
-    let isBeside = !found.isHidden || !searching.isHidden
-    if beside.isActive == isBeside { return }
-    (toEnd.isActive, beside.isActive) = (false, false)
-    (isBeside ? beside : toEnd).isActive = true
   }
 }

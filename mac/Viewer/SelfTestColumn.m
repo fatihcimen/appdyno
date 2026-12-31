@@ -1,0 +1,178 @@
+// The one column of the Inspector: in every pane the segments, the line of state, what narrows, what it shows and the foot
+// at one height each, whatever the pane has been told; and the title of a state on one line in all of them.
+#import "SelfTestColumn.h"
+#import "EmptyState.h"
+#import "PaneFrame.h"
+#import "PaneHead.h"
+#import "SelfTest.h"
+#import "SelfTestNetworkCompare.h"
+#import "Window.h"
+#import "WindowParts.h"
+#import "Words.h"
+
+/// The panes that stand in it, by the index `showPane:` takes.
+static const NSInteger kPanes[] = {MVPaneLogs};
+static const size_t kPaneCount = sizeof kPanes / sizeof kPanes[0];
+
+/// How far under the top of the row of tabs each part's top is, the tabs 60 points from the window's top with the name in
+/// its bar: the segments at 104, the line of state at 136, what narrows at 164 and what the pane shows at 200. A pane with
+/// no segments, or with nothing to narrow, has the next part in that one's place.
+static const double kSegments = 44, kUnderSegments = 32, kUnderState = 28, kUnderNarrows = 36, kFoot = 48;
+
+/// What a pane is told that its rows have no room for: a long name of an app, and why something cannot be.
+static NSString *const kLongName = @"an app of a name longer than the Inspector's one line of state has the room to say";
+static NSString *const kRefused = @"The device said no to this, as it does where the app in front is none of yours: open one of your apps on it, then try once more";
+
+/// A view's top under the tabs' top.
+static double under(MVInspector *inspector, NSView *view) {
+  NSView *tabs = ((NSArray<NSView *> *)[inspector valueForKey:@"_tabs"]).firstObject;
+  return NSMaxY([tabs convertRect:tabs.bounds toView:nil]) - NSMaxY([view convertRect:view.bounds toView:nil]);
+}
+
+static NSView *_Nullable segmentsIn(NSView *view) {
+  if (view.hidden) return nil;
+  if ([view isKindOfClass:MVSegments.class]) return view;
+  for (NSView *sub in view.subviews) {
+    NSView *found = segmentsIn(sub);
+    if (found) return found;
+  }
+  return nil;
+}
+
+static MVEmptyState *_Nullable stateIn(NSView *view) {
+  if (view.hidden) return nil;
+  if ([view isKindOfClass:MVEmptyState.class]) return (MVEmptyState *)view;
+  for (NSView *sub in view.subviews) {
+    MVEmptyState *found = stateIn(sub);
+    if (found) return found;
+  }
+  return nil;
+}
+
+/// A pane shown and laid out, all it adds in later passes come.
+static MVPaneFrame *_Nullable shown(MVWindow *window, NSInteger pane) {
+  [window showPane:pane];
+  MVPump(0.1);
+  MVPumpUntil(3, ^BOOL {
+    return !MVPassesDue();
+  });
+  [window.nsWindow layoutIfNeeded];
+  NSView *made = [window.inspector madePane:pane];
+  return [made respondsToSelector:@selector(column)] ? ((id<MVHeaded>)made).column : nil;
+}
+
+/// Where each part of a pane stands under the tabs, and what of it is out of its place.
+static NSString *places(MVInspector *inspector, MVPaneFrame *column, NSMutableArray<NSString *> *wrong) {
+  NSView *segments = segmentsIn(inspector);
+  double want = kSegments;
+  NSMutableArray<NSString *> *at = [NSMutableArray array];
+  void (^stands)(NSString *, NSView *, double) = ^(NSString *name, NSView *part, double here) {
+    double top = under(inspector, part);
+    [at addObject:[NSString stringWithFormat:@"%@ %.1f", name, top]];
+    if (fabs(top - here) > 0.5) [wrong addObject:[NSString stringWithFormat:@"%@ at %.1f, not %.0f", name, top, here]];
+  };
+  if (segments) {
+    stands(@"segments", segments, want);
+    want += kUnderSegments;
+  }
+  stands(@"state", column.head, want);
+  want += kUnderState;
+  if (column.hasNarrows) {
+    stands(@"narrows", column.narrows, want);
+    want += kUnderNarrows;
+  }
+  stands(@"shows", column.shows, want);
+  if (column.hasFoot) {
+    NSRect foot = [column.foot convertRect:column.foot.bounds toView:inspector];
+    NSView *rule = column.foot.subviews.firstObject;
+    NSRect line = [rule convertRect:rule.bounds toView:inspector];
+    BOOL whole = fabs(NSHeight(foot) - kFoot) < 0.5 && fabs(NSMinY(foot)) < 0.5 && fabs(NSMinX(line)) < 0.5 && fabs(NSMaxX(line) - NSWidth(inspector.bounds)) < 0.5;
+    if (!whole || fabs(NSMaxY(line) - NSMaxY(foot)) > 0.5) [wrong addObject:[NSString stringWithFormat:@"foot %@ under %@ in %.0f", NSStringFromRect(foot), NSStringFromRect(line), NSWidth(inspector.bounds)]];
+  }
+  if (NSHeight(column.head.frame) != 24) [wrong addObject:[NSString stringWithFormat:@"state %.0f high", NSHeight(column.head.frame)]];
+  return [at componentsJoinedByString:@", "];
+}
+
+/// What each pane is told as a person uses it: whose it is, a count, an answer.
+static void tell(MVInspector *inspector, NSInteger pane) {
+  if (pane == MVPaneLogs) {
+    [inspector.logs show:@{@"op": @"logs",
+                           @"reset": @YES,
+                           @"app": kLongName}];
+    [inspector.logs show:@{@"op": @"logs",
+                           @"note": kRefused,
+                           @"lines": @[@{@"text": @"first", @"level": @"info"}]}];
+  }
+}
+
+static MVWindow *windowOf(NSSize size) {
+  MVWindow *window = [MVWindow new];
+  window.behind = YES;
+  [window configure:@{@"title": @"column",
+                      @"look": @{@"controls": @[@"home"]}}];
+  [window.nsWindow setContentSize:size];
+  return window;
+}
+
+/// Each part in its place as the pane first shows, in both languages, and no part moved by what it is told.
+static void checkPlaces(void) {
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array], *moved = [NSMutableArray array];
+  for (NSNumber *turkish in @[@NO, @YES]) {
+    MVTestTurkish(turkish.boolValue);
+    MVWindow *window = windowOf(NSMakeSize(1100, 800));
+    for (size_t i = 0; i < kPaneCount; i++) {
+      NSString *name = [MVPaneTitle(kPanes[i]) stringByAppendingString:turkish.boolValue ? @" in Turkish" : @""];
+      MVPaneFrame *column = shown(window, kPanes[i]);
+      if (!column) {
+        [wrong addObject:[name stringByAppendingString:@": in no column"]];
+        continue;
+      }
+      NSMutableArray<NSString *> *out = [NSMutableArray array];
+      NSString *before = places(window.inspector, column, out);
+      BOOL narrows = column.hasNarrows;
+      tell(window.inspector, kPanes[i]);
+      MVPump(0.05);
+      [window.nsWindow layoutIfNeeded];
+      NSString *after = places(window.inspector, column, out);
+      if (out.count) [wrong addObject:[NSString stringWithFormat:@"%@: %@", name, [out componentsJoinedByString:@"; "]]];
+      if (narrows == column.hasNarrows && ![before isEqual:after]) [moved addObject:[NSString stringWithFormat:@"%@: %@, then %@", name, before, after]];
+      double wide = NSWidth(window.inspector.frame);
+      if (fabs(wide - MVInspectorWidth) > 0.5) [wrong addObject:[NSString stringWithFormat:@"%@: the Inspector %.0f wide", name, wide]];
+    }
+    [window.nsWindow orderOut:nil];
+  }
+  MVTestTurkish(NO);
+  MVCheck(@"column: in every pane the segments, the state, what narrows, what it shows and the foot stand at one height each", !wrong.count, [wrong componentsJoinedByString:@" | "]);
+  MVCheck(@"column: no part moves as a pane is told a name, a count or why it cannot", !moved.count, [moved componentsJoinedByString:@" | "]);
+}
+
+/// The title of the state each pane first shows, on one line in all, in a tall window and a short one: 40% of the column's
+/// height where that is clear of the parts over it.
+static void checkStates(void) {
+  NSMutableArray<NSString *> *said = [NSMutableArray array];
+  BOOL one = YES, placed = YES;
+  for (NSNumber *high in @[@1000, @800, @520]) {
+    MVWindow *window = windowOf(NSMakeSize(1100, high.doubleValue));
+    double first = -1;
+    for (size_t i = 0; i < kPaneCount; i++) {
+      shown(window, kPanes[i]);
+      MVEmptyState *state = stateIn([window.inspector madePane:kPanes[i]]);
+      if (!state) continue;
+      NSView *slot = window.inspector.superview;
+      NSRect title = [state.title convertRect:state.title.bounds toView:nil], all = [slot convertRect:slot.bounds toView:nil];
+      double line = state.title.font.ascender - state.title.font.descender;
+      double middle = NSMaxY(all) - NSMaxY(title) + line / 2;
+      [said addObject:[NSString stringWithFormat:@"%@ %.1f of %.0f", MVPaneTitle(kPanes[i]), middle, NSHeight(all)]];
+      if (first < 0) first = middle;
+      one = one && fabs(middle - first) < 1;
+      if (high.integerValue >= 800) placed = placed && fabs(middle - 0.4 * NSHeight(all)) < 1;
+    }
+    [window.nsWindow orderOut:nil];
+  }
+  MVCheck(@"column: the title of a state stands on one line in every pane, at 40% of the column's height", one && placed && said.count, [said componentsJoinedByString:@", "]);
+}
+
+void MVCheckColumn(void) {
+  checkPlaces();
+  checkStates();
+}
