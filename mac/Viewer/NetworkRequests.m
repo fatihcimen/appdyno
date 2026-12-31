@@ -54,6 +54,7 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
     _window.contentMinSize = NSMakeSize(kLeastWide, kLeastTall);
     _window.tabbingMode = NSWindowTabbingModeDisallowed;
     _window.backgroundColor = MVPageColor();
+    MVTitleInBar(_window);
     _window.identifier = [@"appdynoRequest:" stringByAppendingString:key];
     _window.delegate = self;
     NSView *root = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, kWide, kTall)];

@@ -110,7 +110,7 @@ static void checkFits(void) {
   MVTestTurkish(NO);
 }
 
-/// The system's own field of these words in the window's title, outside what the window holds.
+/// The field of these words in the window's title, outside what the window holds.
 static NSTextField *_Nullable fieldOf(NSString *words, NSView *view, NSWindow *home) {
   if (view == home.contentView) return nil;
   if ([view isKindOfClass:NSTextField.class] && [((NSTextField *)view).stringValue isEqual:words]) return (NSTextField *)view;

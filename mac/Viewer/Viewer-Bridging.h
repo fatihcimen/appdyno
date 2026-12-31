@@ -49,4 +49,5 @@
 #import "Viewer.h"
 #import "WelcomeParts.h"
 #import "Window.h"
+#import "WindowTitle.h"
 #import "Words.h"

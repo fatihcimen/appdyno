@@ -64,6 +64,7 @@ static NSSize opensAt(void) {
   home.titlebarAppearsTransparent = YES;
   home.delegate = self;
   home.contentView = _root;
+  _titled = [[MVWindowTitle alloc] initOfWindow:home];
   home.toolbar = [self newBar];
   // a toolbar put on a window gives what is under it more height than it was made with
   [home setContentSize:opensAt()];

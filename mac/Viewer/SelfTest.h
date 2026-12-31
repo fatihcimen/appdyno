@@ -70,6 +70,8 @@ void MVCheckSheetPose(void);
 void MVCheckWaits(void);
 /// The one toast of a window: at the foot of the part it is of, over what stands there, spoken, its action, its time, less motion.
 void MVCheckToast(void);
+/// SelfTestTitles.m's: the titles the app draws itself, read with the window behind others.
+void MVCheckTitles(void);
 /// The one head of the Inspector's panes: its line, its Refresh or none, ⌘R, a refusal whole in its band, the primary at the foot.
 void MVCheckPaneHeads(void);
 /// Parts the panes share, each by itself: the empty card's height at its width, and Copy of rows.

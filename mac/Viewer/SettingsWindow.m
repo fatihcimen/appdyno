@@ -6,6 +6,7 @@
 #import "Passes.h"
 #import "Place.h"
 #import "SettingsParts.h"
+#import "WindowTitle.h"
 #import "Words.h"
 
 NSString *const MVSettingsGeneral = @"general", *const MVSettingsWindow = @"window", *const MVSettingsText = @"text", *const MVSettingsFigma = @"figma", *const MVSettingsMac = @"mac";
@@ -273,6 +274,7 @@ BOOL MVSettingsHeard(NSDictionary *message) {
   bar.displayMode = NSToolbarDisplayModeIconAndLabel;
   bar.allowsUserCustomization = NO;
   _window.toolbar = bar;
+  MVTitleInBar(_window);
   [_window center];
 }
 

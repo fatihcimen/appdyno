@@ -5,6 +5,7 @@
 #import "Network.h"
 #import "Place.h"
 #import "Window.h"
+#import "WindowTitle.h"
 #import "Words.h"
 
 static const double kTall = 440, kLeastTall = 420, kInset = 16, kGap = 8;
@@ -89,6 +90,7 @@ BOOL MVSendsFrom(NSInteger pane) {
   // the page the Inspector beside it stands on
   _panel.backgroundColor = MVPageColor();
   _panel.titlebarAppearsTransparent = YES;
+  MVTitleInBar(_panel);
   // a panel is left out of the Window menu unless asked: this one is listed with the app's windows, by its title
   _panel.excludedFromWindowsMenu = NO;
   _panel.contentMinSize = NSMakeSize(MVInspectorWidth, kLeastTall);

@@ -79,7 +79,7 @@ static double reads(NSView *view) {
 }
 
 /// The same of a control in the toolbar, from its own drawing: a picture of a whole dark window has its toolbar white.
-static double readsInBar(NSView *view) {
+double MVReadsAlone(NSView *view) {
   NSBitmapImageRep *rep = [view bitmapImageRepForCachingDisplayInRect:view.bounds];
   [view cacheDisplayInRect:view.bounds toBitmapImageRep:rep];
   return strongest(rep, NSMakeRect(0, 0, rep.pixelsWide, rep.pixelsHigh), view.window);
@@ -230,7 +230,7 @@ static void checkBar(void) {
     [fresh.home layoutIfNeeded];
     MVPump(0.05);
     NSMutableArray<NSNumber *> *still = [NSMutableArray array];
-    for (NSString *name in @[@"_clear", @"_throttle", @"_ruled"]) [still addObject:@(readsInBar([fresh valueForKey:name]))];
+    for (NSString *name in @[@"_clear", @"_throttle", @"_ruled"]) [still addObject:@(MVReadsAlone([fresh valueForKey:name]))];
     [fresh show:with(MVNetworkProbing(@[MVNetworkRequest(1, @"GET", @"https://a.test/down", 503, 5)]), @{@"throttle": @"3g"})];
     [fresh.home layoutIfNeeded];
     MVPump(0.1);
@@ -239,12 +239,12 @@ static void checkBar(void) {
     BOOL fainter = YES;
     NSMutableArray<NSString *> *drawn = [NSMutableArray array];
     for (NSString *name in @[@"_clear", @"_throttle", @"_ruled"]) {
-      double off = still[drawn.count].doubleValue, on = readsInBar([fresh valueForKey:name]);
+      double off = still[drawn.count].doubleValue, on = MVReadsAlone([fresh valueForKey:name]);
       fainter = fainter && off > 1.5 && off < on * 0.7;
       [drawn addObject:[NSString stringWithFormat:@"%@ %.1f off, %.1f on", name, off, on]];
     }
     MVCheck([NSString stringWithFormat:@"ink: a button of the toolbar that does nothing now is drawn fainter than one that does, %@", MVIsDark(fresh.home.appearance) ? @"dark" : @"light"], fainter, [drawn componentsJoinedByString:@", "]);
-    double failed = reads(MVFindControl(fresh, @"networkFailed")), speed = readsInBar([fresh valueForKey:@"_throttle"]);
+    double failed = reads(MVFindControl(fresh, @"networkFailed")), speed = MVReadsAlone([fresh valueForKey:@"_throttle"]);
     MVCheck([NSString stringWithFormat:@"ink: Failed and the network's speed read at 4.5:1 or more with the window behind others, %@", MVIsDark(fresh.home.appearance) ? @"dark" : @"light"], !fresh.home.isKeyWindow && failed >= 4.5 && speed >= 4.5, [NSString stringWithFormat:@"Failed %.2f, 3G %.2f", failed, speed]);
     [fresh leaveHome];
   }

@@ -14,7 +14,7 @@ static const double kSearchLeast = 180, kSearchMost = 420;
 /// The window's width from which its buttons say their words beside their marks, and what more of it the sidebar's button
 /// takes: the toolbar is as wide as the window whatever stands under it.
 static const double kWordsFrom = 1080, kSwitchTakes = 72;
-/// The system gives the title a quarter of the window beside a full toolbar, less this.
+/// The title has a quarter of the window beside a full toolbar, less this.
 static const double kTitleGives = 26;
 static NSString *const kKept = @"toolbar.network";
 /// Why the speed and the rules are off, where a capture has none.
@@ -28,6 +28,9 @@ static NSArray<NSToolbarItemIdentifier> *standing(void) {
 
 /// The window's own, at its start where it has the room for the sidebar: no part of what a person made of the toolbar.
 static NSString *const kSwitch = @"networkSidebar";
+
+/// And its title, which stands before all but that, on every such window.
+static NSString *const kTitle = @"networkTitle";
 
 /// Those of a window of a file alone, which has no capture to start, clear, slow or answer.
 static NSArray<NSToolbarItemIdentifier> *ofFile(void) {
@@ -44,6 +47,7 @@ static NSArray<NSString *> *labelOf(NSString *name) {
                         @"networkNew": @[@"New Request…", @"square.and.pencil"],
                         @"networkLayout": @[@"Details Under the List", @"rectangle.bottomhalf.inset.filled"],
                         kSwitch: @[@"Sidebar", @"sidebar.leading"],
+                        kTitle: @[@"Title", @"textformat"],
                         @"networkMenu": @[@"More", @"ellipsis.circle"]};
   return all[name];
 }
@@ -124,7 +128,7 @@ static NSString *fitting(NSArray<NSString *> *says, double room) {
   if ([items containsObject:@"networkFind"]) return;
   // after what stands before it as the toolbar is made, and the space that parts them
   NSUInteger at = 0;
-  for (NSString *name in @[@"networkCapture", @"networkClear"])
+  for (NSString *name in @[kTitle, @"networkCapture", @"networkClear"])
     if ([items containsObject:name]) at = MAX(at, [items indexOfObject:name] + 1);
   if (at < items.count && [items[at] isEqual:NSToolbarSpaceItemIdentifier]) at++;
   [bar insertItemWithItemIdentifier:@"networkFind" atIndex:(NSInteger)at];
@@ -132,28 +136,32 @@ static NSString *fitting(NSArray<NSString *> *says, double room) {
 
 /// As a person left the toolbar of the last such window, of the items this version has.
 - (NSArray<NSToolbarItemIdentifier> *)keptItems {
-  if (_fileAlone) return ofFile();
+  if (_fileAlone) return [@[kTitle] arrayByAddingObjectsFromArray:ofFile()];
   NSArray *kept = [MVDefaults() arrayForKey:kKept];
   NSArray *made = [self toolbarAllowedItemIdentifiers:_home.toolbar];
   NSArray *stands = [kept filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(id item, __unused NSDictionary *bindings) {
                             return [made containsObject:item];
                           }]];
-  return kept ? stands : standing();
+  return [@[kTitle] arrayByAddingObjectsFromArray:kept ? stands : standing()];
 }
 
 - (NSArray<NSToolbarItemIdentifier> *)toolbarDefaultItemIdentifiers:(NSToolbar *)toolbar {
   // the palette's default set is the toolbar's own; one made stands as a person left the last
-  return !toolbar.customizationPaletteIsRunning ? [self keptItems] : self.roomForSources ? [@[kSwitch] arrayByAddingObjectsFromArray:standing()]
-                                                                                         : standing();
+  return !toolbar.customizationPaletteIsRunning ? [self keptItems] : [(self.roomForSources ? @[kSwitch, kTitle] : @[kTitle]) arrayByAddingObjectsFromArray:standing()];
+}
+
+/// The window goes by its title, whatever a person makes of the rest.
+- (NSSet<NSToolbarItemIdentifier> *)toolbarImmovableItemIdentifiers:(NSToolbar *)toolbar {
+  return [NSSet setWithObject:kTitle];
 }
 
 - (NSArray<NSToolbarItemIdentifier> *)toolbarAllowedItemIdentifiers:(NSToolbar *)toolbar {
   // New Request is a person's to put there: with it, a window at its least has no room for More
-  return [standing() arrayByAddingObjectsFromArray:@[@"networkNew", kSwitch, NSToolbarSpaceItemIdentifier]];
+  return [standing() arrayByAddingObjectsFromArray:@[@"networkNew", kSwitch, kTitle, NSToolbarSpaceItemIdentifier]];
 }
 
 - (nullable NSToolbarItem *)toolbar:(NSToolbar *)toolbar itemForItemIdentifier:(NSToolbarItemIdentifier)name willBeInsertedIntoToolbar:(BOOL)inserted {
-  NSDictionary<NSString *, NSView *> *views = @{@"networkCapture": _captureRow, @"networkClear": _clear, @"networkFind": _filter, @"networkSpeed": _throttle, @"networkRules": _ruled, @"networkNew": _compose, @"networkLayout": _placed, @"networkMenu": _more, kSwitch: _aside};
+  NSDictionary<NSString *, NSView *> *views = @{@"networkCapture": _captureRow, @"networkClear": _clear, @"networkFind": _filter, @"networkSpeed": _throttle, @"networkRules": _ruled, @"networkNew": _compose, @"networkLayout": _placed, @"networkMenu": _more, kSwitch: _aside, kTitle: _titled};
   NSArray<NSString *> *label = labelOf(name);
   if (!label) return nil;
   NSToolbarItem *item = [[NSToolbarItem alloc] initWithItemIdentifier:name];
@@ -166,10 +174,11 @@ static NSString *fitting(NSArray<NSString *> *says, double room) {
   // in a view of its own, which the system gives the ground of its look as it does its own buttons
   item.view = [views[name] isKindOfClass:NSButton.class] ? [NSStackView stackViewWithViews:@[views[name]]] : views[name];
   item.menuFormRepresentation = overflowOf(name, self);
-  // left of the title, where a Mac app's sidebar is turned
-  item.navigational = [name isEqual:kSwitch];
+  // at the bar's start, where a Mac app's sidebar is turned, and the title after it, on no ground of a button's
+  item.navigational = [@[kSwitch, kTitle] containsObject:name];
+  if ([name isEqual:kTitle]) item.bordered = NO;
   // what goes last where a person puts more there than the window holds
-  if ([@[@"networkCapture", @"networkFind"] containsObject:name]) item.visibilityPriority = NSToolbarItemVisibilityPriorityHigh;
+  if ([@[kTitle, @"networkCapture", @"networkFind"] containsObject:name]) item.visibilityPriority = NSToolbarItemVisibilityPriorityHigh;
   return item;
 }
 
@@ -183,14 +192,14 @@ static NSString *fitting(NSArray<NSString *> *says, double room) {
     MVNetworkPane *pane = weak;
     if (!pane || !pane->_home.toolbar) return;
     NSMutableArray *now = [[pane->_home.toolbar.items valueForKey:@"itemIdentifier"] mutableCopy];
-    [now removeObject:kSwitch];
+    [now removeObjectsInArray:@[kSwitch, kTitle]];
     if ([now isEqual:standing()]) [MVDefaults() removeObjectForKey:kKept];
     else [MVDefaults() setObject:now forKey:kKept];
   });
 }
 
 - (void)itemMoved:(NSNotification *)note {
-  if (![[note.userInfo[@"item"] itemIdentifier] isEqual:kSwitch]) [self barChanged];
+  if (![@[kSwitch, kTitle] containsObject:[note.userInfo[@"item"] itemIdentifier]]) [self barChanged];
 }
 
 - (void)toolbarWillAddItem:(NSNotification *)note {
@@ -211,7 +220,12 @@ static NSString *fitting(NSArray<NSString *> *says, double room) {
   _placed.symbol = under ? @"rectangle.bottomhalf.inset.filled" : @"rectangle.righthalf.inset.filled";
   _placed.enabled = room;
   _placed.toolTip = _placed.accessibilityLabel = !room ? MVWord(@"The window is too narrow for the details beside the list") : MVWord(under ? @"Show the Details Beside the List" : @"Show the Details Under the List");
+  _titled.most = self.titleRoom;
   [self sayState];
+}
+
+- (double)titleRoom {
+  return NSWidth(_root.frame) / 4 - kTitleGives;
 }
 
 /// What each of them does now, and why one does nothing.
@@ -280,7 +294,7 @@ static NSString *fitting(NSArray<NSString *> *says, double room) {
   if ([_capturing isEqual:@"probe"]) [says addObject:[NSString stringWithFormat:@"%@ · %@", name, MVWord(@"In-App")]];
   // a way is under the pointer on Stop as well; that the capture stopped, and when, is said here alone
   [says addObject:way ? name : state];
-  _home.subtitle = fitting(says, NSWidth(_root.frame) / 4 - kTitleGives);
+  _home.subtitle = fitting(says, self.titleRoom);
 }
 
 @end

@@ -5,6 +5,7 @@
 #import "NetworkScope.h"
 #import "Place.h"
 #import "Window.h"
+#import "WindowTitle.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -56,6 +57,8 @@ static NSString *const kHarNoRule = @"To mock an answer from this file, open it 
   NSString *_stands, *_app;
   NSPopUpButton *_way;
   MVBarPopUp *_throttle;
+  /// The window's title, at the toolbar's start.
+  MVWindowTitle *_titled;
   /// The toolbar stands on its window as it was made: what changes of it after is a person's.
   BOOL _barStands;
   /// What stands over the list: which requests, how many and in which order; and under it what more there is to say of it.
