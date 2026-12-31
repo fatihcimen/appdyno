@@ -177,7 +177,7 @@ static MVApp *gApp;
   if ([op isEqual:@"clients"] && MVProblemHeard(m)) return;
   if ([op isEqual:@"clients"]) return [_hub showClients:m];
   if ([op isEqual:@"path"]) return [_hub showPath:m];
-  if ([op isEqual:@"note"]) return [_hub sayNote:m[@"text"] ?: @""];
+  if ([op isEqual:@"note"]) return [_hub sayNote:MVNoteWords(m[@"text"], m[@"fix"])];
   if ([op isEqual:@"poke"] && MVRunPagePoke(m)) return;
   if ([op isEqual:@"poke"]) return [_hub poke:m];
   if ([op isEqual:@"snapshot"]) {

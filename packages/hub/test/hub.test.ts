@@ -600,7 +600,7 @@ describe('the hub', () => {
 
   it('says why a thing asked could not be done, and goes on', async () => {
     const virtual = new Simulated();
-    virtual.boot.mockRejectedValueOnce(new Error('no runtime'));
+    virtual.boot.mockRejectedValueOnce({ message: 'none', hint: 'get' });
     const { link, told, say, close } = window();
     const done = runHub(context(virtual), {
       focus: false,
@@ -609,7 +609,7 @@ describe('the hub', () => {
     });
     await vi.waitFor(() => expect(lastList(told)).toBeDefined());
     say({ op: 'hub', action: 'start', id: 'A' });
-    await vi.waitFor(() => expect(told).toContainEqual({ op: 'note', text: 'no runtime' }));
+    await vi.waitFor(() => expect(told).toContainEqual({ op: 'note', text: 'none', fix: 'get' }));
     close();
     await done;
   });

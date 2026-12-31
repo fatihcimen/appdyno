@@ -229,6 +229,12 @@ NSString *MVSentence(NSString *english) {
   return MVTurkish() ? say(english, YES) : english;
 }
 
+NSString *MVNoteWords(id text, id fix) {
+  NSString *said = [text isKindOfClass:NSString.class] ? MVSentence(text) : @"";
+  if (![fix isKindOfClass:NSString.class]) return said;
+  return [NSString stringWithFormat:@"%@. %@.", MVCapitalized(said), MVCapitalized(MVSentence(fix))];
+}
+
 NSString *MVFindingWords(NSString *english) {
   if (!MVTurkish() || exact()[english]) return MVSentence(english);
   // its parts first, as a part's value may hold anything but a comma: `known 5; waived 2` is no `known %@`

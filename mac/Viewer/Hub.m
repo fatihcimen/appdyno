@@ -362,8 +362,8 @@ static NSString *stateWords(NSDictionary *device) {
     [self listDevices];
     if (_shown) [self showDevice:_shown];
   }
-  _about.stringValue = MVSentence(note);
-  [self sayOverPicture:MVSentence(note)];
+  _about.stringValue = note;
+  [self sayOverPicture:note];
 }
 
 - (void)showStatus:(NSDictionary *)message {

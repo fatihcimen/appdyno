@@ -177,7 +177,10 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
     nameOf: (serial): string | undefined => list.nameOf(serial),
     knownAs: (serial): DeviceHardware | undefined => list.knownAs(serial),
   });
-  const note = (e: Error) => link.send({ op: 'note', text: e.message });
+  const note = (e: Error) => {
+    const { said, fix } = problemOf(e);
+    link.send({ op: 'note', text: said, ...(fix && { fix }) });
+  };
   // the sidebar's list is made next, and asked once a device is left
   const room: HubRoom = new HubRoom(ctx, parent, o.behind === true, note, (serial) =>
     list.kindOf(serial),

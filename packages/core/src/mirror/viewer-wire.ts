@@ -354,8 +354,8 @@ export type ViewerOrder = Staged &
         /** That rule's parts, for a window's fields. */
         fields?: Record<string, string>;
       } & NetworkToldMore)
-    /** How the device stands, said for a few seconds in its capsule: a press's result is a `toast`. */
-    | { op: 'note'; text: string }
+    /** How the device stands, said for a few seconds in its capsule: a press's result is a `toast`. `fix`: what to do, in the hub's. */
+    | { op: 'note'; text: string; fix?: string }
     | { op: 'pair'; both?: boolean; with?: string; failing?: string; ended?: boolean }
     | PathTold
     | { op: 'perf'; sample: unknown; noise: unknown }

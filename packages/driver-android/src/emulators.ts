@@ -41,6 +41,7 @@ import {
   withLean,
 } from './emulator-lean.js';
 import { emulatorFeatures, setEmulatorFeatures } from './emulator-features.js';
+import { whyEnded } from './emulator-ended.js';
 import { overlaid } from './emulator-overlay.js';
 import { listedImages } from './image-list.js';
 import { sizeOf } from './sizes.js';
@@ -395,11 +396,7 @@ export class AndroidEmulators implements VirtualDevices {
     child.unref();
     const end = Date.now() + BOOT_MS;
     while (Date.now() < end) {
-      if (exited !== undefined)
-        throw new DeviceError(
-          'INTERNAL',
-          `the emulator ${id} exited at once (code ${String(exited)})`,
-        );
+      if (exited !== undefined) throw await whyEnded(id, exited);
       const on = (await this.adb.devices()).find((d) => d.serial === serial);
       if (on?.state === 'device') {
         const done = await this.adb.exec(serial, 'getprop sys.boot_completed').catch(() => '');
