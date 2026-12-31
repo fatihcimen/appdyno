@@ -56,6 +56,7 @@ import {
   updateCommand,
   updateLook,
 } from './setup.js';
+import { demoCommand } from './demo-command.js';
 import { goalCommand } from './goal-command.js';
 import { iosCommand } from './ios-command.js';
 import { measureCommand } from './measure-command.js';
@@ -351,6 +352,8 @@ async function main(): Promise<number> {
     }
     case 'devices':
       return devicesCommand(rest, providers(), err);
+    case 'demo':
+      return demoCommand(rest, (o) => commandLine(o, undefined, true), { out: console.log, err });
     case 'path':
       return pathCommand(rest, root, err);
     case 'tools':

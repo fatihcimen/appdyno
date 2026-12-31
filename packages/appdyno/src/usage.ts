@@ -80,6 +80,10 @@ export const COMMANDS = {
     flags: { cloud: value('words'), json: unsaidOn },
     what: 'the connected devices; --cloud, instead, the phones BrowserStack and TestMu offer whose names hold the words, each as --device takes it',
   },
+  demo: {
+    flags: { device: value('S') },
+    what: 'a small shop with a bug left in, installed and opened on the simulator or emulator that runs, or on the device named, and the words that have your agent find it',
+  },
   version: { what: 'which version this is' },
   goal: {
     takes: 'reproduce_bug|check_slowdown|make_regression_test',

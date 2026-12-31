@@ -54,6 +54,7 @@ Setting up:
 | `update`                   | moves to the latest release, after verifying it, and says which clients may still ask before a tool. `--check` only looks: see [Updating](../guides/updating.md)                                                                                                                                                                                        |
 | `doctor`                   | says what this Mac or a device lacks and how to fix it. Exits 1 if something needed is missing                                                                                                                                                                                                                                                          |
 | `devices`, `version`       | the connected devices, and which version this is                                                                                                                                                                                                                                                                                                        |
+| `demo`                     | puts [a sample app with a bug left in](../examples/shop/README.md) on the simulator or emulator that runs, opens it, and prints what to ask your agent. `--device` names one of several, or an Android phone                                                                                                                                            |
 | `path`                     | from the Mac app: puts `appdyno` on every shell's PATH, or takes it off with `--remove`                                                                                                                                                                                                                                                                 |
 | `ios build`                | gets the iOS runners ready now, not on first use, and signs the one for each iPhone on a cable                                                                                                                                                                                                                                                          |
 | `ios team`                 | shows or keeps the Apple team that signs the iPhone runner: see [An iPhone](../guides/iphone.md#signing-by-a-team)                                                                                                                                                                                                                                      |
@@ -107,6 +108,7 @@ appdyno install [--yes] [--dry-run] [--remove] [--ask-each-tool] [--always-allow
 appdyno update [--check]
 appdyno path [--remove]
 appdyno devices [--cloud words]
+appdyno demo [--device S]
 appdyno version
 appdyno goal reproduce_bug|check_slowdown|make_regression_test [--device S] [--app A] [--flow file] [--measure launch|scroll|file] [--new]
 appdyno test <dir or files> [--device S]... [--install build]... [--param NAME=value]... [--env-file F] [--tag T]... [--exclude-tag T]... [--shard i/n [--timings file]] [--parallel [--each-device] [--force]] [--artifacts dir] [--junit file] [--sarif file] [--pr-body file] [--no-report] [--no-annotations] [--share] [--wait S] [--retries N [--fail-on-flaky]] [--update-baselines] [--measure [--iterations N] [--measurements dir] [--measure-tag T] [--remeasure N] [--inconclusive fail|pass] [--min-samples N]] [--no-setup] [--no-passcode] [--video off|on-failure|always] [--record-network] [--replay-network] [--scenarios a,b] [--faults [--fault-budget N]]
@@ -219,22 +221,22 @@ In CI, use `virtual`. With `--allow-power all`, a touch on a phone's power-off, 
 
 How it behaves:
 
-| flag                    | variable                 | what it does                                                                                     |
-| ----------------------- | ------------------------ | ------------------------------------------------------------------------------------------------ |
-| `--silent`              | `APPDYNO_SILENT=1`       | no sound and no macOS notification when a person is needed                                       |
-| `--quiet`               | `APPDYNO_QUIET=1`        | tells nobody that a device waits for Face ID, a passcode or a purchase. The answer still says so |
-| `--share`               | `APPDYNO_SHARE=1`        | uses a device another appdyno process holds                                                      |
-| `--takeover`            |                          | stops another tool that holds UI automation on Android                                           |
-| `--animations off`      | `APPDYNO_ANIMATIONS`     | turns an Android device's animations off while it is driven                                      |
-| `--no-fetch`            | `APPDYNO_NO_FETCH=1`     | builds the simulator's iOS runner on this Mac, and never fetches it                              |
-| `--pool-max N`          | `APPDYNO_POOL_MAX`       | makes one more device when no pool device is free, up to N of a platform                         |
-| `--measurements dir`    |                          | where measurements are kept: `measurements` in the state directory if you do not say             |
-| `--trace-limit-gb N`    | `APPDYNO_TRACE_LIMIT_GB` | what [kept traces](perf.md#kept-traces) may take, 10 if you do not say                           |
-| `--flight-seconds N`    | `APPDYNO_FLIGHT_SECONDS` | how much the [flight recorder](perf.md#the-flight-recorder) keeps, from 20 to 120 s              |
-| `--full-urls`           | `APPDYNO_FULL_URLS=1`    | keeps a request's query in a timeline. Secrets stay hidden                                       |
-| `--proxy-address IP`    | `APPDYNO_PROXY_ADDRESS`  | the network proxy listens on this address of the Mac too, for a device you point at it by hand   |
-| `--proxy-client IP`     | `APPDYNO_PROXY_CLIENT`   | the one device that may connect there. `--proxy-address` is refused without it                   |
-| `--http 127.0.0.1:PORT` |                          | serves over [HTTP](#over-http) in place of stdio. No variable turns it on                        |
+| flag                    | variable                 | what it does                                                                                                          |
+| ----------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `--silent`              | `APPDYNO_SILENT=1`       | no sound and no macOS notification when a person is needed                                                            |
+| `--quiet`               | `APPDYNO_QUIET=1`        | tells nobody that a device waits for Face ID, a passcode or a purchase. The answer still says so                      |
+| `--share`               | `APPDYNO_SHARE=1`        | uses a device another appdyno process holds                                                                           |
+| `--takeover`            |                          | stops another tool that holds UI automation on Android                                                                |
+| `--animations off`      | `APPDYNO_ANIMATIONS`     | turns an Android device's animations off while it is driven                                                           |
+| `--no-fetch`            | `APPDYNO_NO_FETCH=1`     | builds the simulator's iOS runner on this Mac, and never fetches it. The variable also has `demo` fetch no sample app |
+| `--pool-max N`          | `APPDYNO_POOL_MAX`       | makes one more device when no pool device is free, up to N of a platform                                              |
+| `--measurements dir`    |                          | where measurements are kept: `measurements` in the state directory if you do not say                                  |
+| `--trace-limit-gb N`    | `APPDYNO_TRACE_LIMIT_GB` | what [kept traces](perf.md#kept-traces) may take, 10 if you do not say                                                |
+| `--flight-seconds N`    | `APPDYNO_FLIGHT_SECONDS` | how much the [flight recorder](perf.md#the-flight-recorder) keeps, from 20 to 120 s                                   |
+| `--full-urls`           | `APPDYNO_FULL_URLS=1`    | keeps a request's query in a timeline. Secrets stay hidden                                                            |
+| `--proxy-address IP`    | `APPDYNO_PROXY_ADDRESS`  | the network proxy listens on this address of the Mac too, for a device you point at it by hand                        |
+| `--proxy-client IP`     | `APPDYNO_PROXY_CLIENT`   | the one device that may connect there. `--proxy-address` is refused without it                                        |
+| `--http 127.0.0.1:PORT` |                          | serves over [HTTP](#over-http) in place of stdio. No variable turns it on                                             |
 
 - An iPhone needs neither proxy flag: the Mac app [pairs it with a QR code](network-sources.md#an-iphone-over-wi-fi).
 - With no `--takeover`, the tool that holds a device is never stopped. The error names it, and gives the command that stops it.

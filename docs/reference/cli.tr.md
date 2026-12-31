@@ -54,6 +54,7 @@ Kurulum:
 | `update`                   | doğruladıktan sonra son sürüme geçer ve hangi istemcilerin bir araçtan önce hâlâ sorabileceğini söyler. `--check` yalnızca bakar: bkz. [Güncellemek](../guides/updating.tr.md)                                                                                                                                                                                     |
 | `doctor`                   | bu Mac'te ya da bir cihazda neyin eksik olduğunu ve nasıl düzeltileceğini söyler. Gereken bir şey eksikse 1 ile çıkar                                                                                                                                                                                                                                              |
 | `devices`, `version`       | bağlı cihazlar ve bunun hangi sürüm olduğu                                                                                                                                                                                                                                                                                                                         |
+| `demo`                     | [içinde bir hata bırakılmış örnek uygulamayı](../examples/shop/README.tr.md) açık olan simulator'a ya da emulator'a kurar, açar ve ajanınıza ne soracağınızı yazar. `--device`, birden çok cihazdan birini ya da bir Android telefonu seçer                                                                                                                        |
 | `path`                     | Mac uygulamasından: `appdyno`'yu her kabuğun PATH'ine koyar, `--remove` ile çıkarır                                                                                                                                                                                                                                                                                |
 | `ios build`                | iOS runner'larını ilk kullanımda değil şimdi hazırlar, kablodaki her iPhone için imzalar                                                                                                                                                                                                                                                                           |
 | `ios team`                 | iPhone runner'ını imzalayan Apple ekibini gösterir ya da saklar: bkz. [iPhone](../guides/iphone.tr.md#bir-ekiple-imzalamak)                                                                                                                                                                                                                                        |
@@ -107,6 +108,7 @@ appdyno install [--yes] [--dry-run] [--remove] [--ask-each-tool] [--always-allow
 appdyno update [--check]
 appdyno path [--remove]
 appdyno devices [--cloud words]
+appdyno demo [--device S]
 appdyno version
 appdyno goal reproduce_bug|check_slowdown|make_regression_test [--device S] [--app A] [--flow file] [--measure launch|scroll|file] [--new]
 appdyno test <dir or files> [--device S]... [--install build]... [--param NAME=value]... [--env-file F] [--tag T]... [--exclude-tag T]... [--shard i/n [--timings file]] [--parallel [--each-device] [--force]] [--artifacts dir] [--junit file] [--sarif file] [--pr-body file] [--no-report] [--no-annotations] [--share] [--wait S] [--retries N [--fail-on-flaky]] [--update-baselines] [--measure [--iterations N] [--measurements dir] [--measure-tag T] [--remeasure N] [--inconclusive fail|pass] [--min-samples N]] [--no-setup] [--no-passcode] [--video off|on-failure|always] [--record-network] [--replay-network] [--scenarios a,b] [--faults [--fault-budget N]]
@@ -219,22 +221,22 @@ CI'da `virtual` kullanın. `--allow-power all` ile bir telefonun kapatma, acil a
 
 Nasıl davranır:
 
-| seçenek                 | değişken                 | ne yapar                                                                                         |
-| ----------------------- | ------------------------ | ------------------------------------------------------------------------------------------------ |
-| `--silent`              | `APPDYNO_SILENT=1`       | bir kişi gerektiğinde ses çalmaz, macOS bildirimi göstermez                                      |
-| `--quiet`               | `APPDYNO_QUIET=1`        | bir cihazın Face ID, parola ya da satın alma beklediğini kimseye haber vermez. Yanıt yine söyler |
-| `--share`               | `APPDYNO_SHARE=1`        | başka bir appdyno sürecinin tuttuğu cihazı kullanır                                              |
-| `--takeover`            |                          | Android'de UI otomasyonunu tutan başka bir aracı durdurur                                        |
-| `--animations off`      | `APPDYNO_ANIMATIONS`     | bir Android cihaz kullanılırken animasyonlarını kapatır                                          |
-| `--no-fetch`            | `APPDYNO_NO_FETCH=1`     | simulator'ın iOS runner'ını bu Mac'te derler, hiç indirmez                                       |
-| `--pool-max N`          | `APPDYNO_POOL_MAX`       | pool'da boş cihaz yoksa bir tane daha yapar, bir platformdan en çok N tane                       |
-| `--measurements dir`    |                          | ölçümlerin saklandığı yer: söylemezseniz durum klasöründeki `measurements`                       |
-| `--trace-limit-gb N`    | `APPDYNO_TRACE_LIMIT_GB` | [saklanan trace'lerin](perf.tr.md#saklanan-traceler) kaplayabileceği yer, söylemezseniz 10       |
-| `--flight-seconds N`    | `APPDYNO_FLIGHT_SECONDS` | [uçuş kaydedicisinin](perf.tr.md#uçuş-kaydedicisi) ne kadarını tuttuğu, 20 ile 120 s arası       |
-| `--full-urls`           | `APPDYNO_FULL_URLS=1`    | bir zaman çizelgesinde isteğin sorgusunu da tutar. Gizli değerler gizli kalır                    |
-| `--proxy-address IP`    | `APPDYNO_PROXY_ADDRESS`  | ağ proxy'si, elle yönelttiğiniz bir cihaz için Mac'in bu adresini de dinler                      |
-| `--proxy-client IP`     | `APPDYNO_PROXY_CLIENT`   | oraya bağlanabilecek tek cihaz. `--proxy-address` onsuz reddedilir                               |
-| `--http 127.0.0.1:PORT` |                          | stdio yerine [HTTP](#http-üzerinden) ile sunar. Hiçbir değişken onu açmaz                        |
+| seçenek                 | değişken                 | ne yapar                                                                                                               |
+| ----------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `--silent`              | `APPDYNO_SILENT=1`       | bir kişi gerektiğinde ses çalmaz, macOS bildirimi göstermez                                                            |
+| `--quiet`               | `APPDYNO_QUIET=1`        | bir cihazın Face ID, parola ya da satın alma beklediğini kimseye haber vermez. Yanıt yine söyler                       |
+| `--share`               | `APPDYNO_SHARE=1`        | başka bir appdyno sürecinin tuttuğu cihazı kullanır                                                                    |
+| `--takeover`            |                          | Android'de UI otomasyonunu tutan başka bir aracı durdurur                                                              |
+| `--animations off`      | `APPDYNO_ANIMATIONS`     | bir Android cihaz kullanılırken animasyonlarını kapatır                                                                |
+| `--no-fetch`            | `APPDYNO_NO_FETCH=1`     | simulator'ın iOS runner'ını bu Mac'te derler, hiç indirmez. Değişken, `demo`'nun örnek uygulama indirmesini de kapatır |
+| `--pool-max N`          | `APPDYNO_POOL_MAX`       | pool'da boş cihaz yoksa bir tane daha yapar, bir platformdan en çok N tane                                             |
+| `--measurements dir`    |                          | ölçümlerin saklandığı yer: söylemezseniz durum klasöründeki `measurements`                                             |
+| `--trace-limit-gb N`    | `APPDYNO_TRACE_LIMIT_GB` | [saklanan trace'lerin](perf.tr.md#saklanan-traceler) kaplayabileceği yer, söylemezseniz 10                             |
+| `--flight-seconds N`    | `APPDYNO_FLIGHT_SECONDS` | [uçuş kaydedicisinin](perf.tr.md#uçuş-kaydedicisi) ne kadarını tuttuğu, 20 ile 120 s arası                             |
+| `--full-urls`           | `APPDYNO_FULL_URLS=1`    | bir zaman çizelgesinde isteğin sorgusunu da tutar. Gizli değerler gizli kalır                                          |
+| `--proxy-address IP`    | `APPDYNO_PROXY_ADDRESS`  | ağ proxy'si, elle yönelttiğiniz bir cihaz için Mac'in bu adresini de dinler                                            |
+| `--proxy-client IP`     | `APPDYNO_PROXY_CLIENT`   | oraya bağlanabilecek tek cihaz. `--proxy-address` onsuz reddedilir                                                     |
+| `--http 127.0.0.1:PORT` |                          | stdio yerine [HTTP](#http-üzerinden) ile sunar. Hiçbir değişken onu açmaz                                              |
 
 - iPhone iki proxy seçeneğine de gerek duymaz: Mac uygulaması onu [bir QR koduyla eşleştirir](network-sources.tr.md#wi-fi-üzerinden-bir-iphone).
 - `--takeover` olmadan, cihazı tutan araç asla durdurulmaz. Hata onun adını ve onu durduracak komutu verir.
