@@ -51,7 +51,7 @@ Uygulamanızı simulator'a her zamanki gibi kurun, sonra isteyin:
 
 > com.example.app uygulamasını aç, ödeme adımlarından geç ve neyin bozulduğunu söyle.
 
-Elinizde bir uygulama yoksa [alışveriş örneğini](examples/shop/README.tr.md) kullanın: ödemesinde, ajanın bulması için bir crash var.
+Elinizde bir uygulama yoksa `npx -y appdyno demo` [alışveriş örneğini](examples/shop/README.tr.md) kurar: ödemesinde, ajanın bulması için bir crash var.
 
 ## Çalışmazsa
 

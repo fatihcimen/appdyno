@@ -51,7 +51,7 @@ Install it in the simulator as you always do, then ask:
 
 > Open com.example.app, go through checkout, and tell me what breaks.
 
-With no app at hand, use [the shop example](examples/shop/README.md): its checkout has a crash for the agent to find.
+With no app at hand, `npx -y appdyno demo` installs [the shop example](examples/shop/README.md): its checkout has a crash for the agent to find.
 
 ## If it does not work
 

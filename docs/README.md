@@ -4,7 +4,7 @@
 
 appdyno lets a coding agent drive, test and measure iOS and Android apps from your Mac. The [README](../README.md) shows it at work.
 
-New here? The [quick start](quick-start.md) takes five minutes: your agent taps through an app in an iOS simulator. Then find the crash in [the shop example](examples/shop/README.md).
+New here? The [quick start](quick-start.md) takes five minutes: your agent taps through an app in an iOS simulator. Then `npx -y appdyno demo` installs [the shop example](examples/shop/README.md), for your agent to find its crash.
 
 An error on your screen? [Troubleshooting](guides/troubleshooting.md) goes by its words.
 
@@ -77,11 +77,11 @@ An error on your screen? [Troubleshooting](guides/troubleshooting.md) goes by it
 
 ## Examples
 
-| example                                   | try it to                                                    |
-| ----------------------------------------- | ------------------------------------------------------------ |
-| [Shop](examples/shop/README.md)           | find the crash in a checkout, then keep it fixed with a flow |
-| [`perf-gate.yml`](examples/perf-gate.yml) | fail a pull request that makes the app slower                |
-| [Vitest](examples/vitest/README.md)       | test an app in Vitest, flows included                        |
+| example                                   | try it to                                                                  |
+| ----------------------------------------- | -------------------------------------------------------------------------- |
+| [Shop](examples/shop/README.md)           | have an agent find the crash in a checkout, then keep it fixed with a flow |
+| [`perf-gate.yml`](examples/perf-gate.yml) | fail a pull request that makes the app slower                              |
+| [Vitest](examples/vitest/README.md)       | test an app in Vitest, flows included                                      |
 
 ## Upgrade
 

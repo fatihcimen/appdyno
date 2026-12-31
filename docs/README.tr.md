@@ -4,7 +4,7 @@
 
 appdyno, bir kod ajanının iOS ve Android uygulamalarını Mac'inizden kullanmasını, test etmesini ve ölçmesini sağlar. [README](../README.tr.md) onu iş başında gösterir.
 
-Yeni misiniz? [Hızlı başlangıç](quick-start.tr.md) beş dakika sürer: ajanınız bir iOS simulator'ında bir uygulamayı kullanır. Sonra [alışveriş örneğindeki](examples/shop/README.tr.md) crash'i bulun.
+Yeni misiniz? [Hızlı başlangıç](quick-start.tr.md) beş dakika sürer: ajanınız bir iOS simulator'ında bir uygulamayı kullanır. Sonra `npx -y appdyno demo` [alışveriş örneğini](examples/shop/README.tr.md) kurar; ajanınız içindeki crash'i bulur.
 
 Ekranınızda bir hata mı var? [Sorun giderme](guides/troubleshooting.tr.md) onu sözcükleriyle bulur.
 
@@ -77,11 +77,11 @@ Ekranınızda bir hata mı var? [Sorun giderme](guides/troubleshooting.tr.md) on
 
 ## Örnekler
 
-| örnek                                     | ne için denenir                                                    |
-| ----------------------------------------- | ------------------------------------------------------------------ |
-| [Shop](examples/shop/README.tr.md)        | bir ödemedeki crash'i bulmak, sonra bir flow'la düzeltilmiş tutmak |
-| [`perf-gate.yml`](examples/perf-gate.yml) | uygulamayı yavaşlatan bir pull request'i başarısız saymak          |
-| [Vitest](examples/vitest/README.tr.md)    | bir uygulamayı, flow'ları dahil, Vitest'te test etmek              |
+| örnek                                     | ne için denenir                                                                 |
+| ----------------------------------------- | ------------------------------------------------------------------------------- |
+| [Shop](examples/shop/README.tr.md)        | bir ödemedeki crash'i bir ajana buldurmak, sonra bir flow'la düzeltilmiş tutmak |
+| [`perf-gate.yml`](examples/perf-gate.yml) | uygulamayı yavaşlatan bir pull request'i başarısız saymak                       |
+| [Vitest](examples/vitest/README.tr.md)    | bir uygulamayı, flow'ları dahil, Vitest'te test etmek                           |
 
 ## Sürüm geçişleri
 

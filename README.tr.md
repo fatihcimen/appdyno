@@ -44,6 +44,8 @@ Node 22 ya da daha yenisi kurulu bir Mac, iOS için Xcode, Android için `adb` g
 
    > Uygulamamı aç, ödeme adımlarından geç ve neyin bozulduğunu söyle.
 
+Elinizde bir uygulama yok mu? `npx -y appdyno demo`, içinde bir hata bırakılmış küçük bir mağazayı simulator'ınıza ya da emulator'ınıza kurar ve ne soracağınızı yazar.
+
 Bir dokunuş uygulamayı düşürdüğünde bunu o dokunuşun yanıtı söyler. Bu yanıt [alışveriş örneğinden](https://appdyno.dev/tr/docs/examples/shop/):
 
 ```text

@@ -44,6 +44,8 @@ You need a Mac with Node 22 or newer, and Xcode for iOS or `adb` for Android. An
 
    > Open my app, go through checkout, and tell me what breaks.
 
+No app at hand? `npx -y appdyno demo` puts a small shop with a bug left in on your simulator or emulator, and prints what to ask.
+
 When a tap takes the app down, the answer to that tap says so. This one is from the [shop example](https://appdyno.dev/docs/examples/shop/):
 
 ```text
