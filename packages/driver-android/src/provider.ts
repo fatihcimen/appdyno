@@ -1,4 +1,4 @@
-import { onMac, type Check, type DeviceProvider, type Need } from '@appdyno/core';
+import { NEEDS, onMac, type Check, type DeviceProvider, type Need } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { Adb, cableSerial, overNetwork } from './adb.js';
 import { androidGuide } from './guide.js';
@@ -10,6 +10,7 @@ import { gpuCheck } from './emulator-gpu.js';
 import { avdDir } from './emulators.js';
 import type { InstallAnswers } from './install-consent.js';
 import { needOfState } from './mirror.js';
+import { heardBy, unheardPhones, type OnCable } from './unheard.js';
 import { queryTrace } from './perf/perfetto.js';
 import { linuxChecks } from './linux-checks.js';
 import { traceProcessorCheck } from './tools.js';
@@ -20,7 +21,11 @@ import { kindOf, must, run, unlisted } from '@appdyno/core';
  * What this machine (and, with `serial`, that device) needs: adb, the agent build; on the device the agent
  * starting and answering, no other UI automation owner, and an emulator on the host GPU.
  */
-export async function androidChecks(adb: Adb, serial?: string): Promise<Check[]> {
+export async function androidChecks(
+  adb: Adb,
+  serial?: string,
+  onCable: OnCable = () => Promise.resolve([]),
+): Promise<Check[]> {
   const checks: Check[] = [];
   const sdk = process.env.ANDROID_HOME ?? process.env.ANDROID_SDK_ROOT;
   checks.push(
@@ -95,6 +100,17 @@ export async function androidChecks(adb: Adb, serial?: string): Promise<Check[]>
           : 'reconnect the cable, or restart the emulator',
       }),
     });
+  // a phone may be plugged in to charge alone: worth a word, and no failure of this Mac's
+  for (const d of await unheardPhones(onCable, listed)) {
+    const { title, fix } = NEEDS['debugging-off'];
+    checks.push({
+      name: `android ${d.serial}`,
+      ok: false,
+      warn: true,
+      detail: [d.model, title].filter(Boolean).join(': '),
+      fix,
+    });
+  }
   if (!serial) return checks;
   const dev = listed.find((d) => d.serial === serial);
   if (dev?.state !== 'device') {
@@ -202,10 +218,7 @@ async function adbTools(adb: Adb): Promise<Record<string, string>> {
   return version ? { adb: version } : {};
 }
 
-/** Android devices over adb, which takes any serial no later provider claims. */
-/** A Mac set up for iOS alone has no adb, which is no failure of the list. */
-const noAdbNoDevices = (e: unknown): never[] => {
-  if (e instanceof DeviceError && e.code === 'UNSUPPORTED') return [];
+const unlistedByAdb = (e: unknown): never => {
   throw unlisted('Android devices', e, 'run `adb devices` in a terminal: it says why', 'adb: ');
 };
 
@@ -220,19 +233,31 @@ const saidWhole = (e: unknown) => {
     .slice(0, 1_000);
 };
 
+/**
+ * Android devices over adb, which takes any serial no later provider claims. `usb`: this Mac's own, for a phone on the
+ * cable that adb does not list.
+ */
 export function androidProvider(
   adb: Adb = new Adb(),
-  opts: { takeover?: boolean; animations?: 'on' | 'off'; installAnswers?: InstallAnswers } = {},
+  opts: {
+    takeover?: boolean;
+    animations?: 'on' | 'off';
+    installAnswers?: InstallAnswers;
+    usb?: OnCable;
+  } = {},
 ): DeviceProvider {
   return {
     list: async () => {
-      const devices = await adb.devices().catch(noAdbNoDevices);
+      // a Mac set up for iOS alone has no adb, which is no failure of the list
+      const heard = await heardBy(adb.devices()).catch(unlistedByAdb);
+      const devices = heard ?? [];
+      const silent = opts.usb ? await unheardPhones(opts.usb, heard) : [];
       // an emulator running lean is said so, by the flags it runs with, in words that cost no field of their own
       const lean = await leanSerials(
         devices.map((d) => d.serial),
         avdDir(),
       );
-      return devices.map((d) => {
+      const listed = devices.map((d) => {
         const sameAs = cableSerial(d.serial);
         return {
           serial: d.serial,
@@ -248,6 +273,7 @@ export function androidProvider(
           ...(d.props.usb && { port: `usb:${d.props.usb}` }),
         };
       });
+      return [...listed, ...silent];
     },
     handles: () => true,
     onCable: cableSerial,
@@ -261,8 +287,9 @@ export function androidProvider(
         takeover: opts.takeover,
         animations: opts.animations,
         installAnswers: opts.installAnswers,
+        usb: opts.usb,
       }),
-    doctor: (serial) => androidChecks(adb, serial),
+    doctor: (serial) => androidChecks(adb, serial, opts.usb),
     tools: () => adbTools(adb),
     queryTrace,
   };

@@ -35,6 +35,7 @@ Code `DEVICE_GONE`. Run `appdyno devices`.
 
 - It lists nothing: start a simulator or an emulator, or connect a phone. `appdyno manage-simulator list` names what this Mac can start.
 - It lists your device: the server's `--allow-devices` shuts it out. Whoever starts the server changes that flag.
+- It lists the phone as `debugging-off`: turn on **USB debugging** in the phone's Settings, Developer options. As `no-adb`: this Mac has no adb, and `appdyno tools install adb --accept-license` gets it.
 - It lists the phone as `unauthorized`: unlock the phone and answer Allow. No question on the phone usually means a cable that only charges.
 - It misses an Android device, and `doctor` says `adb: not found`: run `appdyno tools install adb --accept-license`, or set `ANDROID_HOME`.
 - It misses an iPhone: answer Trust on the phone, and turn on Developer Mode. See [A real iPhone](iphone.md).

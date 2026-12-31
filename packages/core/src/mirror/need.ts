@@ -15,6 +15,15 @@ export const NEEDS = {
     title: 'The device does not trust this Mac',
     fix: 'Unlock it and tap Trust, or accept the USB debugging prompt.',
   },
+  /** Android's: on the cable, and in no list of adb's. */
+  'debugging-off': {
+    title: 'USB debugging is off',
+    fix: "Turn it on in the phone's Settings, Developer options. Connect a Phone shows each step.",
+  },
+  'no-adb': {
+    title: 'This Mac has no adb, which Android phones need',
+    fix: 'Get it in Connect a Phone, or run appdyno tools install adb --accept-license.',
+  },
   'not-paired': {
     title: 'This Mac is not paired with the phone for Wi-Fi',
     fix: 'Plug it in and run appdyno pair, then accept on the phone.',
@@ -121,6 +130,7 @@ const SHOWN: Partial<Record<Need, string>> = {
   'simulator-off': 'Start it from the hub, or run appdyno manage-simulator boot in Terminal.',
   'no-grpc': 'Shut it down and start it again from the hub, for a picture with no lag.',
   'no-display': 'Run appdyno from a logged-in desktop.',
+  'no-adb': 'Choose Connect a Phone, then Get adb.',
 };
 
 /** What a window says of a need: its title, and its fix in a person's words. */

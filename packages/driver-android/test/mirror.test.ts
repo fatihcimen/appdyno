@@ -1,4 +1,5 @@
 import { DeviceError, KEY_USAGES } from '@appdyno/protocol';
+import type { UsbPhone } from '@appdyno/core';
 import { describe, expect, it, vi } from 'vitest';
 import type { Adb } from '../src/adb.js';
 import type { AndroidAgentLauncher } from '../src/agent.js';
@@ -306,6 +307,27 @@ describe('an Android mirror', () => {
     rpc.closed = false;
     await mirror.keyframe();
     expect(connect).toHaveBeenCalledTimes(2);
+  });
+
+  it('says why adb does not list a phone that is on the cable, and else that it is not connected', async () => {
+    const { launcher } = setup();
+    const on = (devices: () => Promise<never[]>, onCable?: () => Promise<UsbPhone[]>) =>
+      new AndroidMirror(
+        { devices } as unknown as Adb,
+        SERIAL,
+        launcher,
+        undefined,
+        onCable,
+      ).check();
+    const none = () => Promise.resolve([]);
+    const noAdb = () => Promise.reject(new DeviceError('UNSUPPORTED', 'adb could not be started'));
+    const cable = () => Promise.resolve([{ maker: 'other', name: 'P', serial: SERIAL } as const]);
+    const other = () =>
+      Promise.resolve([{ maker: 'other', name: 'Q', serial: 'phone-2' } as const]);
+    expect(await on(none, cable)).toEqual({ ok: false, need: 'debugging-off' });
+    expect(await on(noAdb, cable)).toEqual({ ok: false, need: 'no-adb' });
+    expect(await on(none, other)).toEqual({ ok: false, need: 'not-connected' });
+    expect(await on(none)).toEqual({ ok: false, need: 'not-connected' });
   });
 
   it('an agent gone at close is no failure', async () => {

@@ -6,8 +6,11 @@ import { run } from './run.js';
 /** Who made a phone on this Mac's USB, where it changes what a person is told. */
 export type Maker = 'apple' | 'samsung' | 'xiaomi' | 'google' | 'other';
 
-/** `serial`: as the phone writes it on the bus, which is adb's word for it, and an iPhone's UDID with no dash. */
-export type UsbPhone = { maker: Maker; name: string; serial?: string };
+/**
+ * `serial`: as the phone writes it on the bus, which is adb's word for it, and an iPhone's UDID with no dash. `adb`: it
+ * shows the part adb talks to, as an Android phone does while its USB debugging is on.
+ */
+export type UsbPhone = { maker: Maker; name: string; serial?: string; adb?: true };
 
 /** USB vendor ids of those who make Android phones: any other device on a USB bus, a keyboard or a hub, is no phone. */
 const ANDROID_MAKERS: Record<number, Maker> = {
@@ -103,8 +106,12 @@ export function phonesIn(registry: string): UsbPhone[] {
     if (!maker) continue;
     const place = field(block, 'locationID') ?? name;
     if (NO_PHONE.has(Number(field(block, 'bInterfaceClass') ?? NaN))) others.add(place);
-    const serial = field(block, 'kUSBSerialNumberString') ?? found.get(place)?.serial;
-    found.set(place, { maker, name, ...(serial && { serial }) });
+    const before = found.get(place);
+    const serial = field(block, 'kUSBSerialNumberString') ?? before?.serial;
+    const adb =
+      before?.adb ??
+      (field(block, 'bInterfaceClass') === '255' && field(block, 'bInterfaceSubClass') === '66');
+    found.set(place, { maker, name, ...(serial && { serial }), ...(adb && { adb }) });
   }
   return [...found].flatMap(([place, phone]) => (others.has(place) ? [] : [phone]));
 }

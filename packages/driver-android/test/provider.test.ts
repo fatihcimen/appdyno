@@ -3,6 +3,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DeviceError } from '@appdyno/protocol';
+import { must, NEEDS, type UsbPhone } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
 import { Adb } from '../src/adb.js';
 import type { AdbDevice } from '../src/adb-wire.js';
@@ -68,6 +69,60 @@ describe('the devices of a Mac', () => {
       ['a', true],
       ['b', false],
     ]);
+  });
+
+  it('a phone on the cable that adb does not list, with what keeps it: its USB debugging, or no adb here', async () => {
+    const bus: UsbPhone[] = [
+      { maker: 'xiaomi', name: 'REDMI 15C', serial: 'Y9DE' },
+      // debugging is on, and adb is about to list it: said to be off, it would be a lie for a moment
+      { maker: 'google', name: 'Pixel 8', serial: 'PX8', adb: true },
+      // listed, by its cable and by the network: neither is said twice
+      { maker: 'samsung', name: 'SM-S928B', serial: 'R58M' },
+      { maker: 'samsung', name: 'SM-A525F', serial: 'R59N' },
+      { maker: 'apple', name: 'iPhone', serial: '000081200123456789ABCDEF' },
+      { maker: 'other', name: 'No serial' },
+    ];
+    const on = (devices: Adb['devices']) =>
+      androidProvider({ devices } as Adb, { usb: () => Promise.resolve(bus) });
+    const heard = on(() =>
+      Promise.resolve([
+        { serial: 'R58M', state: 'unauthorized', props: {} },
+        { serial: 'adb-R59N-abcdef._adb-tls-connect._tcp', state: 'device', props: {} },
+      ]),
+    );
+    const row = { serial: 'Y9DE', ready: false, model: 'REDMI 15C', link: 'USB' };
+    const listed = await heard.list();
+    expect(listed.slice(2)).toEqual([{ ...row, state: 'debugging-off' }]);
+    expect(await heard.need?.(must(listed[2], 'the row'))).toBe('debugging-off');
+    const none = on(() => Promise.reject(new DeviceError('UNSUPPORTED', 'no adb')));
+    const rows = await none.list();
+    expect(rows.map((d) => [d.serial, d.state, d.ready])).toEqual([
+      ['Y9DE', 'no-adb', false],
+      ['PX8', 'no-adb', false],
+      ['R58M', 'no-adb', false],
+      ['R59N', 'no-adb', false],
+    ]);
+    expect(await none.need?.(must(rows[0], 'the row'))).toBe('no-adb');
+  });
+
+  it("doctor names a phone on the cable whose USB debugging is off, as a word of care and no failure of the Mac's", async () => {
+    const bin = join(mkdtempSync(join(tmpdir(), 'appdyno-adb-')), 'adb');
+    writeFileSync(bin, "#!/bin/sh\necho 'Android Debug Bridge version 1.0.41'\n");
+    chmodSync(bin, 0o755);
+    const adb = {
+      bin,
+      devices: () => Promise.resolve([]),
+      run: () => Promise.resolve(''),
+    } as unknown as Adb;
+    const bus: UsbPhone[] = [{ maker: 'xiaomi', name: 'REDMI 15C', serial: 'Y9DE' }];
+    const checks = await androidProvider(adb, { usb: () => Promise.resolve(bus) }).doctor?.();
+    expect(checks?.find((c) => c.name === 'android Y9DE')).toEqual({
+      name: 'android Y9DE',
+      ok: false,
+      warn: true,
+      detail: 'REDMI 15C: USB debugging is off',
+      fix: NEEDS['debugging-off'].fix,
+    });
   });
 
   it('a phone by how it is joined, an emulator by no cable', async () => {

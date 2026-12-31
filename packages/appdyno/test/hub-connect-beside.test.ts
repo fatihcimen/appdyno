@@ -59,3 +59,30 @@ it('reads the serial a phone shows on the bus', () => {
   ].join('\n');
   expect(phonesIn(block)).toEqual([androidOnBus]);
 });
+
+it('leaves the steps before Allow to a phone the Android driver lists from the cable alone', () => {
+  const listed = (need: 'debugging-off' | 'no-adb') => ({
+    serial: 'Y9DE',
+    state: need,
+    ready: false,
+    model: 'REDMI 15C',
+    link: 'USB' as const,
+    need,
+  });
+  const steps = (need: 'debugging-off' | 'no-adb') =>
+    guideFor(providers, {
+      usb: [{ maker: 'xiaomi', name: 'REDMI 15C', serial: 'Y9DE' }],
+      phones: [listed(need)],
+      has: () => need !== 'no-adb',
+    });
+  const off = steps('debugging-off');
+  expect(off.steps.filter((s) => s.done)).toEqual([]);
+  expect([off.steps[0]?.id, off.name, off.ready]).toEqual([
+    'developer-options',
+    'REDMI 15C',
+    false,
+  ]);
+  // its steps say it, and nothing beside them does
+  expect(off.need).toBeUndefined();
+  expect(steps('no-adb').steps[0]?.id).toBe('get-adb');
+});

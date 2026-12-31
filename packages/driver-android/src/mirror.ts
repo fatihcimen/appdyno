@@ -13,6 +13,7 @@ import { pause } from '@appdyno/core';
 import { DeviceError, type Key, KEY_USAGES, keyOfUsage, KEYS } from '@appdyno/protocol';
 import { overNetwork, type Adb } from './adb.js';
 import type { AndroidAgentLauncher } from './agent.js';
+import { heardBy, silentNeed, unheardPhones, type OnCable } from './unheard.js';
 import { WAKE } from './wake.js';
 
 /** Android 10: below it the agent has no mirror to make. */
@@ -20,7 +21,11 @@ const MIN_SDK = 29;
 
 /** What adb's word for a device says stands in its way. */
 export const needOfState = (state: string | undefined): Need | undefined =>
-  state === 'unauthorized' ? 'not-trusted' : state === 'device' ? undefined : 'not-connected';
+  state === 'device'
+    ? undefined
+    : state === 'unauthorized'
+      ? 'not-trusted'
+      : (silentNeed(state) ?? 'not-connected');
 const INPUT_MS = 5_000;
 const STATUS_MS = 5_000;
 const ACTION_MS = 15_000;
@@ -59,6 +64,7 @@ export class AndroidMirror implements Mirror {
     private readonly launcher: AndroidAgentLauncher,
     /** Its device's own connection let go of (`RpcDevice.rest`). */
     private readonly restDevice: () => Promise<void> = () => Promise.resolve(),
+    private readonly onCable: OnCable = () => Promise.resolve([]),
   ) {}
 
   /** This mirror's own connection: a person's input does not queue behind what a driver is doing. */
@@ -82,7 +88,10 @@ export class AndroidMirror implements Mirror {
   }
 
   async check(): Promise<MirrorCheck> {
-    const device = (await this.adb.devices()).find((d) => d.serial === this.serial);
+    const heard = await heardBy(this.adb.devices());
+    const device =
+      heard?.find((d) => d.serial === this.serial) ??
+      (await unheardPhones(this.onCable, heard)).find((d) => d.serial === this.serial);
     const need = needOfState(device?.state);
     // an emulator has no cable to plug in: it is starting, or was shut down
     if (need === 'not-connected' && this.serial.startsWith('emulator-'))

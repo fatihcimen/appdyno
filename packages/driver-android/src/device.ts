@@ -87,6 +87,7 @@ export class AndroidDevice extends RpcDevice implements Device {
       takeover = false,
       animations = 'on',
       installAnswers,
+      usb,
     }: AndroidOptions = {},
   ) {
     super();
@@ -128,7 +129,7 @@ export class AndroidDevice extends RpcDevice implements Device {
     this.network = new AndroidNetwork(adb, serial);
     this.passive = androidPassive(adb, serial);
     this.web = new AndroidWeb(adb, serial);
-    const mirror = new AndroidMirror(adb, serial, this.launcher, () => this.rest());
+    const mirror = new AndroidMirror(adb, serial, this.launcher, () => this.rest(), usb);
     this.mirror = this.virtual ? new EmulatorMirror(serial, mirror) : mirror;
   }
 

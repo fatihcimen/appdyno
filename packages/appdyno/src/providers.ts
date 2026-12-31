@@ -14,7 +14,7 @@ import {
   type GivenSigning,
 } from '@appdyno/driver-apple';
 import { cloudProvider } from '@appdyno/driver-cloud';
-import { hostCan, needsMac, type DeviceProvider } from '@appdyno/core';
+import { hostCan, needsMac, usbPhones, type DeviceProvider } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 
 /** Elsewhere than a Mac an iOS device is listed by nothing, and refused by its serial in one sentence, not left to adb. */
@@ -38,6 +38,7 @@ export const deviceProviders = (
     takeover,
     ...(animations && { animations }),
     ...(installAnswers && { installAnswers }),
+    usb: usbPhones,
   }),
   ...(hostCan('iOS')
     ? [simulatorProvider(undefined, simulator), iphoneProvider(undefined, signing)]

@@ -19,12 +19,14 @@ const part = (
   vendor: number,
   location: number,
   kind: number,
+  under = 0,
 ) => `  +-o ${name}@0  <class IOUSBHostInterface>
       {
         "idVendor" = ${vendor}
         "USB Product Name" = "${name}"
         "locationID" = ${location}
         "bInterfaceClass" = ${kind}
+        "bInterfaceSubClass" = ${under}
       }
 `;
 const withSerial = (of: string, serial: string) =>
@@ -36,6 +38,16 @@ describe('phones on a USB bus', () => {
     expect(phonesIn(phone + part('REDMI 15C', 0x2717, 1, 255))).toEqual([
       { maker: 'xiaomi', name: 'REDMI 15C', serial: 'Y9DE' },
     ]);
+  });
+
+  it('knows a phone whose USB debugging is on by the part it shows for it', () => {
+    const phone = block('REDMI 15C', 0x2717, 1);
+    const files = part('REDMI 15C', 0x2717, 1, 6, 1);
+    const adb = part('REDMI 15C', 0x2717, 1, 255, 66);
+    expect(phonesIn(phone + files)).toEqual([{ maker: 'xiaomi', name: 'REDMI 15C' }]);
+    // in whichever order it shows them
+    for (const parts of [files + adb, adb + files])
+      expect(phonesIn(phone + parts)).toEqual([{ maker: 'xiaomi', name: 'REDMI 15C', adb: true }]);
   });
 
   it("takes a phone maker's disk, printer, hub or headset for no phone", () => {

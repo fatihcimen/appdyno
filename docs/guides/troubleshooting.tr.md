@@ -35,6 +35,7 @@ Kodu `DEVICE_GONE`. `appdyno devices` çalıştırın.
 
 - Hiçbir şey listelemiyorsa: bir simulator ya da emulator başlatın veya bir telefon bağlayın. `appdyno manage-simulator list` bu Mac'in neleri başlatabildiğini söyler.
 - Cihazınızı listeliyorsa: sunucunun `--allow-devices` seçeneği onu dışarıda bırakıyor. O seçeneği sunucuyu başlatan kişi değiştirir.
+- Telefonu `debugging-off` olarak listeliyorsa: telefonun Ayarlar'ında, Geliştirici seçenekleri'nden **USB hata ayıklama**yı açın. `no-adb` ise bu Mac'te adb yoktur, `appdyno tools install adb --accept-license` onu alır.
 - Telefonu `unauthorized` olarak listeliyorsa: telefonun kilidini açın ve İzin ver deyin. Telefonda soru yoksa kablo büyük olasılıkla yalnızca şarj ediyor.
 - Bir Android cihazı eksikse ve `doctor` `adb: not found` diyorsa: `appdyno tools install adb --accept-license` çalıştırın ya da `ANDROID_HOME` ayarlayın.
 - Bir iPhone eksikse: telefonda Güven deyin ve Geliştirici Modu'nu açın. Bkz. [Gerçek bir iPhone](iphone.tr.md).

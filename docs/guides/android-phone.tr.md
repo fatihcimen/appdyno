@@ -22,7 +22,7 @@ Bir yapay zekâ ajanı gerçek bir Android telefondaki uygulamayı kabloyla ya d
 2. Telefonda geliştirici seçeneklerini açın: Ayarlar, Telefon hakkında, **Derleme numarası**na yedi kez dokunun. Xiaomi'de bu **OS sürümü**dür.
 3. Ayarlar, Geliştirici seçenekleri altında **USB hata ayıklama**yı açın. Xiaomi'de **USB ile yükle** ve **USB hata ayıklama (Güvenlik ayarları)** da açılmalı.
 4. Kabloyu takın. Telefonun kilidini açın, sorduğu soruya **İzin ver** deyin.
-5. Kontrol: `appdyno devices` telefonu `device` olarak listeler. `unauthorized`, sorunun yanıtlanmadığı anlamına gelir: telefona bakın. Liste boşsa kablo büyük olasılıkla yalnızca şarj kablosudur.
+5. Kontrol: `appdyno devices` telefonu `device` olarak listeler. `unauthorized`, sorunun yanıtlanmadığı anlamına gelir: telefona bakın. `debugging-off`, Mac'in telefonu USB'de gördüğü ama adb'nin görmediği anlamına gelir: 3. adım kalmıştır. Telefon listede hiç yoksa kablo büyük olasılıkla yalnızca şarj kablosudur.
 6. Ajanınıza sorun:
 
    > Uygulamamı aç, ödeme adımlarından geç ve neyin bozulduğunu söyle.

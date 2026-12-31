@@ -22,7 +22,7 @@ Let an AI agent read, tap and measure an app on a real Android phone, on a cable
 2. On the phone, turn on developer options: Settings, About phone, tap **Build number** seven times. On a Xiaomi it is **OS version**.
 3. In Settings, Developer options, turn on **USB debugging**. On a Xiaomi turn on **Install via USB** and **USB debugging (Security settings)** too.
 4. Connect the cable. Unlock the phone, and answer **Allow** on the question it asks.
-5. Check: `appdyno devices` lists the phone as `device`. `unauthorized` means the question was not answered: look at the phone. An empty list usually means a charge-only cable.
+5. Check: `appdyno devices` lists the phone as `device`. `unauthorized` means the question was not answered: look at the phone. `debugging-off` means the Mac sees the phone on its USB and adb does not: step 3 is still to do. A phone that is not in the list at all usually means a charge-only cable.
 6. Ask your agent:
 
    > Open my app, go through checkout, and tell me what breaks.

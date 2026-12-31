@@ -771,6 +771,8 @@ describe('the table of needs', () => {
         'emulator-off',
         'no-grpc',
         'no-display',
+        'debugging-off',
+        'no-adb',
       ].sort(),
     );
     for (const words of Object.values(NEEDS)) {

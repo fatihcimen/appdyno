@@ -1,4 +1,5 @@
 import type { InstallAnswers } from './install-consent.js';
+import type { OnCable } from './unheard.js';
 
 export type AndroidOptions = {
   /**
@@ -12,4 +13,6 @@ export type AndroidOptions = {
   animations?: 'on' | 'off' | undefined;
   /** What an install may answer on the phone (docs/reference/protocol.md "A phone's install prompts"). */
   installAnswers?: InstallAnswers | undefined;
+  /** What this Mac's USB bus shows, for a phone that adb does not list. */
+  usb?: OnCable | undefined;
 };
