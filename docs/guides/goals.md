@@ -26,7 +26,7 @@ In the Mac app, open Goals: [Goals in the hub](../reference/mirror.md#goals).
 
 ## Go on, or start again
 
-Ask for the same goal again to go on with it: its done steps are marked. A device has one goal open at a time, and asking for another says which is open. To close it and begin the new one, set `new` to `yes`, or `--new` on the command line.
+Ask for the same goal again to go on with it: its done steps are marked. A device has one goal open at a time, and asking for another says which is open. To close it and begin the new one, set `new` to `yes`, or `--new` on the command line. In the Mac app, a goal whose steps are all done begins again when you open it once more.
 
 A step is done when what it leaves is really there: a flight recorder running, a `repro.flow` that reads as a flow, two passes since the flow last changed. Only a step that is a person's own, such as taking the command for CI, is done by their word.
 

@@ -26,7 +26,7 @@ Mac uygulamasında Hedefler'i açın: [Hub'daki hedefler](../reference/mirror.tr
 
 ## Devam edin ya da yeniden başlayın
 
-Aynı hedefi yeniden isterseniz kaldığı yerden sürer: biten adımları işaretlidir. Bir cihazda aynı anda bir hedef açıktır; başka birini istemek hangisinin açık olduğunu söyler. Açık olanı kapatıp yenisini başlatmak için `new`'i `yes` yapın, komut satırında `--new` verin.
+Aynı hedefi yeniden isterseniz kaldığı yerden sürer: biten adımları işaretlidir. Bir cihazda aynı anda bir hedef açıktır; başka birini istemek hangisinin açık olduğunu söyler. Açık olanı kapatıp yenisini başlatmak için `new`'i `yes` yapın, komut satırında `--new` verin. Mac uygulamasında bütün adımları biten bir hedef, yeniden açtığınızda baştan başlar.
 
 Bir adım, bıraktığı şey gerçekten orada olduğunda biter: çalışan bir flight recorder, flow olarak okunan bir `repro.flow`, flow son değiştiğinden beri iki geçiş. Yalnızca bir kişiye ait olan adım, örneğin CI komutunu almak, onun sözüyle biter.
 

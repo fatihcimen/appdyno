@@ -75,14 +75,31 @@ export function hubPaths(
     tell(m);
   };
 
+  /** Its folder stays, and what its steps turned on goes off with it. */
+  const close = async (serial: string) => {
+    closePath(serial);
+    if (flying.delete(serial)) await windowOf(serial)?.end();
+  };
+
+  /** The goal of that name on the device, where every step it needs is done: asked for again, it is begun anew. */
+  const over = async (serial: string, path: PathId) => {
+    const was = pathOn(serial);
+    const s = was?.path === path ? await stateOf(serial) : undefined;
+    return s && viewOf(s).steps.every((st) => st.done || st.optional) ? was : undefined;
+  };
+
   /** A goal opened, or gone on with; the goal open there instead, by its name, where it is another. */
   const open = async (m: PathAsk) => {
     if (!isPath(m.path)) throw new ToolError(`no goal ${String(m.path)}`, 'INVALID_ARGUMENT');
+    const done = await over(m.serial, m.path);
+    if (done) await close(m.serial);
     const opened = await openPath(
       m.serial,
       {
         path: m.path,
         dir: folderFor(ctx, pathOf(m.path).out),
+        // the baselines the last one was held to, which an agent's server may keep in its project
+        ...(done?.perf && { perf: done.perf }),
         ...(m.app && { app: m.app }),
         ...(m.flow && { flow: resolve(m.flow) }),
         ...(m.measure && {
@@ -130,10 +147,7 @@ export function hubPaths(
     async ask(m: PathAsk) {
       if (m.do === 'open') return say(m.serial, await open(m));
       if (m.do === 'state') return watch(m.serial);
-      if (m.do === 'close') {
-        closePath(m.serial);
-        if (flying.delete(m.serial)) await windowOf(m.serial)?.end();
-      }
+      if (m.do === 'close') await close(m.serial);
       if (m.do === 'step') await step(m).finally(() => say(m.serial));
       else await say(m.serial);
     },

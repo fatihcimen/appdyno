@@ -4,10 +4,11 @@ import { join } from 'node:path';
 import type { DeviceProvider, PathTold } from '@appdyno/core';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { DEFAULT_POLICY, flightFolder, ServerContext } from '@appdyno/ops';
+import { addToBaseline, recordsOf, saveBaseline, saveRun } from '@appdyno/perf';
 import { describe, expect, it } from 'vitest';
 import { hubPaths } from '../src/hub-paths.js';
 import { STOPPED, type PathWindow } from '../src/path-run.js';
-import { closePath, pathOn } from '../src/path-state.js';
+import { closePath, notePath, openPath, pathOn } from '../src/path-state.js';
 import { paths } from '../src/paths.js';
 import { NOT_ALLOWED } from '../src/window-sends.js';
 import { nextSerial, serialsFrom } from './window-setup.js';
@@ -58,7 +59,7 @@ function setup() {
     paths.ask({ action: 'path', serial: device.serial, ...m });
   const ticks = () =>
     Object.fromEntries((told.at(-1)?.view?.steps ?? []).map((st) => [st.id, st.done]));
-  return { device, paths, told, ask, ticks, window };
+  return { device, paths, told, ask, ticks, window, measurements: ctx.measurementsDir };
 }
 
 describe("the hub window's goals", () => {
@@ -130,6 +131,54 @@ describe("the hub window's goals", () => {
     await t.ask({ do: 'open', path: 'check_slowdown', measure: 'flows/pay.flow' });
     expect(t.told.at(-1)?.view?.steps[0]).toMatchObject({ id: 'what', done: true });
     closePath(t.device.serial);
+  });
+
+  it('begins a goal done to its end anew, held to the baselines it was, and goes on with one that is not', async () => {
+    const t = setup();
+    const perf = mkdtempSync(join(tmpdir(), 'appdyno-perf-'));
+    const { serial } = t.device;
+    let base: Parameters<typeof addToBaseline>[1];
+    const measured = async (run: string, at: Date) => {
+      const device = { serial, platform: 'ios' as const, model: 'M', os: '26', virtual: true };
+      const made = recordsOf(
+        {
+          ...{ run, app: 'dev.again', scenario: 'launch', source: '', raw: '', tool: '' },
+          ...{ device, build: 'release', load: { host: [1], hostCpus: 10 } },
+          at: at.toISOString(),
+        },
+        [{ kind: 'launch.worst_cold_ms', unit: 'ms', samples: [800, 801, 802, 803, 804] }],
+      );
+      await saveRun(t.measurements, made);
+      return made;
+    };
+    for (const day of ['01', '02', '03']) {
+      const made = await measured(`r${day}`, new Date(`2026-11-${day}T10:00:00Z`));
+      const deviceClass = made[0]?.deviceClass ?? '';
+      base = addToBaseline({ app: 'dev.again', scenario: 'launch', deviceClass }, base, made);
+    }
+    if (base) await saveBaseline(perf, base);
+    const want = { path: 'check_slowdown' as const, app: 'dev.again', measure: 'launch' };
+    // as an agent's server opened it, with the baselines of its project
+    await openPath(serial, { ...want, dir: join(perf, 'first'), perf });
+    await t.ask({ do: 'open', ...want });
+    expect(pathOn(serial)?.dir).toBe(join(perf, 'first'));
+    notePath(serial, 'install');
+    await new Promise((done) => setTimeout(done, 5));
+    await measured('new', new Date());
+    notePath(serial, 'verdict', { result: 'CLEAR' });
+    await t.ask({ do: 'state' });
+    // finding why is asked of a slower build alone: a goal is done without it
+    expect(t.ticks()).toEqual({
+      ...{ what: true, before: true, 'measure-before': true, install: true },
+      ...{ 'measure-after': true, verdict: true, why: false },
+    });
+    await t.ask({ do: 'open', ...want });
+    expect(pathOn(serial)?.steps).toEqual({});
+    expect(pathOn(serial)?.perf).toBe(perf);
+    expect(pathOn(serial)?.dir).not.toBe(join(perf, 'first'));
+    expect(t.ticks()).toMatchObject({ 'measure-before': true, install: false, verdict: false });
+    expect(t.told.at(-1)?.other).toBeUndefined();
+    closePath(serial);
   });
 
   it('does a step one at a time on a device, saying which is under way, and says why one failed', async () => {
