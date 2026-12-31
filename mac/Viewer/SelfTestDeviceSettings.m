@@ -126,17 +126,17 @@ static void checkFilter(MVWindow *window, MVDevicePane *pane) {
   // Doze, an emulator's row, stands hidden on a simulator: its section stands with nothing to show
   filter.stringValue = MVWord(@"Doze");
   [filter sendAction:filter.action to:filter.target];
-  NSTextField *none = [pane valueForKey:@"_none"];
+  MVEmptyState *none = [pane valueForKey:@"_none"];
   NSTextField *hardware = nil;
   for (NSDictionary *section in [pane valueForKey:@"_sections"])
     if ([[section[@"heading"] stringValue] isEqual:MVWord(@"Hardware")]) hardware = section[@"heading"];
-  MVCheck(@"device: and what none it shows holds says so, another platform's row among them", !none.hidden && hardware && hardware.hidden && [none.stringValue isEqual:MVFormat(@"No setting matches “%@”", @[MVWord(@"Doze")])], none.stringValue);
+  MVCheck(@"device: and what none it shows holds says so, another platform's row among them", !none.isHiddenOrHasHiddenAncestor && hardware && hardware.hidden && [none.title.stringValue isEqual:MVFormat(@"No setting matches “%@”", @[MVWord(@"Doze")])], none.title.stringValue);
   [window.nsWindow makeFirstResponder:filter];
   press(window.nsWindow, @"\x1b", kVK_Escape);
   MVPumpUntil(1, ^BOOL {
     return dark.view.window != nil;
   });
-  MVCheck(@"device: Esc clears it to every row again", !filter.stringValue.length && dark.view.window && none.hidden && card.hidden, filter.stringValue);
+  MVCheck(@"device: Esc clears it to every row again", !filter.stringValue.length && dark.view.window && none.isHiddenOrHasHiddenAncestor && card.hidden, filter.stringValue);
 }
 
 /// A change asked while another is on its way: sent once that is answered, its row waiting with a spinner and what the

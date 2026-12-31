@@ -1,6 +1,7 @@
 // The Device pane's state, which its two files share: the one that lays it out and says what the parent read, and the
 // one that turns what a person does with a row into what it sends.
 #import "DeviceCertificate.h"
+#import "EmptyState.h"
 #import "Wait.h"
 
 NS_ASSUME_NONNULL_BEGIN
@@ -11,8 +12,8 @@ NS_ASSUME_NONNULL_BEGIN
   /// The one wait of all its rows, and the row that keeps it at the column's edge, gone with it.
   MVWaitView *_reading;
   NSView *_readingRow;
-  /// What was changed here, by name, beside Restore All.
-  NSTextField *_changes;
+  /// The rows, and in their place why the filter keeps none.
+  NSScrollView *_scroll;
   NSButton *_back;
   /// The change on its way, and those asked after it, each sent once the one before it is answered.
   NSDictionary *_asked;
@@ -27,9 +28,10 @@ NS_ASSUME_NONNULL_BEGIN
   NSMutableArray<dispatch_block_t> *_later;
   /// The passes its rows took to come, for the self test.
   NSInteger _steps;
-  /// What a person types to keep the rows that name it, and what it says where it keeps none.
+  /// What a person types to keep the rows that name it, and what is said in a room of its own where it keeps none.
   NSSearchField *_filter;
-  NSTextField *_none;
+  MVEmptyState *_none;
+  NSView *_room;
   /// Each heading with its card, the stack its rows stand in, and its rows; and the rows come so far, of every section.
   NSArray<NSDictionary *> *_sections;
   NSMutableSet *_arrived;

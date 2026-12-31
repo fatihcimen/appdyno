@@ -210,8 +210,9 @@ typedef NS_ENUM(NSInteger, MVRowKind) { MVRowSwitch,
 @end
 
 /// The device's conditions as it reads them, each changed by `set_device`, the op an agent calls, and put back with
-/// the rest of what this session changed; what the device cannot do stands disabled, with why.
-@interface MVDevicePane : NSView <MVSendPane>
+/// the rest of what this session changed; what the device cannot do stands disabled, with why. Its head says what was
+/// changed here, with Refresh to read the device again.
+@interface MVDevicePane : NSView <MVSendPane, MVHeaded>
 /// For a test: a condition set as a person sets its control, by the op's names; what it shows, or why it cannot. A
 /// certificate is set by its file, as a panel gives it.
 - (void)set:(NSString *)name to:(NSString *)value;

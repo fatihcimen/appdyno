@@ -3,20 +3,20 @@
 // the device's own reason, and what a person changes here goes back when the device leaves the window.
 #import "DevicePane.h"
 #import "DeviceSaid.h"
+#import "PaneFrame.h"
+#import "PaneHead.h"
 #import "Place.h"
 #import "Window.h"
 #import "Words.h"
 
-static const double kBetween = 10, kHeadingGap = 18;
-/// The pane's width for words.
-static const double kPaneWide = 288;
+static const double kHeadingGap = 18;
 /// The main thread's time a pass of the pane's rows may take, their first layouts in it: a quiet Mac adds several rows in
 /// one, and a busy one a row a pass.
 static const double kPassCpuMs = 8;
 
 @implementation MVDevicePane
 
-@synthesize onSend = _onSend, answer = _answer;
+@synthesize onSend = _onSend, head = _head, column = _column;
 
 - (instancetype)initWithFrame:(NSRect)frame {
   if ((self = [super initWithFrame:frame])) {
@@ -25,10 +25,8 @@ static const double kPassCpuMs = 8;
     _reading = MVNewWait(MVStyleSub, MVInspectorWidth);
     _reading.words = MVWord(@"Reading the device");
     _readingRow = MVPaneOwnWidth(_reading);
-    NSTextField *back = MVPaneNote(@"What you change here goes back when the device leaves this window.");
-    NSSearchField *filter = [self makeFilter];
-    NSStackView *column = MVPlaceColumn(@[back, _readingRow, _none], 8);
-    [column setCustomSpacing:kHeadingGap afterView:back];
+    _head = [[MVPaneHead alloc] initSaying:@"Changes go back when the device leaves" refresh:@"deviceAgain" target:self action:@selector(again:)];
+    NSStackView *column = MVPlaceColumn(@[_readingRow], 8);
     [column setCustomSpacing:kHeadingGap afterView:_readingRow];
     _ordered = [MVConditionRow rowsFor:self];
     _certificate = [[MVCertificateRow alloc] initWithPane:self];
@@ -41,38 +39,15 @@ static const double kPassCpuMs = 8;
       // a CA trusted is how a proxy reads HTTPS: it stands under the proxy
       if ([row.name isEqual:@"proxy"]) [groups.lastObject addObject:_certificate];
     }
-    // the first pass shows the pane's head; then, once it is first in a window, a heading and its card, and a row a step
+    // the first pass shows the pane's frame; then, once it is first in a window, a heading and its card, and a row a step
     // after, each made as it comes: a row's switch or pop-up takes SwiftUI 5 to 14 ms of the main thread in a real hub
     _later = [self laterFor:groups in:column];
-    NSScrollView *scroll = MVPaneScroll(column);
-    _answer = [MVAnswerView new];
+    _scroll = MVPaneScroll(column);
     _back = MVPlaceButton(@"Restore All", @"deviceBack", self, @selector(putBack:));
     _back.toolTip = MVWord(@"Restores what was changed here, as the device read it before");
-    _changes = MVPaneNote(@"");
-    MVHoldContent(_changes);
-    _changes.preferredMaxLayoutWidth = kPaneWide;
-    // what goes back, by name, on a line of its own, and under it the presets and Restore All at the trailing edge, as a
-    // sheet's buttons stand: what a person does to the whole device, in sight however far the rows are scrolled
-    // with no words before them to keep a gap from: in Turkish that gap took the Inspector 6 points past its 320
-    NSStackView *end = [NSStackView new];
-    end.spacing = 8;
-    for (NSView *button in @[[self makePresets], _back]) [end addView:button inGravity:NSStackViewGravityTrailing];
-    NSStackView *foot = MVPlaceColumn(@[MVSeparator(), _answer, _changes, end], 8);
-    // the filter above the rows, in sight however far they are scrolled, as ⌘F puts the keyboard in it
-    for (NSView *part in @[filter, scroll, foot]) {
-      part.translatesAutoresizingMaskIntoConstraints = NO;
-      [self addSubview:part];
-      [part.leadingAnchor constraintEqualToAnchor:self.leadingAnchor].active = YES;
-      [part.trailingAnchor constraintEqualToAnchor:self.trailingAnchor].active = YES;
-    }
-    [NSLayoutConstraint activateConstraints:@[
-      [filter.topAnchor constraintEqualToAnchor:self.topAnchor],
-      [scroll.topAnchor constraintEqualToAnchor:filter.bottomAnchor
-                                       constant:kBetween],
-      [foot.topAnchor constraintEqualToAnchor:scroll.bottomAnchor
-                                     constant:kBetween],
-      [foot.bottomAnchor constraintEqualToAnchor:self.bottomAnchor],
-    ]];
+    // what a person does to the whole device, in sight however far the rows are scrolled
+    NSSearchField *filter = [self makeFilter];
+    _column = [[MVPaneFrame alloc] initIn:self segments:nil head:_head narrows:@[filter] shows:@[_scroll, _room] adds:@[[self makePresets]] acts:@[_back]];
     [self enable:NO];
   }
   return self;
@@ -120,6 +95,16 @@ static const double kPassCpuMs = 8;
 /// Every condition as the device reads it now, asked again each time the pane shows: an agent may have changed any.
 - (void)ask {
   MVPaneSend(self, @{@"op": @"control", @"name": @"deviceList"});
+}
+
+/// The same as a person asks it, which Refresh shows until it is answered.
+- (void)again:(id)sender {
+  _head.refresh.busy = YES;
+  [self ask];
+}
+
+- (MVAnswerView *)answer {
+  return _head.band;
 }
 
 /// Nothing here takes the keyboard first: a switch needs none.
@@ -181,9 +166,12 @@ static const double kPassCpuMs = 8;
   [_certificate show:m];
   [self placeRows];
   // the whole read, or an answer that it could not be
-  if ([m[@"read"] boolValue] || m[@"ok"]) _reading.hidden = _readingRow.hidden = YES;
+  if ([m[@"read"] boolValue] || m[@"ok"]) {
+    _reading.hidden = _readingRow.hidden = YES;
+    _head.refresh.busy = NO;
+  }
   NSDictionary *said = [m[@"ok"] boolValue] && asked ? MVDeviceDone(asked, m, _ordered, before, [self changedNow]) : MVDeviceSpoken(m, _ordered);
-  [_answer show:said];
+  [_head show:said];
   // a refusal with a change queued behind it stays in sight on its own row, as the band goes on to the next
   if (m[@"ok"] && ![m[@"ok"] boolValue] && _queue.count && changing) {
     changing.warning = MVSentence([said[@"text"] description] ?: @"");
@@ -198,7 +186,7 @@ static const double kPassCpuMs = 8;
 }
 
 /// Each row takes a change but the one on its way and those queued behind it, which wait with a spinner of their own;
-/// what goes back, by name, beside Restore All.
+/// what goes back, by name, on the line of state.
 - (void)enable:(BOOL)on {
   NSMutableArray<NSString *> *changed = [NSMutableArray array], *back = [NSMutableArray array];
   for (MVConditionRow *row in _ordered) {
@@ -214,11 +202,13 @@ static const double kPassCpuMs = 8;
     [back addObject:changed.lastObject];
   }
   _back.enabled = on && changed.count;
-  // one with what it goes back to, two by name, in the two lines beside the button, and every one whole under the pointer
-  NSString *named = changed.count > 2 ? MVFormat(@"%@ and %@ more", @[changed.firstObject, @(changed.count - 1).stringValue]) : changed.count == 2 ? [changed componentsJoinedByString:@", "]
-                                                                                                                                                   : back.firstObject;
-  _changes.stringValue = changed.count ? MVFormat(@"Changed here: %@", @[named]) : MVWord(@"Nothing is changed here");
-  _changes.toolTip = changed.count > 1 ? [back componentsJoinedByString:@"\n"] : nil;
+  // how many, first and strong; one with what it goes back to, more by name, each with that under the pointer
+  if (changed.count) {
+    NSString *said = MVFormat(@"%@ changed: %@", @[@(changed.count).stringValue, changed.count == 1 ? back.firstObject : [changed componentsJoinedByString:@", "]]);
+    NSUInteger named = [said rangeOfString:@":"].location;
+    [_head say:[said substringToIndex:named] then:[said substringFromIndex:named]];
+  } else [_head say:MVWord(@"Changes go back when the device leaves")];
+  _head.line.toolTip = changed.count > 1 ? [back componentsJoinedByString:@"\n"] : nil;
   _presets.enabled = on;
 }
 
@@ -262,7 +252,7 @@ static const double kPassCpuMs = 8;
   // its row turns at once, where the answer comes in seconds on a loaded Mac
   [self markWaiting];
   [self enable:YES];
-  [_answer sending:change[@"words"]];
+  [_head.band sending:change[@"words"]];
   MVPaneSend(self, @{@"op": @"control", @"name": change[@"what"], @"args": change[@"args"]});
 }
 

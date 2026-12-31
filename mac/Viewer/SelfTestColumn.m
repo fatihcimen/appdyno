@@ -16,7 +16,7 @@
 #import "Words.h"
 
 /// The panes that stand in it, by the index `showPane:` takes.
-static const NSInteger kPanes[] = {MVPaneLogs, MVPaneData, MVPaneAccessibility, MVPaneViews, MVPaneDesign};
+static const NSInteger kPanes[] = {MVPaneLogs, MVPaneData, MVPaneAccessibility, MVPaneViews, MVPaneDesign, MVPaneDevice};
 static const size_t kPaneCount = sizeof kPanes / sizeof kPanes[0];
 
 /// How far under the top of the row of tabs each part's top is, the tabs 60 points from the window's top with the name in
@@ -139,6 +139,18 @@ static void tell(MVInspector *inspector, NSInteger pane) {
                             @"name": @"views",
                             @"read": @1795000000000}];
   }
+  if (pane == MVPaneDevice)
+    [inspector.device show:@{@"op": @"answer",
+                             @"name": @"device",
+                             @"platform": @"android",
+                             @"read": @YES,
+                             @"ok": @NO,
+                             @"text": kRefused,
+                             @"conditions": @[@{@"name": @"dark_mode",
+                                                @"value": @"on",
+                                                @"on": @YES,
+                                                @"changed": @YES,
+                                                @"was": @"off"}]}];
   if (pane == MVPaneDesign) {
     [inspector.design show:@{@"op": @"answer",
                              @"name": @"design",

@@ -1,6 +1,7 @@
 // The Device pane in a window kept behind: what it asks as it shows, each row as the parent reads it or why it cannot be,
 // what a change sends, one at a time, what an answer says, and Restore All.
 #import "DeviceSaid.h"
+#import "PaneHead.h"
 #import "Place.h"
 #import "SelfTest.h"
 #import "SelfTestPasses.h"
@@ -157,8 +158,8 @@ void MVCheckDevice(void) {
   MVCheck(@"device: what the device cannot do from here stands disabled, with its reason in a person's words", [why isEqual:[@"disabled: " stringByAppendingString:MVWord(@"Only an emulator takes a call from here.")]], why);
   MVCheck(@"device: and what it has none of has no row at all", [[pane shown:@"reduce_transparency"] isEqual:@"absent"] && viewSaying(pane, MVWord(@"Reduce Transparency")).hiddenOrHasHiddenAncestor, [pane shown:@"reduce_transparency"]);
   MVCheck(@"device: a location has nothing to read, and can be set", ![[pane shown:@"location"] hasPrefix:@"disabled"], [pane shown:@"location"]);
-  NSTextField *changes = [pane valueForKey:@"_changes"];
-  MVCheck(@"device: Restore All stands ready where something was changed here, and names what goes back and to what", MVFindControl(window.nsWindow.contentView, @"deviceBack").enabled && [changes.stringValue isEqual:MVFormat(@"Changed here: %@", @[MVFormat(@"%@, was %@", @[MVWord(@"Text Size"), MVPercent(100)])])], changes.stringValue);
+  NSTextField *changes = pane.head.line;
+  MVCheck(@"device: Restore All stands ready where something was changed here, and names what goes back and to what", MVFindControl(window.nsWindow.contentView, @"deviceBack").enabled && [changes.stringValue isEqual:MVFormat(@"%@ changed: %@", @[@"1", MVFormat(@"%@, was %@", @[MVWord(@"Text Size"), MVPercent(100)])])], changes.stringValue);
   NSMutableDictionary *more = [listSaid() mutableCopy];
   more[@"conditions"] = @[@{@"name": @"dark_mode",
                             @"value": @"on",
@@ -171,7 +172,7 @@ void MVCheckDevice(void) {
                             @"was": @"full (-1)"}];
   [pane show:more];
   NSString *each = changes.toolTip;
-  MVCheck(@"device: more than one is named in the line, and each with what it goes back to under the pointer", [changes.stringValue isEqual:MVFormat(@"Changed here: %@", @[MVFormat(@"%@ and %@ more", @[MVWord(@"Dark Mode"), @"2"])])] && [each containsString:MVFormat(@"%@, was %@", @[MVWord(@"Dark Mode"), MVWord(@"Off")])] && [each containsString:MVFormat(@"%@, was %@", @[MVWord(@"Text Size"), MVPercent(100)])] && ![each containsString:@"(-1)"], [NSString stringWithFormat:@"%@ | %@", changes.stringValue, each]);
+  MVCheck(@"device: more than one is named in the line, and each with what it goes back to under the pointer", [changes.stringValue isEqual:MVFormat(@"%@ changed: %@", @[@"3", [@[MVWord(@"Dark Mode"), MVWord(@"Text Size"), MVWord(@"Network Speed")] componentsJoinedByString:@", "]])] && [each containsString:MVFormat(@"%@, was %@", @[MVWord(@"Dark Mode"), MVWord(@"Off")])] && [each containsString:MVFormat(@"%@, was %@", @[MVWord(@"Text Size"), MVPercent(100)])] && ![each containsString:@"(-1)"], [NSString stringWithFormat:@"%@ | %@", changes.stringValue, each]);
   [pane show:listSaid()];
   // an answer leaves a row that reads as it did as it stands, a foldable's menu its items and all, and sets one that changed
   // whole: what it reads, and that it cannot be changed
@@ -288,10 +289,7 @@ void MVCheckDevice(void) {
                                   @"value": @"off",
                                   @"on": @NO}]}];
   [window.nsWindow displayIfNeeded];
-  NSScrollView *scroll = (NSScrollView *)[[pane subviews] filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(id view, __unused NSDictionary *b) {
-                                                            return [view isKindOfClass:NSScrollView.class];
-                                                          }]]
-                             .firstObject;
+  NSScrollView *scroll = [pane valueForKey:@"_scroll"];
   NSView *page = scroll.documentView;
   MVCheck(@"device: its rows scroll in the room the pane has, as wide as it", scroll && page.frame.size.height > 0 && fabs(page.frame.size.width - scroll.contentView.bounds.size.width) < 1, NSStringFromRect(page.frame));
   [pane show:@{@"op": @"answer",

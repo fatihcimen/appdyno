@@ -52,8 +52,9 @@ static void addSection(NSStackView *column, NSView *heading, NSView *card) {
 
 - (NSSearchField *)makeFilter {
   _filter = MVPaneFilter(@"deviceFilter", @"Filter settings", self, @selector(filtered:));
-  _none = MVPaneNote(@"");
-  _none.hidden = YES;
+  _none = [[MVEmptyState alloc] initWithName:@"deviceNone" symbol:@"magnifyingglass" acts:@[] inPane:YES];
+  _room = _none.room;
+  _room.hidden = YES;
   return _filter;
 }
 
@@ -137,8 +138,9 @@ static void addSection(NSStackView *column, NSView *heading, NSView *card) {
   }
   [self fold];
   NSString *words = _filter.stringValue;
-  _none.stringValue = words.length ? MVFormat(@"No setting matches “%@”", @[words]) : @"";
-  _none.hidden = !words.length || any || !_foldHead.hidden;
+  if (words.length) [_none say:MVFormat(@"No setting matches “%@”", @[words]) words:@""];
+  _room.hidden = !words.length || any || !_foldHead.hidden;
+  _scroll.hidden = !_room.hidden;
 }
 
 /// What the device has none of, each by its title with why, under a line that counts them by the kind of device it is.
