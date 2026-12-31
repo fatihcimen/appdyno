@@ -81,8 +81,11 @@ enum TestsReading { case notRead, reading, read, unread }
   /// What a person knows it by, or its id where the device has no name for it.
   var appName: String { offered.name(of: app) }
 
-  /// The app a person picked or typed, by its name or its id.
-  func choose(_ typed: String) { (app, isAppChosen) = (offered.id(of: typed), true) }
+  /// The app a person picked or typed, by its name or its id. With no device chosen it is for the one chosen next.
+  func choose(_ typed: String) {
+    (app, isAppChosen) = (offered.id(of: typed), true)
+    if device == nil { appOn = nil }
+  }
 
   /// It is what is worked on from now: no app that comes in front meanwhile takes its place, and it is chosen by itself
   /// on this device the next time none is in front.

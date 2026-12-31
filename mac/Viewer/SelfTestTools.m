@@ -109,7 +109,7 @@ void MVCheckTools(MVHub *hub) {
   NSScrollView *scrolls = labelSaying(top, choose).enclosingScrollView;
   MVCheck(@"tools: nothing floats over the page", scrolls && tests.subviews.count == 1 && tests.subviews.firstObject == scrolls, tests.subviews.description);
   [tests chooseApp:@"com.example.app" folder:@"/flows"];
-  [tests fillDevice:@{@"id": @"S", @"serial": @"S", @"name": @"A Simulator", @"kind": @"simulator"}];
+  [tests fillDevice:@{@"id": @"S", @"serial": @"S", @"name": @"A Simulator", @"kind": @"simulator", @"state": @"running"}];
   for (NSString *name in @[@"baseline", @"compare", @"why", @"survey", @"timeline", @"flight", @"measure", @"dashboard"]) {
     NSDictionary *asked = clicked(hub, [@"run:" stringByAppendingString:name]);
     MVCheck([@"tools: a click runs " stringByAppendingString:name], [asked[@"do"] isEqual:@"run"] && [asked[@"name"] isEqual:name] && [asked[@"app"] isEqual:@"com.example.app"] && [asked[@"device"] isEqual:@"S"], asked.description);
