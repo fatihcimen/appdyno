@@ -61,6 +61,8 @@ static void checkComes(MVStage *stage, MVWindow *window, NSString *in) {
   MVPump(0.05);
   NSRect at = strip.frame, device = inStage(window, @"_frame");
   MVCheck([@"agent: who is on the device and what it did last stand under it, an app by its name" stringByAppendingString:in], !strip.hidden && [strip.title isEqual:@"Acme Agent"] && [first isEqual:MVWord(@"Working on this device")] && [strip.line containsString:@"Shop"] && ![strip.line containsString:@"dev."], [NSString stringWithFormat:@"%@ | %@ | %@", strip.title, first, strip.line]);
+  NSArray<NSString *> *words = [MVWindowParts(window.nsWindow) valueForKey:@"text"];
+  MVCheck([@"agent: what is told of the window's words has these two, drawn by a button with no title" stringByAppendingString:in], [words containsObject:[NSString stringWithFormat:@"%@\n%@", strip.title, strip.line]], [words componentsJoinedByString:@"|"]);
   MVCheck([@"agent: it covers no part of the device, which makes room for it" stringByAppendingString:in], NSMinY(device) >= NSMaxY(at) && NSMinY(at) >= 8 && NSHeight(device) < NSHeight(alone) && fabs(NSMidX(at) - NSMidX(device)) <= 1, [NSString stringWithFormat:@"%@ over %@, alone %@", NSStringFromRect(device), NSStringFromRect(at), NSStringFromRect(alone)]);
   MVCheck([@"agent: Take Over and Tell the Agent are at hand, and no Hand Back" stringByAppendingString:in], seen(strip, @"agentTake") && seen(strip, @"agentTell") && !seen(strip, @"agentBack") && !seen(strip, @"agentNoteDrop"), nil);
   [stage handle:@"activity" message:call(@"Tapped Pay", NO)];

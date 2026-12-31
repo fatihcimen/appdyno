@@ -161,11 +161,11 @@ NSButton *_Nullable MVFindControl(NSView *view, NSString *name) {
 
 static void addParts(NSView *view, NSView *top, double height, NSMutableArray *parts) {
   if (view.isHiddenOrHasHiddenAncestor || view.alphaValue < 0.05) return;
-  // a secure field's text is a secret, and no part of what the window shows
-  NSString *text = [view isKindOfClass:NSSecureTextField.class] ? nil : [view isKindOfClass:NSTextField.class]          ? ((NSTextField *)view).stringValue
-                                                                    : [view isKindOfClass:NSButton.class]               ? ((NSButton *)view).title
-                                                                    : [view conformsToProtocol:@protocol(MVShowsWords)] ? ((id<MVShowsWords>)view).shownWords
-                                                                                                                        : nil;
+  // a secure field's text is a secret, and no part of what the window shows; a button that draws its words has no title
+  NSString *text = nil;
+  if ([view conformsToProtocol:@protocol(MVShowsWords)]) text = ((id<MVShowsWords>)view).shownWords;
+  else if ([view isKindOfClass:NSButton.class]) text = ((NSButton *)view).title;
+  else if ([view isKindOfClass:NSTextField.class] && ![view isKindOfClass:NSSecureTextField.class]) text = ((NSTextField *)view).stringValue;
   NSImage *symbol = [view isKindOfClass:NSImageView.class] ? ((NSImageView *)view).image : [view isKindOfClass:NSButton.class] ? ((NSButton *)view).image
                                                                                                                                : nil;
   // a text view's words, as a log or a body shows them, by their head: lines, apart from a field's one
