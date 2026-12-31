@@ -172,6 +172,7 @@ appdyno 1.8.0'da ajanınız size sormadan çalışır: her adımını görür, i
 - Bir ajanın `ask_person` ile sizden istediği, ajanın sunucusuyla birlikte kalkar. Biten bir sunucunun isteği, istediği süre boyunca, en çok bir saat, pencerede dururdu ve yanıtınızı kimse beklemezdi.
 - Bir cihazda sizden bir şey isteyen iki ajan sırayla sorar. İkincinin isteği birincininkinin yerine geçerdi ve birinin bitmesi ötekinin isteğini de kaldırırdı.
 - Simülatörde olmayan bir uygulama için `manage_app` `uninstall` `NOT_FOUND` ile reddedilir. Eskiden kaldırdığını söylerdi.
+- Mac uygulaması, içinde yazı alanı olan bir pencerenin belleğini pencere kapanınca geri verir; bir cihazın kendi penceresi de bunlardandır. Eskiden her birini uygulamadan çıkılana dek tutardı ve sonra açılanların dolması uzardı.
 
 ## 1.7.1 - 2026-12-31
 

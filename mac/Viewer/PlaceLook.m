@@ -231,7 +231,9 @@ NSView *MVSeparator(void) {
 static void *kResponderSeen = &kResponderSeen;
 
 @implementation MVPlateView {
-  NSWindow *_watched;
+  // not held: the window holds the plate, and each kept the other for good. It takes its views out as it goes, which ends
+  // the watch while it still stands
+  __unsafe_unretained NSWindow *_watched;
 }
 
 - (BOOL)wantsUpdateLayer {

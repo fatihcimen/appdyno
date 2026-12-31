@@ -1,10 +1,67 @@
 // A device a person quits, with all it had open: its window, its Inspector with every pane made, and its Network
-// window, each freed once its passes of letting go are through, through the app as the parent drives it.
+// window, each freed once its passes of letting go are through, through the app as the parent drives it. And a window with
+// a field to type in, whose plate watches it for the keyboard.
 #import "HubParts.h"
 #import "Network.h"
+#import "Place.h"
 #import "SelfTest.h"
 
+/// Waits until a window is gone, each turn with a pool of its own, as what a pass took hold of goes with its pool.
+static BOOL goes(NSWindow *_Nullable (^left)(void)) {
+  for (int i = 0; i < 60; i++) {
+    @autoreleasepool {
+      if (!left()) return YES;
+      MVPump(0.05);
+    }
+  }
+  return NO;
+}
+
+/// A field's plate held its window for good, and the window the plate: each one closed stayed, all that was in it too,
+/// and each pane opened after it took longer to fill.
+static void checkPlates(void) {
+  __weak NSWindow *own;
+  __weak NSWindow *sheet;
+  __weak NSWindow *plain;
+  __weak NSView *device;
+  NSView *kept;
+  @autoreleasepool {
+    MVWindow *window = [MVWindow new];
+    window.behind = YES;
+    [window configure:@{@"title": @"Pixel 9",
+                        @"look": @{@"frame": @{@"platform": @"android"}, @"controls": @[@"back"]}}];
+    [window showPane:MVPaneDevice];
+    MVPumpUntil(5, ^BOOL {
+      return window.inspector.settled && !MVPassesDue();
+    });
+    own = window.nsWindow;
+    device = window.inspector.device;
+    [own orderOut:nil];
+  }
+  @autoreleasepool {
+    MVHub *hub = MVOpenHub(NO);
+    MVNewDevice *asks = [MVNewDevice new];
+    [asks askIn:hub.room.window kind:@"simulator"];
+    MVPumpUntil(5, ^BOOL {
+      return hub.room.window.attachedSheet != nil;
+    });
+    sheet = hub.room.window.attachedSheet;
+    [asks done];
+    [hub.room.window orderOut:nil];
+  }
+  @autoreleasepool {
+    NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 200, 80) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:YES];
+    window.releasedWhenClosed = NO;
+    kept = MVFieldPlate([NSTextField textFieldWithString:@""], nil);
+    [window.contentView addSubview:kept];
+    plain = window;
+  }
+  BOOL first = goes(^{ return own; }), second = goes(^{ return sheet; }), third = goes(^{ return plain; });
+  MVCheck(@"a window with a field to type in is freed as it is let go: a device's own with its pane, the new device's sheet, and one whose plate outlives it", first && !device && second && third && !kept.window, [NSString stringWithFormat:@"gone: own %d, its pane %d, sheet %d, plain %d", first, device == nil, second, third]);
+}
+
 void MVCheckFreed(void) {
+  checkPlates();
   NSMenu *menu = NSApp.mainMenu;
   MVApp *app = [[MVApp alloc] initWithWindow:YES];
   [app setBehind:YES];
