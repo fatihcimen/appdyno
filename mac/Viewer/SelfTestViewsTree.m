@@ -226,7 +226,7 @@ static void checkParts(MVWindow *window, MVViewsPane *pane) {
   [NSGraphicsContext restoreGraphicsState];
   CGFloat ruled = 0;
   for (NSInteger y = 0; y < drawn.pixelsHigh; y++) ruled = MAX(ruled, [drawn colorAtX:20 y:y].alphaComponent);
-  MVCheck(@"views: room and no rule parts the picture from the filter under it", apart >= 8 && ruled == 0, [NSString stringWithFormat:@"%.0f apart, a rule of %.2f", apart, ruled]);
+  MVCheck(@"views: room and no rule parts the picture from the outline under it", apart >= 8 && ruled == 0, [NSString stringWithFormat:@"%.0f apart, a rule of %.2f", apart, ruled]);
   // the split fills what the pane leaves it, the card under it at the pane's foot, and the outline its side
   CGFloat below = under(((NSStackView *)split.superview).arrangedSubviews.lastObject), belowTree = under(tree);
   BOOL fills = below < 1 && belowTree < 1;

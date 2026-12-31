@@ -9,12 +9,13 @@
 #import "SelfTest.h"
 #import "SelfTestAudit.h"
 #import "SelfTestNetworkCompare.h"
+#import "ViewsPane.h"
 #import "Window.h"
 #import "WindowParts.h"
 #import "Words.h"
 
 /// The panes that stand in it, by the index `showPane:` takes.
-static const NSInteger kPanes[] = {MVPaneLogs, MVPaneData, MVPaneAccessibility};
+static const NSInteger kPanes[] = {MVPaneLogs, MVPaneData, MVPaneAccessibility, MVPaneViews};
 static const size_t kPaneCount = sizeof kPanes / sizeof kPanes[0];
 
 /// How far under the top of the row of tabs each part's top is, the tabs 60 points from the window's top with the name in
@@ -121,6 +122,18 @@ static void tell(MVInspector *inspector, NSInteger pane) {
                            @"text": kRefused}];
   }
   if (pane == MVPaneAccessibility) [inspector.audit show:MVAuditCounted(MVAuditOf(3), 1000, 2000, 8, 4)];
+  if (pane == MVPaneViews) {
+    [inspector.views show:@{@"op": @"answer",
+                            @"name": @"views",
+                            @"ok": @YES,
+                            @"framework": kLongName,
+                            @"platform": @"ios",
+                            @"views": @[@{@"class": @"UIView",
+                                          @"rect": @{@"x": @0, @"y": @0, @"width": @402, @"height": @874}}]}];
+    [inspector.views show:@{@"op": @"answer",
+                            @"name": @"views",
+                            @"read": @1795000000000}];
+  }
 }
 
 static MVWindow *windowOf(NSSize size) {

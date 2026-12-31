@@ -5,6 +5,7 @@
 // which the same call reads from its Dart VM service, follow as rows, each marked where the screen shows its words.
 #import "ViewsPane.h"
 #import "EmptyState.h"
+#import "PaneFrame.h"
 #import "Place.h"
 #import "RowCopy.h"
 #import "Toast.h"
@@ -71,7 +72,7 @@ static void least(NSView *view, CGFloat high, CGFloat floor) {
   NSString *_later;
 }
 
-@synthesize onSend = _onSend, watching = _watching, head = _head;
+@synthesize onSend = _onSend, watching = _watching, head = _head, column = _column;
 
 - (instancetype)initWithFrame:(NSRect)frame {
   if ((self = [super initWithFrame:frame])) {
@@ -79,8 +80,7 @@ static void least(NSView *view, CGFloat high, CGFloat floor) {
     _widgets = @[];
     _keys = @[];
     _seen = [NSMutableSet set];
-    // a refusal may say why and what to do: it is read whole, at the pane's width, in the band under the line. No Refresh:
-    // its views are the screen, read again as the screen changes, so a read asked for could show nothing new
+    // no Refresh: its views are the screen, read again as the screen changes, so a read asked for could show nothing new
     _head = [[MVPaneHead alloc] initSaying:@"" refresh:nil target:nil action:nil];
     _when = MVPaneNote(@"");
     _when.hidden = YES;
@@ -130,14 +130,14 @@ static void least(NSView *view, CGFloat high, CGFloat floor) {
     tall.active = [card.heightAnchor constraintGreaterThanOrEqualToConstant:kDetailLeast].active = YES;
     _hint = MVHintIn(card);
     _shown = @[[self splitOf:MVPaneStack(@[MVCardInset(_scene, 2, 2), MVPaneNote(@"Drag to turn · Click again for the view behind"), spreadRow], 6)], card];
-    MVPaneFill(self, [@[_head, _when, _room] arrayByAddingObjectsFromArray:_shown], 10);
+    _column = [[MVPaneFrame alloc] initIn:self segments:nil head:_head narrows:@[_search] shows:[@[_when, _room] arrayByAddingObjectsFromArray:_shown] adds:@[] acts:@[]];
     [self showParts];
     [self showDetail];
   }
   return self;
 }
 
-/// The picture over the outline and its search: a drag between them gives one the other's room, the picture keeping its
+/// The picture over the outline: a drag between them gives one the other's room, the picture keeping its
 /// height as the pane grows, the outline taking what it gains.
 - (NSSplitView *)splitOf:(NSView *)picture {
   _search = MVPaneFilter(@"viewsSearch", @"Filter", self, @selector(searched:));
@@ -145,7 +145,7 @@ static void least(NSView *view, CGFloat high, CGFloat floor) {
   _split.vertical = NO;
   _split.identifier = @"viewsSplit";
   [_split addArrangedSubview:picture];
-  [_split addArrangedSubview:MVPaneStack(@[_search, _tree], 6)];
+  [_split addArrangedSubview:MVPaneStack(@[_tree], 0)];
   [_split setHoldingPriority:NSLayoutPriorityDefaultLow + 10 forSubviewAtIndex:0];
   [_split setHoldingPriority:NSLayoutPriorityDefaultLow forSubviewAtIndex:1];
   // the picture and the outline each fill their side, where a stack left them their least, and the split all the pane
@@ -272,9 +272,13 @@ static void least(NSView *view, CGFloat high, CGFloat floor) {
   NSString *count = @(MVViewsShown(_views).count).stringValue;
   [self tellRows:rows];
   NSString *framework = [m[@"framework"] isKindOfClass:NSString.class] ? m[@"framework"] : nil;
-  NSString *drawn = framework ? MVFormat(@"%@ views. Most are drawn by %@.", @[count, MVWord(framework)]) : MVFormat(@"%@ views drawn", @[count]);
-  if (_widgets.count) drawn = [@[drawn, MVFormat(@"%@ Flutter widgets are the app's own.", @[@(_widgets.count).stringValue])] componentsJoinedByString:framework ? @" " : @". "];
-  [_head say:ok ? drawn : @""];
+  // a Flutter app's own widgets first: the views under them are Flutter's, as their count beside it says enough of
+  NSString *drawn = _widgets.count ? MVFormat(@"%@ Flutter widgets, %@ views", @[@(_widgets.count).stringValue, count]) : framework ? MVFormat(@"%@ views, mostly %@", @[count, MVWord(framework)])
+                                                                                                                                    : MVFormat(@"%@ views drawn", @[count]);
+  NSUInteger first = [drawn rangeOfString:@","].location;
+  if (!ok) [_head say:@""];
+  else if (first == NSNotFound) [_head say:drawn];
+  else [_head say:[drawn substringToIndex:first] then:[drawn substringFromIndex:first]];
   // why none were read, whole, where they would stand, over what a person can do
   _none.waits = NO;
   [_none say:MVWord(@"No views to show") words:ok ? @"" : MVCapitalized(MVSentence([m[@"text"] description] ?: @""))];
@@ -332,6 +336,7 @@ static void least(NSView *view, CGFloat high, CGFloat floor) {
   BOOL any = _views.count || _widgets.count;
   for (NSView *part in _shown) part.hidden = !any;
   _room.hidden = any;
+  _column.hasNarrows = any;
   _when.hidden = !any || !_when.stringValue.length;
 }
 
