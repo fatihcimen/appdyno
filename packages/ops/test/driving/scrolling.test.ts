@@ -157,8 +157,34 @@ describe('scroll_to', () => {
       maxSwipes: 8,
     });
     expect(r.error).toBe(true);
-    expect(r.text).toContain('the list did not move');
+    expect(r.text).toContain('the list did not move after 2 swipes, so this is its start: ');
     expect(d.strokes).toBeLessThan(8);
+  });
+
+  it('says of a list swiped down at its top which way shows what is below', async () => {
+    class Said extends ScrollingList {
+      override current(): Tree {
+        const t = super.current();
+        t.nodes.push({
+          p: -1,
+          w: 0,
+          c: 'android.widget.ListView',
+          b: [0, 0, 1080, 2400],
+          f: 17 | 256,
+        });
+        return t;
+      }
+    }
+    const { call } = await connect(new Said());
+    // `down` is the finger's way, and asked for by one who means to go down the list
+    const r = await call('swipe_screen', { until: { text: 'Row 25' }, direction: 'down' });
+    expect(r.data.code).toBe('NOT_FOUND');
+    expect(r.text).toContain(
+      'the list did not move after 2 swipes, so this is its top: a swipe down shows what is above',
+    );
+    expect(r.text).toContain('\nhint: swipe up, or give x and y on the list');
+    const on = await call('swipe_screen', { until: { text: 'Row 25' }, direction: 'up' });
+    expect(on.error, on.text).toBe(false);
   });
 
   it('turns cards with nothing listed on the finger’s line, by what changes on the screen', async () => {
@@ -179,7 +205,7 @@ describe('scroll_to', () => {
       maxSwipes: 20,
     });
     expect(r.error).toBe(true);
-    expect(r.text).toContain('the list did not move after 7 swipes');
+    expect(r.text).toContain('the list did not move after 7 swipes, so this is its end');
   });
 
   it('says where nothing moved that nothing says it scrolls, and names what is open over the app', async () => {
@@ -426,7 +452,7 @@ describe('scroll_to', () => {
     expect(r.error).toBe(true);
     expect(r.text).toContain('brought no new rows into view: the list may be at its end this way');
     expect(r.text).not.toContain('can still move');
-    expect(r.text).toContain('try the other direction');
+    expect(r.text).toContain('\nhint: swipe up');
   });
 
   it('stops at the bound, and says it could go on', async () => {
@@ -722,7 +748,7 @@ describe('the list a scroll moves', () => {
     });
     expect(r.data.code).toBe('NOT_FOUND');
     expect(r.text).toMatch(
-      /\nhint: the keyboard is up over the list: close it \(press_key hide_keyboard, or submit its field\), then swipe again; else try the other direction/,
+      /\nhint: the keyboard is up over the list: close it \(press_key hide_keyboard, or submit its field\), then swipe again; else swipe down/,
     );
   });
 });

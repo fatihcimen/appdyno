@@ -19,7 +19,7 @@ import { SETTLE } from './answers.js';
 import { closedBy, overApp, overlayOf } from './between.js';
 import { slowingPath, strokeMs } from './gesture-paths.js';
 import { pageRead } from './noticed.js';
-import { notSwiped, nothingScrolls, scrollArea, strokeCentre } from './scrollables.js';
+import { ENDS, notSwiped, nothingScrolls, scrollArea, strokeCentre } from './scrollables.js';
 import type { Session } from './session.js';
 import { type Direction, showSelector } from './step-schemas.js';
 import { coveredRefusal, listed, partly } from './targets.js';
@@ -292,7 +292,7 @@ const scrollTo = async (
             new ToolError(
               `${what} not found after ${swipes} swipes, which brought no new rows into view: the list may be at its end this way, as a pull to refresh at its top moves it and brings none${passed.said()}${offer(screen.list, a.selector.text)}`,
               'NOT_FOUND',
-              passed.hint(atEnd(screen, 'try the other direction')),
+              passed.hint(atEnd(screen, ENDS[a.direction].other)),
               true,
             ));
     const { x: cx, y: cy } = at;
@@ -342,9 +342,9 @@ const scrollTo = async (
       throw (
         nowhere(next, at, swipes + 1) ??
         new ToolError(
-          `${what} not found: the list did not move after ${swipes + 1} swipes, so this is its end${passed.said()}${offer(next.list, a.selector.text)}`,
+          `${what} not found: the list did not move after ${swipes + 1} swipes, so this is ${ENDS[a.direction].at}${passed.said()}${offer(next.list, a.selector.text)}`,
           'NOT_FOUND',
-          passed.hint(atEnd(next, 'try the other direction, or give x and y on the list')),
+          passed.hint(atEnd(next, `${ENDS[a.direction].other}, or give x and y on the list`)),
           true,
         )
       );

@@ -71,6 +71,11 @@ describe('gestures, keys, clipboard', () => {
     const r = await call('swipe_screen', { direction: 'left' });
     expect(r.data.changed).toBe(false);
     expect(r.text).toContain('a page of pictures may turn all the same: take_screenshot shows it');
+    expect(r.text).not.toContain('shows what is');
+    // at a list's top, where one who means to go down it swipes down
+    const down = await call('swipe_screen', { direction: 'down' });
+    expect(down.data.changed).toBe(false);
+    expect(down.text).toContain('a swipe down shows what is above, and up what is below');
     // one that was asked for no screen says no more than it did
     const bare = await call('swipe_screen', { direction: 'left', read: 'none' });
     expect(bare.text).not.toContain('take_screenshot');

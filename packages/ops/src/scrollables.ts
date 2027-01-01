@@ -54,6 +54,17 @@ export function nothingScrolls(screen: Screen, at: Point, swipes: number, clean:
 }
 
 /**
+ * Where a list stands that no longer moves for a swipe, and the swipe that goes the other way. The direction is the
+ * finger's: one who means to go down a list asks for `down`, which at its top moves nothing.
+ */
+export const ENDS = {
+  up: { at: 'its end', other: 'swipe down' },
+  down: { at: 'its top: a swipe down shows what is above', other: 'swipe up' },
+  left: { at: 'its end', other: 'swipe right' },
+  right: { at: 'its start: a swipe right shows what is on the left', other: 'swipe left' },
+};
+
+/**
  * The biggest scrolling container, the one under x,y if given; else the whole window. Sideways, a row across the
  * page where one says it scrolls, as the page is the bigger and does not move that way. With the keyboard up, the
  * part above it. `over`: a sheet or a dialog open over the app, all a stroke at a place in it keeps to.

@@ -176,7 +176,7 @@ function swipeScreenOp(
       return st.action === 'swipe'
         ? pictureNote(
             r,
-            hintSaid('a page of pictures may turn all the same: take_screenshot shows it'),
+            `${st.direction === 'down' ? 'a swipe down shows what is above, and up what is below; ' : ''}${hintSaid('a page of pictures may turn all the same: take_screenshot shows it')}`,
           )
         : r;
     },
