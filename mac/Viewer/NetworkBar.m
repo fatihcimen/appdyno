@@ -207,11 +207,15 @@ void MVNetworkMenuJoin(NSMenu *bar, id target) {
 }
 
 - (void)pickHarTo:(NSWindow *)window then:(void (^)(NSString *file))then {
+  [self pick:@"appdyno network.har" on:window then:then];
+}
+
+- (void)pick:(NSString *)name on:(NSWindow *)window then:(void (^)(NSString *file))then {
   NSSavePanel *panel = [NSSavePanel savePanel];
-  panel.nameFieldStringValue = @"appdyno network.har";
+  panel.nameFieldStringValue = name;
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
-  panel.allowedFileTypes = @[@"har"];
+  panel.allowedFileTypes = @[name.pathExtension];
 #pragma clang diagnostic pop
   [panel beginSheetModalForWindow:window
                 completionHandler:^(NSModalResponse answer) {

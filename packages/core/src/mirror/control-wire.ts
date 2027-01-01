@@ -106,6 +106,8 @@ export type Control =
   | { name: 'networkCompare'; id: number; diff: number; real?: boolean; card?: boolean }
   /** The capture as a HAR, or the requests of those ids alone, in the file a person chose, or on the Desktop where none. */
   | { name: 'networkSave'; file?: string; ids?: number[] }
+  /** The endpoints of the requests of those ids as an OpenAPI file, by types alone, where a person chose or there. */
+  | { name: 'networkApi'; ids: number[]; file?: string }
   /** Requests a person keeps in the list, past the latest it holds and past Clear List, or lets go. */
   | { name: 'networkPin'; ids: number[]; on: boolean }
   /** A colour or a note put on some requests, each without the other; an empty one taken off. */

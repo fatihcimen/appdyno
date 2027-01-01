@@ -89,16 +89,17 @@
 
 /// To a file a person names, as the whole capture is; a window kept behind opens no panel, and what it saves goes to the
 /// Desktop.
-- (void)saveSome:(NSArray<NSString *> *)keys on:(nullable NSWindow *)window {
+- (void)saveSome:(NSArray<NSString *> *)keys as:(NSString *)name on:(nullable NSWindow *)window {
   NSArray<NSNumber *> *ids = [keys valueForKey:@"integerValue"];
+  BOOL api = [name isEqual:@"networkApi"];
   __weak MVNetworkPane *weak = self;
   void (^send)(NSString *) = ^(NSString *file) {
-    NSMutableDictionary *m = [@{@"op": @"control", @"name": @"networkSave", @"ids": ids} mutableCopy];
+    NSMutableDictionary *m = [@{@"op": @"control", @"name": api ? @"networkApi" : @"networkSave", @"ids": ids} mutableCopy];
     if (file) m[@"file"] = file;
     MVPaneSend(weak, m);
   };
   if (MVPlaceIsBehind() || !window) return send(nil);
-  [self pickHarTo:window then:send];
+  [self pick:api ? @"appdyno openapi.json" : @"appdyno network.har" on:window then:send];
 }
 
 @end

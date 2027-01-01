@@ -134,6 +134,12 @@ void MVCheckNetworkRuns(void) {
   runs.onChoose = ^(NSString *key) {
     [gChosen addObject:key];
   };
+  // asked by the parent, with its own count, before one that may change something is sent
+  NSString *asked = @"It goes 8 times, and its server acts on each: an order, a payment or a message may go that often.";
+  MVTestTurkish(YES);
+  NSString *turkish = MVSentence(asked);
+  MVTestTurkish(NO);
+  MVCheck(@"what it asks of a person before several are sent is asked in Turkish too", [turkish isEqual:@"8 kez gider ve sunucusu her birini işler: bir sipariş, bir ödeme ya da bir mesaj o kadar kez gidebilir."], turkish);
   checkAsks(runs, from);
   checkGoes(runs, from);
   checkEnds(runs, from);

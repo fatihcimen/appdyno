@@ -52,7 +52,6 @@ const MVWordRow MVWordTableNetworkWhere[] = {
     {"One at a time", "Birer birer"},
     {"%@ at once", "Aynı anda %@"},
     {"Its server acts on each: an order, a payment or a message may go that often.", "Sunucusu her birini işler: bir sipariş, bir ödeme ya da bir mesaj o kadar kez gidebilir."},
-    {"It goes %@ times, and its server acts on each: an order, a payment or a message may go that often.", "%@ kez gider ve sunucusu her birini işler: bir sipariş, bir ödeme ya da bir mesaj o kadar kez gidebilir."},
     {"A request is being repeated. Stop it first, or wait for its end", "Bir istek yeniden gönderiliyor. Önce onu durdurun ya da bitmesini bekleyin"},
     {"Nothing was sent: its question in the window got no yes", "Hiçbir şey gönderilmedi: penceredeki soru onaylanmadı"},
     {"Its body was not kept whole, so it cannot be sent again as it was", "Gövdesi bütün olarak saklanmadığı için olduğu gibi yeniden gönderilemez"},

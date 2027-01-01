@@ -20,7 +20,7 @@ const said = (count: number, left: number) =>
   ].join('. ');
 
 /** A file moved, or copied and removed where it goes to another disk, which a rename cannot reach. */
-const moveFile = (from: string, to: string) => {
+export const moveFile = (from: string, to: string) => {
   try {
     renameSync(from, to);
   } catch {

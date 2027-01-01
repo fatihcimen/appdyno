@@ -79,7 +79,7 @@ static NSMenuItem *itemOf(MVNetworkPane *pane, NSString *key, NSString *name) {
 static NSString *sentOf(NSArray<NSDictionary *> *sent) {
   NSMutableArray<NSString *> *all = [NSMutableArray array];
   for (NSDictionary *m in sent)
-    if ([@[@"networkPin", @"networkSave"] containsObject:m[@"name"]]) [all addObject:[NSString stringWithFormat:@"%@ %@%@", m[@"name"], [m[@"ids"] componentsJoinedByString:@","], m[@"on"] ? [m[@"on"] boolValue] ? @" on" : @" off" : @""]];
+    if ([@[@"networkPin", @"networkSave", @"networkApi"] containsObject:m[@"name"]]) [all addObject:[NSString stringWithFormat:@"%@ %@%@", m[@"name"], [m[@"ids"] componentsJoinedByString:@","], m[@"on"] ? [m[@"on"] boolValue] ? @" on" : @" off" : @""]];
   return [all componentsJoinedByString:@" | "];
 }
 
@@ -130,6 +130,19 @@ static void checkMenu(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent)
   [list selectKeys:@[@"10"]];
   NSMenuItem *alone = itemOf(pane, @"10", @"networkSaveSome");
   MVCheck(@"keep: Save as HAR… saves those chosen by their numbers, and is off where none of them has ended", offered && [sentOf(sent) isEqual:@"networkSave 5,7,10"] && some && !alone.enabled && [alone.toolTip isEqual:MVWord(@"No response yet")] && [save.keyEquivalent isEqual:@"s"] && save.keyEquivalentModifierMask == (NSEventModifierFlagCommand | NSEventModifierFlagShift), [NSString stringWithFormat:@"%d %d %d %@ %@", offered, some, alone.enabled, alone.toolTip, sentOf(sent)]);
+  NSMenuItem *bare = itemOf(pane, @"10", @"networkApi");
+  [list selectKeys:@[@"5", @"7"]];
+  [sent removeAllObjects];
+  NSMenuItem *api = itemOf(pane, @"7", @"networkApi");
+  [NSApp sendAction:api.action to:api.target from:api];
+  MVCheck(@"keep: Save as OpenAPI… asks for the endpoints of those chosen, and is off as Save as HAR… is", api.enabled && [sentOf(sent) isEqual:@"networkApi 5,7"] && !bare.enabled && [bare.toolTip isEqual:MVWord(@"No response yet")], [NSString stringWithFormat:@"%@ %@", sentOf(sent), bare.toolTip]);
+  NSArray<NSString *> *told = @[@"OpenAPI saved: 1 endpoint", @"OpenAPI saved: 12 endpoints", @"OpenAPI saved: 1 endpoint. Requests left out: 2", @"OpenAPI saved: 12 endpoints. Requests left out: 2", @"An OpenAPI file can hold none of these requests", @"At most 1,000 requests can be saved as OpenAPI together"];
+  NSMutableArray<NSString *> *english = [NSMutableArray array];
+  MVTestTurkish(YES);
+  for (NSString *one in told)
+    if ([MVSentence(one) isEqual:one]) [english addObject:one];
+  MVTestTurkish(NO);
+  MVCheck(@"keep: what is said of it is said in Turkish too", !english.count, [english componentsJoinedByString:@" | "]);
 }
 
 /// The card's own button for it, beside the list and in a window of its own, which acts on its request alone.

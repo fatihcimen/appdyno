@@ -156,6 +156,7 @@ export { cellOf, cleanConditions, whereLook, type WhereLook } from './network-wh
 export { cameAfter, moved } from './network-acts.js';
 export { startOf } from './network-ties.js';
 export { shapeOf } from './network-body.js';
+export { openApiOf, type Asked } from './network-openapi.js';
 export { isPseudo } from './proxy/wire.js';
 export { endpointKey } from './network-list.js';
 export { whatDiffers } from './network-diff.js';

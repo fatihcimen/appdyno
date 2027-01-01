@@ -46,6 +46,7 @@ static const MVDeedRow kDeeds[] = {
     {"networkColor", "Color", 0, 0, NULL},
     {"networkNote", "Note…", 0, 0, NULL},
     {"networkSaveSome", "Save as HAR…", 's', kCmd | kShift, NULL},
+    {"networkApi", "Save as OpenAPI…", 0, 0, NULL},
     {NULL, NULL, 0, 0, NULL},
     {"networkRequestWindow", "Open in Window", 'o', kCmd | kOpt, "macwindow"},
 };

@@ -27,7 +27,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (NSString *)titleOf:(NSString *)name on:(nullable NSString *)key;
 /// Those a deed on that request is of kept, or every one chosen with none named, or let go where each of them is kept already.
 - (void)turnKept:(NSArray<NSString *> *)keys;
-- (void)saveSome:(NSArray<NSString *> *)keys on:(nullable NSWindow *)window;
+- (void)saveSome:(NSArray<NSString *> *)keys as:(NSString *)name on:(nullable NSWindow *)window;
 @end
 
 /// The rules, in the card's place beside the list.
@@ -104,6 +104,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)saveHarTo:(NSString *)file;
 /// A HAR's file, named by a person in a save panel on that window.
 - (void)pickHarTo:(NSWindow *)window then:(void (^)(NSString *file))then;
+/// The same, of a file of any kind, by the name it is offered under.
+- (void)pick:(NSString *)name on:(NSWindow *)window then:(void (^)(NSString *file))then;
 @end
 
 /// What a person asks of the requests field by field, and what is made of a field of a request they see.

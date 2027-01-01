@@ -84,6 +84,7 @@ const MVWordRow MVWordTableNetwork[] = {
     {"Send %@ %@ from this Mac?", "%1$@ %2$@ bu Mac'ten gönderilsin mi?"},
     {"Its server acts on it as on a request of the app: it may place an order, take a payment or send a message.", "Sunucusu onu uygulamanın bir isteği gibi işler: bir sipariş verebilir, bir ödeme alabilir ya da bir mesaj gönderebilir."},
     {"Its server acts on it again as it did the first time: an order, a payment or a message may go twice.", "Sunucusu onu ilk seferki gibi yeniden işler: bir sipariş, bir ödeme ya da bir mesaj iki kez gidebilir."},
+    {"It goes %@ times, and its server acts on each: an order, a payment or a message may go that often.", "%@ kez gider ve sunucusu her birini işler: bir sipariş, bir ödeme ya da bir mesaj o kadar kez gidebilir."},
     // a body kept in part, or with too long a line to set out, beside its size
     {"first %@ shown", "ilk %@ gösteriliyor"},
     // a picture in a body
@@ -148,6 +149,14 @@ const MVWordRow MVWordTableNetwork[] = {
     {"None of these requests has ended yet", "Bu isteklerin hiçbiri henüz bitmedi"},
     {"That is the file open here. Save under another name", "Burada açık olan dosya bu. Başka bir adla kaydedin"},
     {"At most 200 requests can be saved together. Save HAR… saves all of them", "Birlikte en çok 200 istek kaydedilebilir. HAR Kaydet… hepsini kaydeder"},
+    // the endpoints of the requests chosen, in a file
+    {"Save as OpenAPI…", "OpenAPI Olarak Kaydet…"},
+    {"OpenAPI saved: 1 endpoint", "OpenAPI kaydedildi: 1 endpoint"},
+    {"OpenAPI saved: %@ endpoints", "OpenAPI kaydedildi: %@ endpoint"},
+    {"OpenAPI saved: 1 endpoint. Requests left out: %@", "OpenAPI kaydedildi: 1 endpoint. Dışarıda kalan istek: %@"},
+    {"OpenAPI saved: %@ endpoints. Requests left out: %@", "OpenAPI kaydedildi: %1$@ endpoint. Dışarıda kalan istek: %2$@"},
+    {"An OpenAPI file can hold none of these requests", "Bu isteklerin hiçbiri bir OpenAPI dosyasında yer alamaz"},
+    {"At most 1,000 requests can be saved as OpenAPI together", "Birlikte en çok 1.000 istek OpenAPI olarak kaydedilebilir"},
     {"As the HAR file has them", "HAR dosyasında yazdığı gibi"},
     // the page that connects an iPhone over Wi-Fi, its steps in the iPhone's own Settings' words
     {"Every app's requests, as they come", "Tüm uygulamaların istekleri, geldikçe"},

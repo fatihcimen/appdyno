@@ -132,6 +132,8 @@ A capture that stopped stays in the window until the next one starts, whoever st
 
 **Save as HAR…** (⇧⌘S) writes only the requests you chose.
 
+**Save as OpenAPI…**, under it, writes the endpoints of the requests you chose, up to 1,000, as an OpenAPI 3.0 file: their methods, paths and parameters, and the types of what was sent and came back. None of the values is in it. Choose several requests of an endpoint: its types are read from all of them.
+
 File › **Open…** (⌘O) opens a HAR file, with no device needed: a CI's, or one a colleague sent. You can search, compare and copy its requests and make rules of them, and nothing is sent from it.
 
 Copy as cURL, fetch, URLSession, Kotlin (OkHttp) or Python (requests) is under **Copy Request** in a request's card. Hidden values stay hidden in the copy unless **Show Real Values** is on. The Kotlin and Python copies leave out `Accept-Encoding`: each asks by itself for what it can unpack.

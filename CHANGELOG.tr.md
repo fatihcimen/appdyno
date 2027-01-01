@@ -38,6 +38,7 @@ appdyno 1.8.0'da ajanınız size sormadan çalışır: her adımını görür, i
 - **Gövdede Bul** `$.items[*].id` gibi bir JSON yolu da alır ve götürdüğü her değeri gezer.
 - Bir isteğin kartındaki **Başlıklar** çerezlerini adlarıyla listeler, **Gerçek Değerleri Göster** açıkken bir JSON Web Token'ın bölümlerini de okur.
 - XML ve HTML bir isteğin kartında düzenli durur; JSON olmayan bir gövde bayt bayt okunabilir.
+- **OpenAPI Olarak Kaydet…**, Ağ penceresinde seçtiğiniz isteklerin endpoint'lerini bir OpenAPI dosyası olarak yazar: içinde değerlerin türleri vardır, kendileri yoktur.
 - `capture_network` `rule` birden çok `rules` alır; o kuralın yerine geçerler.
 - Bir sürüme örnek uygulama da eklenir: `appdyno-shop.apk` ve `appdyno-shop-simulator.zip`. Mac uygulaması ikincisini siz istediğinizde indirir, `APPDYNO_NO_FETCH=1` bunu kapatır.
 

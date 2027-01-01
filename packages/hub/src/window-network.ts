@@ -8,7 +8,8 @@ import type {
 } from '@appdyno/core';
 import { captures, leftCapture, redactNetwork, type ActivityLine, type Policy } from '@appdyno/ops';
 import { actsBeside } from './window-network-acts.js';
-import { cellControls } from './window-network-cells.js';
+import { apiControls } from './window-network-api.js';
+import { cellControls, type Wholes } from './window-network-cells.js';
 import { paneFind } from './window-network-find.js';
 import { paneCapture } from './window-network-capture.js';
 import { copyControls } from './window-network-copy.js';
@@ -140,6 +141,8 @@ export function windowNetwork(
     call('network', 'capture_network', args, undefined, ask);
   const since = () => captures.read(serial)?.since;
   const { wholes } = tools;
+  /** Those of the file where one is open, else of the capture. */
+  const listed: Wholes = (ids) => (har.isOpen() ? har : tools).wholes(ids);
   const runs = runControls({
     ...{ tell, answer, send, wholes, clean, since },
     refresh: capture.read,
@@ -169,7 +172,8 @@ export function windowNetwork(
     networkMessages: (m: ViewerControl<'networkMessages'>) =>
       (har.isOpen() ? har : tools).messages(m.id, m.words),
     ...copyControls((id, form, real) => (har.isOpen() ? har : tools).copy(id, form, real)),
-    ...cellControls(tell, (ids) => (har.isOpen() ? har : tools).wholes(ids), clean),
+    ...cellControls(tell, listed, clean),
+    ...apiControls(answer, listed, clean),
     networkCompare: (m: ViewerControl<'networkCompare'>) =>
       har.isOpen() ? har.compare(m) : tools.compare(m),
     ...list.controls(capture),

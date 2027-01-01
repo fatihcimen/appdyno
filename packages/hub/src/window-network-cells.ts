@@ -4,7 +4,7 @@ import type { Whole } from './window-network-shows.js';
 
 /** How many columns of a person's own a list has, and how many requests are read for them at once. */
 const MOST_COLUMNS = 12;
-const AT_ONCE = 200;
+export const AT_ONCE = 200;
 
 /** Some requests whole, by their ids: none of one that is gone. */
 export type Wholes = (ids: readonly number[]) => Promise<Map<number, Whole>>;

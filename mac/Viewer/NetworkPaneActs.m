@@ -13,6 +13,11 @@
 
 static NSString *const kBodiesKept = @"networkBodies";
 
+/// Of those chosen, in a file of their own: a HAR, or their endpoints.
+static BOOL savesSome(NSString *name) {
+  return [name isEqual:@"networkSaveSome"] || [name isEqual:@"networkApi"];
+}
+
 @implementation MVNetworkPane (Acts)
 
 /// A menu kept off every screen would open on a person's: a window kept behind opens none, and its items are chosen by name.
@@ -232,7 +237,7 @@ static NSString *const kBodiesKept = @"networkBodies";
 /// for the card's buttons and its More, a row's menu, the menu bar and its keys, so that none offers what another refuses.
 - (nullable NSString *)whyOff:(NSString *)name on:(nullable NSString *)key {
   // of those chosen, what has ended is saved
-  if ([name isEqual:@"networkSaveSome"]) key = [self endedOf:key];
+  if (savesSome(name)) key = [self endedOf:key];
   return [self whyOff:name entry:[self entryOf:key] ?: [self openedEntry:key]];
 }
 
@@ -244,7 +249,7 @@ static NSString *const kBodiesKept = @"networkBodies";
   if ([name isEqual:@"networkCompare"]) return [self whyNotCompared:e key:[e[@"id"] description]];
   if ([@[@"networkRequestWindow", @"networkCopyUrl", @"networkOnlyHost", @"networkHideHost"] containsObject:name]) return nil;
   // kept, and saved of a file's too, and of a capture of any kind that lists requests, or that is held here past its stop
-  BOOL saves = [name isEqual:@"networkSaveSome"];
+  BOOL saves = savesSome(name);
   if (saves || marks || [name isEqual:@"networkPin"]) {
     if (!_har && !_kept && !MVNetworkLists(_capturing)) return _capturing ? @"Only the host is known" : @"Requires an active capture";
     return saves && [e[@"inFlight"] boolValue] ? @"No response yet" : nil;
@@ -285,7 +290,7 @@ static NSString *const kBodiesKept = @"networkBodies";
   if ([name isEqual:@"networkPin"]) return [self turnKept:all];
   if (MVNetworkMarkChosen(name)) return [self mark:all with:@{@"color": MVNetworkMarkChosen(name)}];
   if ([name isEqual:@"networkNote"]) return [self noteOn:all at:own ? window.contentView : (NSView *)at];
-  if ([name isEqual:@"networkSaveSome"]) return [self saveSome:all on:window];
+  if (savesSome(name)) return [self saveSome:all as:name on:window];
   if ([name isEqual:@"networkCopyUrl"]) {
     MVCopyText([self addressShown:key], MVPlaceBoard());
     MVToast(at, MVWord(@"Copied"), nil, nil);
