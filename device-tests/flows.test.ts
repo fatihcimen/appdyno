@@ -283,7 +283,7 @@ for (const { platform, serial, form } of targets)
     );
 
     it(
-      'stops at a miss with the nearest candidates, and goes on with --from',
+      'stops at a miss with the nearest candidates, and goes on from there',
       async () => {
         const flow = join(exports, `${platform}-miss.flow`);
         writeFileSync(
@@ -297,7 +297,7 @@ for (const { platform, serial, form } of targets)
         expect(r.text).toMatch(new RegExp(`nearest: @\\w+ \\w+ "${form}"`, 'i'));
         // the screen as it was: the home, untouched
         expect(r.text).toContain('appdyno fixture');
-        expect(r.text).toContain('--from 3');
+        expect(r.text).toMatch(/to go on from here: run_flow run with file: .*, from: 3$/m);
         await call('check_element', { selector: { text: 'appdyno fixture' } });
 
         const go = await call('run_flow', { action: 'run', file: flow, from: 4 });

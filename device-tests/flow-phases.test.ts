@@ -116,15 +116,15 @@ for (const [platform, serial] of targets)
 
     /** A value the fixture keeps in its own data, which only a clear of its data takes away. */
     const kept = {
-      put: () =>
-        platform === 'android'
-          ? execFileSync('adb', [
-              '-s',
-              serial,
-              'shell',
-              `run-as ${APP} sh -c 'mkdir -p files && echo 1 > files/kept'`,
-            ])
-          : byHand('kept', 'open_link "appdyno-fixture://cost/kept/1"'),
+      put: async () => {
+        if (platform === 'android') {
+          const put = `run-as ${APP} sh -c 'mkdir -p files && echo 1 > files/kept'`;
+          execFileSync('adb', ['-s', serial, 'shell', put]);
+          return;
+        }
+        const r = await byHand('kept', 'open_link "appdyno-fixture://cost/kept/1"');
+        expect(r.code, r.out).toBe(0);
+      },
       there: () => {
         if (platform === 'android')
           return execFileSync('adb', ['-s', serial, 'shell', `run-as ${APP} ls files`], {
