@@ -34,7 +34,7 @@ static BOOL same(NSColor *x, NSColor *y) {
 }
 
 /// What says something in a row, its words, its marks and its button, each with how far it must stand from the row's
-/// ground: a word as a word, a mark as a mark.
+/// ground: a word as a word, a mark as a mark, and a mark well over that for who asked for more contrast.
 static void parts(NSView *view, NSMutableDictionary<NSString *, NSNumber *> *weak) {
   if (view.hidden || NSIsEmptyRect(view.bounds)) return;
   BOOL words = [view isKindOfClass:NSTextField.class] && ((NSTextField *)view).stringValue.length;
@@ -44,7 +44,8 @@ static void parts(NSView *view, NSMutableDictionary<NSString *, NSNumber *> *wea
     double reads = MVReadsInWindow(view);
     NSString *name = [view isKindOfClass:NSTextField.class] ? ((NSTextField *)view).stringValue : [view isKindOfClass:NSButton.class] ? ((NSButton *)view).title.length ? ((NSButton *)view).title : view.identifier
                                                                                                                                       : NSStringFromClass(view.class);
-    if (reads < (words ? 4.5 : 3)) weak[name ?: @"?"] = @(reads);
+    if (reads < (words ? 4.5 : MVStrongContrast() ? 4
+                                                  : 3)) weak[name ?: @"?"] = @(reads);
     return;
   }
   for (NSView *part in view.subviews) parts(part, weak);
@@ -96,6 +97,7 @@ static NSDictionary<NSString *, NSArray *> *kinds(void) {
   starts.button = @"Stop";
   MVRow *place = rowOf(@"Help", @"");
   place.symbol = @"questionmark.circle";
+  place.tint = MVAccent();
   place.low = YES;
   MVRow *app = rowOf(@"Shop", @"dev.appdyno.shop 1.4");
   app.symbol = @"app";

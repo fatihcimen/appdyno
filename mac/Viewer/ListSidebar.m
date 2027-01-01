@@ -19,11 +19,22 @@ static const double kRestSide = 14, kSymbolSide = 22, kEnd = 8, kButtonEnd = 6;
 @interface MVSidebarCell : MVRowCell
 /// A wait stands in place of the line beneath, as every wait does, its time counted from when it began.
 @property(nonatomic, nullable) MVWaitView *wait;
+/// What its mark is, painted again as the row is chosen.
+@property(nonatomic) MVRow *row;
 @end
 
 @implementation MVSidebarCell
 - (BOOL)isFlipped {
   return YES;
+}
+
+/// With Increase Contrast a chosen row's ground stands further from the sidebar, and nearer the accent of its mark: 3.4:1
+/// on it, less than with no more contrast asked for. The mark is the ink there, as the row's words are.
+- (void)choose:(BOOL)chosen {
+  [super choose:chosen];
+  if (!MVStrongContrast()) return;
+  NSColor *own = self.row.tint ?: MVInkColor();
+  [(MVInk *)self.mark paint:self.row.symbol ?: @"circle" color:chosen ? MVInkColor() : own];
 }
 
 - (void)layout {
@@ -115,6 +126,7 @@ static const double kRestSide = 14, kSymbolSide = 22, kEnd = 8, kButtonEnd = 6;
 
 - (MVRowCell *)sidebarCell:(MVRow *)row {
   MVSidebarCell *cell = [MVSidebarCell new];
+  cell.row = row;
   // the whole name, as a long one is cut where the row ends
   cell.toolTip = row.help ?: row.title;
   cell.mark = [[MVInk alloc] initWithSymbol:row.symbol ?: @"circle" color:row.tint ?: MVInkColor() size:kMarkSize];
