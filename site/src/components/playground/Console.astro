@@ -1,0 +1,226 @@
+---
+import type { PlaygroundWords } from '../../i18n/playground/index.ts';
+import type { Job } from './jobs.ts';
+
+interface Props {
+  w: PlaygroundWords;
+  /** The job the page opens on, which is written out where there is no script to play it. */
+  job: Job;
+}
+const { w, job } = Astro.props;
+const lines = job.steps.flatMap((step) => step.lines ?? []).filter((line) => line.kind !== 'ask');
+---
+
+{/* What the agent was asked, what it sent and what came back, how the job ended, and the test it kept. */}
+<div class="console">
+  <div class="prompt" data-prompt-bar>
+    <p><span class="said">{w.prompt}: </span><span data-prompt>{job.prompt}</span></p>
+    <button type="button" data-copy={job.prompt} data-copied={w.controls.copied} aria-label={w.controls.copy} data-prompt-copy
+      >{w.controls.copy}</button
+    >
+    <span class="said" role="status" data-said></span>
+  </div>
+  <div class="log lines" role="log" aria-label={w.transcript} data-log data-scrolls={w.transcript} data-empty={w.empty}>
+    <noscript>
+      {
+        lines.map((line) => (
+          <p class={line.kind}>
+            {line.kind === 'call' ? <b>{line.text}</b> : line.text} {line.args}
+          </p>
+        ))
+      }
+      <p>{job.why}</p>
+    </noscript>
+  </div>
+  <div class="end" data-end hidden>
+    <p data-why></p>
+    <a href="#" data-next-link></a>
+  </div>
+  <details class="test" data-test>
+    <summary>{w.controls.test} <code data-test-file>{job.test?.file}</code></summary>
+    <pre data-test-lines>{job.test?.lines.join('\n')}</pre>
+  </details>
+</div>
+
+<style>
+  .console {
+    --focus: var(--term-call);
+    display: flex;
+    flex-direction: column;
+    margin-block: var(--s-7) var(--s-5);
+    overflow: hidden;
+    border-radius: var(--r-3);
+    background: var(--term);
+    color: var(--term-ink);
+  }
+  .console :global(:focus-visible) {
+    outline-offset: -3px;
+  }
+  .prompt {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--s-4);
+    padding: var(--s-4) var(--s-5);
+    background: var(--term-raised);
+    transition: color var(--d-2) var(--ease);
+  }
+  .prompt p {
+    flex: 1;
+    font: 700 1.125rem / 1.35 var(--f-ui);
+    text-wrap: balance;
+  }
+  .prompt[data-sent] {
+    color: var(--term-ask);
+  }
+  button {
+    flex: none;
+    min-height: 44px;
+    padding: 0 var(--s-4);
+    border: 1px solid var(--term-edge);
+    border-radius: var(--r-1);
+    background: transparent;
+    color: var(--term-ink);
+    font: 600 var(--t-micro) / 1 var(--f-ui);
+    cursor: pointer;
+  }
+  button:hover {
+    background: var(--term);
+  }
+  button[data-done] {
+    border-color: var(--term-ok);
+    color: var(--term-ok);
+  }
+  .log {
+    flex: 1 1 15rem;
+    min-height: 15rem;
+    max-height: 27rem;
+    overflow-y: auto;
+    display: grid;
+    align-content: start;
+    gap: 3px;
+    padding: var(--s-4) var(--s-5);
+  }
+  .log :global(.cmd) {
+    margin-top: var(--s-2);
+  }
+  /* how it ended, and the job after it */
+  .end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-1) var(--s-5);
+    padding: var(--s-3) var(--s-5);
+    background: var(--term-raised);
+  }
+  .end[hidden],
+  .end a[hidden] {
+    display: none;
+  }
+  .end p {
+    flex: 1 1 18rem;
+  }
+  .end a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--by-you);
+    font-weight: 700;
+  }
+  .test {
+    padding: var(--s-2) var(--s-5);
+    border-top: 1px solid var(--term-line);
+  }
+  summary {
+    color: var(--term-call);
+    font-weight: 600;
+    font-size: var(--t-small);
+  }
+  summary::after {
+    color: inherit;
+  }
+  code {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--term-dim);
+    font-weight: 400;
+  }
+  pre {
+    margin: 0 0 var(--s-3);
+    white-space: pre-wrap;
+    font: 400 var(--t-micro) / 1.6 var(--f-mono);
+    color: var(--term-ink);
+  }
+  @media (max-width: 860px) {
+    .console {
+      display: contents;
+      color: var(--term-ink);
+    }
+    .prompt {
+      order: 1;
+      gap: var(--s-3);
+      padding: var(--s-3) var(--s-4);
+      border-radius: var(--r-3) var(--r-3) 0 0;
+      color: var(--term-ink);
+    }
+    .prompt p {
+      font-size: 1rem;
+    }
+    /* how it ended is said where the last call stood, over the phone, with the way on */
+    .end {
+      order: 2;
+      align-content: center;
+      min-height: 5.5rem;
+      gap: 0 var(--s-4);
+      padding: var(--s-2) var(--s-4);
+      border-radius: 0 0 var(--r-3) var(--r-3);
+      background: var(--term);
+      color: var(--term-ink);
+      font-size: var(--t-small);
+      line-height: 1.45;
+    }
+    .end p {
+      flex-basis: 100%;
+    }
+    .log,
+    .test {
+      background: var(--term);
+      color: var(--term-ink);
+      padding-inline: var(--s-4);
+    }
+    .log {
+      order: 5;
+      margin-top: var(--s-5);
+      border-radius: var(--r-3) var(--r-3) 0 0;
+    }
+    .test {
+      order: 6;
+      margin-bottom: var(--s-6);
+    }
+    .test,
+    .log:has(~ .test[hidden]) {
+      border-radius: 0 0 var(--r-3) var(--r-3);
+    }
+    .log:has(~ .test[hidden]) {
+      margin-bottom: var(--s-6);
+      border-radius: var(--r-3);
+    }
+  }
+  @media (max-width: 400px) {
+    .prompt {
+      display: grid;
+      justify-items: start;
+      gap: var(--s-2);
+    }
+  }
+  @media (scripting: none) {
+    button {
+      display: none;
+    }
+    .log {
+      max-height: none;
+    }
+  }
+</style>

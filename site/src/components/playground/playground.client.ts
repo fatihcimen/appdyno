@@ -1,7 +1,7 @@
 import { ENDS } from '../../verdict.ts';
 import { BROKE, HOP } from '../mascot/signals.ts';
 import { msIn } from '../shop/price.ts';
-import { TOUCH, partsOf, type Job, type Line, type Step } from './jobs.ts';
+import { TOUCH, partsOf, stateAt, type Job, type Line, type Step } from './jobs.ts';
 
 /**
  * Plays a job of the playground: each step writes its lines, moves the phone, and marks where the story is. A job
@@ -13,6 +13,7 @@ type Said = {
   kinds: Record<Job['kind'], string>;
   sources: Record<Job['kind'], string>;
   controls: Record<string, string>;
+  stages: Record<string, string>;
 };
 const data = document.getElementById('jobs');
 const panel = document.querySelector<HTMLElement>('[data-panel]');
@@ -36,6 +37,7 @@ if (data && panel) {
   const end = $('[data-end]');
   const play = $<HTMLButtonElement>('[data-play]');
   const stepButton = $<HTMLButtonElement>('[data-step]');
+  const range = $<HTMLInputElement>('[data-range]');
   const tabs = [...document.querySelectorAll<HTMLButtonElement>('[data-tabs] [role=tab]')];
 
   let job = jobs[0] as Job;
@@ -72,16 +74,17 @@ if (data && panel) {
     return p;
   };
 
-  const counts = (count: number) => {
-    for (const el of phone?.querySelectorAll('[data-count]') ?? []) el.textContent = String(count);
-  };
-
-  const untouch = () => {
-    for (const el of phone?.querySelectorAll('[data-touched]') ?? [])
-      el.removeAttribute('data-touched');
+  /** The phone as the steps so far left it. */
+  const show = (done: number) => {
+    if (!phone) return;
+    const { screen, count, banner, flag } = stateAt(job, done);
+    for (const el of phone.querySelectorAll('[data-touched]')) el.removeAttribute('data-touched');
+    for (const el of phone.querySelectorAll('[data-count]')) el.textContent = String(count);
+    phone.dataset['screen'] = screen;
+    phone.toggleAttribute('data-banner-on', banner);
+    phone.toggleAttribute('data-flagged', flag);
   };
   const touch = (words: string) => {
-    untouch();
     const at = [...(phone?.querySelectorAll<HTMLElement>('[data-tap]') ?? [])].find(
       (el) => el.dataset['tap'] === words && el.offsetParent !== null,
     );
@@ -95,46 +98,60 @@ if (data && panel) {
     now?.();
   };
 
-  // a stage this job never takes is struck out; one passed is ticked; the one the last step was in is current
+  /** The line under the phone: how far each part of the story is, and where its slider stands. */
   const mark = () => {
-    const used = new Set(job.steps.map((s) => s.stage));
-    const reached = new Set(job.steps.slice(0, at).map((s) => s.stage));
-    const current = at < job.steps.length ? job.steps[at - 1]?.stage : undefined;
+    const stage = job.steps[Math.max(at - 1, 0)]?.stage ?? 'open';
     for (const li of panel.querySelectorAll<HTMLElement>('[data-stages] li')) {
-      const stage = li.dataset['stage'] as Step['stage'];
-      li.toggleAttribute('data-off', !used.has(stage));
-      li.toggleAttribute('data-done', reached.has(stage) && stage !== current);
-      if (stage === current) li.setAttribute('aria-current', 'step');
+      const own = job.steps.flatMap((step, i) => (step.stage === li.dataset['stage'] ? [i] : []));
+      li.hidden = !own.length;
+      li.style.setProperty('--n', String(own.length));
+      li.style.setProperty('--of', String(own.filter((i) => i < at).length));
+      if (li.dataset['stage'] === stage) li.setAttribute('aria-current', 'step');
       else li.removeAttribute('aria-current');
     }
+    if (!range) return;
+    const all = String(job.steps.length);
+    range.max = all;
+    range.value = String(at);
+    range.setAttribute(
+      'aria-valuetext',
+      (said.controls['at'] ?? '')
+        .replace('{n}', String(at))
+        .replace('{all}', all)
+        .replace('{stage}', said.stages[stage] ?? ''),
+    );
   };
 
-  const write = (lines: Line[]) => {
-    // what was asked stands over the log already: asking it lights it
-    for (const line of lines)
-      if (line.kind === 'ask') prompt?.setAttribute('data-sent', '');
-      else log?.append(lineOf(line));
-    // the log follows its last line inside itself, never moving the page
+  /** The log follows its last line inside itself, never moving the page. */
+  const follow = () => {
     if (log) log.scrollTop = log.scrollHeight;
-    // and over the phone, where the log is out of sight, its last line stands alone
-    const last = lines.findLast((line) => line.kind !== 'ask');
-    if (last) now?.replaceChildren(lineOf(last));
+  };
+  /** The log's last line alone, over the phone, where the log itself is out of sight. */
+  const repeat = () =>
+    now?.replaceChildren(...[log?.lastElementChild?.cloneNode(true) ?? []].flat());
+  const write = (lines: Line[], step: number) => {
+    // what was asked stands over the log already: asking it lights it
+    for (const line of lines) {
+      if (line.kind === 'ask') continue;
+      const p = lineOf(line);
+      p.dataset['of'] = String(step);
+      log?.append(p);
+    }
+    follow();
+    repeat();
   };
 
-  const apply = (step: Step) => {
+  const apply = (step: Step, i: number) => {
     const { before, after } = partsOf(step);
-    write(before);
+    write(before, i);
     const come = () => {
-      untouch();
-      if (step.screen && phone) phone.dataset['screen'] = step.screen;
-      if (step.count !== undefined) counts(step.count);
-      if (step.banner !== undefined) phone?.toggleAttribute('data-banner-on', step.banner);
-      if (step.flag !== undefined) phone?.toggleAttribute('data-flagged', step.flag);
-      write(after);
+      show(i + 1);
+      write(after, i);
       if (step.screen === 'quit') document.dispatchEvent(new CustomEvent(BROKE));
     };
     if (!step.tap) return come();
     // the finger is seen on the screen it touches, and then the app answers
+    show(i);
     touch(step.tap);
     answer = come;
     answering = setTimeout(settle, TOUCH);
@@ -153,16 +170,17 @@ if (data && panel) {
     setVerdict(job.verdict);
     if (why) why.textContent = job.why;
     end?.removeAttribute('hidden');
-    // it takes its room from the log, whose last line stays in sight
-    if (log) log.scrollTop = log.scrollHeight;
     if (job.verdict === 'passed') document.dispatchEvent(new CustomEvent(HOP));
     const i = jobs.indexOf(job);
     const after = jobs[i + 1];
     const link = $<HTMLAnchorElement>('[data-next-link]');
-    if (!link) return;
-    link.hidden = !after;
-    link.hash = after?.id ?? '';
-    link.textContent = `${nextWord}: ${after?.name ?? ''}`;
+    if (link) {
+      link.hidden = !after;
+      link.hash = after?.id ?? '';
+      link.textContent = `${nextWord}: ${after?.name ?? ''}`;
+    }
+    // it takes its room from the log, whose last line stays in sight
+    follow();
   };
 
   const advance = () => {
@@ -170,7 +188,8 @@ if (data && panel) {
     if (!step) return;
     settle();
     setVerdict('running');
-    apply(step);
+    prompt?.setAttribute('data-sent', '');
+    apply(step, at);
     at += 1;
     mark();
     if (at >= job.steps.length) finish();
@@ -191,26 +210,31 @@ if (data && panel) {
     showPlay();
   };
 
-  const reset = () => {
+  /** The job as it stood after so many steps: on through those between, or back with what came later taken away. */
+  const goTo = (step: number) => {
     stop();
-    clearTimeout(answering);
-    answer = undefined;
-    untouch();
-    at = 0;
-    log?.replaceChildren();
-    now?.replaceChildren();
-    prompt?.removeAttribute('data-sent');
-    if (phone) {
-      phone.dataset['screen'] = job.start;
-      phone.removeAttribute('data-banner-on');
-      phone.removeAttribute('data-flagged');
+    if (step < at) {
+      clearTimeout(answering);
+      answer = undefined;
+      for (const p of log?.querySelectorAll<HTMLElement>('[data-of]') ?? [])
+        if (Number(p.dataset['of']) >= step) p.remove();
+      at = step;
+      repeat();
+      show(at);
+      mark();
+      setVerdict(at ? 'running' : 'idle');
+      prompt?.toggleAttribute('data-sent', at > 0);
+      end?.setAttribute('hidden', '');
+      showPlay();
     }
-    counts(0);
-    setVerdict('idle');
-    if (why) why.textContent = '';
-    end?.setAttribute('hidden', '');
-    mark();
-    showPlay();
+    while (at < step) advance();
+    settle();
+  };
+  const reset = () => {
+    // the page writes the first job out where no script plays it
+    log?.replaceChildren();
+    at = job.steps.length;
+    goTo(0);
   };
 
   const choose = (id: string, focus = false) => {
@@ -261,6 +285,7 @@ if (data && panel) {
     advance();
   });
   $('[data-again]')?.addEventListener('click', reset);
+  range?.addEventListener('input', () => goTo(Number(range.value)));
 
   // the tabs: arrows move between them, as a tab list's do, and the address keeps the job
   document.querySelector('[data-tabs]')?.addEventListener('click', (event) => {
@@ -275,7 +300,14 @@ if (data && panel) {
   document.querySelector('[data-tabs]')?.addEventListener('keydown', (event) => {
     const key = (event as KeyboardEvent).key;
     const i = tabs.findIndex((tab) => tab.getAttribute('aria-selected') === 'true');
-    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[key];
+    const to = {
+      ArrowRight: i + 1,
+      ArrowDown: i + 1,
+      ArrowLeft: i - 1,
+      ArrowUp: i - 1,
+      Home: 0,
+      End: tabs.length - 1,
+    }[key];
     if (to === undefined) return;
     event.preventDefault();
     const tab = tabs[(to + tabs.length) % tabs.length];

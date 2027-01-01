@@ -5,7 +5,7 @@ export const en = {
   description:
     'Step through eight jobs an agent does with appdyno: a recorded crash, the test that keeps it out, the replay after the fix, and five illustrative ones.',
   heading: 'Playground',
-  sub: 'Pick a job and press Play. Each one ends in a verdict that says what it found.',
+  sub: 'Pick a job and press Play, or drag along its line to any step. Each one ends in a verdict that says what it found.',
   jobs: 'Jobs',
   controls: {
     label: 'Playback',
@@ -13,6 +13,8 @@ export const en = {
     pause: 'Pause',
     resume: 'Resume',
     step: 'Next step',
+    line: 'The job, step by step',
+    at: 'Step {n} of {all}: {stage}',
     again: 'Start over',
     replay: 'Play again',
     copy: 'Copy the prompt',
@@ -21,7 +23,6 @@ export const en = {
   },
   stages: {
     label: 'Where the job is',
-    skipped: 'not in this job',
     open: 'Open',
     act: 'Act',
     break: 'Problem',

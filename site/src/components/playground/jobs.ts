@@ -69,6 +69,18 @@ export const partsOf = (step: Step) => {
     : { before: lines, after: [] };
 };
 
+/** What the phone shows after so many steps of a job, so that any step can be gone to, forwards or back. */
+export const stateAt = ({ start, steps }: Pick<Job, 'start' | 'steps'>, done: number) => {
+  const state = { screen: start, count: 0, banner: false, flag: false };
+  for (const { screen, count, banner, flag } of steps.slice(0, done)) {
+    state.screen = screen ?? state.screen;
+    state.count = count ?? state.count;
+    state.banner = banner ?? state.banner;
+    state.flag = flag ?? state.flag;
+  }
+  return state;
+};
+
 /** How a job came to the page: a recording, played from the example's own files, or illustrative. */
 export type Kind_ = 'recording' | 'example' | 'illustrative';
 

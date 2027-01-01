@@ -1,0 +1,240 @@
+---
+import type { Words } from '../../i18n/index.ts';
+import type { PlaygroundWords } from '../../i18n/playground/index.ts';
+import Verdict from '../site/Verdict.astro';
+import { STAGES, type Job } from './jobs.ts';
+
+interface Props {
+  t: Words;
+  w: PlaygroundWords;
+  job: Job;
+}
+const { t, w, job } = Astro.props;
+const long = (stage: string) => job.steps.filter((step) => step.stage === stage).length;
+---
+
+{/* The job's line on the counter: a mark to each step, under the part of the story it belongs to. The slider puts the phone and the log at any step, by drag, by a press or by the arrow keys. */}
+<div class="line">
+  <div class="bar">
+    <div class="buttons" role="group" aria-label={w.controls.label}>
+      <button type="button" class="play" data-play>{w.controls.play}</button>
+      <button type="button" data-step>{w.controls.step}</button>
+      <button type="button" data-again>{w.controls.again}</button>
+    </div>
+    <div class="came">
+      {/* where the job comes from stands beside what it came to, so neither is read without the other */}
+      <span class="kind" data-kind={job.kind}>{w.kinds[job.kind]}</span>
+      <span role="status">
+        <span class="said">{t.verdict.label}:</span>
+        <Verdict t={t} state="idle" id="verdict" />
+      </span>
+    </div>
+  </div>
+  <div class="track">
+    <ol aria-label={w.stages.label} data-stages>
+      {
+        STAGES.map((stage) => (
+          <li data-stage={stage} style={`--n:${long(stage)}`} hidden={!long(stage)} aria-current={stage === job.steps[0]?.stage ? 'step' : undefined}>
+            {w.stages[stage]}
+          </li>
+        ))
+      }
+    </ol>
+    <input type="range" min="0" max={job.steps.length} step="1" value="0" aria-label={w.controls.line} data-range />
+  </div>
+</div>
+
+<style>
+  .line {
+    --focus: var(--by-you);
+    grid-column: 1 / -1;
+    position: relative;
+    z-index: 1;
+    padding-block: var(--s-4) var(--s-5);
+    /* the counter runs to both edges of the page */
+    border-image: conic-gradient(var(--counter) 0 0) fill 0 / 0 / 0 100vw;
+    color: var(--counter-ink);
+  }
+  .bar,
+  .buttons,
+  .came {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2);
+  }
+  .bar {
+    justify-content: space-between;
+    margin-bottom: var(--s-3);
+  }
+  .came {
+    gap: var(--s-2) var(--s-4);
+    font-size: var(--t-small);
+  }
+  /* a job that was not recorded says so in its look too */
+  .kind {
+    padding-bottom: 1px;
+    border-bottom: 1px solid currentColor;
+  }
+  .kind[data-kind='illustrative'] {
+    border-bottom-style: dashed;
+    color: var(--term-time);
+  }
+  button {
+    min-height: 44px;
+    padding: 0 var(--s-4);
+    border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+    border-radius: var(--r-pill);
+    background: none;
+    color: inherit;
+    font: 600 var(--t-small) / 1.2 var(--f-ui);
+    cursor: pointer;
+  }
+  button:hover:not(:disabled) {
+    background: var(--rail);
+  }
+  button:disabled {
+    border-style: dashed;
+    opacity: 0.75;
+    cursor: default;
+  }
+  .play {
+    min-width: 7.5rem;
+    border-color: var(--by-you);
+    background: var(--by-you);
+    color: var(--on-mark);
+  }
+  .play:hover:not(:disabled) {
+    background: #ffd968;
+  }
+  .track {
+    --grip: 24px;
+    position: relative;
+  }
+  ol {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--t-micro);
+    line-height: 1.5;
+  }
+  li {
+    --mark: var(--by-agent);
+    flex: var(--n) 1 0;
+    min-width: 0;
+    white-space: nowrap;
+  }
+  /* a cell to each step, and over it the ones already taken */
+  li::after {
+    content: '';
+    display: block;
+    height: 18px;
+    margin-top: 14px;
+    background: linear-gradient(90deg, var(--mark) calc(var(--of, 0) / var(--n) * 100%), var(--rail) 0);
+    mask: repeating-linear-gradient(90deg, #000 0 calc(100% / var(--n) - 3px), transparent 0 calc(100% / var(--n)));
+  }
+  li[hidden] {
+    display: none;
+  }
+  li[data-stage='break'] {
+    --mark: var(--broke);
+  }
+  li[data-stage='flow'],
+  li[data-stage='replay'] {
+    --mark: var(--asked);
+  }
+  li[data-stage='verdict'] {
+    --mark: var(--by-you);
+  }
+  li[aria-current] {
+    color: #fff;
+    font-weight: 700;
+  }
+  /* half a grip wider on each side, so its grip's middle is on the cells' own edges */
+  input {
+    position: absolute;
+    inset: auto calc(var(--grip) / -2) -12px;
+    width: calc(100% + var(--grip));
+    height: 44px;
+    margin: 0;
+    background: none;
+    appearance: none;
+    cursor: ew-resize;
+    touch-action: pan-y;
+  }
+  input:focus-visible {
+    outline-offset: -2px;
+  }
+  input::-webkit-slider-runnable-track {
+    height: 100%;
+  }
+  input::-moz-range-track {
+    height: 100%;
+  }
+  input::-webkit-slider-thumb {
+    appearance: none;
+    width: var(--grip);
+    height: 100%;
+    background:
+      radial-gradient(circle closest-side, #fff 92%, transparent) 50% 2px / 14px 14px no-repeat,
+      linear-gradient(#fff 0 0) 50% 2px / 2px 32px no-repeat;
+  }
+  input::-moz-range-thumb {
+    width: var(--grip);
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    background:
+      radial-gradient(circle closest-side, #fff 92%, transparent) 50% 2px / 14px 14px no-repeat,
+      linear-gradient(#fff 0 0) 50% 2px / 2px 32px no-repeat;
+  }
+  @media (max-width: 860px) {
+    .line {
+      order: 4;
+      position: sticky;
+      bottom: 0;
+      padding-block: var(--s-3) var(--s-4);
+    }
+    .bar {
+      gap: var(--s-2) var(--s-4);
+      margin-bottom: var(--s-2);
+    }
+  }
+  /* a phone has room for one name of the line's: where the job is */
+  @media (max-width: 560px) {
+    li:not([aria-current]) {
+      color: transparent;
+    }
+    li[data-stage='verdict'] {
+      direction: rtl;
+    }
+    li[data-stage='verdict']::after {
+      direction: ltr;
+    }
+  }
+  /* three keys in a line whatever the first one says, so nothing beside them moves as it changes */
+  @media (max-width: 560px) {
+    .buttons {
+      display: grid;
+      grid-template-columns: 1.1fr 1.2fr 1.2fr;
+      width: 100%;
+    }
+    button {
+      min-width: 0;
+      padding: 0 var(--s-1);
+    }
+    .came {
+      order: -1;
+      justify-content: space-between;
+      width: 100%;
+    }
+  }
+  @media (scripting: none) {
+    .buttons,
+    .came,
+    input {
+      display: none;
+    }
+  }
+</style>

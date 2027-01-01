@@ -7,6 +7,7 @@ import {
   TOUCH,
   jobsOf,
   partsOf,
+  stateAt,
   type Job,
 } from '../src/components/playground/jobs.ts';
 import { materialOf } from '../src/components/playground/material.ts';
@@ -119,4 +120,28 @@ test('a tap is seen on the screen it is made on: its call before it, what came o
   for (const job of jobs.en)
     for (const step of job.steps)
       if (step.tap) assert.ok((step.wait ?? 0) >= TOUCH + 200, `${job.id}: ${step.tap}`);
+});
+
+test('the phone can be put at any step, as the steps before it left it', () => {
+  const [checkout] = jobs.en;
+  assert.ok(checkout);
+  const end = checkout.steps.length;
+  assert.deepEqual(stateAt(checkout, 0), {
+    screen: 'catalog',
+    count: 0,
+    banner: false,
+    flag: false,
+  });
+  // three bags are in the cart when Place order takes the app down
+  const dead = checkout.steps.findIndex((step) => step.tap === 'Place order');
+  assert.equal(stateAt(checkout, dead).count, 3);
+  assert.equal(stateAt(checkout, dead).screen, 'checkout');
+  assert.equal(stateAt(checkout, dead + 1).screen, 'quit');
+  assert.equal(stateAt(checkout, end).screen, 'quit');
+  // a banner comes and goes, and an element stays marked to the end
+  const push = jobs.en.find((job) => job.id === 'push');
+  const a11y = jobs.en.find((job) => job.id === 'a11y');
+  assert.ok(push && a11y);
+  assert.ok(push.steps.some((_, i) => stateAt(push, i).banner));
+  assert.ok(stateAt(a11y, a11y.steps.length).flag);
 });

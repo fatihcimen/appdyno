@@ -7,7 +7,7 @@ export const tr: PlaygroundWords = {
   description:
     'Bir ajanın appdyno ile yaptığı sekiz işi adım adım izleyin: kaydedilmiş bir çökme, onu yakalayan test, düzeltmeden sonraki koşu ve beş temsilî iş.',
   heading: 'Deneme alanı',
-  sub: 'Bir iş seçin ve Oynat’a basın. Her biri, ne bulduğunu söyleyen bir sonuçla biter.',
+  sub: 'Bir iş seçip Oynat’a basın ya da çizgisinde istediğiniz adıma sürükleyin. Her biri, ne bulduğunu söyleyen bir sonuçla biter.',
   jobs: 'İşler',
   controls: {
     label: 'Oynatma',
@@ -15,6 +15,8 @@ export const tr: PlaygroundWords = {
     pause: 'Duraklat',
     resume: 'Sürdür',
     step: 'Sonraki adım',
+    line: 'İş, adım adım',
+    at: 'Adım {n}/{all}: {stage}',
     again: 'Baştan başla',
     replay: 'Yeniden oynat',
     copy: 'İsteği kopyala',
@@ -23,7 +25,6 @@ export const tr: PlaygroundWords = {
   },
   stages: {
     label: 'İş nerede',
-    skipped: 'bu işte yok',
     open: 'Aç',
     act: 'Kullan',
     break: 'Sorun',
