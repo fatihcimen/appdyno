@@ -58,8 +58,12 @@ describe.runIf(serial)("the hub's Measure While I Test", () => {
       return (of() as { found?: boolean } | undefined)?.found === true;
     });
   };
-  /** The device chosen in the sidebar, and its picture come. */
+  /**
+   * The device chosen in the sidebar, and its picture come. One that stands already, as the case before left it, says no
+   * picture of its own again: it is left first, for a place that has no device, as Tests keeps the one it works on.
+   */
   const live = async () => {
+    link.send({ op: 'poke', place: 'AI Clients' });
     told.length = 0;
     link.send({ op: 'poke', id: serial });
     await until(
@@ -67,6 +71,11 @@ describe.runIf(serial)("the hub's Measure While I Test", () => {
       () => told.some((m) => m.op === 'first' && m.stage === serial),
       120_000,
     );
+  };
+  /** Tests' front again, from the page behind it that a case ends on: a place comes back as it was left. */
+  const front = async () => {
+    link.send({ op: 'poke', place: 'Tests' });
+    await click('testsBack');
   };
   const runs = (from: number, name = 'measure') =>
     sent
@@ -127,6 +136,51 @@ describe.runIf(serial)("the hub's Measure While I Test", () => {
   }, 120_000);
 
   it(
+    'has the UI automation to itself where a goal is open there, begun with no app chosen',
+    async () => {
+      // with the home screen in front Tests takes no app, and the goal asks the device which one is there: the first
+      // case, as an app once chosen stays
+      await new Adb().exec(serial, 'input keyevent 3');
+      await live();
+      link.send({ op: 'poke', place: 'Tests' });
+      const goal = () => sent.filter((m) => m.op === 'path' && m.serial === serial).at(-1);
+      await click('goal:reproduce_bug');
+      await until('the goal open', () => goal()?.view !== undefined);
+      expect(goal()?.view).not.toHaveProperty('app');
+      link.send({ op: 'poke', place: 'Tests' });
+      link.send({ op: 'poke', fill: APP });
+      await click('testsSlower');
+      await click('testsMeasures');
+      const from = sent.length;
+      await click('run:measure');
+      await until('the UI automation free', async () => !(await automated()), 60_000);
+      await until(
+        'the measure under way',
+        () => runs(from).some((r) => r.text?.includes('measuring ')),
+        RUN_MS,
+      );
+      // the goal is still open, and its device is read no more by what would take it back
+      expect(goal()?.view).toBeDefined();
+      expect(await automated()).toBe(false);
+      await click('run:measure');
+      await until(
+        'the measure ended',
+        () => runs(from).some((r) => typeof r.code === 'number'),
+        RUN_MS,
+      );
+      const { file } = runs(from).find((r) => typeof r.code === 'number') ?? {};
+      if (file) rmSync(dirname(file), { recursive: true, force: true });
+      // the fold stays as it is left too, and a press on it again would shut it
+      await click('testsMeasures');
+      await front();
+      await live();
+      await click('closeGoal');
+      await until('the goal closed', () => goal()?.view === undefined);
+    },
+    RUN_MS * 2,
+  );
+
+  it(
     'names the test that failed in a run of Run My Tests, and shows its step on the device',
     async () => {
       const folder = join(home, 'my tests');
@@ -164,47 +218,7 @@ describe.runIf(serial)("the hub's Measure While I Test", () => {
       expect(shown()?.steps?.map((st) => st.ran)).toEqual(['passed', 'passed', 'passed', 'failed']);
       const file = end()?.file;
       if (file) rmSync(dirname(file), { recursive: true, force: true });
-    },
-    RUN_MS * 2,
-  );
-
-  it(
-    'has the UI automation to itself where a goal is open there, begun with no app chosen',
-    async () => {
-      // with the home screen in front Tests takes no app, and the goal asks the device which one is there
-      await new Adb().exec(serial, 'input keyevent 3');
-      await live();
-      link.send({ op: 'poke', place: 'Tests' });
-      const goal = () => sent.filter((m) => m.op === 'path' && m.serial === serial).at(-1);
-      await click('goal:reproduce_bug');
-      await until('the goal open', () => goal()?.view !== undefined);
-      expect(goal()?.view).not.toHaveProperty('app');
-      link.send({ op: 'poke', place: 'Tests' });
-      link.send({ op: 'poke', fill: APP });
-      await click('testsSlower');
-      await click('testsMeasures');
-      const from = sent.length;
-      await click('run:measure');
-      await until('the UI automation free', async () => !(await automated()), 60_000);
-      await until(
-        'the measure under way',
-        () => runs(from).some((r) => r.text?.includes('measuring ')),
-        RUN_MS,
-      );
-      // the goal is still open, and its device is read no more by what would take it back
-      expect(goal()?.view).toBeDefined();
-      expect(await automated()).toBe(false);
-      await click('run:measure');
-      await until(
-        'the measure ended',
-        () => runs(from).some((r) => typeof r.code === 'number'),
-        RUN_MS,
-      );
-      const { file } = runs(from).find((r) => typeof r.code === 'number') ?? {};
-      if (file) rmSync(dirname(file), { recursive: true, force: true });
-      await live();
-      await click('closeGoal');
-      await until('the goal closed', () => goal()?.view === undefined);
+      await front();
     },
     RUN_MS * 2,
   );
