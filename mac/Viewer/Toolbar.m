@@ -1,6 +1,7 @@
 // A device's controls as the system's own toolbar: window dragging, overflow and its glass come with it. Each item is a
 // button of the table, in a group by what it is for, or alone where a person put it, and the window's title and subtitle
 // say which device and how it is.
+#import "BarItem.h"
 #import "WindowParts.h"
 #import "Words.h"
 
@@ -17,7 +18,7 @@ static NSString *groupLabel(NSString *group) {
 }
 
 /// A control standing alone, whose button says whether it may be pressed now as its window's menu item would.
-@interface MVBarItem : NSToolbarItem
+@interface MVBarItem : MVHeardItem
 @property(nonatomic, copy) NSString *representedObject;
 @end
 
@@ -177,7 +178,7 @@ static NSString *groupLabel(NSString *group) {
 
 - (NSToolbarItem *)itemNamed:(NSString *)name held:(BOOL)held {
   BOOL alone = [_singles containsObject:name];
-  NSToolbarItem *item = alone ? [[MVBarItem alloc] initWithItemIdentifier:name] : [[NSToolbarItem alloc] initWithItemIdentifier:name];
+  NSToolbarItem *item = alone ? [[MVBarItem alloc] initWithItemIdentifier:name] : [[MVHeardItem alloc] initWithItemIdentifier:name];
   if (alone) ((MVBarItem *)item).representedObject = name;
   item.view = [self buttonNamed:name held:held];
   item.bordered = YES;
@@ -218,7 +219,7 @@ static NSString *groupLabel(NSString *group) {
 }
 
 - (NSToolbarItem *)statusItem:(BOOL)held {
-  NSToolbarItem *item = [[NSToolbarItem alloc] initWithItemIdentifier:@"status"];
+  NSToolbarItem *item = [[MVHeardItem alloc] initWithItemIdentifier:@"status"];
   if (held) _buttons[@"status"] = _capsule;
   item.view = held ? _capsule : [MVCapsule new];
   item.bordered = YES;
@@ -343,7 +344,7 @@ static NSString *groupLabel(NSString *group) {
   if (!names) return nil;
   NSMutableArray *items = [NSMutableArray array];
   for (NSString *control in names) [items addObject:[self itemNamed:control held:flag]];
-  NSToolbarItemGroup *group = [[NSToolbarItemGroup alloc] initWithItemIdentifier:name];
+  NSToolbarItemGroup *group = [[MVHeardGroup alloc] initWithItemIdentifier:name];
   group.subitems = items;
   if ([name isEqual:@"group.capture"]) group.visibilityPriority = self.capturePriority;
   group.label = groupLabel([name substringFromIndex:6]);

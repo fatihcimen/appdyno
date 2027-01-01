@@ -2,6 +2,7 @@
 // the app's network is, the rules, where a request's card stands, and More. Each stands in it whatever the capture is
 // doing, dimmed where it does nothing now and saying why under the pointer, and each is in the Network menu too, so
 // that a person who takes it off the toolbar still has what it does.
+#import "BarItem.h"
 #import "Choices.h"
 #import "Defaults.h"
 #import "NetworkSources.h"
@@ -164,7 +165,7 @@ static NSString *fitting(NSArray<NSString *> *says, double room) {
   NSDictionary<NSString *, NSView *> *views = @{@"networkCapture": _captureRow, @"networkClear": _clear, @"networkFind": _filter, @"networkSpeed": _throttle, @"networkRules": _ruled, @"networkNew": _compose, @"networkLayout": _placed, @"networkMenu": _more, kSwitch: _aside, kTitle: _titled};
   NSArray<NSString *> *label = labelOf(name);
   if (!label) return nil;
-  NSToolbarItem *item = [[NSToolbarItem alloc] initWithItemIdentifier:name];
+  NSToolbarItem *item = [[MVHeardItem alloc] initWithItemIdentifier:name];
   item.label = item.paletteLabel = MVWord(label[0]);
   // in the palette, what stands for it: the control itself is in one toolbar at a time
   if (!inserted) {
@@ -177,6 +178,8 @@ static NSString *fitting(NSArray<NSString *> *says, double room) {
   // at the bar's start, where a Mac app's sidebar is turned, and the title after it, on no ground of a button's
   item.navigational = [@[kSwitch, kTitle] containsObject:name];
   if ([name isEqual:kTitle]) item.bordered = NO;
+  // its words are heard as they are: a label would be read with each
+  if ([name isEqual:kTitle]) item.label = @"";
   // what goes last where a person puts more there than the window holds
   if ([@[kTitle, @"networkCapture", @"networkFind"] containsObject:name]) item.visibilityPriority = NSToolbarItemVisibilityPriorityHigh;
   return item;

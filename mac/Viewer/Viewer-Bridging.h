@@ -3,6 +3,7 @@
 #import "AgentStrip.h"
 #import "AppsPane.h"
 #import "AuditPane.h"
+#import "BarItem.h"
 #import "Choices.h"
 #import "DataGrid.h"
 #import "DataPane.h"
