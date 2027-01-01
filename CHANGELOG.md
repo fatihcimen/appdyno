@@ -195,6 +195,7 @@ appdyno 1.8.0 lets your agent work without stopping to ask: you see every step i
 - `use_device` with the name of a simulator or an emulator that does not run says so, and how it starts. A serial written wrong is refused after 3 s, not 30, with the devices that are connected.
 - A check for a text that stands in a field with a name of its own says which field holds it. It said only that the text is not on the screen.
 - `--device` takes a device by its name too, as `use_device` does: `appdyno read-screen --device "iPhone 17 Pro"`. A name was looked for as a serial and not found.
+- On Android, `inspect_app` `web_pages` answers within about a second where apps behind hold a web view that Android froze, as Google's own do on most devices. Each was waited for 5 s.
 
 ## 1.7.1 - 2026-12-31
 

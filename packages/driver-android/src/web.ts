@@ -13,6 +13,13 @@ import { androidDartVm } from './dart-vm.js';
 
 const SOCKET = /@(webview_devtools_remote_(\d+))\s*$/gm;
 
+/**
+ * From here a process is cached, by its `oom_score_adj`: Android may have frozen it, and a frozen one takes the connection
+ * and never answers, as Google's own apps with a web view's socket do on most devices. One that runs answers in moments.
+ */
+const CACHED_ADJ = 900;
+const CACHED_MS = 1_000;
+
 /** Web views of debuggable apps, by the abstract socket each opens, through a port `adb` forwards. */
 export class AndroidWeb implements WebInspector {
   readonly dartVm: DartVmReach;
@@ -44,23 +51,27 @@ export class AndroidWeb implements WebInspector {
     const sockets = new Map(
       [...unix.matchAll(SOCKET)].map((m) => [must(m[1], 'a socket'), must(m[2], 'a pid')]),
     );
-    const pages: WebPage[] = [];
-    for (const [socket, pid] of sockets) {
-      const cmdline = await this.adb.exec(this.serial, `cat /proc/${pid}/cmdline`);
-      const pkg = must(cmdline.split('\0')[0], 'a name').trim();
-      if (app && pkg !== app) continue;
-      const targets = await this.through(socket, devToolsTargets).catch(() => []);
-      for (const t of targets)
-        if (t.type === 'page')
-          pages.push({
-            id: `${socket}/${t.id}`,
-            title: t.title ?? '',
-            url: t.url ?? '',
-            app: pkg,
-            ...(t.description?.includes('"visible":true') && { visible: true }),
-          });
-    }
-    return pages;
+    const found = [...sockets].map(async ([socket, pid]): Promise<WebPage[]> => {
+      const of = await this.adb.exec(
+        this.serial,
+        `cat /proc/${pid}/cmdline; echo; cat /proc/${pid}/oom_score_adj`,
+      );
+      const pkg = must(of.split('\0')[0], 'a name').trim();
+      if (app && pkg !== app) return [];
+      const cached = Number(of.trim().split('\n').at(-1)) >= CACHED_ADJ;
+      const ask = (base: string) => devToolsTargets(base, cached ? CACHED_MS : undefined);
+      const targets = await this.through(socket, ask).catch(() => []);
+      return targets
+        .filter((t) => t.type === 'page')
+        .map((t) => ({
+          id: `${socket}/${t.id}`,
+          title: t.title ?? '',
+          url: t.url ?? '',
+          app: pkg,
+          ...(t.description?.includes('"visible":true') && { visible: true }),
+        }));
+    });
+    return (await Promise.all(found)).flat();
   }
 
   async evaluate(page: WebPage, script: string): Promise<unknown> {

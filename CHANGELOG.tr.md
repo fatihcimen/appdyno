@@ -195,6 +195,7 @@ appdyno 1.8.0'da ajanınız size sormadan çalışır: her adımını görür, i
 - `use_device`, çalışmayan bir simülatörün veya emülatörün adı verildiğinde bunu ve nasıl başlatılacağını söylüyor. Yanlış yazılmış bir seri numarası 30 değil 3 sn'de, bağlı cihazların adlarıyla reddediliyor.
 - Aranan metin kendi adı olan bir alanda yazılıysa, denetim onu hangi alanın içerdiğini söylüyor. Önceden yalnızca metnin ekranda olmadığını söylüyordu.
 - `--device`, `use_device` gibi cihazı adıyla da alıyor: `appdyno read-screen --device "iPhone 17 Pro"`. Ad, seri numarası gibi aranıyor ve bulunamıyordu.
+- Android'de `inspect_app` `web_pages`, arkadaki uygulamaların web görünümünü Android dondurduğunda yaklaşık bir saniyede yanıt veriyor; çoğu cihazda Google'ın kendi uygulamaları böyledir. Her biri 5 sn bekleniyordu.
 
 ## 1.7.1 - 2026-12-31
 

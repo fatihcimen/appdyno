@@ -1,6 +1,7 @@
 import { createServer, type ServerResponse } from 'node:http';
 import { createServer as tcpServer, type AddressInfo } from 'node:net';
 import { expect, it, vi } from 'vitest';
+import { must } from '@appdyno/core';
 import type { Adb } from '../src/adb.js';
 import { AndroidWeb } from '../src/web.js';
 
@@ -167,5 +168,61 @@ it('keeps no connection open to a socket once its forward is gone', async () => 
     await vi.waitFor(() => expect(open).toBe(0));
   } finally {
     devtools.close();
+  }
+});
+
+/** DevTools that list one page, or that take a connection and never answer, as a frozen process does. */
+const devtoolsOf = async (title: string | undefined) => {
+  const open: ServerResponse[] = [];
+  const server = createServer((_req, res) => {
+    if (title === undefined) return void open.push(res);
+    res.setHeader('content-type', 'application/json');
+    res.end(JSON.stringify([{ id: 'p1', type: 'page', title, url: 'https://a.test/' }]));
+  });
+  const port = await listening(server);
+  const end = () => {
+    for (const res of open) res.destroy();
+    server.close();
+  };
+  return { port, end };
+};
+
+it('waits a moment for the processes behind, which Android may have frozen, and lists the pages of the rest', async () => {
+  // Google's own apps keep a web view's socket open behind: each held the list for 5 s, one after the other
+  const frozen = await devtoolsOf(undefined);
+  const front = await devtoolsOf('front');
+  const behind = await devtoolsOf('behind');
+  const processes: Record<string, { name: string; adj: number; port: number }> = {
+    '11': { name: 'com.a.search', adj: 950, port: frozen.port },
+    '12': { name: 'com.a.services', adj: 940, port: frozen.port },
+    '13': { name: 'dev.app', adj: 0, port: front.port },
+    '14': { name: 'dev.behind', adj: 900, port: behind.port },
+  };
+  const adb = {
+    exec: (_: string, command: string) => {
+      if (command.includes('/proc/net/unix'))
+        return Promise.resolve(
+          Object.keys(processes)
+            .map((pid) => `0: 2 0 10000 1 1 9 @webview_devtools_remote_${pid}\n`)
+            .join(''),
+        );
+      const of = must(processes[must(/\/proc\/(\d+)\//.exec(command)?.[1], 'a pid')], 'a process');
+      return Promise.resolve(`${of.name}\0\0\n${of.adj}\n`);
+    },
+    run: (args: string[]) => {
+      const pid = /webview_devtools_remote_(\d+)/.exec(args.join(' '))?.[1];
+      return Promise.resolve(pid ? String(processes[pid]?.port) : '');
+    },
+  } as unknown as Adb;
+  try {
+    const began = Date.now();
+    const pages = await new AndroidWeb(adb, 'emulator-5554').pages(undefined);
+    expect(pages.map((p) => `${String(p.app)} ${p.title}`)).toEqual([
+      'dev.app front',
+      'dev.behind behind',
+    ]);
+    expect(Date.now() - began).toBeLessThan(2_500);
+  } finally {
+    for (const d of [frozen, front, behind]) d.end();
   }
 });
