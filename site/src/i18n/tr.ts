@@ -13,7 +13,7 @@ export const tr: Words = {
     landing: {
       title: 'Uygulamayı bozan dokunuşa geri dönün.',
       said: 'Uygulamanızın bütün dokunuşları, istekleri ve log’u tek bir zaman çizgisinde.',
-      alt: 'Kahve dükkânı örneğinin ödeme ekranını gösteren bir telefon zaman çizgisinin üstünde duruyor: altında ajanın dokunuşları, istekler ve log tek bir çizgide, yanında adımları sıralayan bir fiş, telefonun tepesinde appdyno ejderhası var',
+      alt: 'Kahve dükkânı örneğinin ödeme ekranını gösteren bir telefon zaman çizgisinin üstünde duruyor: altında ajanın dokunuşlarının, isteklerin ve logun birer şeridi, yanında adımları sıralayan bir fiş, telefonun tepesinde appdyno ejderhası var',
     },
     guides: {
       title: 'Rehberler',

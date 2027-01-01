@@ -13,7 +13,7 @@ export const en = {
     landing: {
       title: 'Go back to the tap that broke it.',
       said: 'Every tap, request and log line of your app, on one timeline.',
-      alt: 'A phone with the coffee shop example’s checkout stands on a timeline: under it the agent’s taps, the requests and the log lie side by side, a slip beside it lists the steps, and the appdyno dragon is on the phone',
+      alt: 'A phone with the coffee shop example’s checkout stands on a timeline: under it the agent’s taps, the requests and the log each have a lane, a slip beside it lists the steps, and the appdyno dragon is on the phone',
     },
     guides: {
       title: 'Guides',
