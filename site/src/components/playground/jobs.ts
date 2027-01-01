@@ -6,7 +6,10 @@ import type { ENDS } from '../../verdict.ts';
  * so a test holds every job of every language to it; `material.ts` fills it from the repository at build.
  */
 
-/** The story a job tells, in order. A job takes the stages it needs, never going back. */
+/**
+ * The story a job tells, in order. A job takes the stages it needs, never going back, and its first step is the asking:
+ * the prompt over the log lights up, and nothing is written.
+ */
 export const STAGES = [
   'open',
   'act',
@@ -19,8 +22,8 @@ export const STAGES = [
 ] as const;
 export type Stage = (typeof STAGES)[number];
 
-/** How a line is written: what was asked, a call, its answer, a failure, a pass, a word of the page's own, a command, a file. */
-export type Kind = 'ask' | 'call' | 'out' | 'bad' | 'ok' | 'note' | 'cmd' | 'file';
+/** How a line is written: a call, its answer, a failure, a pass, a word of the page's own, a command, a file. */
+export type Kind = 'call' | 'out' | 'bad' | 'ok' | 'note' | 'cmd' | 'file';
 export type Line = { kind: Kind; text: string; args?: string; ms?: number };
 
 /** What the phone shows: a screen of the shop example, or of an app of yours, which stands in where the shop has none. */
@@ -121,7 +124,6 @@ export type Material = {
   auditFirst: string;
 };
 
-const ask = (text: string): Line => ({ kind: 'ask', text });
 const call = (tool: string, args: unknown, ms?: number): Line => ({
   kind: 'call',
   text: tool,
@@ -188,7 +190,7 @@ export const jobsOf = (w: PlaygroundWords, m: Material): Job[] => {
       start: 'catalog',
       test: shopFlow,
       steps: [
-        { stage: 'open', lines: [ask(j.checkout.prompt)], wait: 1200 },
+        { stage: 'open', wait: 1200 },
         ...(screen
           ? [
               {
@@ -237,7 +239,7 @@ export const jobsOf = (w: PlaygroundWords, m: Material): Job[] => {
       start: 'home',
       test: shopFlow,
       steps: [
-        { stage: 'flow', lines: [ask(j.record.prompt)], wait: 1200 },
+        { stage: 'flow', wait: 1200 },
         {
           stage: 'flow',
           lines: [note(j.record.kept), ...m.flow.map((text): Line => ({ kind: 'file', text }))],
@@ -265,7 +267,7 @@ export const jobsOf = (w: PlaygroundWords, m: Material): Job[] => {
       start: 'home',
       test: shopFlow,
       steps: [
-        { stage: 'replay', lines: [ask(j.replay.prompt), note(m.fix)], wait: 1400 },
+        { stage: 'replay', lines: [note(m.fix)], wait: 1400 },
         { stage: 'replay', lines: [{ kind: 'cmd', text: `$ ${m.replay}` }], wait: 900 },
         ...checkoutTaps('replay'),
         { stage: 'replay', tap: 'Place order', screen: 'placed', count: 0, wait: 900 },
@@ -281,7 +283,7 @@ export const jobsOf = (w: PlaygroundWords, m: Material): Job[] => {
       why: j.link.why,
       start: 'y-app',
       steps: [
-        { stage: 'open', lines: [ask(j.link.prompt)], wait: 1200 },
+        { stage: 'open', wait: 1200 },
         {
           stage: 'act',
           lines: [call('open_link', { url: 'example://product/7' }), out(j.link.opened)],
@@ -306,7 +308,7 @@ export const jobsOf = (w: PlaygroundWords, m: Material): Job[] => {
       why: j.push.why,
       start: 'y-app',
       steps: [
-        { stage: 'open', lines: [ask(j.push.prompt)], wait: 1200 },
+        { stage: 'open', wait: 1200 },
         {
           stage: 'act',
           lines: [
@@ -338,7 +340,7 @@ export const jobsOf = (w: PlaygroundWords, m: Material): Job[] => {
       why: j.launch.why,
       start: 'home',
       steps: [
-        { stage: 'open', lines: [ask(j.launch.prompt)], wait: 1200 },
+        { stage: 'open', wait: 1200 },
         {
           stage: 'act',
           lines: [call('measure_performance', { metric: 'launch', mode: 'cold', repeats: 3 })],
@@ -370,7 +372,7 @@ export const jobsOf = (w: PlaygroundWords, m: Material): Job[] => {
       start: 'home',
       test: listFlow,
       steps: [
-        { stage: 'flow', lines: [ask(j.network.prompt)], wait: 1200 },
+        { stage: 'flow', wait: 1200 },
         {
           stage: 'flow',
           lines: [
@@ -399,7 +401,7 @@ export const jobsOf = (w: PlaygroundWords, m: Material): Job[] => {
       why: j.a11y.why,
       start: 'y-product',
       steps: [
-        { stage: 'open', lines: [ask(j.a11y.prompt)], wait: 1200 },
+        { stage: 'open', wait: 1200 },
         {
           stage: 'evidence',
           lines: [call('check_screen', { check: 'accessibility' }), out(m.auditFirst)],

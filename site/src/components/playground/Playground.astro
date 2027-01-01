@@ -7,6 +7,7 @@ import Page from '../../layouts/Page.astro';
 import Mascot from '../mascot/Mascot.astro';
 import { pathIn, type Lang } from '../../site.ts';
 import { ENDS } from '../../verdict.ts';
+import Glyphs from '../site/Glyphs.astro';
 import Verdict from '../site/Verdict.astro';
 import Console from './Console.astro';
 import { jobsOf } from './jobs.ts';
@@ -24,17 +25,19 @@ const jobs = jobsOf(w, materialOf(lang));
 const [first, ...others] = jobs;
 if (!first) throw new Error('the playground has no job');
 const still = await getImage({ src: dyno, format: 'webp', width: 200 });
+const { play, pause, resume, replay, at } = w.controls;
 // what the script needs to say, beside the jobs themselves
 const said = {
   verdict: t.verdict,
   kinds: w.kinds,
   sources: w.sources,
-  controls: w.controls,
+  controls: { play, pause, resume, replay, at },
   stages: w.stages,
 };
 ---
 
 <Page lang={lang} title={w.title} description={w.description} path="/playground/" crumb={w.crumb} mascot>
+  <Glyphs />
   <div class="shop">
     <div class="wrap floor">
       <div class="pick">

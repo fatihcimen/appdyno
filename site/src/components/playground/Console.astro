@@ -8,7 +8,7 @@ interface Props {
   job: Job;
 }
 const { w, job } = Astro.props;
-const lines = job.steps.flatMap((step) => step.lines ?? []).filter((line) => line.kind !== 'ask');
+const lines = job.steps.flatMap((step) => step.lines ?? []);
 ---
 
 {/* What the agent was asked, what it sent and what came back, how the job ended, and the test it kept. */}

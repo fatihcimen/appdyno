@@ -130,9 +130,7 @@ if (data && panel) {
   const repeat = () =>
     now?.replaceChildren(...[log?.lastElementChild?.cloneNode(true) ?? []].flat());
   const write = (lines: Line[], step: number) => {
-    // what was asked stands over the log already: asking it lights it
     for (const line of lines) {
-      if (line.kind === 'ask') continue;
       const p = lineOf(line);
       p.dataset['of'] = String(step);
       log?.append(p);

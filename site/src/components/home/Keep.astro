@@ -3,6 +3,7 @@ import type { Words } from '../../i18n/index.ts';
 import type { HomeWords } from '../../i18n/home/index.ts';
 import { FLOW, REPLAY } from '../../shop.ts';
 import { pathIn, type Lang } from '../../site.ts';
+import Glyphs from '../site/Glyphs.astro';
 import Verdict from '../site/Verdict.astro';
 
 interface Props {
@@ -15,6 +16,7 @@ const { keep } = h;
 ---
 
 {/* The run as a test: the example's own flow on a page of its own, and under it the switch that puts the fix in, here and in the phone at the top. */}
+<Glyphs />
 <section class="keep" id="keep">
   <div class="wrap">
     <div class="says">

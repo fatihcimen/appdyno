@@ -1,6 +1,5 @@
 ---
 import Footer from '../components/site/Footer.astro';
-import Glyphs from '../components/site/Glyphs.astro';
 import Header from '../components/site/Header.astro';
 import { words } from '../i18n/index.ts';
 import { SITE, pathIn, type Lang } from '../site.ts';
@@ -36,7 +35,6 @@ const trail = crumb && {
 <Base lang={lang} path={path} jsonLd={trail ? [...jsonLd, trail] : jsonLd} {...head}>
   <slot name="head" slot="head" />
   <a class="skip" href="#main">{t.nav.skip}</a>
-  <Glyphs />
   <Header lang={lang} t={t} path={path} />
   <main id="main">
     <slot />
