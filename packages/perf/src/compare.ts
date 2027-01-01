@@ -1,4 +1,4 @@
-import type { Build, Noise, PerfRecord, StepKey, Unit } from './record.js';
+import type { Build, Installed, Noise, PerfRecord, StepKey, Unit } from './record.js';
 import { keepAnew } from './outcome.js';
 import { median, rankTest, shift } from './stats.js';
 import { checkSteps, wholeOf } from './steps-check.js';
@@ -8,6 +8,8 @@ export type BaselineRun = {
   at: string;
   samples: number[];
   build: Build;
+  /** Which build it was of: a baseline is the project's, and how one Mac installed it is none of its. */
+  installed?: Omit<Installed, 'mark'>;
   compile?: string;
   noise: Noise[];
   wrapped?: true;
@@ -300,10 +302,12 @@ export function addToBaseline(
     ),
   );
   for (const r of records) {
+    const { mark: _, ...installed } = r.installed ?? {};
     const run: BaselineRun = {
       at: r.at,
       samples: r.samples,
       build: r.build,
+      ...(Object.keys(installed).length > 0 && { installed }),
       ...(r.compile && { compile: r.compile }),
       noise: r.noise,
       ...(r.wrapped && { wrapped: true }),

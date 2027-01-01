@@ -108,6 +108,10 @@ export type AppManager = {
   awaitExit?(app: string, ms: number): Promise<string>;
 };
 
+/** A version with its build number, as a person names a build: `1.4.2 (318)`. None without a version. */
+export const versionSaid = (of: { version?: string; build?: string } | undefined) =>
+  of?.version && (of.build ? `${of.version} (${of.build})` : of.version);
+
 /** The installed app's version and build where one read tells them, else the version its list gives; none it cannot read. */
 export const installedApp = (apps: AppManager, app: string) =>
   (apps.appInfo

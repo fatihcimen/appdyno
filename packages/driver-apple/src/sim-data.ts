@@ -34,6 +34,7 @@ export type ListedApp = {
   CFBundleDisplayName?: string;
   CFBundleName?: string;
   CFBundleShortVersionString?: string;
+  CFBundleVersion?: string;
   GroupContainers?: Record<string, string>;
   /** The app's bundle on this Mac. */
   Path?: string;

@@ -115,10 +115,17 @@ export class SimulatorApps implements AppManager {
 
   /** An install puts the app in a folder of its own, also where its version stays. */
   async appInfo(app: string) {
-    const { CFBundleShortVersionString: version, Path: at } =
-      (await listedApps(this.simctl, this.udid))[app] ?? {};
+    const {
+      CFBundleShortVersionString: version,
+      CFBundleVersion: build,
+      Path: at,
+    } = (await listedApps(this.simctl, this.udid))[app] ?? {};
     const made = at && statSync(at, { throwIfNoEntry: false })?.birthtimeMs;
-    return { ...(version && { version }), ...(at && { installed: `${at} ${made ?? ''}`.trim() }) };
+    return {
+      ...(version && { version }),
+      ...(build && { build }),
+      ...(at && { installed: `${at} ${made ?? ''}`.trim() }),
+    };
   }
 
   /**

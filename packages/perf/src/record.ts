@@ -30,6 +30,16 @@ export type Noise =
  */
 export type StepKey = { key: string; action: string; whole: boolean; line?: string };
 
+/** Which build of an app was measured, as its device said it just after. */
+export type Installed = {
+  /** Its version with its build number, as `1.4.2 (318)`. */
+  version?: string;
+  /** When the file it was installed from was made, where this tool installed it. */
+  made?: string;
+  /** What each install of it changes, whatever its version, in a few letters: two runs of one install have the same. */
+  mark?: string;
+};
+
 /** One number of one measurement, with everything needed to judge it later. */
 export type PerfRecord = {
   schema: 1;
@@ -50,6 +60,7 @@ export type PerfRecord = {
   device: DeviceInfo;
   deviceClass: string;
   build: Build;
+  installed?: Installed;
   /** Android's compile state, as a launch asked for it. */
   compile?: CompileMode;
   /** The newest start this run read of the device, as the device stamped it: no start is kept twice. */

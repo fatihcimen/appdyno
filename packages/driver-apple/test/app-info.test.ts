@@ -26,12 +26,12 @@ describe('what is read of an installed app', () => {
       };
       const exec = () =>
         Promise.resolve(
-          `<plist version="1.0"><dict><key>${APP}</key><dict><key>ApplicationType</key><string>User</string><key>CFBundleShortVersionString</key><string>1.4</string><key>Path</key><string>${at}</string></dict></dict></plist>`,
+          `<plist version="1.0"><dict><key>${APP}</key><dict><key>ApplicationType</key><string>User</string><key>CFBundleShortVersionString</key><string>1.4</string><key>CFBundleVersion</key><string>318</string><key>Path</key><string>${at}</string></dict></dict></plist>`,
         );
       const apps = new SimulatorApps({ exec } as unknown as Simctl, UDID);
       put('A');
       const first = await apps.appInfo(APP);
-      expect(first.version).toBe('1.4');
+      expect(first).toMatchObject({ version: '1.4', build: '318' });
       expect(await apps.appInfo(APP)).toEqual(first);
       put('B');
       const second = await apps.appInfo(APP);
@@ -44,9 +44,17 @@ describe('what is read of an installed app', () => {
   it('tells it by the folder an iPhone put the app in', async () => {
     let url: string | undefined = 'file:///private/var/containers/Bundle/Application/A/App.app/';
     const app = (id: string) =>
-      Promise.resolve(id === APP ? { bundleIdentifier: id, version: '1.4', url } : undefined);
+      Promise.resolve(
+        id === APP
+          ? { bundleIdentifier: id, version: '1.4', ...(url && { bundleVersion: '318' }), url }
+          : undefined,
+      );
     const apps = new PhoneApps({ app } as unknown as Devicectl, {} as never);
-    expect(await apps.appInfo(APP)).toEqual({ version: '1.4', installed: url });
+    expect(await apps.appInfo(APP)).toEqual({
+      version: '1.4',
+      build: '318',
+      installed: url,
+    });
     url = undefined;
     expect(await apps.appInfo(APP)).toEqual({ version: '1.4' });
     expect(await apps.appInfo('dev.none')).toEqual({});

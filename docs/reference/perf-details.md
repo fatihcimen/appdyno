@@ -146,7 +146,7 @@ How this was checked, and on which devices: [the evidence](perf-evidence.md#a-ba
 ## The gate
 
 Every measure's numbers are kept as records (`packages/perf`): kind, median, samples and spread, source command, raw output
-file, device and OS, virtual or physical, build type, compile state, host and device load, thermal state, tool version and
+file, device and OS, virtual or physical, the app's version and build number, build type, compile state, host and device load, thermal state, tool version and
 time. A run goes to `<measurements dir>/runs/<app>/<scenario>/<device class>/`. A baseline goes to
 `.appdyno/perf/baselines/<app>/<scenario>/<device class>.json` (`APPDYNO_PERF_DIR` moves it), which can be committed. Limits
 go in `.appdyno/perf/budgets.json`: a list of `{ "kind": "launch.ttid_ms", "max": 2000 }`, with `app`, `scenario`, `deviceClass`

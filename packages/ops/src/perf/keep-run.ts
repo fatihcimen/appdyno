@@ -32,6 +32,7 @@ import type { ServerContext } from '../context.js';
 import { streamingMirror } from '../mirror-state.js';
 import type { Session } from '../session.js';
 import { refused, ToolError } from '../tool.js';
+import { installedNow } from './built.js';
 
 let virtualHost: boolean | undefined;
 
@@ -288,6 +289,10 @@ export async function keepRun(
 ) {
   const m = s.device.measure;
   const now = await conditionsOf(s);
+  const [build, installed] = await Promise.all([
+    m.buildType(app).catch(() => undefined),
+    installedNow(s.device, app),
+  ]);
   const h = s.device.hello;
   const records = recordsOf(
     {
@@ -297,7 +302,8 @@ export async function keepRun(
       source,
       raw,
       device: device ?? deviceInfo(s),
-      build: (await m.buildType(app).catch(() => undefined)) ?? 'unknown',
+      build: build ?? 'unknown',
+      ...(installed && { installed }),
       ...(compile && { compile }),
       ...(startedNs !== undefined && { startedNs }),
       ...now,

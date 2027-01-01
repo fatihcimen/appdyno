@@ -146,7 +146,7 @@ Bunun nasıl ve hangi cihazlarda sınandığı: [kanıtlar](perf-evidence.tr.md#
 ## Kapı
 
 Her ölçümün sayıları kayıt olarak saklanır (`packages/perf`): tür, medyan, örnekler ve yayılım, kaynak komut, ham çıktı
-dosyası, cihaz ve işletim sistemi, sanal ya da fiziksel, build türü, derleme durumu, host ve cihaz yükü, ısıl durum, araç sürümü ve
+dosyası, cihaz ve işletim sistemi, sanal ya da fiziksel, uygulamanın sürümü ve build numarası, build türü, derleme durumu, host ve cihaz yükü, ısıl durum, araç sürümü ve
 zaman. Bir çalıştırma `<measurements dir>/runs/<app>/<scenario>/<device class>/` altına gider. Bir baseline
 `.appdyno/perf/baselines/<app>/<scenario>/<device class>.json` dosyasına gider (`APPDYNO_PERF_DIR` onu taşır) ve commit edilebilir. Sınırlar
 `.appdyno/perf/budgets.json` dosyasına girer: `{ "kind": "launch.ttid_ms", "max": 2000 }` biçiminde bir liste; `app`, `scenario`, `deviceClass`

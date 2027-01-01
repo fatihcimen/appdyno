@@ -6,6 +6,7 @@ import {
   must,
   notePromptTried,
   readState,
+  versionSaid,
   type PathView,
 } from '@appdyno/core';
 import { parseFlow, refusedRun, RunRecord } from '@appdyno/flows';
@@ -90,9 +91,7 @@ export const lookOf = (s: Pick<Session, 'device'>): AppLook => {
           : undefined,
     build: async (app) => {
       read = { app, info: installedApp(s.device.apps, app) };
-      const info = await read.info;
-      const build = info && 'build' in info ? info.build : undefined;
-      return info?.version && (build ? `${info.version} (${build})` : info.version);
+      return versionSaid(await read.info);
     },
     installed: async (app) => {
       const info = await (read?.app === app ? read.info : installedApp(s.device.apps, app));
