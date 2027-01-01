@@ -35,7 +35,7 @@ function setup() {
   const keep = async () => {
     await keepRun(
       ctx,
-      { device },
+      await ctx.session(),
       {
         ...{ app: APP, scenario: 'launch', source: 'test', raw: '' },
         metrics: [{ kind: 'launch.ttid_ms', unit: 'ms', samples: [400] }],
