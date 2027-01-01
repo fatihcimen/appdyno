@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { readState, stateDir, type Startable, type VirtualDevices } from '@appdyno/core';
+import { nextStep, readState, stateDir, type Startable, type VirtualDevices } from '@appdyno/core';
 import { z } from 'zod';
 import type { ServerContext } from './context.js';
 import { byPerson } from './policy.js';
@@ -93,6 +93,26 @@ async function known(ctx: ServerContext): Promise<Known[]> {
   });
 }
 
+/** Refuses the name of a simulator or an emulator that does not run, if the caller may use it: with how it starts. */
+async function checkStopped(ctx: ServerContext, said: string) {
+  const { devices } = ctx.policy;
+  const off = (await virtuals(ctx)).find((x) => {
+    const names = namesOf(x);
+    return (
+      x.d.state === 'stopped' &&
+      names.includes(said) &&
+      (!devices || names.some((n) => devices.test(n)))
+    );
+  });
+  if (!off) return;
+  const { id, name } = off.d;
+  throw new ToolError(
+    `${name === id ? name : `${name} (${id})`} is not running`,
+    'DEVICE_GONE',
+    `${nextStep('manage_simulator', { action: 'boot', name: id })} starts it`,
+  );
+}
+
 /**
  * The serial of the device a caller names: by its serial or udid, a simulator's or an AVD's name, or its model, as a
  * person calls it. The allow list is matched against each of those names, and a device it lets in by another name than
@@ -108,7 +128,10 @@ export async function deviceNamed(ctx: ServerContext, said: string): Promise<str
   const mayUse = all
     .filter(allowed)
     .map((k) => (k.label === k.serial ? k.serial : `${k.label} (${k.serial})`));
-  const offer = mayUse.length > 0 ? `; this server may drive: ${mayUse.join(', ')}` : '';
+  const offer =
+    mayUse.length > 0
+      ? `; ${devices ? 'this server may drive' : 'connected'}: ${mayUse.join(', ')}`
+      : '';
   const [only, other] = hits;
   if (other)
     throw new ToolError(
@@ -117,8 +140,11 @@ export async function deviceNamed(ctx: ServerContext, said: string): Promise<str
       'name it by its serial',
     );
   if (!only) {
-    // one not listed may still be reached by its serial, as a phone that is joining
-    if (!devices || devices.test(said)) return said;
+    await checkStopped(ctx, said);
+    // one not listed may still be reached by its serial, as a phone that is joining; no serial holds a space, but
+    // the " (2)" that tells a second phone of one name apart
+    const serial = !/\s/.test(said.replace(/ \(\d+\)/, ''));
+    if (devices ? devices.test(said) : serial) return said;
     throw new ToolError(
       `no device here is named ${said}${offer}`,
       'NOT_FOUND',

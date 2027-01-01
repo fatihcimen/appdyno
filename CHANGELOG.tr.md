@@ -192,6 +192,7 @@ appdyno 1.8.0'da ajanınız size sormadan çalışır: her adımını görür, i
 - Uçuş kaydedicisi, onunla birlikte Bir Hatayı Yakala da, raporu 4 sn'den geç gelen bir çökmeyi kaybediyordu. Yoğun bir Mac'te bu oluyordu. Artık uygulama kapalı kaldıkça 20 sn'ye kadar bekliyor ve beklediği saniyeleri değil, çökmeden öncekileri saklıyor. Beklerken basılan **Hata Oluştu** da onları saklıyor. Önceden boşa düşüyordu.
 - Simülatördeki bir uygulamanın macOS'in rapor yazmadığı çökmesi de artık zamanı ve nedeniyle görülüyor, bunlar bu Mac'in logundan okunuyor. macOS aynı çökmeden günde yaklaşık 25 rapor saklar. Sonrakilerde uçuş kaydedicisi ve Bir Hatayı Yakala hiçbir şey saklamıyordu. Reddedilen işlemin yanıtı da raporun bir dakika sürebileceğini ya da eskileri taşımanızı söylüyordu, oysa taşımak işe yaramıyor.
 - Simülatörde `open_link`, açtığı uygulama başlarken bir izin soruyorsa yaklaşık 2 sn'de yanıtlıyor ve ne sorulduğunu söylüyor. Önceden 15 sn'lik süresi dolana kadar bekliyordu.
+- `use_device`, çalışmayan bir simülatörün veya emülatörün adı verildiğinde bunu ve nasıl başlatılacağını söylüyor. Yanlış yazılmış bir seri numarası 30 değil 3 sn'de, bağlı cihazların adlarıyla reddediliyor.
 
 ## 1.7.1 - 2026-12-31
 

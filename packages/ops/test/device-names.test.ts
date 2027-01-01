@@ -7,13 +7,16 @@ import { callerOf } from '@appdyno/testing/calls.js';
 
 const SIM = '7A2B6C1D-0000-4000-8000-0000000000AA';
 
-/** A booted simulator and a running emulator, each listed by its serial and known by its own name. */
+const OFF = '7A2B6C1D-0000-4000-8000-0000000000BB';
+
+/** A booted simulator and a running emulator, each listed by its serial and known by its own name; one shut down. */
 function context(policy: Partial<Policy> = {}, model = 'iOS simulator bench-sim') {
   const sim = new FakeDevice(SIM);
   const emu = new FakeDevice('emulator-5554');
   const running: Startable[] = [
     { id: SIM, name: 'bench-sim (27.2)', state: 'running', serial: SIM, model: 'iPhone 17 Pro' },
     { id: 'emulator-5554', name: 'Pixel_8_API_34', state: 'running', serial: 'emulator-5554' },
+    { id: OFF, name: 'old-sim (26.5)', state: 'stopped', model: 'iPhone 16' },
   ];
   const virtual: VirtualDevices = {
     kind: 'simulator',
@@ -100,5 +103,33 @@ describe('use_device by what a person calls the device', () => {
       message:
         'no device here is named nothing-here; this server may drive: Pixel_8_API_34 (emulator-5554)',
     });
+  });
+
+  it.each([
+    ['its name', 'old-sim'],
+    ['its udid', OFF],
+  ])('says of one that is shut down, by %s, that it is and how it starts', async (_, said) => {
+    // it was sent to adb by its name, as a device that may be joining: "adb: device 'old-sim' not found"
+    const { call } = context();
+    await expect(call('use_device', { device: said })).rejects.toMatchObject({
+      code: 'DEVICE_GONE',
+      message: `old-sim (26.5) (${OFF}) is not running`,
+      hint: expect.stringContaining('boot') as unknown,
+    });
+  });
+
+  it('refuses at once a name no serial can be, with the devices that are connected', async () => {
+    const { call } = context();
+    await expect(call('use_device', { device: 'iPhone 99' })).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+      message: `no device here is named iPhone 99; connected: bench-sim (27.2) (${SIM}), Pixel_8_API_34 (emulator-5554)`,
+      hint: 'use_device takes one of those',
+    });
+  });
+
+  it('leaves a serial that is not listed to its driver, as one that is joining', async () => {
+    const { ctx } = context();
+    for (const serial of ['R5CT1234567', 'adb-R5CT-x1 (2)._adb-tls-connect._tcp'])
+      expect(await deviceNamed(ctx, serial)).toBe(serial);
   });
 });

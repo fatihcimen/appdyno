@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { stateDir } from '@appdyno/core';
 import { fakeAgentStream, HELLO, TOKEN, wireTree } from '@appdyno/testing/fake-agent.js';
+import { fakeTimed } from '@appdyno/testing/fake-time.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Adb } from '../src/adb.js';
 import { gone } from '../src/adb-wire.js';
@@ -28,6 +29,7 @@ function device(reconnectWaitMs: number) {
   let calls = 0;
   let until = 0;
   let forever = false;
+  let listedAs: string | undefined;
   const seen = { refused: 0 };
   const away = () => forever || Date.now() < until || (calls > 0 && calls-- > 0);
   // where no emulator left its run file: this Mac's own are not read
@@ -75,7 +77,12 @@ function device(reconnectWaitMs: number) {
       return Promise.reject(notFound());
     },
     // a device adb has dropped is not in its list
-    devices: () => Promise.resolve(away() ? [] : [{ serial: SERIAL, state: 'device' }]),
+    devices: () =>
+      Promise.resolve([
+        { serial: 'emulator-5554', state: 'device' },
+        ...(listedAs ? [{ serial: SERIAL, state: listedAs }] : []),
+        ...(listedAs || away() ? [] : [{ serial: SERIAL, state: 'device' }]),
+      ]),
   } as unknown as Adb;
   const d = new AndroidDevice(SERIAL, adb, { reconnectWaitMs });
   return {
@@ -85,7 +92,8 @@ function device(reconnectWaitMs: number) {
     goAway: (n: number) => (calls = n),
     goneFor: (ms: number) => (until = Date.now() + ms),
     goneForGood: () => (forever = true),
-    back: () => (forever = false),
+    back: () => ((forever = false), (listedAs = undefined)),
+    listed: (as: string) => (listedAs = as),
   };
 }
 
@@ -166,6 +174,34 @@ describe('a device briefly gone, as adb reconnect leaves it', () => {
     leftAlone(ran);
     d.close();
   });
+
+  it(
+    'a name adb has never listed is waited for 3 s, not 30, and the refusal says what adb lists',
+    fakeTimed(async () => {
+      // an agent that wrote a serial wrong waited the whole 30 s for its refusal
+      const { d, goneForGood } = device(30_000);
+      goneForGood();
+      const began = Date.now();
+      await expect(d.open()).rejects.toMatchObject({
+        code: 'DEVICE_GONE',
+        hint: 'adb lists emulator-5554: name one that is connected, or connect this one and try again',
+      });
+      expect(Date.now() - began).toBeGreaterThanOrEqual(3_000);
+      expect(Date.now() - began).toBeLessThan(4_000);
+    }),
+  );
+
+  it(
+    'one adb lists as joining is waited for the whole time',
+    fakeTimed(async () => {
+      const { d, goneForGood, listed } = device(30_000);
+      goneForGood();
+      listed('offline');
+      const began = Date.now();
+      await expect(d.open()).rejects.toMatchObject({ code: 'DEVICE_GONE' });
+      expect(Date.now() - began).toBeGreaterThanOrEqual(30_000);
+    }),
+  );
 
   it('with no wait asked for, says the device is gone at once, and leaves its agent running', async () => {
     const { d, ran, goAway } = device(0);
