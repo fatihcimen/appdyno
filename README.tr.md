@@ -28,7 +28,7 @@ npx -y appdyno install     # appdyno'yu bu Mac'teki MCP istemcilerine ekler, han
 
 Belgeler: **[appdyno.dev](https://appdyno.dev/tr/)**. [Hızlı başlangıç](https://appdyno.dev/tr/docs/quick-start/) ile başlayın ya da terminal gerektirmeyen [Mac uygulamasını](https://appdyno.dev/tr/docs/guides/mac-app/) kurun.
 
-![Gerçek bir çalıştırma: bir MCP istemcisi, appdyno hub'ındaki bir iPhone simulator'ında alışveriş örneğinin ödemesinden geçiyor; sepete üç paket kahve çekirdeği koyup Place order'a geliyor, bu da uygulamayı çökertiyor. Hub'ın altında çağrılardan çizilen bir şerit her çağrıyı sürdüğü süreyle sıralıyor ve yanıt uygulamanın öldüğünü son log satırıyla söylüyor: Fatal error: Index out of range](docs/images/checkout.webp)
+![Gerçek bir çalıştırma: bir MCP istemcisi, appdyno hub'ındaki bir iPhone simulator'ında alışveriş örneğinin ödemesinden geçiyor; sepete üç paket kahve çekirdeği koyup Place order'a geliyor, bu da uygulamayı çökertiyor. Her adım yapıldıkça hub'ın zaman çizgisinde yerini alıyor. Hub'ın altında çağrılardan çizilen bir şerit her çağrıyı sürdüğü süreyle sıralıyor ve yanıt uygulamanın öldüğünü son log satırıyla söylüyor: Fatal error: Index out of range](docs/images/checkout.webp)
 
 <p align="center"><sub>Gerçek bir çalıştırma: çağrıları bir MCP istemcisi yapıyor, hub telefonu gösteriyor. Alttaki şerit o çağrılardan çiziliyor, her biri aldığı süreyle.</sub></p>
 
@@ -49,9 +49,9 @@ Elinizde bir uygulama yok mu? `npx -y appdyno demo`, içinde bir hata bırakılm
 Bir dokunuş uygulamayı düşürdüğünde bunu o dokunuşun yanıtı söyler. Bu yanıt [alışveriş örneğinden](https://appdyno.dev/tr/docs/examples/shop/):
 
 ```text
-APP_NOT_RUNNING: the app died: EXC_BREAKPOINT SIGTRAP Trace/BPT trap: 5 (/Users/you/Library/Logs/DiagnosticReports/Shop-2026-12-27-173500.ips)
+APP_NOT_RUNNING: tapped @7rwa "Place order"; the app died: EXC_BREAKPOINT SIGTRAP Trace/BPT trap: 5 (/Users/you/Library/Logs/DiagnosticReports/Shop-2027-01-01-221640.ips)
 its last log lines:
-2026-12-27 17:34:57.274 Df Shop[53691:3d91505] (libswiftCore.dylib) Swift/ContiguousArrayBuffer.swift:695: Fatal error: Index out of range
+2027-01-01 22:16:38.316 Df Shop[76753:66ee185] (libswiftCore.dylib) Swift/ContiguousArrayBuffer.swift:695: Fatal error: Index out of range
 hint: launch_app starts it again; why it died is above, with its last log lines, and read_logs with source crashes has the whole report
 ```
 
@@ -80,9 +80,9 @@ Push bildirimi de gönderir, deep link açar; karanlık modu, yazı boyutunu, di
   <img src="docs/images/one-call.tr.svg" alt="Bir yapay zekâ ajanı Dark seçeneğine dokunmak ister. appdyno öğeyi yeni bir okumayla bulur, cihazda ona dokunur, ekran 200 ms boyunca, en çok 3 saniye içinde durgunlaşana kadar bekler ve durulmuş ekranla neyin değiştiğini döndürür">
 </picture>
 
-<img src="docs/images/hub.tr.webp" width="100%" alt="Karanlık görünümüyle hub: bir yapay zekâ istemcisi kaydırırken alışveriş örneğinin listesinde canlı bir iPhone 17 Pro simulator'ı, araç çubuğunda Yapay zekâ yönetiyor; Performans paneli görüntüyü saniyede 73 kare, CPU'yu %44, belleği 61 MB olarak okuyor">
+<img src="docs/images/hub.tr.webp" width="100%" alt="Karanlık görünümüyle hub: alışveriş örneğinin ödeme ekranı bir iPhone 17 Pro simulator'ında, bir yapay zekâ istemcisinin Place order'a dokunduğu andaki hâliyle. Altındaki şerit istemciyi ve bu adımı söylüyor; zaman çizgisinde istemcinin adımları, crash, işlemci ve bellek alt alta duruyor. Sağdaki Olaylar şöyle başlıyor: Shop çöktü, Fatal error: Index out of range">
 
-`appdyno hub` bütün cihazları tek pencerede açar. Ajan bir cihazı kullanırken siz de ona dokunabilirsiniz: [Pencere ve hub](https://appdyno.dev/tr/docs/reference/mirror/).
+`appdyno hub` bütün cihazları tek pencerede açar. Sizin ve ajanınızın yaptıkları cihazın altındaki zaman çizgisinde durur: bir işarete tıklayın, ekran o ana döner. Cihazı ajandan istediğiniz an devralabilirsiniz: [Pencere ve hub](https://appdyno.dev/tr/docs/reference/mirror/).
 
 ## Hangi cihazda ne çalışır
 
@@ -126,9 +126,9 @@ Her birinin nasıl güncel kaldığını [Güncellemek](https://appdyno.dev/tr/d
 
 ## Gerçek uygulamalarda
 
-Bir Android emulator'ında Wikipedia'nın debug build'i: ajan arar, bir makale açar, bir bağlantıyı izler ve onu ölçer. Her çağrının yanında aldığı süre yazar. Makale ve resmi Wikipedia'nındır, kendi lisanslarıyla.
+Bir Android emulator'ında Wikipedia uygulaması: ajan arar, bir makale açar, bir bağlantıyı izler ve onu ölçer. Her çağrının yanında aldığı süre yazar. Makale ve resmi Wikipedia'nındır, kendi lisanslarıyla.
 
-![Gerçek bir çalıştırma: bir MCP istemcisi, appdyno hub'ında bir Android emulator'ında Wikipedia'nın debug build'ini kullanıyor; Istanbul'u arıyor, makaleyi açıyor, Hagia Sophia bağlantısına dokunup makalesini okuyor, Performance paneli de kareleri, CPU'yu ve belleği okuyor](docs/images/wikipedia.webp)
+![Gerçek bir çalıştırma: bir MCP istemcisi, appdyno hub'ında bir Android emulator'ında Wikipedia uygulamasını kullanıyor; Istanbul'u arıyor, makaleyi açıyor, Constantinople bağlantısına dokunuyor, makalesini okuyor ve uygulamayı ölçüyor; cihazın altındaki zaman çizgisi de her adımı, logdaki uyarıları, CPU'yu ve belleği gösteriyor](docs/images/wikipedia.webp)
 
 Beş açık kaynak uygulamanın yedi debug build'i, bir Android emulator'ında (API 34) ve bir iOS simulator'ında (iOS 27.2), bir M5 Pro'da, 2026-11-13'te:
 

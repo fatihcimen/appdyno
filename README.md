@@ -28,7 +28,7 @@ npx -y appdyno install     # adds appdyno to the MCP clients on this Mac, asking
 
 Documentation: **[appdyno.dev](https://appdyno.dev/)**. Start with the [quick start](https://appdyno.dev/docs/quick-start/), or take the [Mac app](https://appdyno.dev/docs/guides/mac-app/), which needs no terminal.
 
-![A real run: an MCP client goes through the checkout of the shop example on an iPhone simulator in the appdyno hub, three bags of coffee beans into the cart and on to Place order, which takes the app down. A strip under the hub, drawn from the calls, lists each with the time it took, and the answer says the app died, with its last log line: Fatal error: Index out of range](docs/images/checkout.webp)
+![A real run: an MCP client goes through the checkout of the shop example on an iPhone simulator in the appdyno hub, three bags of coffee beans into the cart and on to Place order, which takes the app down. Each step stands on the hub's timeline as it is made. A strip under the hub, drawn from the calls, lists each with the time it took, and the answer says the app died, with its last log line: Fatal error: Index out of range](docs/images/checkout.webp)
 
 <p align="center"><sub>A real run: an MCP client makes the calls while the hub shows the phone. The strip is drawn from those calls, each with the time it took.</sub></p>
 
@@ -49,9 +49,9 @@ No app at hand? `npx -y appdyno demo` puts a small shop with a bug left in on yo
 When a tap takes the app down, the answer to that tap says so. This one is from the [shop example](https://appdyno.dev/docs/examples/shop/):
 
 ```text
-APP_NOT_RUNNING: the app died: EXC_BREAKPOINT SIGTRAP Trace/BPT trap: 5 (/Users/you/Library/Logs/DiagnosticReports/Shop-2026-12-27-173500.ips)
+APP_NOT_RUNNING: tapped @7rwa "Place order"; the app died: EXC_BREAKPOINT SIGTRAP Trace/BPT trap: 5 (/Users/you/Library/Logs/DiagnosticReports/Shop-2027-01-01-221640.ips)
 its last log lines:
-2026-12-27 17:34:57.274 Df Shop[53691:3d91505] (libswiftCore.dylib) Swift/ContiguousArrayBuffer.swift:695: Fatal error: Index out of range
+2027-01-01 22:16:38.316 Df Shop[76753:66ee185] (libswiftCore.dylib) Swift/ContiguousArrayBuffer.swift:695: Fatal error: Index out of range
 hint: launch_app starts it again; why it died is above, with its last log lines, and read_logs with source crashes has the whole report
 ```
 
@@ -80,9 +80,9 @@ All 29 tools are in the [tools reference](https://appdyno.dev/docs/reference/too
   <img src="docs/images/one-call.svg" alt="An AI agent asks to tap Dark. appdyno finds the element on a fresh read and taps it on the device, waits until the screen is still for 200 ms, at most 3 s, and answers with the settled screen and what changed">
 </picture>
 
-<img src="docs/images/hub.webp" width="100%" alt="The hub in its dark look: an iPhone 17 Pro simulator live in the shop example's list while an AI client scrolls it, AI client driving in its toolbar, and the Performance pane reading the picture at 42 frames a second, CPU at 57 % and memory at 61 MB">
+<img src="docs/images/hub.webp" width="100%" alt="The hub in its dark look: the shop example's checkout on an iPhone 17 Pro simulator, as its screen was when an AI client tapped Place order. A strip under it names the client and that step, and the timeline has the client's steps, the crash, CPU and memory one under the other. Events, on the right, begins with Shop crashed, Fatal error: Index out of range">
 
-`appdyno hub` opens every device in one window. You can touch a device while the agent drives it: [The window and the hub](https://appdyno.dev/docs/reference/mirror/).
+`appdyno hub` opens every device in one window. What you and your agent do stands on a timeline under the device: click a mark, and the screen goes back to that moment. You can take the device from the agent at any time: [The window and the hub](https://appdyno.dev/docs/reference/mirror/).
 
 ## On each device
 
@@ -126,9 +126,9 @@ Works with any MCP client that starts a local server. How each one stands:
 
 ## On real apps
 
-Wikipedia's debug build on an Android emulator: the agent searches, opens an article, follows a link and measures it. Each call shows the time it took. The article and its picture are Wikipedia's, under their own licenses.
+Wikipedia's app on an Android emulator: the agent searches, opens an article, follows a link and measures it. Each call shows the time it took. The article and its picture are Wikipedia's, under their own licenses.
 
-![A real run: an MCP client drives Wikipedia's debug build on an Android emulator in the appdyno hub, searching for Istanbul, opening the article, tapping the Hagia Sophia link and reading its article, while the Performance pane reads frames, CPU and memory](docs/images/wikipedia.webp)
+![A real run: an MCP client drives Wikipedia's app on an Android emulator in the appdyno hub, searching for Istanbul, opening the article, tapping the Constantinople link, reading its article and measuring the app, while the timeline under the device shows each step, the log's warnings, CPU and memory](docs/images/wikipedia.webp)
 
 Seven builds of five open-source apps, debug builds on an Android emulator (API 34) and an iOS simulator (iOS 27.2), on an M5 Pro, on 2026-11-13:
 
