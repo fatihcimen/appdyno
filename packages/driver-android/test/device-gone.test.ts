@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { stateDir } from '@appdyno/core';
+import { sleep, stateDir } from '@appdyno/core';
 import { fakeAgentStream, HELLO, TOKEN, wireTree } from '@appdyno/testing/fake-agent.js';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -30,6 +30,7 @@ function device(reconnectWaitMs: number) {
   let until = 0;
   let forever = false;
   let listedAs: string | undefined;
+  let lateMs = 0;
   const seen = { refused: 0 };
   const away = () => forever || Date.now() < until || (calls > 0 && calls-- > 0);
   // where no emulator left its run file: this Mac's own are not read
@@ -53,7 +54,7 @@ function device(reconnectWaitMs: number) {
     open: () => {
       if (away()) {
         seen.refused++;
-        return Promise.reject(notFound());
+        return sleep(lateMs).then(() => Promise.reject(notFound()));
       }
       const agent = agents.shift();
       return agent
@@ -94,6 +95,8 @@ function device(reconnectWaitMs: number) {
     goneForGood: () => (forever = true),
     back: () => ((forever = false), (listedAs = undefined)),
     listed: (as: string) => (listedAs = as),
+    /** How long adb takes to refuse a connection. */
+    refusesIn: (ms: number) => (lateMs = ms),
   };
 }
 
@@ -201,6 +204,18 @@ describe('a device briefly gone, as adb reconnect leaves it', () => {
       const began = Date.now();
       await expect(d.open()).rejects.toMatchObject({ code: 'DEVICE_GONE' });
       expect(Date.now() - began).toBeGreaterThanOrEqual(30_000);
+    }),
+  );
+
+  it(
+    'one adb lists as joining is waited for the whole time too where its first refusal came late, as on a busy Mac',
+    fakeTimed(async () => {
+      const { d, goneForGood, listed, refusesIn } = device(30_000);
+      goneForGood();
+      listed('offline');
+      refusesIn(4_000);
+      await expect(d.open()).rejects.toMatchObject({ code: 'DEVICE_GONE' });
+      await expect(d.open()).rejects.toThrow('when 30 s of waiting for it ran out');
     }),
   );
 

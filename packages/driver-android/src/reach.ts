@@ -54,6 +54,8 @@ export class AgentReach {
         return agent;
       } catch (e) {
         if (!(e instanceof DeviceError && e.code === 'DEVICE_GONE')) throw e;
+        // a refusal may take longer than one never listed is waited for: what adb lists is asked before that is judged
+        if (!this.known) await this.look();
         if (left() <= 0) {
           if (this.waitMs === 0) throw e;
           this.goneSince = Date.now();
