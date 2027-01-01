@@ -198,6 +198,7 @@ appdyno 1.8.0'da ajanınız size sormadan çalışır: her adımını görür, i
 - Android'de `inspect_app` `web_pages`, arkadaki uygulamaların web görünümünü Android dondurduğunda yaklaşık bir saniyede yanıt veriyor; çoğu cihazda Google'ın kendi uygulamaları böyledir. Her biri 5 sn bekleniyordu.
 - Bir ajanın ya da `appdyno mirror` komutunun istediği cihaz Mac uygulamasında öne geliyor ve orada kalıyor. Uygulama onu yalnızca hazır tutuyorsa cihaz bir an görünüyor, uygulama da açık olan cihazına dönüyordu.
 - Mac uygulamasının yanında `appdyno hub` gibi iki Appdyno penceresi açıkken, birinin yalnızca hazır tuttuğu cihaz öbüründe açılıyor. Orada hep Bağlanıyor'da kalıyordu.
+- Görüntüsü Mac uygulamasında açık olan bir Android telefonda `views` ile `read_screen` öndeki uygulamayı okuyor, kilit ekranına şifre yazılabiliyor ve geri alınan yön sonraki uygulama açılınca da yerinde kalıyor. Hepsi, telefonun kendi ekranından önce saydığı görüntü ekranına bakıyordu.
 - Donan bir emülatörün yanıt vermediği, son görüntüsünün üzerinde 25 sn içinde söyleniyor; yanıt verir vermez görüntü kendiliğinden geri geliyor. Hiçbir şeyin kımıldamadığı bir ekran da aynı göründüğünden, penceresi o görüntüyü canlı göstermeyi sürdürüyordu.
 - Hiçbir uygulama seçilmemişken ve en son başlatılan uygulama bir başkasının, örneğin sistemin bir sorusunun arkasındayken bir web sayfası açan `open_link`, artık uygulamanın çökmüş olabileceği uyarısını vermiyor.
 

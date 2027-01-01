@@ -15,7 +15,8 @@ import { NOT_ANSWERING } from './window-dump.js';
 
 /** Where the read of the windows ends and the focused activity's own dump begins. */
 const MARK = '@@ activity';
-const DISPLAY_0 = '/^  Display: mDisplayId=0([^0-9]|$)/,/^  Display: mDisplayId=[1-9]/';
+/** The phone's own display, whose line a Xiaomi prints on the end of another where a mirror's stands before it. */
+const DISPLAY_0 = '/Display: mDisplayId=0([^0-9]|$)/,/Display: mDisplayId=[1-9]/';
 
 /**
  * The app windows of each display, the top first, then the dump of the activity that has the focus on the phone's own,
@@ -23,7 +24,7 @@ const DISPLAY_0 = '/^  Display: mDisplayId=0([^0-9]|$)/,/^  Display: mDisplayId=
  * takes 5 s to fail. A component with several instances dumps each, and the focused one's record tells them apart.
  */
 export const VIEWS_READ = [
-  `w=$(dumpsys window visible-apps | grep -E '^  Display: mDisplayId=|^  mFocusedApp=|^  Window #|^    mDisplayId=|^    mAttrs=|^    Frames:')`,
+  `w=$(dumpsys window visible-apps | grep -E 'Display: mDisplayId=|^  mFocusedApp=|^  Window #|^    mDisplayId=|^    mAttrs=|^    Frames:')`,
   'echo "$w"',
   `c=$(echo "$w" | sed -n -E '${DISPLAY_0}s/^  mFocusedApp=ActivityRecord\\{[0-9a-f]+ u[0-9]+ ([^ }]+).*/\\1/p' | head -n 1)`,
   `if [ -n "$c" ]; then echo '${MARK}'; dumpsys activity "$c"; fi`,
@@ -47,7 +48,7 @@ export function focusOf(windows: string): Focus | undefined {
   let focused: { record: string; component: string } | undefined;
   const seen: { name: string; display?: number; type?: string; frame?: [number, number] }[] = [];
   for (const line of windows.split('\n')) {
-    const shown = /^ {2}Display: mDisplayId=(\d+)/.exec(line);
+    const shown = / {2}Display: mDisplayId=(\d+)/.exec(line);
     const app = /^ {2}mFocusedApp=ActivityRecord\{(\w+) u\d+ ([^ }]+)/.exec(line);
     const window = /^ {2}Window #\d+ Window\{\w+ u\d+ (.*)\}:/.exec(line);
     const on = /^ {4}mDisplayId=(\d+)/.exec(line);

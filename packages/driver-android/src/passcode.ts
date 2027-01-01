@@ -1,7 +1,7 @@
 import { sleep } from '@appdyno/core';
 import { DeviceError, LOCKED_HINT, type ParamsOf, type ResultOf } from '@appdyno/protocol';
 import { FREE_RECORDINGS, HOLD_RECORDINGS } from './record.js';
-import { KEYGUARD_READ } from './window-dump.js';
+import { FOCUS_READ, KEYGUARD_READ } from './window-dump.js';
 
 /** How long the keyguard gets to bring up its credential's entry, and to go once the passcode is confirmed. */
 const ENTRY_MS = 2_000;
@@ -53,9 +53,7 @@ export function lockOf(out: string): LockRead | undefined {
 const locked = (why: string) => new DeviceError('DEVICE_LOCKED', why, LOCKED_HINT);
 
 /** The window with the focus, then every window from the top: its title, whose it is, its type and whether it shows. */
-export const WINDOWS_READ =
-  "dumpsys window | grep -m1 'mCurrentFocus='; " +
-  "dumpsys window windows | grep -E '^  Window #|package=|ty=|^    isVisible='";
+export const WINDOWS_READ = `${FOCUS_READ}; dumpsys window windows | grep -E '^  Window #|package=|ty=|^    isVisible='`;
 
 /**
  * Window types only the system adds, and the keyboard it bound: its bars, their panels, the keyboard. A launcher may

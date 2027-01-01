@@ -1,0 +1,12 @@
+WINDOW MANAGER DISPLAY CONTENTS (dumpsys window displays)
+  Display: mDisplayId=143
+  mCurrentFocus=null
+  mFocusedApp=null
+  mInputMethodWindow=null  Display: mDisplayId=0 (organized)
+  mCurrentFocus=Window{5688f9a u0 dev.appdyno.fixture/dev.appdyno.fixture.FormActivity}
+  mFocusedApp=ActivityRecord{94468314 u0 dev.appdyno.fixture/.FormActivity t7536}
+  Window #0 Window{5688f9a u0 dev.appdyno.fixture/dev.appdyno.fixture.FormActivity}:
+    mDisplayId=0 taskId=7536 mSession=Session{b39cc8a 19781:u0a10383} mClient=android.os.BinderProxy@cd4ac45
+    mAttrs={(0,0)(fillxfill) sim={adjust=resize forwardNavigation} layoutInDisplayCutoutMode=always pkg = dev.appdyno.fixture adpkg = null ty=BASE_APPLICATION wanim=0x103030e
+    Frames: parent=[0,0][720,1600] display=[0,0][720,1600] frame=[0,0][720,1600] last=[0,0][720,1600] insetsChanged=false
+AccessibilityController:

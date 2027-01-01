@@ -1,10 +1,12 @@
+import { FOCUSED_APP_READ } from './window-dump.js';
+
 /** The first Android that keeps a locked rotation while the home screen is in front, and writes it again after. */
 const KEEPS_FROM = 34;
 
 /** What is in front, and the home app, a line each after the release. */
 const ASK_HOME = [
   'getprop ro.build.version.sdk',
-  'dumpsys window displays 2>/dev/null | grep -m 1 mFocusedApp',
+  FOCUSED_APP_READ,
   'cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -n 1',
 ].join('; ');
 
@@ -24,8 +26,7 @@ const LEAVE =
  * Back to the home screen from that page, where the page is still what is in front: an app that opened meanwhile, a
  * person's or the next session's, was sent behind the home screen, and its start, waited for, never ended.
  */
-const HOME_AGAIN =
-  'case "$(dumpsys window displays 2>/dev/null | grep -m 1 mFocusedApp)" in *" com.android.settings/"*) input keyevent HOME;; esac';
+const HOME_AGAIN = `case "$(${FOCUSED_APP_READ})" in *" com.android.settings/"*) input keyevent HOME;; esac`;
 
 /**
  * `puts`, which put a locked screen's rotation back, in words that hold. The home screen stands upright whatever the lock

@@ -198,6 +198,7 @@ appdyno 1.8.0 lets your agent work without stopping to ask: you see every step i
 - On Android, `inspect_app` `web_pages` answers within about a second where apps behind hold a web view that Android froze, as Google's own do on most devices. Each was waited for 5 s.
 - A device that an agent or `appdyno mirror` asks for comes forward in the Mac app and stays there. Where the app only kept it ready, it was shown for a moment, and the app went back to the device it had open.
 - With two Appdyno windows open, as the Mac app beside `appdyno hub`, a device that one only keeps ready opens in the other, where it stood at Connecting for good.
+- On an Android phone whose picture is open in the Mac app, `read_screen` with `views` reads the app in front, a passcode is typed on the lock screen, and a turn put back holds once the next app opens. Each looked at the picture's own display, which a phone lists before its screen.
 - An emulator that hangs is said not to answer within 25 s, over its last picture, and comes back by itself once it answers. Its window went on showing that picture as live, as a screen on which nothing moves looks the same.
 - `open_link` to a web page no longer warns that an app may have crashed where none was chosen and the one launched last stood behind another, as behind a question of the system's.
 

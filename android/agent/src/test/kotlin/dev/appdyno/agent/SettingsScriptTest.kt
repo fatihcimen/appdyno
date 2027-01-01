@@ -35,7 +35,8 @@ class SettingsScriptTest {
 
     /**
      * Runs a script as the device's shell would, each of its commands a stand-in that says what was asked of it: `front`
-     * is what stands in front, and `opened` once the script has opened a page.
+     * is what stands in front, and `opened` once the script has opened a page. A mirror's display is said before the
+     * phone's own, whose line stands on the end of another, as on a Xiaomi.
      */
     private fun ran(
         script: String,
@@ -46,7 +47,11 @@ class SettingsScriptTest {
         val fakes = """
             front='$front'
             getprop() { if [ "${'$'}1" = ${SettingsScript.PUT_BACK} ]; then echo "${'$'}back"; else echo $sdk; fi; }
-            dumpsys() { echo "  mFocusedApp=ActivityRecord{202050692 u0 ${'$'}front t13068}"; }
+            dumpsys() {
+              echo "  Display: mDisplayId=143"; echo "  mFocusedApp=null"
+              echo "  mInputMethodWindow=null  Display: mDisplayId=0 (organized)"
+              echo "  mFocusedApp=ActivityRecord{202050692 u0 ${'$'}front t13068}"
+            }
             cmd() { echo priority=0; echo com.oem.home/.Launcher; }
             settings() { if [ "${'$'}1" = get ]; then case "${'$'}3" in user_rotation) echo "${'$'}{turn:-${'$'}stands}";; *) echo ${'$'}stands;; esac; else echo "settings ${'$'}*" >&3; fi; }
             timeout() { echo "timeout ${'$'}1" >&3; shift; "${'$'}@"; }

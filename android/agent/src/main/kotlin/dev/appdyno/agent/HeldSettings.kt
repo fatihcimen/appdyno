@@ -64,12 +64,20 @@ object SettingsScript {
         return "${restore("system", old)}; for i in 1 2 3; do sleep 1; ${restore("system", sensor)}; done"
     }
 
+    /**
+     * The activity in front on the phone's own display. Each display says its own, a mirror's first and with none, and
+     * nothing anchors the phone's line: a Xiaomi prints it on the end of another.
+     */
+    private const val FOCUSED_APP =
+        "dumpsys window displays 2>/dev/null | " +
+            "sed -E '/Display: mDisplayId=[1-9]/,/Display: mDisplayId=0/{/Display: mDisplayId=0/!d;}' | grep -m 1 mFocusedApp"
+
     /** Leaves in `under` whether the home screen is in front, on an Android that keeps a locked screen's rotation there. */
     private val UNDER_HOME = listOf(
         "home=\$(cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -n 1)",
         "under=",
         "if [ \"\$(getprop ro.build.version.sdk)\" -ge 34 ]; then " +
-            "case \"\$(dumpsys window displays 2>/dev/null | grep -m 1 mFocusedApp)\" in *\" \${home%%/*}/\"*) under=1;; esac; fi",
+            "case \"\$($FOCUSED_APP)\" in *\" \${home%%/*}/\"*) under=1;; esac; fi",
     ).joinToString("; ")
 
     /**
@@ -90,7 +98,7 @@ object SettingsScript {
                 "for n in 1 2; do timeout 5 am start -W -f 0x58810000 -a android.settings.DATE_SETTINGS >/dev/null 2>&1; done; fi",
             restoreTurn(old),
             "if [ \"\$under\" ]; then " +
-                "case \"\$(dumpsys window displays 2>/dev/null | grep -m 1 mFocusedApp)\" in " +
+                "case \"\$($FOCUSED_APP)\" in " +
                 "*\" com.android.settings/\"*) input keyevent HOME;; esac; fi",
         ).joinToString("; ")
     }

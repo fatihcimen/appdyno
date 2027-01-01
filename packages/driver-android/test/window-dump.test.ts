@@ -3,13 +3,16 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Adb } from '../src/adb.js';
 import { AndroidDevice } from '../src/device.js';
-import { FOCUS_READ, KEYGUARD_READ } from '../src/window-dump.js';
+import { overLock, WINDOWS_READ } from '../src/passcode.js';
+import { focusOf, VIEWS_READ } from '../src/views.js';
+import { FOCUS_READ, FOCUSED_APP_READ, KEYGUARD_READ } from '../src/window-dump.js';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
 
 /**
  * fixtures/window/*.txt are real `dumpsys window`, with only its section headers and the lines read here kept:
  * after-an-anr on a Samsung SM-A525F (Android 14) back on its lock screen after the fixture's ANR, no-anr on a Xiaomi
  * 25078RA3EY (Android 16) that had none since boot, mirror-open-* on each with the fixture's form under a mirror.
+ * mirror-open-xiaomi-apps is that Xiaomi's `dumpsys window visible-apps`, the lines its views are read by kept.
  */
 const recorded = (name: string) => join(import.meta.dirname, 'fixtures/window', `${name}.txt`);
 /** The read itself, run here on a recorded dump in place of the phone's. */
@@ -31,6 +34,21 @@ describe('a read of the window dump', () => {
     const dump = `mirror-open-${phone}`;
     expect(read(dump, FOCUS_READ)).toContain('FormActivity');
     expect(read(dump, KEYGUARD_READ)).toContain('isKeyguardShowing=false');
+  });
+
+  it("finds the app in front on the phone's own display, which a mirror's stands before", () => {
+    // each whole command as the phone's shell runs it, its dumpsys a stand-in
+    const ran = (command: string) =>
+      execSync(
+        `dumpsys() { case "$1" in window) cat ${recorded('mirror-open-xiaomi-apps')};; *) echo "asked $*";; esac; }; ${command}`,
+        { encoding: 'utf8' },
+      );
+    const views = ran(VIEWS_READ);
+    expect(views).toContain('asked activity dev.appdyno.fixture/.FormActivity');
+    expect(focusOf(views)).toMatchObject({ component: 'dev.appdyno.fixture/.FormActivity' });
+    expect(ran(FOCUSED_APP_READ)).toContain('dev.appdyno.fixture/.FormActivity');
+    // what a code for the lock screen is typed by: the window with the focus, and nothing over it
+    expect(overLock(ran(WINDOWS_READ))).toBeUndefined();
   });
 
   it(

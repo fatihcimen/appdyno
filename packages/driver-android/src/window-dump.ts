@@ -39,9 +39,12 @@ export async function noWindowHint(e: unknown, focus: () => Promise<string>): Pr
  * between releases. Nothing anchors the display's line: a Xiaomi prints it on the end of another.
  */
 const OTHER_DISPLAY = '/Display: mDisplayId=[1-9]/,/Display: mDisplayId=0|^WINDOW MANAGER/';
-const LIVE_DUMP = `dumpsys window | sed -E -e '/^WINDOW MANAGER LAST ANR/,/^WINDOW MANAGER POLICY/d' -e '${OTHER_DISPLAY}{/Display: mDisplayId=0|^WINDOW MANAGER/!d;}'`;
+const ITS_OWN = `-e '${OTHER_DISPLAY}{/Display: mDisplayId=0|^WINDOW MANAGER/!d;}'`;
+const LIVE_DUMP = `dumpsys window | sed -E -e '/^WINDOW MANAGER LAST ANR/,/^WINDOW MANAGER POLICY/d' ${ITS_OWN}`;
 
 /** The window that has the focus, as it is now. */
 export const FOCUS_READ = `${LIVE_DUMP} | grep -m1 mCurrentFocus`;
+/** The activity in front, as it is now: it stays the app's while a window of the system's has the focus. */
+export const FOCUSED_APP_READ = `dumpsys window displays 2>/dev/null | sed -E ${ITS_OWN} | grep -m1 mFocusedApp`;
 /** Whether the keyguard shows, as it is now. */
 export const KEYGUARD_READ = `${LIVE_DUMP} | grep -m1 -E 'isKeyguardShowing=|mShowingLockscreen='`;
