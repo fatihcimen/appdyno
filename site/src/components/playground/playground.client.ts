@@ -70,7 +70,7 @@ if (data && panel) {
         ms.textContent = msIn(line.ms, document.documentElement.lang);
         p.append(ms);
       }
-    } else p.textContent = line.kind === 'ask' ? `› ${line.text}` : line.text;
+    } else p.textContent = line.text;
     return p;
   };
 
@@ -288,32 +288,23 @@ if (data && panel) {
   range?.addEventListener('input', () => goTo(Number(range.value)));
 
   // the tabs: arrows move between them, as a tab list's do, and the address keeps the job
-  document.querySelector('[data-tabs]')?.addEventListener('click', (event) => {
-    const tab =
-      event.target instanceof Element
-        ? event.target.closest<HTMLButtonElement>('[role=tab]')
-        : null;
-    if (!tab?.dataset['job']) return;
-    history.replaceState(null, '', `#${tab.dataset['job']}`);
-    choose(tab.dataset['job']);
+  const pick = (id: string | undefined, focus?: boolean) => {
+    if (!id) return;
+    history.replaceState(null, '', `#${id}`);
+    choose(id, focus);
+  };
+  const list = document.querySelector<HTMLElement>('[data-tabs]');
+  list?.addEventListener('click', ({ target }) => {
+    if (target instanceof Element) pick(target.closest<HTMLElement>('[data-job]')?.dataset['job']);
   });
-  document.querySelector('[data-tabs]')?.addEventListener('keydown', (event) => {
-    const key = (event as KeyboardEvent).key;
-    const i = tabs.findIndex((tab) => tab.getAttribute('aria-selected') === 'true');
-    const to = {
-      ArrowRight: i + 1,
-      ArrowDown: i + 1,
-      ArrowLeft: i - 1,
-      ArrowUp: i - 1,
-      Home: 0,
-      End: tabs.length - 1,
-    }[key];
-    if (to === undefined) return;
+  list?.addEventListener('keydown', (event) => {
+    const i = jobs.indexOf(job);
+    const end = jobs.length - 1;
+    const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1, Home: -i, End: end - i };
+    const step = by[event.key as keyof typeof by] as number | undefined;
+    if (step === undefined) return;
     event.preventDefault();
-    const tab = tabs[(to + tabs.length) % tabs.length];
-    if (!tab?.dataset['job']) return;
-    history.replaceState(null, '', `#${tab.dataset['job']}`);
-    choose(tab.dataset['job'], true);
+    pick(jobs[(i + step + jobs.length) % jobs.length]?.id, true);
   });
   addEventListener('hashchange', () => choose(location.hash.slice(1)));
 

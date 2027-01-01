@@ -23,7 +23,7 @@ const w = playground[lang];
 const jobs = jobsOf(w, materialOf(lang));
 const [first, ...others] = jobs;
 if (!first) throw new Error('the playground has no job');
-const still = await getImage({ src: dyno, format: 'webp', width: 240 });
+const still = await getImage({ src: dyno, format: 'webp', width: 200 });
 // what the script needs to say, beside the jobs themselves
 const said = {
   verdict: t.verdict,

@@ -91,12 +91,6 @@ pre {
   padding-inline: max(var(--gutter), env(safe-area-inset-left, 0px))
     max(var(--gutter), env(safe-area-inset-right, 0px));
 }
-.section {
-  padding-block: var(--section);
-}
-.section + .section {
-  border-top: 1px solid var(--line);
-}
 /* a section's head: its heading, then a line or two under it */
 .head {
   display: grid;

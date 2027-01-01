@@ -302,6 +302,11 @@ const kindOf = (call: (typeof CAPTURE)[number]) => ['all', ...call.is].join(' ')
     margin: 0;
     overflow-wrap: anywhere;
   }
+  /* the capture's own words are Turkish: the Mac's code font has every letter, with no second file to fetch */
+  del,
+  ins {
+    font-family: ui-monospace, Menlo, monospace;
+  }
   del {
     color: var(--term-ok);
     text-decoration: none;
