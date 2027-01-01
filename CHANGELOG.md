@@ -1,8 +1,4 @@
 # Changelog
-- `launch_app` answers with the app's first page, not its logo: where nothing on the screen takes a touch yet, it waits up to 5 s for the page after it, and else says that the app may still be opening.
-- An Android app that is turned off on the device is said to be so, with where a person turns it on. The answer called it broken and told you to install it again.
-- A selector with a key it does not take is answered with the keys it takes.
-- Parts of a screen with an id and no words, three or more under one id, are listed in one line, each with its ref and its place.
 
 [Türkçe](CHANGELOG.tr.md)
 
@@ -146,6 +142,7 @@ appdyno 1.8.0 lets your agent work without stopping to ask: you see every step i
 - `compare_performance` and a launch kept under a scenario say once that there is no baseline and how to keep one. Before, both said it twice, the launch with two different calls.
 - `compare_performance` `baseline` says a line that several scenarios share once.
 - The Inspector's lists have their headings on the column's edge, in the size of its other headings. A design shown Side by Side has the corners of the device's screen, and with Increase Contrast on, a chosen row has an edge around it.
+- Parts of a screen with an id and no words, three or more under one id, are listed in one line, each with its ref and its place.
 
 ### Fixed
 
@@ -213,6 +210,9 @@ appdyno 1.8.0 lets your agent work without stopping to ask: you see every step i
 - `swipe_screen` at the top of a list says so, and which way shows what is below. Its `direction` is the finger's, and one that looked for a row with `down` there was told that the list had ended.
 - An emulator that hangs is said not to answer within 25 s, over its last picture, and comes back by itself once it answers. Its window went on showing that picture as live, as a screen on which nothing moves looks the same.
 - `open_link` to a web page no longer warns that an app may have crashed where none was chosen and the one launched last stood behind another, as behind a question of the system's.
+- `launch_app` answers with the app's first page, not its logo: where nothing on the screen takes a touch yet, it waits up to 5 s for the page after it, and else says that the app may still be opening.
+- An Android app that is turned off on the device is said to be so, with where a person turns it on. The answer called it broken and told you to install it again.
+- A selector with a key it does not take is answered with the keys it takes.
 
 ## 1.7.1 - 2026-12-31
 

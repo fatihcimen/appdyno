@@ -1,8 +1,4 @@
 # Değişiklik günlüğü
-- `launch_app` uygulamanın logosuyla değil, ilk sayfasıyla yanıt veriyor: ekranda henüz dokunulacak bir şey yoksa ardından gelen sayfayı en çok 5 s bekliyor, gelmezse uygulamanın hâlâ açılıyor olabileceğini söylüyor.
-- Cihazda kapatılmış bir Android uygulamasının kapalı olduğu ve bir insanın onu nereden açacağı söyleniyor. Yanıt ona bozuk diyor, yeniden yüklemenizi istiyordu.
-- Almadığı bir anahtar verilen seçiciye, alabildiği anahtarlar söyleniyor.
-- Bir ekranda kimliği olup sözcüğü olmayan, aynı kimlikteki üç ya da daha çok parça, her biri ref'i ve yeriyle, tek satırda listeleniyor.
 
 [English](CHANGELOG.md)
 
@@ -146,6 +142,7 @@ appdyno 1.8.0'da ajanınız size sormadan çalışır: her adımını görür, i
 - `compare_performance` ve bir senaryo altında saklanan bir açılış, baseline olmadığını ve nasıl saklanacağını bir kez söyler. Önceden ikisi de iki kez söylerdi; açılış iki ayrı çağrıyla.
 - `compare_performance` `baseline`, birkaç senaryonun paylaştığı bir satırı bir kez söyler.
 - Denetçi'deki listelerin başlıkları sütunun kenarında ve diğer başlıklarla aynı boyda durur. Yan Yana gösterilen tasarımın köşeleri cihaz ekranınınkiyle aynıdır, "Kontrastı artır" açıkken de seçili satırın çevresinde bir çizgi olur.
+- Bir ekranda kimliği olup sözcüğü olmayan, aynı kimlikteki üç ya da daha çok parça, her biri ref'i ve yeriyle, tek satırda listeleniyor.
 
 ### Düzeltilenler
 
@@ -213,6 +210,9 @@ appdyno 1.8.0'da ajanınız size sormadan çalışır: her adımını görür, i
 - `swipe_screen` bir listenin başında olduğunu ve aşağıdakileri hangi yönün gösterdiğini söylüyor. `direction` parmağın yönü olduğundan, orada bir satırı `down` ile arayana listenin bittiği söyleniyordu.
 - Donan bir emülatörün yanıt vermediği, son görüntüsünün üzerinde 25 sn içinde söyleniyor; yanıt verir vermez görüntü kendiliğinden geri geliyor. Hiçbir şeyin kımıldamadığı bir ekran da aynı göründüğünden, penceresi o görüntüyü canlı göstermeyi sürdürüyordu.
 - Hiçbir uygulama seçilmemişken ve en son başlatılan uygulama bir başkasının, örneğin sistemin bir sorusunun arkasındayken bir web sayfası açan `open_link`, artık uygulamanın çökmüş olabileceği uyarısını vermiyor.
+- `launch_app` uygulamanın logosuyla değil, ilk sayfasıyla yanıt veriyor: ekranda henüz dokunulacak bir şey yoksa ardından gelen sayfayı en çok 5 s bekliyor, gelmezse uygulamanın hâlâ açılıyor olabileceğini söylüyor.
+- Cihazda kapatılmış bir Android uygulamasının kapalı olduğu ve bir insanın onu nereden açacağı söyleniyor. Yanıt ona bozuk diyor, yeniden yüklemenizi istiyordu.
+- Almadığı bir anahtar verilen seçiciye, alabildiği anahtarlar söyleniyor.
 
 ## 1.7.1 - 2026-12-31
 
