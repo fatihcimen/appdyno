@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Tree } from '@appdyno/protocol';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
 import { Cycling } from '../src/simcycling.js';
-import { WEB_PAGE_MS } from '@appdyno/core';
+import { must, WEB_PAGE_MS } from '@appdyno/core';
 import { settleAfter, type SettleOn } from '../src/simsettle.js';
 import { layoutHash } from '../src/simtree.js';
 
@@ -181,8 +181,48 @@ describe('the watch for a system alert after a tap', () => {
     ]);
   const alert: Node = { p: 0, w: 0, c: 'Alert', d: 'Allow?', b: [60, 300, 340, 500], f: 17 };
   const none = list('In basket: 0');
+  const one = list('In basket: 1');
+  const asks = list('In basket: 1', undefined, alert);
   const add = (before: Tree, at: (ms: number) => Tree) =>
     tapOn(before, at, 350, 183).then(answered);
+
+  it(
+    'counts from the word the tap changed, where it changed nothing else',
+    fakeTimed(async () => {
+      const r = await add(none, (ms) => (ms < 60 ? none : one));
+      expect(r.tree.hash).toBe(one.hash);
+      expect(r.tree.nodes.map((n) => n.d)).toContain('In basket: 1');
+      expect(r.settle.ms).toBeGreaterThanOrEqual(860);
+      expect(r.settle.ms).toBeLessThan(950);
+    }),
+  );
+
+  it(
+    'has an alert in its answer that comes 750 ms after that word',
+    fakeTimed(async () => {
+      const r = await add(none, (ms) => (ms < 60 ? none : ms < 810 ? one : asks));
+      expect(r.tree.nodes.map((n) => n.c)).toContain('Alert');
+    }),
+  );
+
+  it(
+    'counts from the end of the settle where the tap changed nothing, or only chose what it touched',
+    fakeTimed(async () => {
+      expect((await add(none, () => none)).settle.ms).toBeGreaterThanOrEqual(1_300);
+      const chosen = {
+        ...none,
+        nodes: none.nodes.map((n) => (n.d === 'Add' ? { ...n, f: 83 } : n)),
+      };
+      expect((await add(none, () => chosen)).settle.ms).toBeGreaterThanOrEqual(1_300);
+      const row = (t: string): Node => ({
+        ...{ p: 1, w: 0, c: 'Switch', d: 'Alerts', b: [20, 170, 200, 196], f: 1_043 },
+        t,
+      });
+      const [off, turned] = ['0', '1'].map((t) => list('In basket: 0', undefined, row(t)));
+      const r = await add(must(off, 'off'), () => must(turned, 'on'));
+      expect(r.settle.ms).toBeGreaterThanOrEqual(1_300);
+    }),
+  );
 
   it(
     'takes the move of a list’s own bar for no answer of the app’s',

@@ -8,6 +8,7 @@ import {
   leftBehind,
   popoverClosing,
   sameContent,
+  sameWords,
   stickingOut,
   surrounded,
 } from './simtree.js';
@@ -172,11 +173,19 @@ export async function settleAfter(on: SettleOn, action: ActParams, opts: ActOpti
   let surroundedOn = seen;
   // a row our own swipe threw runs as long as a banner does: only what no action of ours set moving is learnt of
   const byItself = on.rested && action.kind !== 'swipe' && action.kind !== 'gesture';
+  // what a part known to cycle holds says nothing of the tap: over slides that never stop the alert is watched for
+  // as on a still screen. Nor does what has no name, as a list's bar, which the system moves as the list comes up
+  const held = (now: Node[], same: (a: Node[], b: Node[]) => boolean) =>
+    !!before && same(on.cycling.rest(before, on.clock()), on.cycling.rest(now, on.clock()));
+  const unmoved = (now: Node[]) => held(now, sameContent);
+  // when a read first had another word on the screen the tap was on, moved nowhere: the app has answered the tap
+  let saidAt: number | undefined;
   let readAt = actionAt;
   const read = async (): Promise<Capture> => {
     readAt = on.clock();
     const c = await on.read(false);
     const now = on.clock();
+    if (tap && unmoved(c.tree.nodes) && !held(c.tree.nodes, sameWords)) saidAt ??= readAt;
     if (hasAlert(c.tree.nodes)) {
       alertSince ??= now;
       alertGoneAt = undefined;
@@ -224,10 +233,6 @@ export async function settleAfter(on: SettleOn, action: ActParams, opts: ActOpti
   let last = r.last as Capture;
   let { settled, reads } = r;
   let ms = r.elapsedMs;
-  // what a part known to cycle holds says nothing of the tap: over slides that never stop the alert is watched for
-  // as on a still screen. Nor does what has no name, as a list's bar, which the system moves as the list comes up
-  const unmoved = (now: Node[]) =>
-    !!before && sameContent(on.cycling.rest(before, on.clock()), on.cycling.rest(now, on.clock()));
   const unchanged = unmoved(last.tree.nodes) && !hasAlert(last.tree.nodes);
   // a reaction that began after the settle is at its first frame: it is settled in turn from there, within `budget`
   const settleAgain = async (budget: number) => {
@@ -243,12 +248,16 @@ export async function settleAfter(on: SettleOn, action: ActParams, opts: ActOpti
     reads += again.reads;
     ms += again.elapsedMs;
   };
-  // an actionable tap that changed nothing in the app may have asked the system for something: its
-  // alert comes a moment later, while the app is idle
+  // an actionable tap that moved nothing in the app may have asked the system for something: its
+  // alert comes a moment later, while the app is idle. It is asked for as the app handles the tap, so that where a word
+  // told when that was, the watch runs from there, over the settle's own wait
   if (tap && !inert && unchanged) {
     const idleAt = Date.now();
-    while (Date.now() - idleAt < ALERT_WATCH_MS) {
-      await wait(100);
+    const watched = saidAt === undefined ? 0 : on.clock() - saidAt;
+    for (;;) {
+      const left = ALERT_WATCH_MS - watched - (Date.now() - idleAt);
+      if (left <= 0) break;
+      await wait(Math.min(100, left));
       last = await read();
       if (last.byRunner || !unmoved(last.tree.nodes)) break;
     }

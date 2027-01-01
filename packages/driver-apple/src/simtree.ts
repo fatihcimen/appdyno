@@ -137,6 +137,20 @@ export function sameContent(a: Node[], b: Node[]): boolean {
   });
 }
 
+/**
+ * Whether two reads of the same content have the same words. A state is none, nor a switch's value: a touch alone
+ * chooses a row and turns a switch, before the app has done anything for it.
+ */
+export function sameWords(a: Node[], b: Node[]): boolean {
+  const words = (l: Node[]) =>
+    l
+      .filter((n) => shown(n) && !(n.f & F.checkable) && !!(n.d ?? n.t))
+      .map((n) => JSON.stringify([n.c, n.id, n.d, n.t]))
+      .sort()
+      .join();
+  return words(a) === words(b);
+}
+
 /** A scroll bar's value: a percentage as the system's language writes it ("0%", "%0", "0 %", "٪٠"). */
 const PERCENT = /^(?:[%٪％]\s*\p{Nd}+|\p{Nd}+\s*[%٪％])$/u;
 export const percentage = (s: string | undefined) => !!s && PERCENT.test(s.trim());
