@@ -1,7 +1,7 @@
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { deviceStateFile, type MirrorStatus, startOf } from '@appdyno/core';
+import { deviceStateFile, type MirrorStatus, RECORDS_ALREADY, startOf } from '@appdyno/core';
 import {
   liveMirror,
   movieAsked,
@@ -119,6 +119,16 @@ describe("a movie by the window that has a phone's one stream", () => {
     await expect(movieInWindow(w.window, '/tmp/a.mp4')).rejects.toThrow(
       'made none: a movie runs in this window',
     );
+  });
+
+  it('says of a window that records already to ask again after it, not to close it', async () => {
+    const w = windowOf('phone');
+    w.movieTo.mockRejectedValueOnce(new Error(RECORDS_ALREADY));
+    await expect(movieInWindow(w.window, '/tmp/a.mp4')).rejects.toMatchObject({
+      code: 'DEVICE_CLAIMED',
+      message: RECORDS_ALREADY,
+      hint: 'record again once that movie has ended',
+    });
   });
 
   it('is over where the window goes', async () => {

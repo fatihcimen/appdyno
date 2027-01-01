@@ -36,4 +36,4 @@ export type { PathAsk, PathTold, PathView } from './path-wire.js';
 export type { FigmaOutcome, FigmaTold, SettingsAsk, SettingsTold } from './settings-wire.js';
 export type { DesignPlace, DesignRow, DesignTold } from './design-wire.js';
 export type { NetworkAct } from './pane-wire.js';
-export type { RecordingResult } from './recording.js';
+export { RECORDS_ALREADY, type RecordingResult } from './recording.js';

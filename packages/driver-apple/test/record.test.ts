@@ -4,7 +4,26 @@ import { mkdtempSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { simulatorRecorder } from '../src/record.js';
+import { RECORDS_ALREADY } from '@appdyno/core';
+import { notStarted, simulatorRecorder } from '../src/record.js';
+
+describe('a recorder that did not start', () => {
+  it("is a claimed device's where the Mac app's window records it already", () => {
+    expect(notStarted('exit 1', `0000: ${RECORDS_ALREADY}\n`)).toMatchObject({
+      code: 'DEVICE_CLAIMED',
+      message: RECORDS_ALREADY,
+      hint: 'record again once that movie has ended',
+    });
+  });
+
+  it('else says what the tool said, and how it ended', () => {
+    expect(notStarted('exit 2', 'ERROR: no display\nmore', 'try it there')).toMatchObject({
+      code: 'UNSUPPORTED',
+      message: 'the recording did not start (exit 2): no display',
+      hint: 'try it there',
+    });
+  });
+});
 
 /** Whether a simulator's recording has ended, by its process alone: nothing here starts a recording. */
 describe('a recording that may have ended by itself', () => {

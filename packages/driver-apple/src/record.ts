@@ -15,6 +15,7 @@ import {
   run,
   pause,
   readVideo,
+  RECORDS_ALREADY,
   stateDir,
   type RecordingFiles,
   type RecordingHandle,
@@ -35,6 +36,16 @@ const whatToolSaid = (text: string) =>
   (text.trim().split('\n')[0] ?? '')
     .replace(/^ERROR:\s*/, '')
     .replace(/\s*\(com\.apple[^)]*\)/, '');
+
+/** Why a recorder that printed `text` did not start; the Mac app's window may make a movie of a phone's one stream. */
+export const notStarted = (why: string, text: string, hint?: string) =>
+  text.includes(RECORDS_ALREADY)
+    ? new DeviceError('DEVICE_CLAIMED', RECORDS_ALREADY, 'record again once that movie has ended')
+    : new DeviceError(
+        'UNSUPPORTED',
+        `the recording did not start (${why}): ${whatToolSaid(text)}`,
+        hint,
+      );
 
 /**
  * A tool on the Mac that records until SIGINT. It runs detached, as a command line's `stop` is another
@@ -104,11 +115,7 @@ class ToolRecorder implements ScreenRecorder {
         if (!exited && !this.started) return up();
         if (!exited) child.kill('SIGKILL');
         rmSync(log, { force: true });
-        throw new DeviceError(
-          'UNSUPPORTED',
-          `the recording did not start (${exited ?? `no word in ${START_MS} ms`}): ${whatToolSaid(text)}`,
-          this.refusedHint,
-        );
+        throw notStarted(exited ?? `no word in ${START_MS} ms`, text, this.refusedHint);
       }
       await pause(100);
     }

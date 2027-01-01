@@ -6,6 +6,7 @@ import {
   pause,
   processAlive,
   readState,
+  RECORDS_ALREADY,
   thisOwner,
 } from '@appdyno/core';
 import { z } from 'zod';
@@ -72,6 +73,8 @@ export async function movieInWindow(window: MirrorFile, file: string, waitMs = B
   const first = said();
   if (!first?.on && !first?.end) {
     unasked();
+    if (first?.no === RECORDS_ALREADY)
+      throw new ToolError(first.no, 'DEVICE_CLAIMED', 'record again once that movie has ended');
     const state = liveMirror(serial)?.status.state;
     const why =
       first?.no ??

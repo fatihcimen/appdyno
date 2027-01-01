@@ -1,6 +1,9 @@
 import type { ViewerLink } from './viewer.js';
 import type { ViewerSaid } from './viewer-wire.js';
 
+/** What a window says where a movie is asked of it while it makes one: a recorder in another process knows it by this. */
+export const RECORDS_ALREADY = "Appdyno's window records this device already";
+
 /** What a movie came to; `why` if it ended early or never began. */
 export type RecordingResult = { frames: number; seconds?: number; dropped?: number; why?: string };
 

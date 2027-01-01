@@ -144,9 +144,9 @@ async function finishReport(
   const open = openReports.read(serial);
   if (action === 'stop' && !open)
     throw new ToolError(
-      `no report is open on ${serial}`,
+      `no report is open on ${serial}, and no timeline`,
       'NOT_FOUND',
-      'record_session with kind report and action start opens one',
+      'record_session with action start, and kind report or timeline, begins one',
     );
   if (!open) ownFolder(dir, namedDir(ctx.policy, serial, dir));
   const timeline = action === 'stop' ? await s.timeline?.finish() : undefined;

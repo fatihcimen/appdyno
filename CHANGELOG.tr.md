@@ -92,6 +92,7 @@ appdyno 1.8.0'da ajanınız size sormadan çalışır: her adımını görür, i
 - Sizin, bir ajanın ya da `appdyno mirror` komutunun istediği cihaz Mac uygulamasında öne gelir ve orada kalır, iki Appdyno penceresi açıkken de.
 - Bir ajan bir cihazın penceresini kapatınca Mac uygulaması açık kalır; siz kapattıktan sonra da hemen yeniden açılır. Menü çubuğu uygulaması çökerse penceresi de kapanır ve cihazlarını bırakır.
 - **`record_session`, Mac uygulamasında açık olan bir iPhone'un videosunu kaydeder.** Eskiden reddediliyordu. Pencere kayıtta olduğunu gösterir, oradaki **Kaydı Durdur** kaydı bitirir.
+- **Hiç başlatılmamış bir zaman çizelgesini durdurmak bunu söyler.** `record_session` bir rapordan söz ediyordu.
 - Mac uygulamasında başlattığınız ekran kaydı, siz başka bir cihaza bakarken de sürer.
 - **Bir Hatayı Yakala ve uçuş kaydedicisi**, raporu geç gelen ya da macOS'in rapor yazmadığı **bir çökmeyi artık kaybetmez**: macOS aynı çökmeden günde yaklaşık 25 rapor saklar, sonrakilerin zamanı ve nedeni bu Mac'in logundan okunur.
 - Beş saniye içinde iki kez çöken bir Android uygulamasında her crash'e kendi yığını verilir.

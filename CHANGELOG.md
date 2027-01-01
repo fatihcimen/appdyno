@@ -92,6 +92,7 @@ appdyno 1.8.0 lets your agent work without stopping to ask: you see every step i
 - The device you, an agent or `appdyno mirror` ask for is the one that comes in the Mac app and stays, also with two Appdyno windows open.
 - The Mac app stays open when an agent closes a device's window, and opens again at once after you closed it. If the menu bar app crashes, its window closes with it and lets go of its devices.
 - **`record_session` records the video of an iPhone that is open in the Mac app.** It was refused. The window says it is recording, and **Stop Recording** there ends it.
+- **Stopping a timeline that none began says so.** `record_session` spoke of a report.
 - A recording you start in the Mac app goes on while you look at another device.
 - **Catch a Bug and the flight recorder no longer lose a crash** whose report comes late, or which macOS writes no report of: it keeps about 25 a day of one crash, and the time and the reason are then read from this Mac's log.
 - Of an Android app that crashed twice within five seconds, each crash is given its own stack.

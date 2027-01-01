@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { must, type Device } from '@appdyno/core';
+import { must, RECORDS_ALREADY, type Device } from '@appdyno/core';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { fixture, WAIT } from './mirror-controls-setup.js';
 
@@ -102,9 +102,7 @@ describe("a window's movie", () => {
       const { controls, told } = fixture('ios', {}, true);
       controls.onWindow({ op: 'control', name: 'record' });
       await vi.waitFor(() => expect(told).toContainEqual({ op: 'recording', on: true }));
-      await expect(controls.movieFor('/tmp/agent.mp4', vi.fn())).rejects.toThrow(
-        'the window makes a movie already',
-      );
+      await expect(controls.movieFor('/tmp/agent.mp4', vi.fn())).rejects.toThrow(RECORDS_ALREADY);
     });
 
     it('hears of its end where the window goes', async () => {

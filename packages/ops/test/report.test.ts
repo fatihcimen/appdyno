@@ -86,6 +86,17 @@ describe('report', () => {
     );
   });
 
+  it('a stop of a timeline that none began says so of a timeline, not of a report', async () => {
+    const { call } = connect();
+    await expect(
+      call('record_session', { kind: 'timeline', action: 'stop' }),
+    ).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+      message: expect.stringMatching(/^no report is open on .+, and no timeline$/) as unknown,
+      hint: 'record_session with action start, and kind report or timeline, begins one',
+    });
+  });
+
   it("writes over no page of a folder's own: an index.html there already is said", async () => {
     const { call } = connect();
     mkdirSync(dir, { recursive: true });

@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import type { RecordingResult } from '@appdyno/core';
+import { RECORDS_ALREADY, type RecordingResult } from '@appdyno/core';
 import { ToolError } from '@appdyno/ops';
 import type { WindowParts } from './controls.js';
 
@@ -23,8 +23,7 @@ export function windowMovie({ device, session, result, stem }: WindowParts) {
    * viewer ended itself, with its stream or its window.
    */
   const movieTo = async (file: string, ended?: (end: MovieEnd) => void) => {
-    if (stopRecording || starting)
-      throw new ToolError('the window makes a movie already', 'DEVICE_CLAIMED');
+    if (stopRecording || starting) throw new ToolError(RECORDS_ALREADY, 'DEVICE_CLAIMED');
     const start = begun(file, ended).finally(() => (starting = undefined));
     starting = start;
     return await start;
