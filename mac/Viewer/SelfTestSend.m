@@ -158,7 +158,7 @@ static NSString *edgeOf(NSTextField *field) {
   [plate displayIfNeeded];
   __block BOOL focus = NO;
   [plate.effectiveAppearance performAsCurrentDrawingAppearance:^{
-    focus = CGColorEqualToColor(plate.layer.borderColor, NSColor.keyboardFocusIndicatorColor.CGColor);
+    focus = CGColorEqualToColor(plate.layer.borderColor, MVSolid(MVAccent()).CGColor);
   }];
   return [NSString stringWithFormat:@"%.0f%@", plate.layer.borderWidth, focus ? @" focus" : @""];
 }
@@ -181,7 +181,7 @@ static void checkFocus(MVSendPanel *send, MVLinkPane *pane) {
   [panel resignKeyWindow];
   note(@"left");
   NSString *found = [said componentsJoinedByString:@"; "];
-  MVCheck(@"send: the field with the keyboard has the system's focus colour at its edge, and no other has", [found isEqual:@"link: 2 focus, 1; app: 1, 2 focus; none: 1, 1; left: 1, 1"], found);
+  MVCheck(@"send: the field with the keyboard has the accent at its edge, and no other has", [found isEqual:@"link: 2 focus, 1; app: 1, 2 focus; none: 1, 1; left: 1, 1"], found);
 }
 
 void MVSweepSend(MVWindow *device, NSWindow *beside, NSString *where) {

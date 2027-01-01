@@ -246,7 +246,8 @@ static void *kResponderSeen = &kResponderSeen;
 - (void)updateLayer {
   // white in the light look, as a field is on a Mac: grey, it read as one that takes nothing
   self.layer.backgroundColor = (MVIsDark(self.effectiveAppearance) ? MVRule(kPlateAlpha) : MVPageColor()).CGColor;
-  self.layer.borderColor = (_typing ? NSColor.keyboardFocusIndicatorColor : MVRule(kPlateEdge)).CGColor;
+  // the accent whole: the system's ink of a ring is half of it, 2.1:1 on a white field, where 3:1 is the least a mark is
+  self.layer.borderColor = (_typing ? MVSolid(MVAccent()) : MVRule(kPlateEdge)).CGColor;
   self.layer.borderWidth = _typing ? kFocusEdge : 1;
 }
 
