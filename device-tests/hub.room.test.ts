@@ -46,8 +46,12 @@ describe.runIf(serials.length > 0)('the hub as one window', () => {
   let link: ViewerProcess;
   let done: Promise<number>;
   let ctx: ServerContext;
-  /** The device standing in the room, by what its stream reports each second. */
-  const streaming = () => told.findLast((m) => m.op === 'stats' && m.stage)?.stage;
+  /**
+   * The device standing in the room: its timeline is read from as it stands until it is left. A device left is kept
+   * ready, its stream read and counted as before, so what a stream reports says nothing of who stands.
+   */
+  let standing: string | undefined;
+  const streaming = () => standing;
   /** A page for the fixture to fetch, on this Mac, by the port it listens on. */
   const server = createServer((_, res) => res.end('fetched by the fixture'));
   let port = 0;
@@ -84,7 +88,10 @@ describe.runIf(serials.length > 0)('the hub as one window', () => {
           look,
           ...(language === 'tr' ? ['-AppleLanguages', '(tr)'] : []),
         ]);
-        link.onMessage((m) => told.push(m));
+        link.onMessage((m) => {
+          told.push(m);
+          if (m.op === 'paneWatch' && m.pane === 'timeline' && m.on) standing = m.stage;
+        });
         const send = link.send.bind(link);
         link.send = (m) => {
           sent.push(m);
