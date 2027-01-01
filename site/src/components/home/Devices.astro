@@ -87,6 +87,7 @@ const most = Math.max(...KINDS.flatMap((kind) => timesOf(kind).map(([, time = ''
   /* the planks of a row in one line, however many lines a name takes */
   .shelf li {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     grid-row: span 3;
     grid-template-rows: subgrid;
     row-gap: var(--s-3);

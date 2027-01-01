@@ -395,6 +395,14 @@ const kindOf = (call: (typeof CAPTURE)[number]) => ['all', ...call.is].join(' ')
     }
   }
   @media (max-width: 480px) {
+    /* a path too long for the line goes on to the next, and its host has one of its own */
+    td:first-child {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    td span {
+      display: block;
+    }
     td,
     th {
       padding-inline: var(--s-3);
