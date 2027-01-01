@@ -125,6 +125,13 @@ describe('the flight recorder', () => {
       ? readdirSync(join(state, 'traces')).filter((f) => f.endsWith('.timeline.html'))
       : [];
 
+  /** The first page kept, and the stretch its timeline holds. */
+  const pageSaved = () => {
+    const html = readFileSync(join(state, 'traces', must(saved()[0], 'a page')), 'utf8');
+    const timeline = must(/id="timeline">([\s\S]*?)<\/script>/.exec(html)?.[1], 'its timeline');
+    return { html, page: JSON.parse(timeline) as { from: number; to: number } };
+  };
+
   it('is off until asked: nothing of it runs in a session', async () => {
     const d = new FlightDevice();
     const { call } = connect(d);
@@ -305,13 +312,7 @@ describe('the flight recorder', () => {
     await vi.advanceTimersByTimeAsync(5_000);
     d.tell({ at: Date.now(), worstFrameMs: 950 });
     await until(() => saved().length === 1);
-    const html = readFileSync(join(state, 'traces', must(saved()[0], 'a page')), 'utf8');
-    const page = JSON.parse(
-      must(/id="timeline">([\s\S]*?)<\/script>/.exec(html)?.[1], 'its timeline'),
-    ) as {
-      from: number;
-      to: number;
-    };
+    const { page } = pageSaved();
     expect(page.to - page.from).toBeLessThan(10_000);
     await call('record_session', { kind: 'report', action: 'stop' });
   });
@@ -329,6 +330,64 @@ describe('the flight recorder', () => {
     const off = call('record_session', { kind: 'report', action: 'stop' });
     await vi.advanceTimersByTimeAsync(2_000);
     await off;
+  });
+
+  it('keeps a crash whose report comes late, and the seconds before it, not those it waited', async () => {
+    const d = new FlightDevice();
+    const { call } = connect(d, 20);
+    await call('record_session', { kind: 'flight', action: 'start' });
+    await vi.advanceTimersByTimeAsync(15_000);
+    d.running = false;
+    const gone = Date.now();
+    d.tell({ at: gone });
+    // on a loaded Mac a simulator's report was written 10 s after its app fell
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(d.rec.log.running).toBe(0);
+    expect(d.frameTraces).toBe(0);
+    d.crashReports = [{ at: new Date(gone).toISOString(), reason: 'it crashed' }];
+    await until(() => saved().length === 1);
+    const { html, page } = pageSaved();
+    expect(html).toContain('a crash: it crashed');
+    expect(page.to - gone).toBeLessThan(1_000);
+    expect(gone - page.from).toBeGreaterThan(14_000);
+    d.running = true;
+    const off = call('record_session', { kind: 'report', action: 'stop' });
+    await vi.advanceTimersByTimeAsync(2_000);
+    await off;
+  });
+
+  it('watches an app that was closed and opened again, with no more wait for a report', async () => {
+    const d = new FlightDevice();
+    const { call } = connect(d, 20);
+    await call('record_session', { kind: 'flight', action: 'start' });
+    const runs = d.frameRuns;
+    const gone = Date.now();
+    d.running = false;
+    d.tell({ at: gone });
+    await vi.advanceTimersByTimeAsync(1_000);
+    d.running = true;
+    await until(() => d.frameRuns === runs + 1);
+    expect(Date.now() - gone).toBeLessThan(10_000);
+    expect(saved()).toEqual([]);
+    await call('record_session', { kind: 'report', action: 'stop' });
+  });
+
+  it('turned off while it waits for a report, is off within seconds', async () => {
+    const d = new FlightDevice();
+    const { call } = connect(d, 20);
+    await call('record_session', { kind: 'flight', action: 'start' });
+    d.running = false;
+    d.tell({ at: Date.now() });
+    await vi.advanceTimersByTimeAsync(1_000);
+    let isOff = false;
+    const asked = Date.now();
+    const off = call('record_session', { kind: 'report', action: 'stop' }).then(() => {
+      isOff = true;
+    });
+    await until(() => isOff);
+    expect(Date.now() - asked).toBeLessThan(10_000);
+    await off;
+    expect(d.rec.log.running).toBe(0);
   });
 
   it('goes on after a save that failed: only that one is lost', async () => {

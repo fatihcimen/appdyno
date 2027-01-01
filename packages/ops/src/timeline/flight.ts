@@ -40,7 +40,10 @@ const FRAMES_SECONDS = 600;
 const FRAMES_RENEWED_MS = 480_000;
 /** What comes after a stall is part of it: the screen coming back. */
 const AFTER_MS = 2_000;
+/** How long a report of why an app went is waited for, whatever the app does meanwhile. */
 const CRASH_WAIT_MS = 4_000;
+/** And while the app stays away: a simulator's came 10 s after its app fell, on a loaded Mac, and the crash was lost. */
+const LATE_CRASH_MS = 20_000;
 const POLL_MS = 500;
 /** Each is a few MB, and a stall that repeats is one to look at. */
 const MAX_SAVES = 20;
@@ -186,13 +189,19 @@ const emptied = (folder: string) => {
   mkdirSync(folder, { recursive: true, mode: 0o700 });
 };
 
-/** A process gone with a report of why is a crash: one a person closed has none, and nothing is kept. */
-async function crashOf(device: Device, app: string, since: number) {
-  const end = Date.now() + CRASH_WAIT_MS;
+/**
+ * A process gone with a report of why is a crash: one a person closed has none, and nothing is kept. A late report is
+ * waited for no longer than the app is away, as one that runs again is to be watched, nor once the recorder is turned off.
+ */
+async function crashOf(device: Device, app: string, since: number, isOver: () => boolean) {
+  const began = Date.now();
   for (;;) {
     const c = await device.crashes({ app, since, limit: 1 }).catch(() => undefined);
     if (c?.reports[0]) return c.reports[0].reason;
-    if (Date.now() >= end) return undefined;
+    const waited = Date.now() - began;
+    if (waited >= LATE_CRASH_MS) return undefined;
+    if (waited >= CRASH_WAIT_MS)
+      if (isOver() || (await device.appRunning(app).catch(() => false))) return undefined;
     await sleep(POLL_MS);
   }
 }
@@ -282,8 +291,14 @@ export async function startFlight(
     }
   };
 
-  /** Ends what is armed, and writes a page of it if there is a reason to. */
-  const disarm = async (why: string | undefined, into = to) => {
+  /**
+   * Ends what is armed, and writes a page of it if there is a reason to. A reason still to be known is asked for once
+   * everything has ended: what goes round would lose the seconds before a crash to those its report is waited for.
+   */
+  const disarm = async (
+    reason: string | undefined | (() => Promise<string | undefined>),
+    into = to,
+  ) => {
     const a = armed;
     if (!a) return undefined;
     armed = undefined;
@@ -292,6 +307,8 @@ export async function startFlight(
     const end = Date.now() + a.first.offsetMs;
     await a.renewing;
     const marks = await a.frames.finish();
+    if (typeof reason === 'function') await a.ring?.end();
+    const why = typeof reason === 'function' ? await reason() : reason;
     if (!why) {
       await dropTrace(marks);
       await a.ring?.drop();
@@ -358,13 +375,12 @@ export async function startFlight(
     await alone(async () => {
       if (a !== armed) return;
       if (!(await stillThere(device, app, a))) {
-        const crash = await crashOf(
-          device,
-          app,
-          // a report from before it was armed is of a death it kept already: a restart soon after finds it again
-          Math.max(a.since, Date.now() + a.first.offsetMs - (seconds + 5) * 1_000),
-        );
-        await disarm(crash && `a crash: ${crash}`);
+        // a report from before it was armed is of a death it kept already: a restart soon after finds it again
+        const since = Math.max(a.since, Date.now() + a.first.offsetMs - (seconds + 5) * 1_000);
+        await disarm(async () => {
+          const crash = await crashOf(device, app, since, () => over);
+          return crash && `a crash: ${crash}`;
+        });
         await comeBack();
         return;
       }

@@ -93,6 +93,17 @@ export class VideoRing {
     return running;
   }
 
+  private async finishRunning() {
+    const running = this.endRunning();
+    // a segment that holds nothing yet costs nothing of those before it
+    if (running) await this.finish(running).catch(() => undefined);
+  }
+
+  /** Ends what runs and keeps all it holds, for a `seal` or a `drop` once it is known which. */
+  end() {
+    return this.inTurn(() => this.finishRunning());
+  }
+
   private async placed(s: Segment) {
     const place = await placeVideo(s.file, this.recorder, s.startedAt, this.offsetMs);
     return { ...place, durationMs: (await readVideo(s.file)).durationMs };
@@ -101,9 +112,7 @@ export class VideoRing {
   /** Ends what runs and gives what is kept as one video in `out`; the newest segment alone where they will not join. */
   seal(out: string): Promise<RingVideo | undefined> {
     return this.inTurn(async () => {
-      const running = this.endRunning();
-      // a segment that holds nothing yet costs nothing of those before it
-      if (running) await this.finish(running).catch(() => undefined);
+      await this.finishRunning();
       const read = await Promise.all(
         this.done.map((s) =>
           this.placed(s).then(
