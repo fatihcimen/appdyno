@@ -159,7 +159,8 @@ for (const [platform, serial] of targets)
       async () => {
         await kept.put();
         await appdyno('manage-app', '--device', serial, '--action', 'stop', '--app', APP);
-        expect(kept.there()).toBe(true);
+        // iOS wrote it to the file up to 4.9 s after the app's stop (5 of 5), whatever the app's own synchronize
+        await expect.poll(kept.there, { timeout: 15_000 }).toBe(true);
         const dir = project('clear', undefined, {
           'cleared.flow': [`app ${APP}`, 'fresh clear', 'launch', 'assert text="appdyno fixture"'],
         });
