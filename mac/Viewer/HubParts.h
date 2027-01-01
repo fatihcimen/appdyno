@@ -250,13 +250,16 @@ NSString *MVProblemWords(NSDictionary *problem);
 /// Made once, under the devices' list, which the arrow keys go on from.
 - (void)makePlaceList;
 - (void)listPlaces;
-/// Lists them again where what a click on Network does has changed, as a device connects or is left.
+/// Lists them again where what a click on Network does has changed, as a device is chosen first, or is shut down.
 - (void)sayWhatOpens;
 /// The row of that key chosen, and none in the other list.
 - (void)markKey:(nullable NSString *)key scrolls:(BOOL)scrolls;
-/// Whether a row of it opens a window as things stand: Network with a device in the room.
+/// The device Network opens a window of, and whether it opens one or is a page.
+@property(nonatomic, readonly, nullable) NSDictionary *networkDevice;
+@property(nonatomic, readonly) BOOL networkOpens;
+/// Whether a row of it opens a window as things stand: Network once a device that runs was chosen.
 - (BOOL)opensWindow:(MVRow *)row;
-/// The Network window of the device in the room; NO with none there.
+/// The Network window of the device chosen last, which comes back into the room for it; NO with none that runs.
 - (BOOL)openNetworkHere;
 /// The same for the device chosen on Network's page, once it stands in the room.
 - (void)openNetworkWaiting;

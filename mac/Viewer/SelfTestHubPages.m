@@ -51,6 +51,9 @@ static void checkPlain(MVHub *hub) {
   Class tile = NSClassFromString(@"MVTileView"), box = NSClassFromString(@"MVCardView");
   NSArray<NSString *> *pages = @[@"Connect a Phone", @"Network", @"Tests", @"AI Clients", @"Help"];
   for (NSString *title in pages) {
+    // Network is a page until a device that runs was chosen, and its window after
+    BOOL runs = ![title isEqual:@"Network"];
+    [hub show:@{@"devices": @[MVHubDevice(@"up", @"simulator", runs ? @"running" : @"stopped")]}];
     NSView *page = pageOf(hub, title);
     for (NSView *one in shownUnder(page)) {
       if ([one isKindOfClass:tile]) [tiled addObject:title];

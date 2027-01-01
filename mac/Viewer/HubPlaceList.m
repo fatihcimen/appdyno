@@ -1,5 +1,5 @@
 // The places' own list, under the devices' and out of its scroll, and Network, the one of them that is a device's window
-// where a device stands in the room.
+// once a device was chosen.
 #import "HubNetwork.h"
 #import "HubParts.h"
 #import "List.h"
@@ -49,11 +49,11 @@ static const NSUInteger kMostOff = 4;
   }];
   _placeList.rows = rows;
   [_placeList standWhole];
-  _saysWindow = [self holder] != nil;
+  _saysWindow = self.networkOpens;
 }
 
 - (void)sayWhatOpens {
-  if (_placeList && _saysWindow != ([self holder] != nil)) [self listPlaces];
+  if (_placeList && _saysWindow != self.networkOpens) [self listPlaces];
 }
 
 /// One row is chosen over the two lists, or none, and the keyboard goes on from it where one of them has it.
@@ -67,14 +67,28 @@ static const NSUInteger kMostOff = 4;
   _marks = NO;
 }
 
+/// The device chosen last, while it runs and has no window of its own: a page that let it go has it back for its window.
+- (nullable NSDictionary *)networkDevice {
+  NSDictionary *last = [self deviceKeyed:_lastDevice[@"id"]];
+  return [last[@"state"] isEqual:@"running"] && ![last[@"mirrored"] boolValue] && !last[@"need"] ? last : nil;
+}
+
+/// Network is a window and not a page, whatever the room shows: a row that was the one beside a device and the other on a
+/// page beside it could not be known by what it did last.
+- (BOOL)networkOpens {
+  return [self holder] || self.networkDevice;
+}
+
 - (BOOL)opensWindow:(MVRow *)row {
-  return row.opens && [self holder];
+  return row.opens && self.networkOpens;
 }
 
 - (BOOL)openNetworkHere {
   MVWindow *holder = [self holder];
-  [holder.inspector.network openWindowThen:nil];
-  return holder != nil;
+  if (holder) [holder.inspector.network openWindowThen:nil];
+  else if (self.networkDevice) [self networkOn:self.networkDevice[@"id"]];
+  else return NO;
+  return YES;
 }
 
 - (void)openNetworkWaiting {

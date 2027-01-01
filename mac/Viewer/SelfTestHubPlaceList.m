@@ -162,22 +162,32 @@ static NSString *endOfNetwork(MVHub *hub) {
   return cell.rest ? cell.rest.accessibilityLabel ?: @"unsaid" : @"none";
 }
 
-/// One click has two ends: the row says which it will be, as a device comes to the room and as it leaves.
+/// Network's row does one thing once a device was chosen, and its arrow says so on every page: it opens that device's
+/// window. Before the first, and with the last one shut down, it is a page to choose one on.
 static void checkSaysWindow(void) {
   MVHub *hub = hubOf(2, NSMakeSize(1240, 820));
   NSMutableArray<NSString *> *said = [NSMutableArray array];
   [hub showDevice:nil];
   [said addObject:endOfNetwork(hub)];
   [hub choose:@"phone 1"];
-  [said addObject:endOfNetwork(hub)];
   MVStage *stage = stageIn(hub, @"phone 1");
   [said addObject:endOfNetwork(hub)];
-  // the next one has no window till it connects
+  for (NSString *page in @[@"Tests", @"AI Clients", @"Help"]) {
+    [hub goTo:page];
+    MVPump(0.1);
+    [said addObject:endOfNetwork(hub)];
+  }
+  // one that connects has its window open as it comes
   [hub choose:@"phone 0"];
   [said addObject:endOfNetwork(hub)];
   [stage handle:@"quit" message:@{}];
-  NSArray *want = @[@"none", @"none", MVWord(@"Opens in its own window"), @"none"];
-  MVCheck(@"places: Network's row says that it opens a window, where it will", [said isEqual:want], [said componentsJoinedByString:@", then "]);
+  NSMutableDictionary *off = [MVHubDevice(@"phone 0", @"phone", @"running") mutableCopy];
+  off[@"state"] = @"stopped";
+  [hub show:@{@"devices": @[off]}];
+  [said addObject:endOfNetwork(hub)];
+  NSString *opens = MVWord(@"Opens in its own window");
+  NSArray *want = @[@"none", opens, opens, opens, opens, opens, @"none"];
+  MVCheck(@"places: Network's row says that it opens a window on every page once a device that runs was chosen", [said isEqual:want], [said componentsJoinedByString:@", then "]);
   [hub.room.window orderOut:nil];
 }
 
@@ -191,9 +201,9 @@ static NSView *_Nullable inkIn(NSView *view) {
   return nil;
 }
 
-/// With a device in the room, Network is that device's window, and the device stays; with none, a page to choose one on,
-/// whose choice opens it, or a file.
-static void checkNetwork(void) {
+/// Once a device was chosen, Network is that device's window: the device stays in the room, or comes back to it from a page
+/// that let it go.
+static void checkNetworkOpens(void) {
   MVHub *hub = hubOf(2, NSMakeSize(1240, 820));
   [hub choose:@"phone 1"];
   MVStage *stage = stageIn(hub, @"phone 1");
@@ -201,14 +211,27 @@ static void checkNetwork(void) {
   MVPump(0.3);
   MVCheck(@"places: Network opens the window of the device in the room, which stays there with its row chosen", networkStands(hub) && !hub.placeShown && [chosenIn(hub) isEqual:@"phone 1 / none"], chosenIn(hub));
   [stage handle:@"quit" message:@{}];
-  // none chosen, as AI Clients leaves it
   [hub goTo:@"AI Clients"];
   MVPump(0.3);
+  BOOL gone = !hub.chosenSerial;
+  [hub goTo:@"Network"];
+  MVPump(0.3);
+  BOOL back = [hub.chosenSerial isEqual:@"phone 1"] && !hub.placeShown;
+  stage = stageIn(hub, @"phone 1");
+  MVPump(0.3);
+  MVCheck(@"places: from a page that let the device go, Network has it back in the room and opens its window", gone && back && networkStands(hub), [NSString stringWithFormat:@"let go %d, back %d, %@", gone, back, chosenIn(hub)]);
+  [stage handle:@"quit" message:@{}];
+  [hub.room.window orderOut:nil];
+}
+
+/// With none chosen yet, a page to choose one on, whose choice opens its window, or a file.
+static void checkNetwork(void) {
+  MVHub *hub = hubOf(2, NSMakeSize(1240, 820));
   [hub goTo:@"Network"];
   MVPump(0.3);
   NSView *page = hub.placeShown;
   NSButton *first = MVFindControl(page, @"network:phone 0"), *file = MVFindControl(page, @"networkFile");
-  MVCheck(@"places: with none in the room Network is a page of the devices that run, and of a file", page && first && file && file.action == @selector(openDocument:) && [chosenIn(hub) isEqual:[@"none / " stringByAppendingString:MVWord(@"Network")]], [NSString stringWithFormat:@"%@, %@, %@", page.className, first.title, chosenIn(hub)]);
+  MVCheck(@"places: with none chosen yet Network is a page of the devices that run, and of a file", page && first && file && file.action == @selector(openDocument:) && [chosenIn(hub) isEqual:[@"none / " stringByAppendingString:MVWord(@"Network")]], [NSString stringWithFormat:@"%@, %@, %@", page.className, first.title, chosenIn(hub)]);
   NSMutableArray<NSString *> *bare = [NSMutableArray array];
   for (NSString *name in @[@"network:phone 0", @"networkFile"]) {
     NSView *row = page ? MVFindControl(page, name) : nil, *card = row;
@@ -228,15 +251,13 @@ static void checkNetwork(void) {
   [first performClick:nil];
   MVPump(0.2);
   BOOL chosen = [hub.chosenSerial isEqual:@"phone 0"] && !hub.placeShown;
-  stage = stageIn(hub, @"phone 0");
+  MVStage *stage = stageIn(hub, @"phone 0");
   MVPump(0.3);
   MVCheck(@"places: a device chosen there comes into the room, and its Network window with it", chosen && networkStands(hub), chosenIn(hub));
   // the one left stands in the room until the parent closes it: its window is not the one asked for
   MVWindow *left = [hub holder];
-  [hub goTo:@"AI Clients"];
+  [hub choose:@"phone 1"];
   [hub goTo:@"Network"];
-  MVPump(0.3);
-  [(NSButton *)MVFindControl(hub.placeShown, @"network:phone 1") performClick:nil];
   MVPump(0.2);
   BOOL early = left.inspector.networkWindow.isVisible;
   // no more does an act of the menu bar go to it: the one chosen is on its way, and the item says so
@@ -251,7 +272,6 @@ static void checkNetwork(void) {
   MVCheck(@"places: the window of a device just left is never opened for another", !early && networkStands(hub) && [hub.chosenSerial isEqual:@"phone 1"], [NSString stringWithFormat:@"the one left opened %d", early]);
   [stage handle:@"quit" message:@{}];
   [hub show:@{@"devices": @[MVHubDevice(@"iPhone 16e", @"simulator", @"stopped")]}];
-  [hub goTo:@"AI Clients"];
   [hub goTo:@"Network"];
   MVPump(0.3);
   NSButton *start = MVFindControl(hub.placeShown, @"network:iPhone 16e");
@@ -264,6 +284,7 @@ void MVCheckHubPlaceList(void) {
   checkOneChosen();
   checkOneStop();
   checkArrows();
+  checkNetworkOpens();
   checkNetwork();
   checkSaysWindow();
 }
