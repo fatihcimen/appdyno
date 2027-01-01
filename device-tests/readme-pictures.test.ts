@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { liveMirror } from '@appdyno/ops';
 import {
   decodePng,
+  must,
   viewerTestBinary,
   ViewerProcess,
   type ViewerMessage,
@@ -24,9 +25,10 @@ import { untilWithin } from './until.js';
  * and a device's own window, real and kept off every screen, on our own simulator (APPDYNO_PICTURES_SIM; never a
  * default) with the fixture and the shop example installed. Each goes into the folder APPDYNO_PICTURES names, with the
  * Mac's load as it was taken beside it; one taken over a load of 8 is taken again. APPDYNO_PICTURES_PART names what is
- * taken, comma between: `hub` (an AI client scrolls the shop's list, the Performance pane reading it), `checkout`
- * (the frames of the shop's checkout, and its calls with their times) and `windows` (the window in its light look with
- * the fixture's push on the home screen, then in its dark look with the push filled in its Send panel).
+ * taken, comma between: `hub` (the shop's checkout crashed under an AI client, and the window shows the screen as it was
+ * at the tap that did it, over the timeline's lanes), `checkout` (the frames of the same checkout, and its calls with
+ * their times) and `windows` (the window in its light look with the fixture's push on the home screen, then in its dark
+ * look with the push filled in its Send panel).
  * APPDYNO_HUB_LANGUAGE says the language. scripts/readme-pictures.mjs runs it and cuts what it takes.
  */
 const folder = process.env.APPDYNO_PICTURES ?? '';
@@ -39,10 +41,12 @@ const FIXTURE = 'dev.appdyno.fixture';
 const SHOP = 'dev.appdyno.shop';
 /** The 1-minute load a picture may be taken under: over it, the Mac's work shows in the readings. */
 const LOAD = 8;
-/** The load the hub's minute of scrolling begins under: a calm Mac, whose own work is not in the pane's readings. */
+/** The load the hub's checkout begins under: a calm Mac, whose own work is not in the timeline's readings. */
 const CALM = 2;
-/** What the strip under a device calls a client that gives no name. */
-const DRIVING: Record<string, string> = { en: 'An AI client', tr: 'Bir yapay zekâ istemcisi' };
+/** What the toolbar says while a past screen shows. */
+const PAST: Record<string, string> = { en: 'Past Screen', tr: 'Geçmiş Ekran' };
+/** How long a client that calls no more still has the strip under the device. */
+const LEFT_MS = 60_000;
 const PUSH = { title: 'Order 42 shipped', body: 'Arriving today', data: 'order=42' };
 const LIVE_MS = 180_000;
 /** A server's first call may first build its runner. */
@@ -155,6 +159,33 @@ describe.runIf(folder && udid && (parts.has('hub') || parts.has('checkout')))(
       );
     };
     const driving = () => v.sent.findLast((m) => m.op === 'agent')?.driving === true;
+    /** The timeline after an act on it, or as it stands. */
+    const line = async (act = 'read') => {
+      const from = v.told.length;
+      poke({ stage: udid, timeline: act });
+      const said = () =>
+        v.told.slice(from).flatMap((m) => (m.op === 'clicked' && m.line ? [m.line] : []))[0];
+      await until(`the timeline's ${act}`, () => said() !== undefined);
+      return must(said(), 'what the timeline says');
+    };
+    /** The shop's checkout from its list to its last tap, which ends the app, as a person would pace it. */
+    const checkout = async () => {
+      await agent.call('read_screen');
+      await quiet(1_200);
+      await agent.call('tap_screen', { selector: { text: 'Coffee beans' } });
+      await quiet(1_000);
+      for (let i = 0; i < 3; i++) {
+        await agent.call('tap_screen', { selector: { text: 'Add to cart' } });
+        await quiet(500);
+      }
+      await agent.call('tap_screen', { selector: { text: 'Cart (3)' } });
+      await quiet(1_000);
+      await agent.call('tap_screen', { selector: { text: 'Checkout' } });
+      await quiet(1_200);
+      const order = await agent.call('tap_screen', { selector: { text: 'Place order' } });
+      expect(order.text).toMatch(/^APP_NOT_RUNNING/);
+      expect(order.text).toContain('Fatal error: Index out of range');
+    };
 
     beforeAll(async () => {
       mkdirSync(folder, { recursive: true });
@@ -181,7 +212,7 @@ describe.runIf(folder && udid && (parts.has('hub') || parts.has('checkout')))(
       );
       poke({ id: udid });
       await until('the device live', () => v.told.some((m) => m.op === 'first'), LIVE_MS);
-      await tab('tabPerformance');
+      await tab('tabEvents');
     }, FIRST_MS);
 
     afterAll(async () => {
@@ -194,42 +225,27 @@ describe.runIf(folder && udid && (parts.has('hub') || parts.has('checkout')))(
     }, 120_000);
 
     it.runIf(parts.has('hub'))(
-      'is pictured with the shop live while the client scrolls it, and the Performance pane reading it',
+      'is pictured at the tap that took the shop down, as the screen was, over what led to it',
       async () => {
-        // the device's boot behind it and the Mac calm: the pane's last minute is of the scroll alone
+        // the device's boot behind it and the Mac calm: the lanes' readings are of the shop alone
         const calm = await underLoad(CALM, 25 * 60_000);
-        console.log(`hub-${language}: the scroll begins at a load of ${calm.toFixed(2)}`);
-        // an app of the person's own in front, which the pane reads: a system app's numbers it does not show
+        console.log(`hub-${language}: the checkout begins at a load of ${calm.toFixed(2)}`);
+        if (!(await line('toggle')).open) await line('toggle');
+        // an app of the person's own in front, whose numbers the lanes show: a system app's they do not
         await agent.call('launch_app', { app: SHOP, restart: true });
-        await quiet(2_000);
-        const scrolling = new AbortController();
-        const scroll = (async () => {
-          while (!scrolling.signal.aborted) {
-            await agent.call('swipe_screen', { direction: 'up' });
-            await agent.call('swipe_screen', { direction: 'down' });
-          }
-        })();
-        try {
-          await until('the client driving', driving, FIRST_MS);
-          // the pane's lines fill as it reads the moving picture, a minute of it
-          await quiet(70_000);
-          let words: string[] = [];
-          // who, over what it did last, in one part of the picture's words
-          const named = () => words.some((w) => w.startsWith(`${DRIVING[language] ?? ''}\n`));
-          for (let i = 0; i < 5 && !named(); i++) {
-            const from = v.sent.length;
-            await until('a call come back', () =>
-              v.sent.slice(from).some((m) => m.op === 'agent' && m.driving === true),
-            );
-            // past the strip's crossfade as it comes, 0.25 s
-            await quiet(400);
-            words = await picture(v, `hub-${language}`);
-          }
-          expect(named()).toBe(true);
-        } finally {
-          scrolling.abort();
-          await scroll;
-        }
+        await quiet(4_000);
+        await checkout();
+        await until('the client gone from the device', () => !driving(), LEFT_MS);
+        // the crash first, and a step on from it the tap that made it
+        let at = await line('previousProblem');
+        for (let i = 0; i < 3 && !at.says.includes('Place order'); i++) at = await line('previous');
+        expect(at.says).toContain('Place order');
+        await tab('timelineAll');
+        // past the card's own fade as it comes
+        await quiet(1_000);
+        const words = await picture(v, `hub-${language}`);
+        expect(words).toContain(PAST[language]);
+        expect(words.some((w) => w.includes('Place order'))).toBe(true);
       },
       FIRST_MS + 40 * 60_000,
     );
@@ -260,27 +276,13 @@ describe.runIf(folder && udid && (parts.has('hub') || parts.has('checkout')))(
         const started = Date.now();
         const loads = [loadavg()[0] ?? 0];
         await quiet(2_000);
-        await agent.call('read_screen');
-        await quiet(1_200);
-        await agent.call('tap_screen', { selector: { text: 'Coffee beans' } });
-        await quiet(1_000);
-        for (let i = 0; i < 3; i++) {
-          await agent.call('tap_screen', { selector: { text: 'Add to cart' } });
-          await quiet(500);
-        }
-        await agent.call('tap_screen', { selector: { text: 'Cart (3)' } });
-        await quiet(1_000);
-        await agent.call('tap_screen', { selector: { text: 'Checkout' } });
-        await quiet(1_200);
-        const order = await agent.call('tap_screen', { selector: { text: 'Place order' } });
+        await checkout();
         await quiet(6_000);
         filming.abort();
         await camera;
         loads.push(loadavg()[0] ?? 0);
         const run = { started, ended: Date.now(), loads, frames, calls: agent.calls };
         writeFileSync(join(film, 'run.json'), JSON.stringify(run, null, 1));
-        expect(order.text).toMatch(/^APP_NOT_RUNNING/);
-        expect(order.text).toContain('Fatal error: Index out of range');
         // the load the film was made under, the first and the last: over LOAD, it is made again
         expect(Math.max(...loads)).toBeLessThanOrEqual(LOAD);
       },
