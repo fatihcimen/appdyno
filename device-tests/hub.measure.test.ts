@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -15,7 +15,8 @@ import { untilWithin } from './until.js';
  * with the fixture installed and its test APK built: the device chosen in the sidebar, Start pressed by a real click,
  * the fixture's own cases run by `am instrument` as a person runs their tests elsewhere, then Stop. The run's page is
  * Open's, the app's log marks a span, and the cases had the device's UI automation: the one that takes it passed, and the
- * row started no agent of appdyno's. The window's own agent, started for the device shown, idles with none open.
+ * row started no agent of appdyno's. The window's own agent, started for the device shown, idles with none open. Before
+ * it, Run My Tests on a folder with a test that fails: the row names it, and Show the Step has the step in the Flow pane.
  */
 const serial = process.env.APPDYNO_ANDROID_SERIAL ?? '';
 const APP = 'dev.appdyno.fixture';
@@ -29,7 +30,15 @@ const TEST_APK = join(
 );
 const until = untilWithin(60_000);
 
-type Run = { name?: string; code?: number; text?: string; stopped?: boolean; file?: string };
+type Run = {
+  name?: string;
+  code?: number;
+  text?: string;
+  stopped?: boolean;
+  file?: string;
+  count?: unknown;
+  failures?: unknown[];
+};
 
 describe.runIf(serial)("the hub's Measure While I Test", () => {
   const told: ViewerMessage[] = [];
@@ -59,11 +68,11 @@ describe.runIf(serial)("the hub's Measure While I Test", () => {
       120_000,
     );
   };
-  const runs = (from: number) =>
+  const runs = (from: number, name = 'measure') =>
     sent
       .slice(from)
       .map((m) => (m.run ?? {}) as Run)
-      .filter((r) => r.name === 'measure');
+      .filter((r) => r.name === name);
   const agents = async () =>
     (await new Adb().exec(serial, 'ps -A -o PID,ARGS'))
       .split('\n')
@@ -116,6 +125,48 @@ describe.runIf(serial)("the hub's Measure While I Test", () => {
     if (page) rmSync(dirname(page), { recursive: true, force: true });
     rmSync(home, { recursive: true, force: true });
   }, 120_000);
+
+  it(
+    'names the test that failed in a run of Run My Tests, and shows its step on the device',
+    async () => {
+      const folder = join(home, 'my tests');
+      mkdirSync(folder);
+      const opens = `app ${APP}\nstop\nlaunch\nassert text="appdyno fixture"\n`;
+      writeFileSync(join(folder, 'opens.flow'), opens);
+      writeFileSync(join(folder, 'pays.flow'), `${opens}assert text="Paid" timeoutMs=2000\n`);
+      await live();
+      link.send({ op: 'poke', place: 'Tests' });
+      link.send({ op: 'poke', fill: APP, folder });
+      await click('testsRun');
+      const from = sent.length;
+      await click('run:flows');
+      const end = () => runs(from, 'flows').find((r) => typeof r.code === 'number');
+      await until('the run ended', () => end() !== undefined, RUN_MS);
+      const said = runs(from, 'flows')
+        .map((r) => r.text ?? '')
+        .join('');
+      console.log(said.slice(-1_500), JSON.stringify(end()));
+      expect(end(), said).toMatchObject({
+        code: 1,
+        count: { passed: 1, failed: 1, all: 2 },
+        failures: [{ name: 'pays', step: 4 }],
+      });
+      const asked = sent.length;
+      await click('step:flows:0');
+      type Shown = { run?: { state?: string }; file?: string; steps?: { ran?: string }[] };
+      const shown = () =>
+        sent
+          .slice(asked)
+          .map((m) => m as Shown)
+          .find((m) => m.run?.state === 'failed' && m.steps);
+      await until('the step in the Flow pane', () => shown() !== undefined, 120_000);
+      expect(shown()?.file).toBe(join(folder, 'pays.flow'));
+      expect(shown()?.steps?.map((st) => st.ran)).toEqual(['passed', 'passed', 'passed', 'failed']);
+      const file = end()?.file;
+      if (file) rmSync(dirname(file), { recursive: true, force: true });
+    },
+    RUN_MS * 2,
+  );
 
   it(
     'has the UI automation to itself where a goal is open there, begun with no app chosen',
