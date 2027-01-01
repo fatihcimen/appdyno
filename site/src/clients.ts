@@ -70,7 +70,7 @@ export const setupIn = (guide: string, name: string): Setup => {
   );
   const add = codes.find((code) => / mcp add /.test(code));
   const file = codes.find((code) => code.startsWith('~/'));
-  const check = codes.find((code) => / mcp list$/.test(code));
+  const check = codes.find((code) => / mcp list$|^MCP: List Servers$/.test(code));
   const named = { name: heading, anchor: anchorOf(heading) };
   if (check && add) return { ...named, add, check };
   if (check && text && file) return { ...named, file, text, check };

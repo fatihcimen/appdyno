@@ -190,12 +190,21 @@ Bu iki süre önemlidir. Varsayılanları 10 ve 60 saniyedir, oysa ilk çalışt
 
 ### Cursor
 
-1. `appdyno install` çalıştırın ya da girdiyi `~/.cursor/mcp.json` dosyasında `mcpServers` altına ekleyin.
-2. Kontrol: Cursor'ın Output panelinde (Cmd-Shift-U) MCP Logs'u seçin.
+1. `appdyno install` çalıştırın ya da `~/.cursor/mcp.json` dosyasına şunu ekleyin:
+
+   ```json
+   {
+     "mcpServers": {
+       "appdyno": { "command": "npx", "args": ["-y", "appdyno", "mcp"] }
+     }
+   }
+   ```
+
+2. Kontrol: Cursor'ın Output panelinde (Cmd-Shift-U) MCP Logs'u seçin. Terminalde `cursor-agent mcp enable appdyno` ona bir kez izin verir, `cursor-agent mcp list` de `ready` der.
 
 ### VS Code
 
-1. `appdyno install` çalıştırın. Elle yapmak için komut paletinden "MCP: Open User Configuration" açıp şunu ekleyin. Burada anahtar `servers`, ayrıca `type` da gerekir:
+1. `appdyno install` çalıştırın. Elle yapmak için komut paletinden "MCP: Open User Configuration" açın; bu, `~/Library/Application Support/Code/User/mcp.json` dosyasını açar. Şunu ekleyin. Burada anahtar `servers`, ayrıca `type` da gerekir:
 
    ```json
    {
@@ -206,7 +215,7 @@ Bu iki süre önemlidir. Varsayılanları 10 ve 60 saniyedir, oysa ilk çalışt
    ```
 
 2. Sunucuya güvenip güvenmediğinizi soran uyarıyı onaylayın.
-3. Kontrol: Chat: Open Customizations, sonra MCP Servers.
+3. Kontrol: komut paletinde `MCP: List Servers`, ya da Chat: Open Customizations, sonra MCP Servers.
 
 VS Code, açtığınız klasörün kökündeki bir `.mcp.json` dosyasının sunucularını da başlatır. Sohbetinde Copilot seçiliyken [GitHub Copilot](#github-copilot) dosyasına bakar.
 
@@ -447,23 +456,28 @@ Yapay Zekâ İstemcileri'ndeki Ekle ve Güncelle bunu Dock'tan açılan bir iste
 
 ## Neyle denendi
 
-macOS'ta, geçici bir ev klasörüyle, npm'den kurulan appdyno 1.7.1 ile, istemciler de npm'den onun yanına kurulup hiçbir hesaba giriş yapılmadan, bütün cihazlar `--allow-devices` ile dışarıda bırakılarak, 2026-12-31 günü:
+macOS'ta, geçici bir ev klasörüyle, npm ile kurulan appdyno 1.8.0 ile, istemciler de onun yanına kurulup hiçbir hesaba giriş yapılmadan, bütün cihazlar `--allow-devices` ile dışarıda bırakılarak, 2027-01-01 günü:
 
-| denenen                                                                    | sonuç                                                                                                                     |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| listedeki her istemci için `appdyno install`                               | her dosya yazıldı; ikinci kez: hepsi "already right"                                                                      |
-| Claude Code 2.1.358, stdio ve HTTP, `claude mcp list` ile                  | iki yoldan da bağlandı; yanlış token 401 ile, ikinci istemci 409 ile reddedildi                                           |
-| Gemini CLI 0.74.1, opencode 1.19.6, kendi `mcp list` komutlarıyla          | bağlandı; Gemini CLI, klasörüne güvenildikten sonra                                                                       |
-| Codex CLI 0.180.0, `codex mcp list` ve uygulama sunucusuyla                | dosyasını okuyup appdyno'yu listeledi; uygulama sunucusunun `mcpServerStatus/list` çağrısı bağlandı ve 29 aracı listeledi |
-| Cline CLI 3.0.77, `cline config --json` ile                                | dosyasını okuyup appdyno'yu listeledi; bağlanmadı, çünkü giriş yapılmadan oturum başlatmıyor                              |
-| MCP Inspector 2.21.0 komut satırı, stdio ve token adreste olmak üzere HTTP | iki yoldan da 29 aracı listeledi, HTTP üzerinden `list_devices` çağırdı                                                   |
+| denenen                                                                               | sonuç                                                                                                                     |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| listedeki her istemci için `appdyno install`                                          | her dosya yazıldı; ikinci kez: hepsi "already right"                                                                      |
+| Claude Code 2.1.358, stdio ve HTTP, `claude mcp list` ile                             | iki yoldan da bağlandı; yanlış token 401 ile, ikinci istemci 409 ile reddedildi                                           |
+| Gemini CLI 0.74.1, opencode 1.19.6, kendi `mcp list` komutlarıyla                     | bağlandı; Gemini CLI, klasörüne güvenildikten sonra                                                                       |
+| Codex CLI 0.180.0, `codex mcp list` ve uygulama sunucusuyla                           | dosyasını okuyup appdyno'yu listeledi; uygulama sunucusunun `mcpServerStatus/list` çağrısı bağlandı ve 29 aracı listeledi |
+| Cline CLI 3.0.77, `cline config --json` ile                                           | dosyasını okuyup appdyno'yu listeledi; bağlanmadı, çünkü giriş yapılmadan oturum başlatmıyor                              |
+| Cursor CLI 2026.12.29-c9d2c23, `cursor-agent mcp list-tools` ile                      | `cursor-agent mcp enable` ona izin verdikten sonra bağlandı ve 29 aracı listeledi                                         |
+| VS Code 1.139.1, kendi uygulaması, ayrı ayarlarla, bir deneme eklentisinin sormasıyla | onu kendi dosyasından başlattı, 29 aracı listeledi ve `list_devices` çağırdı                                              |
+| GitHub Copilot CLI 1.0.129, `copilot mcp get` ile                                     | dosyasını okuyup appdyno'yu listeledi; bağlanmadı, çünkü giriş yapılmadan oturum başlatmıyor                              |
+| MCP Inspector 2.21.0 komut satırı, stdio ve token adreste olmak üzere HTTP            | iki yoldan da 29 aracı listeledi, HTTP üzerinden `list_devices` çağırdı                                                   |
 
-Yeni bir kurulum ilk ekranını sunucusu başladıktan sonra okudu: iPhone 17 Pro simulator (iOS 27.2) 1,7 sn, sonraki okuma 26 ms; API 37 emulator 1,2 sn, sonraki okuma 31 ms.
+Yeni bir kurulum ilk ekranını sunucusu başladıktan sonra okudu: iPhone 17 Pro simulator (iOS 27.2) 1,4 sn, sonraki okuma 44 ms; API 37 emulator 1,3 sn, sonraki okuma 16 ms.
 
-Bunların hiçbirinde bir model çağrılmadı. Claude Code, Gemini CLI ve opencode kendi `mcp list` komutlarıyla soruldu; bu komut Connected der, araç sayısı vermez. Codex CLI'ın, yardım metninde deneysel denen uygulama sunucusuna ise bir betik, hesap olmadan, sunucunun kendi JSON-RPC'siyle sordu; bu, Codex CLI 0.166.0'ın dosyasını okuduğu ve daha ileri gidilmediği 2026-11-04'te denenmemişti. Bir Codex ya da Cline oturumu giriş ister; hiçbiri başlatılmadı.
+Bunların hiçbirinde bir model çağrılmadı. Claude Code, Gemini CLI ve opencode kendi `mcp list` komutlarıyla soruldu; bu komut Connected der, araç sayısı vermez. Codex CLI'ın, yardım metninde deneysel denen uygulama sunucusuna ise bir betik, hesap olmadan, sunucunun kendi JSON-RPC'siyle sordu; bu, Codex CLI 0.166.0'ın dosyasını okuduğu ve daha ileri gidilmediği 2026-11-04'te denenmemişti. Bir Codex, Cline, Cursor ya da Copilot oturumu giriş ister; hiçbiri başlatılmadı.
 
-Yapay Zekâ İstemcileri'nin bir istemcinin çağırdığını bilmesini sağlayan `clientInfo` adı, 2026-12-07'de HTTP sunucusunun her istemcinin isteği için tuttuğu kendi kaydından okundu: Claude Code 2.1.333 `claude-code`, opencode 1.19.6 `opencode`, Codex CLI 0.174.0 `codex-mcp-client`, MCP Inspector 2.18.0 komut satırı da `inspector-cli` diyor. Gemini CLI 0.72.0'ın `mcp list` komutu, o denetimin adı olan `mcp-test-client` diyor; bir oturumunun ne dediği burada görülmedi. Diğer istemciler için `packages/cli/src/clients.ts` içindeki kalıp, gönderdiği bilinen addan gelir ve burada görülmedi. Biri yanlışsa o istemci verdiği adla kendi satırında görünür, başkasının yerine asla Bağlı denmez.
+`appdyno install --project` dosyaları 2027-01-01'de aynı biçimde, kendilerine ait bir depoda okundu: Claude Code, klasörüne güvenilip sunucuya izin verildikten sonra; Cursor CLI, sunucuya izin verildikten sonra; VS Code ise `.vscode/mcp.json` olmadan, yalnızca `.mcp.json` ile bağlandı. GitHub Copilot CLI onu, güvenmesi söylenen bir klasörde listeledi.
+
+Yapay Zekâ İstemcileri'nin bir istemcinin çağırdığını bilmesini sağlayan `clientInfo` adı, 2026-12-07'de HTTP sunucusunun her istemcinin isteği için tuttuğu kendi kaydından okundu: Claude Code 2.1.333 `claude-code`, opencode 1.19.6 `opencode`, Codex CLI 0.174.0 `codex-mcp-client`, MCP Inspector 2.18.0 komut satırı da `inspector-cli` diyor. Gemini CLI 0.72.0'ın `mcp list` komutu, o denetimin adı olan `mcp-test-client` diyor; bir oturumunun ne dediği burada görülmedi. VS Code, 2027-01-01'de kendi yaptığı bir çağrıda görüldüğü gibi, `Visual Studio Code` diyor. Diğer istemciler için `packages/cli/src/clients.ts` içindeki kalıp, gönderdiği bilinen addan gelir ve burada görülmedi. Biri yanlışsa o istemci verdiği adla kendi satırında görünür, başkasının yerine asla Bağlı denmez.
 
 Claude Code 2.1.319 bir aracın yapılandırılmış yanıtını görselleriyle birlikte bütünüyle, bir reddi de kodu ve ipucuyla gösterir. Bu, 2026-11-08 ve 2026-11-09'da arayüzsüz akışından (`claude -p`), iOS 27.2'li bir iPhone 17 Pro simulator'ında ve bir API 34 emulator'ında okundu.
 
-Hesap, lisans ya da pencere gerektirdiği için denenmeyenler: ChatGPT uygulaması ve web sürümü, Claude Desktop ve web'deki Claude, Secure MCP Tunnel, herkese açık herhangi bir tünel, bir Codex ya da Cline oturumu, Cursor, VS Code, Devin Desktop, Antigravity ve Zed'den bağlantı. Buradaki adımlar kendi belgelerinden alındı. `scripts/check-mcpb.mjs` masaüstü eklentisini açar ve sunucusunu manifest dosyasının dediği gibi stdio üzerinden, form boşken ve doluyken çalıştırır; dosyayı uygulamada açmak, formu ve uygulamadan ilk çağrı denenmedi. Ücretsiz Apple kimliğiyle imzalama da denenmedi.
+Hesap, lisans ya da pencere gerektirdiği için denenmeyenler: ChatGPT uygulaması ve web sürümü, Claude Desktop ve web'deki Claude, Secure MCP Tunnel, herkese açık herhangi bir tünel, bir Codex, Cline, Cursor ya da Copilot oturumu, Devin Desktop, Antigravity ve Zed'den bağlantı. Buradaki adımlar kendi belgelerinden alındı. `scripts/check-mcpb.mjs` masaüstü eklentisini açar ve sunucusunu manifest dosyasının dediği gibi stdio üzerinden, form boşken ve doluyken çalıştırır; dosyayı uygulamada açmak, formu ve uygulamadan ilk çağrı denenmedi. Ücretsiz Apple kimliğiyle imzalama da denenmedi.

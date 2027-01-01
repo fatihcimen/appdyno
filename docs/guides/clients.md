@@ -190,12 +190,21 @@ The two times matter. Their defaults are 10 and 60 seconds, and a first run or a
 
 ### Cursor
 
-1. Run `appdyno install`, or add the entry under `mcpServers` in `~/.cursor/mcp.json`.
-2. Check: in Cursor's Output panel (Cmd-Shift-U), choose MCP Logs.
+1. Run `appdyno install`, or add this to `~/.cursor/mcp.json`:
+
+   ```json
+   {
+     "mcpServers": {
+       "appdyno": { "command": "npx", "args": ["-y", "appdyno", "mcp"] }
+     }
+   }
+   ```
+
+2. Check: in Cursor's Output panel (Cmd-Shift-U), choose MCP Logs. In a terminal, `cursor-agent mcp enable appdyno` approves it once, and `cursor-agent mcp list` says `ready`.
 
 ### VS Code
 
-1. Run `appdyno install`. By hand, run "MCP: Open User Configuration" from the command palette and add this. Note the key is `servers` here, and it needs `type`:
+1. Run `appdyno install`. By hand, run "MCP: Open User Configuration" from the command palette, which opens `~/Library/Application Support/Code/User/mcp.json`, and add this. Note the key is `servers` here, and it needs `type`:
 
    ```json
    {
@@ -206,7 +215,7 @@ The two times matter. Their defaults are 10 and 60 seconds, and a first run or a
    ```
 
 2. Accept the prompt that asks whether you trust the server.
-3. Check: Chat: Open Customizations, then MCP Servers.
+3. Check: `MCP: List Servers` in the command palette, or Chat: Open Customizations, then MCP Servers.
 
 VS Code also starts the servers in a `.mcp.json` at the root of the folder you open. With Copilot chosen in its chat, it goes by the file of [GitHub Copilot](#github-copilot).
 
@@ -447,7 +456,7 @@ Add and Update in AI Clients do this for a client opened from the Dock, from the
 
 ## What this was tried on
 
-On macOS with a temporary home folder, with appdyno 1.7.1 installed from npm, the clients installed from npm beside it and signed in to nothing, and every device shut out by `--allow-devices`, on 2026-12-31:
+On macOS with a temporary home folder, with appdyno 1.8.0 installed by npm, the clients installed beside it and signed in to nothing, and every device shut out by `--allow-devices`, on 2027-01-01:
 
 | tried                                                                             | result                                                                                                      |
 | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -456,14 +465,19 @@ On macOS with a temporary home folder, with appdyno 1.7.1 installed from npm, th
 | Gemini CLI 0.74.1, opencode 1.19.6, by their own `mcp list`                       | connected, Gemini CLI once its folder was trusted                                                           |
 | Codex CLI 0.180.0, by `codex mcp list` and its app server                         | read its file and listed appdyno; the app server's `mcpServerStatus/list` connected and listed the 29 tools |
 | Cline CLI 3.0.77, by `cline config --json`                                        | read its file and listed appdyno; not connected, as it starts no session before a sign-in                   |
+| Cursor CLI 2026.12.29-c9d2c23, by `cursor-agent mcp list-tools`                   | connected once `cursor-agent mcp enable` had approved it, and listed the 29 tools                           |
+| VS Code 1.139.1, its own app with settings of its own, asked by a test extension  | started it from its file, listed the 29 tools and called `list_devices`                                     |
+| GitHub Copilot CLI 1.0.129, by `copilot mcp get`                                  | read its file and listed appdyno; not connected, as it starts no session before a sign-in                   |
 | MCP Inspector 2.21.0's command line, stdio and HTTP with the token in the address | listed the 29 tools both ways, and called `list_devices` over HTTP                                          |
 
-A new install read its first screen 1.7 s after its server started on an iPhone 17 Pro simulator (iOS 27.2), and the next in 26 ms; 1.2 s after on an API 37 emulator, and the next in 31 ms.
+A new install read its first screen 1.4 s after its server started on an iPhone 17 Pro simulator (iOS 27.2), and the next in 44 ms; 1.3 s after on an API 37 emulator, and the next in 16 ms.
 
-No model was called in any of these. Claude Code, Gemini CLI and opencode were asked by their own `mcp list`, which says Connected and gives no count of tools. Codex CLI's app server, which its help calls experimental, was asked over its own JSON-RPC by a script, with no account; this was not tried on 2026-11-04, when Codex CLI 0.166.0 read its file and was taken no further. A session of Codex or of Cline needs a sign-in, and none was started.
+No model was called in any of these. Claude Code, Gemini CLI and opencode were asked by their own `mcp list`, which says Connected and gives no count of tools. Codex CLI's app server, which its help calls experimental, was asked over its own JSON-RPC by a script, with no account; this was not tried on 2026-11-04, when Codex CLI 0.166.0 read its file and was taken no further. A session of Codex, Cline, Cursor or Copilot needs a sign-in, and none was started.
 
-What each client calls itself in `clientInfo`, which is how AI Clients knows it has called, was read from the HTTP server's own log of each client's request on 2026-12-07: Claude Code 2.1.333 says `claude-code`, opencode 1.19.6 `opencode`, Codex CLI 0.174.0 `codex-mcp-client` and MCP Inspector 2.18.0's command line `inspector-cli`. Gemini CLI 0.72.0's `mcp list` says `mcp-test-client`, the name of that check, and what a session of it says has not been seen here. For every other client the pattern in `packages/cli/src/clients.ts` comes from what it is known to send, and has not been seen here. If one is wrong, that client shows as a row of its own under the name it gave, and is never called Connected in another's place.
+The files of `appdyno install --project` were read the same way on 2027-01-01, in a repository of their own: Claude Code connected once its folder was trusted and the server approved, Cursor CLI once the server was approved, and VS Code without `.vscode/mcp.json`, from `.mcp.json` alone. GitHub Copilot CLI listed it in a folder it was told to trust.
+
+What each client calls itself in `clientInfo`, which is how AI Clients knows it has called, was read from the HTTP server's own log of each client's request on 2026-12-07: Claude Code 2.1.333 says `claude-code`, opencode 1.19.6 `opencode`, Codex CLI 0.174.0 `codex-mcp-client` and MCP Inspector 2.18.0's command line `inspector-cli`. Gemini CLI 0.72.0's `mcp list` says `mcp-test-client`, the name of that check, and what a session of it says has not been seen here. VS Code says `Visual Studio Code`, seen on 2027-01-01 in a call of its own. For every other client the pattern in `packages/cli/src/clients.ts` comes from what it is known to send, and has not been seen here. If one is wrong, that client shows as a row of its own under the name it gave, and is never called Connected in another's place.
 
 Claude Code 2.1.319 shows a tool's structured answer whole, with its images, and a refusal's code and hint. This was read from its headless stream (`claude -p`) on 2026-11-08 and 2026-11-09, on an iPhone 17 Pro simulator with iOS 27.2 and an API 34 emulator.
 
-Not tried, as each needs an account, a licence or a window: the ChatGPT app and web, Claude Desktop and Claude on the web, Secure MCP Tunnel, any public tunnel, a session of Codex or Cline, a connection from Cursor, VS Code, Devin Desktop, Antigravity and Zed. Their steps here are from their own documentation. `scripts/check-mcpb.mjs` unpacks the desktop extension and runs its server over stdio as its manifest says, with the form empty and filled in; opening the file in the app, its form and a first call from it were not tried. A free Apple ID's signing has not been tried either.
+Not tried, as each needs an account, a licence or a window: the ChatGPT app and web, Claude Desktop and Claude on the web, Secure MCP Tunnel, any public tunnel, a session of Codex, Cline, Cursor or Copilot, a connection from Devin Desktop, Antigravity and Zed. Their steps here are from their own documentation. `scripts/check-mcpb.mjs` unpacks the desktop extension and runs its server over stdio as its manifest says, with the form empty and filled in; opening the file in the app, its form and a first call from it were not tried. A free Apple ID's signing has not been tried either.

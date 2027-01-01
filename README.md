@@ -105,11 +105,11 @@ An iPhone's live picture is experimental: it rests on undocumented Apple service
 
 Works with any MCP client that starts a local server. How each one stands:
 
-|                               | clients                                                                                                       | what was done                                                                                                                         |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| **Tested**                    | Claude Code, Gemini CLI, opencode, Codex                                                                      | connected to appdyno 1.7.1 on 2026-12-31, no model called: Claude Code 2.1.358, Gemini CLI 0.74.1, opencode 1.19.6, Codex CLI 0.180.0 |
-| **Set up, not yet connected** | Cline                                                                                                         | Cline CLI 3.0.77 read its file and listed appdyno; it connects only after a sign-in                                                   |
-| **Should work**               | Claude Desktop, ChatGPT, Cursor, VS Code, GitHub Copilot, Devin Desktop (formerly Windsurf), Antigravity, Zed | not tried: each needs an account, a licence or a window                                                                               |
+|                               | clients                                                                      | what was done                                                                                                                                                                         |
+| ----------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Tested**                    | Claude Code, Gemini CLI, opencode, Codex, Cursor, VS Code                    | connected to appdyno 1.8.0 on 2027-01-01, no model called: Claude Code 2.1.358, Gemini CLI 0.74.1, opencode 1.19.6, Codex CLI 0.180.0, Cursor CLI 2026.12.29-c9d2c23, VS Code 1.139.1 |
+| **Set up, not yet connected** | Cline, GitHub Copilot                                                        | Cline CLI 3.0.77 and GitHub Copilot CLI 1.0.129 read their files and listed appdyno; they connect only after a sign-in                                                                |
+| **Should work**               | Claude Desktop, ChatGPT, Devin Desktop (formerly Windsurf), Antigravity, Zed | not tried: each needs an account, a licence or a window                                                                                                                               |
 
 [Connecting a client](https://appdyno.dev/docs/guides/clients/) has the steps for each, and what was run.
 

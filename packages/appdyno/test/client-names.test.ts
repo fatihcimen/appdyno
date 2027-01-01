@@ -18,6 +18,7 @@ const CLIENT_DATA = [
   'docs/guides/team.tr.md',
   'docs/reference/clients-tried.json',
   'scripts/try-clients.mjs',
+  'scripts/try-vscode.mjs',
   'README.md',
   'README.tr.md',
   'packages/appdyno/package.json',

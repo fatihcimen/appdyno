@@ -22,7 +22,7 @@ The check stops a tag nobody ran on devices, and one whose run was of other code
 
 ### Once it is out
 
-`node scripts/try-clients.mjs --ios <udid> --android <serial>` connects each MCP client that needs no account to the release npm now has, on an empty home folder with every device shut out. Then it times how long that install takes to read its first screen on the simulator and the emulator named.
+`node scripts/try-clients.mjs --ios <udid> --android <serial>` connects each MCP client that needs no account to the release npm now has, on an empty home folder with every device shut out. An editor among them has to be installed on the Mac: it opens behind the other windows with settings of its own, and a test extension calls a tool. Then it times how long that install takes to read its first screen on the simulator and the emulator named.
 
 Only if all of it does what the pages say does it write the versions, the times and the day into the README's table, the [clients guide](../guides/clients.md#what-this-was-tried-on) and `docs/reference/clients-tried.json`. A test holds the pages to that file.
 

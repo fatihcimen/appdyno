@@ -20,6 +20,12 @@ const GUIDE = [
   '### Other',
   '1. Run `appdyno install`, or `other mcp add appdyno npx -y appdyno mcp`. It keeps `~/.other/settings.json`.',
   '2. Check: `other mcp list`.',
+  '### Other Editor',
+  '1. Run `appdyno install`, or add this to `~/Other Editor/mcp.json`:',
+  '   ```json',
+  '   {}',
+  '   ```',
+  '2. Check: `MCP: List Servers` in its palette.',
   '### Other Desktop',
   '1. Run `appdyno install`.',
   '## Further on',
@@ -39,6 +45,7 @@ test("a client's setup is its guide section's command, or its file and what goes
     add: 'other mcp add appdyno npx -y appdyno mcp',
     check: 'other mcp list',
   });
+  assert.equal(setupIn(GUIDE, 'Other Editor').check, 'MCP: List Servers');
   // a section gone, or one with no check, stops the build
   assert.throws(() => setupIn(GUIDE, 'Gone'), /no section for Gone/);
   assert.throws(() => setupIn(GUIDE, 'Other Desktop'), /no command and check/);

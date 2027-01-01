@@ -5,7 +5,7 @@ export const tr: StartWords = {
   title: 'appdyno kurulumu: MCP sunucusu, komut satırı, Mac uygulaması',
   crumb: 'Başlayın',
   description:
-    'appdyno’yu {names} için, komut satırı, TypeScript kütüphanesi ya da Mac uygulaması olarak kurun ve bir cihaz hazırlayın.',
+    'appdyno’yu {names}, komut satırı, TypeScript ya da Mac uygulaması için kurun, sonra bir cihaz hazırlayın.',
   heading: 'Başlayın',
   sub: 'Üç adım, birkaç dakika. Node 22 ya da üzeri kurulu bir Mac (yalnızca Android için Linux da olur) ve bir cihaz gerekir.',
   other: 'Yapay zekâ istemcisi olmadan',

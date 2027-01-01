@@ -1,6 +1,6 @@
 {
-  "appdyno": "1.7.1",
-  "on": "2026-12-31",
+  "appdyno": "1.8.0",
+  "on": "2027-01-01",
   "tools": 29,
   "clients": {
     "Claude Code": "2.1.358",
@@ -8,18 +8,21 @@
     "opencode": "1.19.6",
     "Codex CLI": "0.180.0",
     "Cline CLI": "3.0.77",
-    "MCP Inspector": "2.21.0"
+    "GitHub Copilot CLI": "1.0.129",
+    "MCP Inspector": "2.21.0",
+    "Cursor CLI": "2026.12.29-c9d2c23",
+    "VS Code": "1.139.1"
   },
   "reads": [
     {
       "device": "iPhone 17 Pro simulator (iOS 27.2)",
-      "first": 1713,
-      "next": 26
+      "first": 1355,
+      "next": 44
     },
     {
       "device": "API 37 emulator",
-      "first": 1213,
-      "next": 31
+      "first": 1338,
+      "next": 16
     }
   ]
 }

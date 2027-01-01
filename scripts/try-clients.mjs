@@ -2,11 +2,21 @@
 // Connects each MCP client that needs no account to a published appdyno, and tells the README and the guide of it. All on
 // an empty home of its own: the clients and appdyno from npm, signed in to nothing, no model called and every device shut
 // out. Then that install reads the screen of the two devices named, a simulator and an emulator that are up, and the
-// first read is timed. Nothing is written unless every client did what those pages say of it:
+// first read is timed. VS Code is this Mac's own app, with settings of its own, and Cursor's command line comes from its
+// maker's installer, under the empty home. Nothing is written unless every client did what those pages say of it:
 //   pnpm build && node scripts/try-clients.mjs --ios <udid> --android <serial> [--appdyno <version>] [--keep]
-// `--keep` leaves the home where it was made, to look into.
+// `--keep` leaves the home where it was made, to look into. `--appdyno` takes a package not yet published too, as npm does:
+// `file:/path/appdyno-1.8.0.tgz`.
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { createServer } from 'node:net';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -19,6 +29,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { CLIENTS } from '@appdyno/cli';
 import { keep } from './clients-tried.mjs';
 import { stopRunner } from './stop-runner.mjs';
+import { askVSCode } from './try-vscode.mjs';
 
 const { values: flags } = parseArgs({
   options: {
@@ -51,6 +62,7 @@ const TRIED = /** @type {const} */ ({
   opencode: ['opencode-ai', 'opencode'],
   'Codex CLI': ['@openai/codex', 'codex'],
   'Cline CLI': ['cline', 'cline'],
+  'GitHub Copilot CLI': ['@github/copilot', 'copilot'],
   'MCP Inspector': ['@modelcontextprotocol/inspector', 'mcp-inspector'],
 });
 /** Where each client `appdyno install` knows keeps its settings, but one whose file is its own to begin. */
@@ -66,9 +78,13 @@ const env = {
   HOME: home,
   TMPDIR: join(temp, 'tmp'),
   // no pnpm, no adb and no client of this Mac's own
-  PATH: [join(prefix, 'node_modules/.bin'), dirname(process.execPath), '/usr/bin', '/bin'].join(
-    ':',
-  ),
+  PATH: [
+    join(prefix, 'node_modules/.bin'),
+    join(home, '.local/bin'),
+    dirname(process.execPath),
+    '/usr/bin',
+    '/bin',
+  ].join(':'),
   APPDYNO_ALLOW_DEVICES: '^none$',
   APPDYNO_HTTP_TOKEN: TOKEN,
   // what each client sends of its own use stays off
@@ -77,6 +93,7 @@ const env = {
   CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
   GEMINI_TELEMETRY_ENABLED: 'false',
   OPENCODE_DISABLE_AUTOUPDATE: '1',
+  COPILOT_AUTO_UPDATE: 'false',
   DO_NOT_TRACK: '1',
   CI: '1',
 };
@@ -145,6 +162,17 @@ function codexTools() {
     const clientInfo = { name: 'try-clients', title: 'try-clients', version: '1' };
     send({ id: 1, method: 'initialize', params: { clientInfo } });
   }).finally(() => server.kill());
+}
+
+/** Cursor's command line, which is not on npm, put under the run's own home by its maker's installer: its version. */
+async function cursorCli() {
+  const script = join(temp, 'cursor-install.sh');
+  const answer = await fetch('https://cursor.com/install');
+  if (!answer.ok) throw new Error(`Cursor's installer: ${answer.status}`);
+  writeFileSync(script, await answer.text());
+  const { status, text } = said('/bin/bash', [script]);
+  if (status !== 0) throw new Error(`Cursor's installer: ${text.slice(-500)}`);
+  return said('cursor-agent', ['--version']).text.trim();
 }
 
 /** What this Mac's own tool says, with its own settings. @param {string} cmd @param {string[]} args */
@@ -225,6 +253,9 @@ const asked = (url, token) =>
   );
 
 try {
+  // what the clients start by npx is the package of this folder, where that is not on npm yet
+  if (flags.appdyno.includes(':'))
+    symlinkSync(join(prefix, 'node_modules'), join(project, 'node_modules'));
   const packages = Object.values(TRIED).map(([name]) => `${name}@latest`);
   const npm = said('npm', ['install', '--prefix', prefix, `appdyno@${flags.appdyno}`, ...packages]);
   if (npm.status !== 0) throw new Error(`npm install: ${npm.text.slice(-2_000)}`);
@@ -267,6 +298,23 @@ try {
   const tools = await codexTools();
   await step('Codex CLI by its app server', () => tools > 0);
   await step('Cline CLI reads its file', says('cline', ['config', '--json'], /appdyno/));
+  await step(
+    'GitHub Copilot CLI reads its file',
+    says('copilot', ['mcp', 'get', 'appdyno'], /Status: Enabled/),
+  );
+  const cursor = await cursorCli();
+  said('cursor-agent', ['mcp', 'enable', 'appdyno']);
+  await step(
+    'Cursor by its command line',
+    says('cursor-agent', ['mcp', 'list-tools', 'appdyno'], new RegExp(`\\(${tools}\\)`)),
+  );
+  const code = await askVSCode({ temp, home, project, env });
+  await step(
+    'VS Code, and a call from it',
+    () =>
+      (code.tools.length === tools && code.answer?.includes('not allowed on this server')) ||
+      JSON.stringify(code),
+  );
   const inspect = (/** @type {string[]} */ ...args) =>
     said('mcp-inspector', ['--cli', ...args]).text;
   await step('MCP Inspector over stdio', () => {
@@ -330,9 +378,11 @@ try {
     await firstRead(android, emulatorName(android)),
   ];
 
-  const clients = Object.fromEntries(
-    Object.entries(TRIED).map(([name, [pkg]]) => [name, versionOf(pkg)]),
-  );
+  const clients = {
+    ...Object.fromEntries(Object.entries(TRIED).map(([name, [pkg]]) => [name, versionOf(pkg)])),
+    'Cursor CLI': cursor,
+    'VS Code': code.version,
+  };
   keep({ appdyno, on: new Date().toISOString().slice(0, 10), tools, clients, reads });
   console.log('the README and the guide say this run: read them, then commit them with the record');
 } finally {

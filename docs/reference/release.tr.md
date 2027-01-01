@@ -22,7 +22,7 @@ Denetim, kimsenin cihazlarda çalıştırmadığı bir tag'i ve çalıştırmas�
 
 ### Sürüm çıktıktan sonra
 
-`node scripts/try-clients.mjs --ios <udid> --android <serial>`, hesap istemeyen her MCP istemcisini npm'deki yeni sürüme, boş bir ev klasöründe ve bütün cihazlar dışarıda bırakılmış olarak bağlar. Ardından bu kurulumun, adı verilen simulator'da ve emulator'da ilk ekranını ne kadar sürede okuduğunu ölçer.
+`node scripts/try-clients.mjs --ios <udid> --android <serial>`, hesap istemeyen her MCP istemcisini npm'deki yeni sürüme, boş bir ev klasöründe ve bütün cihazlar dışarıda bırakılmış olarak bağlar. İçlerinden bir editörün Mac'te kurulu olması gerekir: kendi ayarlarıyla öteki pencerelerin arkasında açılır ve bir deneme eklentisi bir araç çağırır. Ardından bu kurulumun, adı verilen simulator'da ve emulator'da ilk ekranını ne kadar sürede okuduğunu ölçer.
 
 Ancak hepsi sayfaların söylediğini yaparsa sürümleri, süreleri ve günü README'nin tablosuna, [istemciler kılavuzuna](../guides/clients.tr.md#neyle-denendi) ve `docs/reference/clients-tried.json` dosyasına yazar. Sayfaları bu dosyaya bir test bağlı tutar.
 
