@@ -23,6 +23,7 @@
 #import "HubParts.h"
 #import "HubPrompts.h"
 #import "HubServer.h"
+#import "Label.h"
 #import "Lighter.h"
 #import "List.h"
 #import "LogText.h"

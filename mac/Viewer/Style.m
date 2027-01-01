@@ -142,7 +142,7 @@ NSColor *MVOnBlack(NSColor *color) {
   return fixedIn([NSAppearance appearanceNamed:NSAppearanceNameDarkAqua], color);
 }
 
-static void dress(NSTextField *field, MVStyle style) {
+static void dress(MVLabel *field, MVStyle style) {
   const struct {
     CGFloat size;
     NSFontWeight weight;
@@ -159,10 +159,11 @@ static void dress(NSTextField *field, MVStyle style) {
   };
   field.font = [NSFont systemFontOfSize:kStyles[style].size weight:kStyles[style].weight];
   field.textColor = kStyles[style].quiet ? MVQuietColor() : MVInkColor();
+  field.heads = style == MVStyleHero || style == MVStyleTitle || style == MVStyleHeading;
 }
 
 NSTextField *MVText(NSString *text, MVStyle style) {
-  NSTextField *field = [MVLabel labelWithString:MVWord(text)];
+  MVLabel *field = [MVLabel labelWithString:MVWord(text)];
   field.lineBreakMode = NSLineBreakByTruncatingTail;
   dress(field, style);
   return field;
@@ -185,7 +186,7 @@ NSTextField *MVContentText(NSString *text, MVStyle style) {
 }
 
 NSTextField *MVWrappedText(NSString *text, MVStyle style) {
-  NSTextField *field = [MVLabel wrappingLabelWithString:MVWord(text)];
+  MVLabel *field = [MVLabel wrappingLabelWithString:MVWord(text)];
   field.selectable = NO;
   field.maximumNumberOfLines = 3;
   field.lineBreakMode = NSLineBreakByWordWrapping;

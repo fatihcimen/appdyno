@@ -51,4 +51,23 @@
   if (self.preferredMaxLayoutWidth >= self.widest - 0.5) _wide = size.width;
   return NSMakeSize(MAX(size.width, _wide), size.height);
 }
+
+/// With no words yet it is no place to stop at: VoiceOver said nothing there.
+- (BOOL)isAccessibilityElement {
+  return self.stringValue.length && super.isAccessibilityElement;
+}
+
+// heard as SwiftUI's own heading is, by its label and with no value: AppKit names the role only from macOS 26
+- (NSAccessibilityRole)accessibilityRole {
+  return self.heads ? @"AXHeading" : super.accessibilityRole;
+}
+
+- (nullable NSString *)accessibilityLabel {
+  NSString *said = super.accessibilityLabel;
+  return said.length || !self.heads ? said : self.stringValue;
+}
+
+- (nullable id)accessibilityValue {
+  return self.heads ? nil : super.accessibilityValue;
+}
 @end

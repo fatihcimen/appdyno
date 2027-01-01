@@ -8,6 +8,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic) BOOL content;
 /// Where above 0, the most its lines are measured at: less, as the layout gives it less.
 @property(nonatomic) CGFloat widest;
+/// The title of a page, a card or a group: a heading to VoiceOver, which goes from one to the next by them.
+@property(nonatomic) BOOL heads;
 @end
 
 NS_ASSUME_NONNULL_END

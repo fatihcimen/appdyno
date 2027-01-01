@@ -1,6 +1,7 @@
 // What sits over the picture, for a person's eyes: how the stream is, and a request for a person. None of it
 // touches the device, and a click anywhere but on its button goes to the picture.
 #import "Inspector.h"
+#import "Label.h"
 #import "Place.h"
 #import "Toast.h"
 #import "Viewer.h"
@@ -91,7 +92,11 @@ static NSImageView *symbol(NSString *name, NSColor *tint) {
 
 /// Words as they are given: the window's own come said by their caller, and what an agent asks a person stands as it wrote it.
 static NSTextField *words(NSString *text, CGFloat size, NSFontWeight weight, NSColor *color) {
-  NSTextField *field = [NSTextField wrappingLabelWithString:text];
+  // the card's title is a heading, as a pane's is
+  NSTextField *field = weight > NSFontWeightRegular ? MVWrappedText(@"", MVStyleTitle) : [NSTextField wrappingLabelWithString:@""];
+  MVHoldContent(field);
+  field.stringValue = text;
+  field.maximumNumberOfLines = 0;
   field.font = [NSFont systemFontOfSize:size weight:weight];
   field.textColor = color;
   field.alignment = NSTextAlignmentCenter;

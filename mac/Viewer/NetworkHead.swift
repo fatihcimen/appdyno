@@ -235,6 +235,7 @@ final class ChipGround: NSView {
     let url = entry["url"] as? String ?? ""
     for field in [title, host] { field.toolTip = "#\(entry["id"] ?? "") \(url)" }
     title.setAccessibilityLabel(url.isEmpty ? nil : url)
+    (title as? MVLabel)?.heads = true
   }
 
   /// More shows the keys the menu bar takes, and takes none: a pull-down is asked for a key before the menu bar is, and
