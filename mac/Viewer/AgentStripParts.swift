@@ -12,7 +12,7 @@ final class AgentTile: NSView {
     case needed
   }
 
-  static let side = 28.0
+  nonisolated static let side = 28.0
   private static let round = 0.28, symbolPart = 0.56, letterPart = 0.46
   /// An app's icon stands in its picture with a margin, which a tile has none of: 824 of 1,024 points are the icon's.
   private static let margin = (1024.0 / 824 - 1) / 2

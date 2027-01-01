@@ -267,8 +267,6 @@ NSString *MVProblemWords(NSDictionary *problem);
 - (MVNetworkPlace *)networkPane;
 /// Its page told the list again, where it was made.
 - (void)fillNetwork;
-/// The app in front of the last device, asked of the parent for a page whose requests name it.
-- (void)askFront;
 @end
 
 /// Tests' page, and what the hub does for it.

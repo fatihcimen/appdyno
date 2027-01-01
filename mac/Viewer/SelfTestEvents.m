@@ -164,10 +164,11 @@ static void checkComing(MVWindow *window, MVActivityPane *pane) {
   [line goLive];
   [window showPane:MVPaneLogs];
   MVPump(0.05);
-  [line take:@"timeline" message:@{@"mine": @[@{@"id": @9,
-                                                @"at": @(kAt - 10),
-                                                @"ms": @90,
-                                                @"said": @"You tapped"}]}];
+  [line take:@"timeline"
+      message:@{@"mine": @[@{@"id": @9,
+                             @"at": @(kAt - 10),
+                             @"ms": @90,
+                             @"said": @"You tapped"}]}];
   MVPump(0.35);
   NSUInteger unseen = listOf(pane).outlineView.numberOfRows > 0 ? listOf(pane).rows.count : 0;
   [window showPane:MVPaneActivity];
@@ -178,7 +179,15 @@ static void checkComing(MVWindow *window, MVActivityPane *pane) {
 /// A call is told as it ends, after what came while it ran: each of a pass stands where its time is, not where it came.
 static void checkPlaces(MVWindow *window, MVActivityPane *pane) {
   NSArray<NSString *> *was = rowsOf(pane);
-  [window.timeline take:@"activity" message:@{@"calls": @[@{@"at": @(kAt - 500), @"ms": @400, @"ok": @YES, @"said": @"Opened a link"}, @{@"at": @(kAt - 900000), @"ms": @40, @"ok": @YES, @"said": @"Launched an app"}]}];
+  [window.timeline take:@"activity"
+                message:@{@"calls": @[@{@"at": @(kAt - 500),
+                                        @"ms": @400,
+                                        @"ok": @YES,
+                                        @"said": @"Opened a link"},
+                                      @{@"at": @(kAt - 900000),
+                                        @"ms": @40,
+                                        @"ok": @YES,
+                                        @"said": @"Launched an app"}]}];
   MVPump(0.35);
   NSArray<NSString *> *rows = rowsOf(pane);
   NSMutableArray<NSNumber *> *tops = [NSMutableArray array];
@@ -198,10 +207,11 @@ static void checkMany(MVWindow *window, MVActivityPane *pane) {
   __block NSUInteger came = listOf(pane).rows.count;
   double longest = MVLongestPassMs(NULL, ^{}, ^{
     for (int more = 0; more < 5; more++) {
-      [line take:@"timeline" message:@{@"mine": @[@{@"id": @(20 + more),
-                                                    @"at": @(at + more),
-                                                    @"ms": @1,
-                                                    @"said": @"You tapped"}]}];
+      [line take:@"timeline"
+          message:@{@"mine": @[@{@"id": @(20 + more),
+                                 @"at": @(at + more),
+                                 @"ms": @1,
+                                 @"said": @"You tapped"}]}];
       MVPump(0.25);
     }
   });
@@ -229,7 +239,7 @@ void MVCheckEvents(void) {
     checkTogether(window, pane);
     checkActs(window, pane);
     checkComing(window, pane);
-  checkPlaces(window, pane);
+    checkPlaces(window, pane);
     checkMany(window, pane);
     [window leave];
   }

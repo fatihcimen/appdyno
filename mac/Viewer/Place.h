@@ -53,6 +53,8 @@ void MVSlideIn(NSView *view, double from);
 - (void)addOwnPlaces;
 /// Where this Mac has no device at all and can make none, Connect a Phone stands, by itself.
 - (void)offerConnect;
+/// The app in front of the last device, asked of the parent for a page whose requests name it.
+- (void)askFront;
 - (void)goTo:(NSString *)title;
 /// View › a place, by its title: there with the sidebar put away too.
 - (void)openPlace:(NSMenuItem *)item;

@@ -224,6 +224,7 @@ static void checkPast(MVStage *stage, MVWindow *window, NSMutableArray<NSDiction
   MVStatusLine *state = [window valueForKey:@"_line"];
   MVCheck([@"timeline: and the window says that it is no live picture" stringByAppendingString:in], [state.stringValue isEqual:@"Past Screen"] && state.tone != MVToneLive, state.stringValue);
   MVCheck([@"timeline: what was chosen shows the screen as it stood then, over the device's picture" stringByAppendingString:in], past && !past.hidden && isRed(past.screen) && NSContainsRect(NSInsetRect(past.frame, -1, -1), past.superview.bounds), [NSString stringWithFormat:@"%@, %@ in %@, %@", past.says, NSStringFromRect(past.frame), NSStringFromRect(past.superview.bounds), middleOf(past.screen)]);
+  if (!past) return;
   NSView *ring = (NSView *)MVViewNamed(past, @"pastLive");
   MVCheck([@"timeline: with the way back on it, whole" stringByAppendingString:in], ring && NSContainsRect(past.bounds, ring.frame) && NSWidth(ring.frame) >= ring.fittingSize.width, NSStringFromRect(ring.frame));
   [sent removeAllObjects];

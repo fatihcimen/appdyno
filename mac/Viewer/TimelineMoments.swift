@@ -57,7 +57,8 @@ private struct KeptScreen {
       defer { isDue = true }
       return !isDue
     }
-    if isFirst { queue.asyncAfter(deadline: .now() + apart) { [weak self] in self?.keep() } }
+    guard isFirst else { return }
+    queue.asyncAfter(deadline: .now() + apart, execute: DispatchWorkItem { [weak self] in self?.keep() })
   }
 
   private final func keep() {

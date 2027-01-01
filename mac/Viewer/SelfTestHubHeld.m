@@ -59,7 +59,7 @@ static void checkUnread(void) {
   [@{@"held": @{@"by": @"appdyno mcp", @"client": @"Other Agent"},
      @"need": @"locked",
      @"state": @"stopped",
-     @"taken": @YES} enumerateKeysAndObjectsUsingBlock:^(NSString *key, id value, BOOL *stop) {
+     @"taken": @YES} enumerateKeysAndObjectsUsingBlock:^(NSString *key, id value, __unused BOOL *stop) {
     NSMutableDictionary *nearer = [device mutableCopy];
     nearer[key] = value;
     NSString *said = MVListedRow(nearer).detail;

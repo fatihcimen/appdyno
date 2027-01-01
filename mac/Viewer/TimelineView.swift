@@ -165,7 +165,9 @@ private let openKey = "timeline.open", highKey = "timeline.high"
     return hit === self && !open ? nil : hit
   }
 
-  override open func mouseDown(with event: NSEvent) { if open { held = (event.locationInWindow.y, high) } }
+  override open func mouseDown(with event: NSEvent) {
+    if open { held = (at: Double(event.locationInWindow.y), high: high) }
+  }
 
   override open func mouseDragged(with event: NSEvent) {
     guard let held else { return }
