@@ -133,17 +133,6 @@ static void checkGoal(MVHub *hub, MVTestsHeard *heard) {
   MVCheck(@"tests: Close It and Open This One closes that goal, then begins this one", [[heard.goals valueForKey:@"do"] isEqual:@[@"close", @"begin"]] && ![MVTestsWords(hub) containsString:note], heard.sent.description);
 }
 
-void MVSweepTests(MVHub *hub, void (^look)(NSString *page)) {
-  [hub goTo:@"Tests"];
-  for (NSString *page in @[@"run", @"slower"]) {
-    [hub.testsPane openPage:page];
-    for (NSString *more in @[@"on:several", @"testsRegression", @"testsMeasures"]) [MVFindControl(hub.testsPane, more) performClick:nil];
-    MVPumpUntil(5, ^BOOL { return !MVPassesDue(); });
-    MVPump(0.05);
-    look(page);
-  }
-}
-
 MVStage *MVStandTests(MVHub *hub) {
   MVStage *stage = [[MVStage alloc] initNamed:@"SIM-A" room:hub.room windowless:NO];
   stage.behind = YES;

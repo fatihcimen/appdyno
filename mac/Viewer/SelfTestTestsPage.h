@@ -24,7 +24,7 @@ void MVCheckTestsBehind(void);
 void MVCheckTestsChoice(void);
 /// Run My Tests after a run that failed.
 void MVCheckTestsFailed(void);
-/// Its pages behind the first, each part of them open, shown to `look` by the page's name.
+/// Its first page with results, and the pages behind it as work on them stands, each shown to `look` by its name.
 void MVSweepTests(MVHub *hub, void (^look)(NSString *page));
 /// Tests chosen, with all its parts come.
 void MVOpenTests(MVHub *hub);
