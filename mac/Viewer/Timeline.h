@@ -42,6 +42,8 @@ static const double MVLiveMoment = -1;
 @property(nonatomic, copy, nullable) void (^onMoment)(double at, NSValue *_Nullable touched);
 /// A request chosen on it is to be shown whole, by its number in the capture.
 @property(nonatomic, copy, nullable) void (^onRequest)(NSInteger request);
+/// What failed is to be listed, asked for by its count.
+@property(nonatomic, copy, nullable) void (^onProblems)(void);
 /// Where a person starts a capture, asked for from the lane that has no requests while none runs.
 @property(nonatomic, copy, nullable) void (^onNetwork)(void);
 /// The moment looked at, in ms since 1970, or `MVLiveMoment`; and its words: when, and what was chosen there, in one line

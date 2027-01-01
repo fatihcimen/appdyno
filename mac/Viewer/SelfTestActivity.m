@@ -98,7 +98,7 @@ static void checkWords(void) {
   MVCheck(@"activity: no ref, tool name or args stands in a row", ![all containsString:@"@"] && ![all containsString:@"_"] && ![all containsString:@"{"], all);
   MVActivityCell *row = [table viewAtColumn:0 row:5 makeIfNecessary:YES];
   MVCheck(@"activity: a screen reader hears a call whole, with how long it took", row.accessibilityRole == NSAccessibilityStaticTextRole && [row.accessibilityLabel hasPrefix:@"Tapped List, "] && [row.accessibilityLabel hasSuffix:MVFormat(@"Took %@", @[MVFormat(@"%@ s", @[MVFigure(1.322, 1)])])], row.accessibilityLabel);
-  MVCheck(@"activity: the list is named for a screen reader", [table.accessibilityLabel isEqual:@"AI Client's Steps"], nil);
+  MVCheck(@"activity: the list is named for a screen reader", [table.accessibilityLabel isEqual:@"AI Client"], nil);
   // the keyboard, as in any outline on a Mac: the heading chosen, ← closes its run and → opens it
   [table selectRowIndexes:[NSIndexSet indexSetWithIndex:3] byExtendingSelection:NO];
   [window makeFirstResponder:table];

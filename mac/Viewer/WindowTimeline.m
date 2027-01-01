@@ -1,4 +1,5 @@
 // The timeline under a window's device, and the screen it showed at a moment chosen there, over its picture.
+#import "Activity.h"
 #import "Inspector.h"
 #import "NetworkPane.h"
 #import "Timeline.h"
@@ -25,6 +26,10 @@ static const double kMovesSeconds = 0.25;
   };
   _timeline.onNetwork = ^{
     [weak showPane:MVPaneNetwork];
+  };
+  _timeline.onProblems = ^{
+    [weak showPane:MVPaneActivity];
+    [((MVWindow *)weak).inspector.activity showProblems];
   };
   [_stage addSubview:_timeline];
   return _timeline;

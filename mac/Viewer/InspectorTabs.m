@@ -18,17 +18,17 @@ static const struct {
   NSInteger panes[3];
   const char *segments[3];
 } kTabs[MVTabs] = {
-    {"tabPerformance", "Performance", "gauge.with.dots.needle.67percent", {MVPanePerf, -1, -1}, {NULL}},
+    {"tabEvents", "Events", "list.bullet.below.rectangle", {MVPaneActivity, MVPaneFlow, -1}, {"eventsList", "eventsRecording"}},
     {"tabNetwork", "Network", "network", {MVPaneNetwork, -1, -1}, {NULL}},
     {"tabLogs", "Logs", "text.alignleft", {MVPaneLogs, -1, -1}, {NULL}},
     {"tabData", "Data", "cylinder.split.1x2", {MVPaneData, -1, -1}, {NULL}},
     {"tabScreen", "Screen", "square.3.layers.3d", {MVPaneAccessibility, MVPaneViews, MVPaneDesign}, {"screenAccessibility", "screenViews", "screenDesign"}},
     {"tabDevice", "Device", "slider.horizontal.3", {MVPaneDevice, MVPaneApps, -1}, {"deviceSettings", "deviceApps"}},
-    {"tabSteps", "Flow", "point.topleft.down.to.point.bottomright.curvepath", {MVPaneFlow, MVPaneActivity, -1}, {"stepsRecording", "stepsAIClient"}},
+    {"tabPerformance", "Performance", "gauge.with.dots.needle.67percent", {MVPanePerf, -1, -1}, {NULL}},
 };
 
 /// A pane's name as its segment says it, and as View › Inspector does; one alone under its tab is the tab's name.
-static NSString *const kPaneTitles[MVPanes] = {@"Performance", @"Flow Recording", @"Apps", @"AI Client's Steps", @"Logs", @"Network", @"Accessibility", @"Settings", @"Link", @"Push", @"Views", @"Data", @"Design"};
+static NSString *const kPaneTitles[MVPanes] = {@"Performance", @"Flow Recording", @"Apps", @"Events", @"Logs", @"Network", @"Accessibility", @"Settings", @"Link", @"Push", @"Views", @"Data", @"Design"};
 
 static NSInteger panesIn(NSInteger tab) {
   NSInteger count = 0;
@@ -85,19 +85,22 @@ NSArray<NSString *> *MVInspectorNames(void) {
   for (NSInteger tab = 0; tab < MVTabs; tab++) {
     [names addObject:MVTabTitle(tab)];
     if (panesIn(tab) > 1)
-      for (NSNumber *pane in MVTabPanes(tab)) [names addObject:MVPaneTitle(pane.integerValue)];
+      for (NSNumber *pane in MVTabPanes(tab)) {
+        NSString *title = MVPaneTitle(pane.integerValue);
+        if (![names containsObject:title]) [names addObject:title];
+      }
   }
   return names;
 }
 
-/// The pane a name in View › Inspector shows: a segment's own, or what its tab showed last; -1 for none. A window kept
-/// the names of 1.7 for its device: each still shows what it did.
+/// The pane a name in View › Inspector shows: a segment's own, or what its tab showed last; -1 for none. A tab called as
+/// one of its segments is that segment. A window kept the names of 1.7 for its device: each still shows what it did.
 static NSInteger paneNamed(MVInspector *inspector, NSString *name) {
-  name = @{@"Steps": @"Flow", @"AI Client": @"AI Client's Steps"}[name] ?: name;
+  name = @{@"Steps": @"Flow Recording", @"Flow": @"Flow Recording", @"AI Client": @"Events"}[name] ?: name;
   for (NSInteger tab = 0; tab < MVTabs; tab++) {
-    if ([name isEqual:MVTabTitle(tab)]) return inspector->_kept[tab];
     for (NSNumber *pane in MVTabPanes(tab))
       if (panesIn(tab) > 1 && [name isEqual:MVPaneTitle(pane.integerValue)]) return pane.integerValue;
+    if ([name isEqual:MVTabTitle(tab)]) return inspector->_kept[tab];
   }
   return -1;
 }
@@ -110,6 +113,8 @@ NSMenu *MVInspectorMenu(SEL action) {
     item.representedObject = [@"pane:" stringByAppendingString:MVTabTitle(tab)];
     if (panesIn(tab) < 2) continue;
     for (NSNumber *pane in MVTabPanes(tab)) {
+      // the tab's own item is the segment called as it is
+      if ([MVPaneTitle(pane.integerValue) isEqual:MVTabTitle(tab)]) continue;
       NSMenuItem *segment = [menu addItemWithTitle:MVWord(MVPaneTitle(pane.integerValue)) action:action keyEquivalent:@""];
       segment.indentationLevel = 1;
       segment.representedObject = [@"pane:" stringByAppendingString:MVPaneTitle(pane.integerValue)];

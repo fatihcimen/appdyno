@@ -202,8 +202,6 @@ const MVWordRow MVWordTable[] = {
     {"Apps", "Uygulamalar"},
     {"Activity", "Etkinlik"},
     {"Screen", "Ekran"},
-    {"Flow", "Flow"},
-    {"AI Client's Steps", "İstemcinin Adımları"},
     {"Links", "Bağlantılar"},
     {"Open Link…", "Bağlantı Aç…"},
     {"Link to open", "Açılacak bağlantı"},

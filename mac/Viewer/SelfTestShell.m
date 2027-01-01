@@ -1,5 +1,5 @@
 // The hub's shell, with no device: what a person's real clicks do in its Inspector and capsule, and the places of its sidebar.
-#import "Outline.h"
+#import "Activity.h"
 #import "PaneFrame.h"
 #import "Passes.h"
 #import "Place.h"
@@ -30,7 +30,7 @@ static void checkTabs(void) {
     @[@"tabNetwork", @(MVPaneNetwork)], @[@"tabLogs", @(MVPaneLogs)], @[@"tabData", @(MVPaneData)],
     @[@"tabScreen", @(MVPaneAccessibility)], @[@"screenViews", @(MVPaneViews)], @[@"screenAccessibility", @(MVPaneAccessibility)],
     @[@"tabDevice", @(MVPaneDevice)], @[@"deviceApps", @(MVPaneApps)], @[@"deviceSettings", @(MVPaneDevice)],
-    @[@"tabSteps", @(MVPaneFlow)], @[@"stepsAIClient", @(MVPaneActivity)], @[@"stepsRecording", @(MVPaneFlow)],
+    @[@"tabEvents", @(MVPaneActivity)], @[@"eventsRecording", @(MVPaneFlow)], @[@"eventsList", @(MVPaneActivity)],
     @[@"tabPerformance", @(MVPanePerf)]
   ];
   for (NSArray *click in paths) {
@@ -63,6 +63,7 @@ static void checkTabs(void) {
   [window pokeClick:@"status"];
   MVPump(0.2);
   [window showPane:MVPaneActivity];
+  [window.inspector.activity showClient];
   [window addActivity:@{@"calls": @[@{@"at": @0,
                                       @"ok": @YES,
                                       @"ms": @3,

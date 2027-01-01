@@ -198,7 +198,7 @@ static void checkColumn(MVWindow *window) {
   [window showPane:MVPaneFlow];
   MVPump(0.3);
   toast = MVToast(window.inspector, MVWord(@"Copied"), nil, nil);
-  NSButton *record = MVFindControl(slot, @"recordFlow");
+  NSButton *record = MVFindControl(window.inspector.flow, @"recordFlow");
   NSRect button = record ? inWindow(record) : NSZeroRect;
   at = inWindow(toast);
   MVCheck(@"toast: over a pane's buttons, and not on them", record && !record.hiddenOrHasHiddenAncestor && NSMinY(at) > NSMaxY(button), [NSString stringWithFormat:@"%@ over %@", NSStringFromRect(at), NSStringFromRect(button)]);

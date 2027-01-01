@@ -7,6 +7,8 @@ NS_ASSUME_NONNULL_BEGIN
 @interface MVOutlineView : NSOutlineView
 /// How many times its rows were all read again: a row told in, let go or drawn again reads none.
 @property(nonatomic) NSUInteger reloads;
+/// A plain list, no row of it holding another: each begins where a triangle would stand.
+@property(nonatomic) BOOL plain;
 @end
 
 /// A row's words on its line, cut at their end where the row is short.

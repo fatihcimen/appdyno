@@ -323,6 +323,7 @@ static void checkContent(MVWindow *window) {
                                       @"ok": @YES,
                                       @"ms": @3,
                                       @"said": @"Tapped Wi-Fi, Off"}]}];
+  [window.inspector.activity showClient];
   MVPumpUntilLines(window.inspector.activity, 4);
   NSString *calls = [window.inspector.activity.rowsSeen componentsJoinedByString:@"|"];
   MVCheck(@"content: what an agent did is said, and what it touched kept", [calls containsString:@"Settings öğesine dokunuldu\n"], calls);

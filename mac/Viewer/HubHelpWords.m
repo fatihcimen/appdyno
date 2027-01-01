@@ -13,7 +13,7 @@ NSArray<NSArray<NSString *> *> *MVHelpPanels(void) {
     @[MVWord(@"Settings"), MVWord(@"Sets the device's conditions, such as dark mode, text size, its network and where it is, and puts them back when the device leaves the window.")],
     @[MVWord(@"Apps"), MVWord(@"Lists, launches, quits and removes the apps on the device.")],
     @[MVWord(@"Flow Recording"), MVWord(@"Records what you do on the device as steps that an AI client or a test can run again.")],
-    @[MVWord(@"AI Client's Steps"), MVWord(@"What an AI client did on this device, as runs of work that open to each step.")],
+    @[MVWord(@"Events"), MVWord(@"Everything that happened on this device, newest first: an AI client's steps, what you did, requests, and the log's warnings and crashes. One chosen shows the screen as it was then.")],
     @[MVWord(@"Link"), MVWord(@"Opens a link on the device, a web link, a universal link or an app's own scheme, and lists the links an app takes.")],
     @[MVWord(@"Push"), MVWord(@"Sends the app a push of each kind the device takes.")],
     @[MVWord(@"Data"), MVWord(@"The app's own files, preferences and databases. A value that looks secret stays hidden until you ask for real values.")],

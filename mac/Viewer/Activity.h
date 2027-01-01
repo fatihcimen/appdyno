@@ -1,5 +1,6 @@
 // The Activity pane's list: a row that draws its own words, as a list of thousands needs.
 #import "Network.h"
+#import "Outline.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -19,6 +20,17 @@ NSString *MVClockOf(double ms);
 @interface MVActivityPane (Apps)
 /// The apps the device lists, as the Apps pane is told them: each call names an app by its name, not its id.
 - (void)showApps:(NSDictionary *)message;
+@end
+
+/// All that happened on the device, and the choice of what of it is listed.
+@interface MVActivityPane (Events)
+/// An AI client's work alone, as runs of it; and what failed alone.
+- (void)showClient;
+- (void)showProblems;
+- (void)showAll;
+/// The list of all of it by time, and a row of it chosen as a click chooses it.
+@property(nonatomic, readonly) MVOutline *eventList;
+- (void)chooseRow:(NSInteger)row;
 @end
 
 @interface MVActivityPane (Seen)

@@ -60,7 +60,7 @@ Click a step in the list and type a name, such as `checkout.submit`. The file th
 
 ## Keep what your agent does
 
-**Record Flow**, at the foot of AI Client's Steps in the Inspector's Flow tab, starts the same recording for what your agent does next. Its calls and your clicks are written in the order they came, and **Stop** saves the flow.
+**Record Flow**, at the foot of Events, the Inspector's first tab, starts the same recording for what your agent does next. Its calls and your clicks are written in the order they came, and **Stop** saves the flow.
 
 Start it before the agent begins: a run that is already over cannot be made into a flow.
 

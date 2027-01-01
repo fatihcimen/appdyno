@@ -9,6 +9,8 @@ const CGFloat MVOutlineFontSize = 12;
 static const CGFloat kSymbol = 16;
 /// The deepest a row steps in: a big app's views go thirty deep, which would leave a row no room for its words.
 static const NSInteger kDeepest = 8;
+/// The room before a row's words that its triangle has.
+static const CGFloat kTriangle = 12;
 
 @implementation MVOutlineView
 - (void)reloadData {
@@ -22,7 +24,7 @@ static const NSInteger kDeepest = 8;
 
 - (NSRect)frameOfCellAtColumn:(NSInteger)column row:(NSInteger)row {
   NSRect frame = [super frameOfCellAtColumn:column row:row];
-  CGFloat past = [self pastDeepest:row];
+  CGFloat past = [self pastDeepest:row] + (self.plain ? kTriangle : 0);
   frame.origin.x -= past;
   frame.size.width += past;
   return frame;

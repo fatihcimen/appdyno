@@ -104,6 +104,14 @@ static NSUInteger closedUnder(MVOutlineRow *row, NSSet<NSString *> *open, NSMuta
   return _outline;
 }
 
+- (BOOL)plain {
+  return _outline.plain;
+}
+
+- (void)setPlain:(BOOL)plain {
+  _outline.plain = plain;
+}
+
 - (CGFloat)rowHeight {
   return _outline.rowHeight;
 }

@@ -55,7 +55,7 @@
     // the pane stands a pass after the Inspector: a device's room is its picture and its bar first, so that neither that
     // pass nor this one holds the window for a hitch. One shown meanwhile stands in its place. Asked of the main queue, it
     // came in the same pass 3 times in 10 first opens, which held it 111 to 120 ms
-    [self mark:MVPanePerf];
+    [self mark:MVPaneActivity];
     __weak MVInspector *weak = self;
     MVInPasses(@[^{
       [weak standChosen];
@@ -88,6 +88,7 @@
     case MVPaneActivity: {
       MVActivityPane *activity = [MVActivityPane new];
       if (_recording) [activity showRecording:_recording];
+      activity.timeline = _timeline;
       pane = activity;
       break;
     }
@@ -164,6 +165,11 @@
 
 - (MVActivityPane *)activity {
   return (MVActivityPane *)[self paneAt:MVPaneActivity];
+}
+
+- (void)setTimeline:(nullable MVTimeline *)timeline {
+  _timeline = timeline;
+  ((MVActivityPane *)_panes[MVPaneActivity]).timeline = timeline;
 }
 
 - (MVLogPane *)logs {

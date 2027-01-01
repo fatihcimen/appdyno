@@ -97,6 +97,7 @@ static const double kOpensWide = 780;
     };
     _inspector = [[MVInspector alloc] initWithFrame:NSZeroRect target:self];
     _inspector.of = root;
+    _inspector.timeline = self.timeline;
     __weak MVWindow *weak = self;
     _inspector.onPane = ^{
       [weak watchReadings];

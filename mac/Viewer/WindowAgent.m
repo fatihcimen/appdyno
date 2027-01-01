@@ -1,5 +1,6 @@
 // The agents on a window's device: the ring says one is at work, and a strip at the device's foot who it is and what it did,
 // with the device taken over there and handed back.
+#import "Activity.h"
 #import "AgentStrip.h"
 #import "Inspector.h"
 #import "Toast.h"
@@ -53,6 +54,7 @@ static const double kComesSeconds = 0.25;
   };
   _agent.onOpen = ^{
     [weak showPane:MVPaneActivity];
+    [((MVWindow *)weak).inspector.activity showClient];
   };
   if (_apps) [_agent showApps:_apps];
   [_stage addSubview:_agent];

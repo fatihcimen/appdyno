@@ -251,7 +251,7 @@ Aldıkları:
 
 | Ad           | Ne ister                                                                                                         |
 | ------------ | ---------------------------------------------------------------------------------------------------------------- |
-| `activity`   | İstemcinin Adımları için çağrılar, her biri bir kişinin okuyacağı gibi; ilki cihazın önceden tuttuklarıdır.      |
+| `activity`   | Olaylar ve zaman çizgisi için çağrılar, her biri bir kişinin okuyacağı gibi; ilki cihazın önceden tuttuklarıdır. |
 | `agent`      | Cihazı şimdi kimin, hangi araçla yönettiği ve istemcinin uygulamasının bu Mac'teki yeri.                         |
 | `answer`     | Bir panelden istenen bir bağlantının, push'un, yakalamanın ya da ayarlarla denetimin sonucu.                     |
 | `approval`   | Soramayan bir istemci için uygulamanın sorusu ya da sonu.                                                        |

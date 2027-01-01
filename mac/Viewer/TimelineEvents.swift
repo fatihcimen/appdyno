@@ -31,6 +31,8 @@ struct TimelineEvent: Equatable {
   var touched: NSPoint?
   /// Its number in the capture.
   var request: Int?
+  /// Which client's step it is, where it said its name.
+  var client: String?
 
   var end: Double { at + max(ms, 0) }
   var lane: TimelineLane {
@@ -104,7 +106,8 @@ struct TimelineReading {
     if !names.isEmpty { call.name(names) }
     return TimelineEvent(
       key: "call \(calls)", kind: .agent, at: call.start, ms: call.end - call.start, title: call.title,
-      detail: call.why ?? "", isProblem: call.isFailed, touched: point(told["touched"]))
+      detail: call.why ?? "", isProblem: call.isFailed, touched: point(told["touched"]),
+      client: call.client.isEmpty ? nil : call.client)
   }
 
   private func mine(_ told: Told) -> TimelineEvent {

@@ -43,9 +43,9 @@ const ours = new Set<string>((process.env.APPDYNO_HUB_OURS ?? '').split(',').fil
 /** Each pane of the Inspector: its picture's name, and the tab then the segment a real click finds it by. */
 const PANES: readonly { name: string; clicks: readonly string[] }[] = [
   { name: 'performance', clicks: ['tabPerformance'] },
-  { name: 'flows', clicks: ['tabSteps', 'stepsRecording'] },
+  { name: 'flows', clicks: ['tabEvents', 'eventsRecording'] },
   { name: 'apps', clicks: ['tabDevice', 'deviceApps'] },
-  { name: 'activity', clicks: ['tabSteps', 'stepsAIClient'] },
+  { name: 'activity', clicks: ['tabEvents', 'eventsList'] },
   { name: 'logs', clicks: ['tabLogs'] },
   { name: 'network', clicks: ['tabNetwork'] },
   { name: 'accessibility', clicks: ['tabScreen', 'screenAccessibility'] },

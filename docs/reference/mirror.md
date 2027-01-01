@@ -118,7 +118,7 @@ What you type goes to the device alone: no log, session record or list of calls 
 | Show Inspector, Show Performance                                    | ⌥⌘I, ⌥⌘P        |                                                                    |
 | Show Timeline                                                       | ⇧⌘Y             | see [The timeline](#the-timeline)                                  |
 | Previous Problem, Next Problem                                      | ⌥⌘←, ⌥⌘→        | on the timeline                                                    |
-| Performance, Network, Logs, Data, Screen, Device, Flow              | ⌥⌘1 to ⌥⌘7      | the Inspector's tabs                                               |
+| Events, Network, Logs, Data, Screen, Device, Performance            | ⌥⌘1 to ⌥⌘7      | the Inspector's tabs                                               |
 | Network, Tests, AI Clients, Help in the sidebar                     | ⌃⌘1 to ⌃⌘4      | the hub                                                            |
 | Refresh Pane                                                        | ⌘R              | reads the pane shown again                                         |
 | Find                                                                | ⌘F              | the pane's search, or the sidebar's where the pane has none        |
@@ -239,7 +239,7 @@ Both screens are read before each touch. That took 30 to 60 ms on a simulator an
 
 ## With an agent
 
-A window does not take the device from anyone: it opens while an agent works, and your touches go through at any time. `show_mirror status` tells the agent when you last touched the window. [AI Client's Steps](inspector.md#ai-clients-steps) lists what the agent did.
+A window does not take the device from anyone: it opens while an agent works, and your touches go through at any time. `show_mirror status` tells the agent when you last touched the window. [Events](inspector.md#events) lists what the agent did and what you did.
 
 An agent opens and closes windows with `show_mirror`. No picture passes to it that way; it looks with `take_screenshot`. A first window can take longer than 45 s to open, and the call then answers `TIMEOUT`: the same call again waits for that window.
 

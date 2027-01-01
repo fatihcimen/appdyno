@@ -121,7 +121,6 @@ describe("the window's symbols", () => {
   /** One meaning, one symbol: each of these says one thing, wherever it stands. */
   const MEANS: [symbol: RegExp, says: string, files: string[]][] = [
     [/"gauge\./, 'Performance', ['Controls.m', 'InspectorTabs.m', 'Style.m']],
-    [/"point\.topleft/, 'a flow', ['InspectorTabs.m', 'Style.m']],
     [/"stopwatch"/, 'a measure of time', ['Controls.m', 'TestsFront.swift']],
     [
       /"(?:hare|tortoise)"/,
@@ -129,7 +128,11 @@ describe("the window's symbols", () => {
       ['NetworkBar.m', 'NetworkToolbar.m'],
     ],
     [/"server\.rack"/, 'a host', ['NetworkSourcesRows.swift']],
-    [/"sparkles"/, 'an AI client', ['HubPlaces.m', 'HubRows.m', 'NetworkConnect.swift']],
+    [
+      /"sparkles"/,
+      'an AI client',
+      ['ActivityEvents.swift', 'HubPlaces.m', 'HubRows.m', 'NetworkConnect.swift'],
+    ],
   ];
 
   it.each(MEANS)('%s says one thing: %s', (symbol, _, files) => {

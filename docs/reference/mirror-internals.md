@@ -251,7 +251,7 @@ What it takes:
 
 | Name         | What it asks                                                                                                          |
 | ------------ | --------------------------------------------------------------------------------------------------------------------- |
-| `activity`   | Calls for AI Client's Steps, as a person reads each; the first holds those the device kept before.                    |
+| `activity`   | Calls for Events and the timeline, as a person reads each; the first holds those the device kept before.              |
 | `agent`      | Who drives the device now, by what tool, and where the client's app is on this Mac.                                   |
 | `answer`     | What came of a link, a push, a capture or a check with settings asked for in a pane.                                  |
 | `approval`   | The app's question for a client that cannot ask, or its end.                                                          |

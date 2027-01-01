@@ -7,7 +7,7 @@
 #import "WindowParts.h"
 #import "Words.h"
 
-static const NSInteger kFirsts[] = {MVPanePerf, MVPaneNetwork, MVPaneLogs, MVPaneData, MVPaneViews, MVPaneApps, MVPaneActivity};
+static const NSInteger kFirsts[] = {MVPaneActivity, MVPaneNetwork, MVPaneLogs, MVPaneData, MVPaneViews, MVPaneApps, MVPanePerf};
 
 static MVWindow *windowNamed(NSString *name, NSSize size) {
   MVWindow *window = [MVWindow new];
@@ -78,14 +78,16 @@ static NSString *chosenInTurn(double wide, BOOL turkish, BOOL named, BOOL *stays
 }
 
 /// As the Inspector opens each tab says its name, in both languages, and a choice moves none of them. At its least the
-/// seven English words have no room: each is its symbol, and the one chosen has its word. The Turkish ones are shorter.
+/// seven words have no room: each is its symbol, and the one chosen has its word. The Turkish ones are shorter, and have it
+/// at a little more.
 static void checkNames(void) {
   BOOL english = NO, turkish = NO, narrow = NO, least = NO;
   NSString *en = chosenInTurn(0, NO, YES, &english), *tr = chosenInTurn(0, YES, YES, &turkish);
   MVCheck(@"inspector: as it opens each of its seven tabs says its name whole in the window's bar, none moved by the one chosen, in English and Turkish", !en.length && !tr.length && english && turkish, [NSString stringWithFormat:@"en %@, stay %d | tr %@, stay %d", en, english, tr, turkish]);
   en = chosenInTurn(MVInspectorWidth, NO, NO, &narrow);
-  tr = chosenInTurn(MVInspectorWidth, YES, YES, &least);
-  MVCheck(@"inspector: at its least the tabs are symbols in English and the one chosen has its word beside it, whole, and in Turkish all seven have theirs", !en.length && !tr.length && least, [NSString stringWithFormat:@"en %@ | tr %@, stay %d", en, tr, least]);
+  tr = chosenInTurn(MVInspectorWidth, YES, NO, &narrow);
+  NSString *wider = chosenInTurn(MVInspectorWidth + 24, YES, YES, &least);
+  MVCheck(@"inspector: at its least the tabs are symbols and the one chosen has its word beside it, whole, and 24 points wider all seven have theirs in Turkish", !en.length && !tr.length && !wider.length && least, [NSString stringWithFormat:@"en %@ | tr %@ | wider %@, stay %d", en, tr, wider, least]);
 }
 
 static NSEvent *pressAt(MVWindow *window, NSPoint at) {
@@ -106,7 +108,7 @@ static void checkPressed(void) {
   BOOL beside = [slot handOn:pressAt(window, past)] != nil && window.inspector.chosen == MVPaneLogs;
   BOOL taken = [slot handOn:pressAt(window, middle)] == nil && window.inspector.chosen == MVPaneData;
   MVCheck(@"inspector: a press on a tab in the window's bar chooses it, and one beside the tabs stays the bar's", taken && beside, [NSString stringWithFormat:@"under the bar %d, taken %d, one beside left %d", covered, taken, beside]);
-  MVCheck(@"inspector: a tab kept by the name it had in 1.7 is the one it was", [window.inspector paneNamed:@"AI Client"] == MVPaneActivity && [window.inspector paneNamed:@"Steps"] == [window.inspector paneNamed:@"Flow"], nil);
+  MVCheck(@"inspector: a tab kept by the name it had in 1.7 is the one it was", [window.inspector paneNamed:@"AI Client"] == MVPaneActivity && [window.inspector paneNamed:@"Steps"] == MVPaneFlow && [window.inspector paneNamed:@"Flow"] == MVPaneFlow, nil);
   [window leave];
 }
 

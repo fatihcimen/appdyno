@@ -28,7 +28,7 @@ struct ActivityRecording {
   /// What it records, its steps and its time, or how many calls are listed.
   final func sayState() {
     let calls = count == 1 ? MVWord("1 call") : MVFormat("%@ calls", [MVCount(UInt(count))])
-    head.say(recording.isOn ? recording.says : hasCalls ? calls : "")
+    head.say(recording.isOn ? recording.says : !showsRuns ? eventsSaid : hasCalls ? calls : "")
   }
 
   /// As the toolbar's Record Flow asks it: the parent starts the recording, or stops and saves it.

@@ -14,6 +14,7 @@ private let openKey = "timeline.open", highKey = "timeline.high"
   var onMove: (() -> Void)?
   var onMoment: ((Double, NSValue?) -> Void)?
   var onRequest: ((Int) -> Void)?
+  var onProblems: (() -> Void)?
   var onNetwork: (() -> Void)?
   var past = false { didSet { if past != oldValue { dress() } } }
   var open = MVDefaults().bool(forKey: openKey) {
@@ -38,13 +39,28 @@ private let openKey = "timeline.open", highKey = "timeline.high"
   var readings: UInt { UInt(store.readings.count) }
 
   @nonobjc private final let store = TimelineStore()
+  /// Something on it changed, and another moment is looked at or the device live again: for the list beside the device.
+  @nonobjc final var onTold: (() -> Void)?
+  @nonobjc final var onLooked: (() -> Void)?
+  @nonobjc final var told: [TimelineEvent] { store.events }
+  @nonobjc final var chosen: String? { track.chosen }
   @nonobjc private lazy final var track = TimelineTrack(store)
   @nonobjc private final let card = FloatCard("timelineCard")
   private final var high = kept()
   private final var tick: Timer?
   /// Where the pointer took hold of its edge, and how high it stood then.
   private final var held: (at: Double, high: Double)?
-  private final let words = MVText("", .callout), count = MVText("", .callout)
+  private final let words = MVText("", .callout)
+  /// How many failed: pressed, they are listed.
+  private lazy final var count: NSButton = {
+    let count = NSButton()
+    (count.target, count.action) = (self, #selector(listProblems))
+    count.isBordered = false
+    count.title = ""
+    count.identifier = .init("timelineProblems")
+    count.toolTip = MVWord("Lists what failed")
+    return count
+  }()
   private lazy final var lanes = MVSymbolButton(
     named: "timelineOpen", symbol: "chevron.up", size: 11, label: "Show Timeline", target: self,
     action: #selector(toggle))
@@ -75,8 +91,6 @@ private let openKey = "timeline.open", highKey = "timeline.high"
     words.lineBreakMode = .byTruncatingTail
     // a request's path and an app's own words: what does not fit is whole under the pointer
     (words as? MVLabel)?.content = true
-    count.identifier = .init("timelineProblems")
-    count.textColor = MVRed()
     track.onMoment = { [weak self] in self?.looked() }
     track.onRequest = { [weak self] in self?.onRequest?($0) }
     track.onNetwork = { [weak self] in self?.onNetwork?() }
@@ -92,6 +106,13 @@ private let openKey = "timeline.open", highKey = "timeline.high"
     guard store.take(name, message, now: track.clock()) else { return }
     dress()
     track.needsDisplay = true
+    onTold?()
+  }
+
+  /// One chosen where all of it is listed; none, and the device is live again.
+  @nonobjc final func choose(_ key: String?) {
+    if key == track.chosen { return }
+    if let event = store.event(key) { track.look(at: event) } else { goLive() }
   }
 
   @objc(stepBy:problems:) func step(by steps: Int, problems: Bool) { track.step(steps, isProblem: problems) }
@@ -101,10 +122,12 @@ private let openKey = "timeline.open", highKey = "timeline.high"
   private final func looked() {
     dress()
     onMoment?(track.moment, store.event(track.chosen)?.touched.map { NSValue(point: $0) })
+    onLooked?()
   }
 
   private func problemBefore() { track.step(-1, isProblem: true) }
   private func problemAfter() { track.step(1, isProblem: true) }
+  private func listProblems() { onProblems?() }
   private func zoomIn() { track.zoom(0.5) }
   private func zoomOut() { track.zoom(2) }
   private func fit() { track.fit() }
@@ -161,7 +184,9 @@ private let openKey = "timeline.open", highKey = "timeline.high"
     words.stringValue = open || track.isLive ? track.says : clockWords(track.moment)
     words.textColor = track.isLive ? MVQuietColor() : chosen?.isProblem == true ? MVRed() : MVInkColor()
     words.toolTip = track.says
-    count.stringValue = MVFormat(problems == 1 ? "%@ problem" : "%@ problems", [MVCount(UInt(problems))])
+    count.attributedTitle = NSAttributedString(
+      string: MVFormat(problems == 1 ? "%@ problem" : "%@ problems", [MVCount(UInt(problems))]),
+      attributes: [.font: words.font ?? .systemFont(ofSize: 12), .foregroundColor: MVRed()])
     for view in [count, before, after] { view.isHidden = problems == 0 }
     words.isHidden = false
     for view in [less, more, all, card] { view.isHidden = !open }

@@ -371,9 +371,9 @@ describe.runIf(serials.length > 0)('the hub as one window', () => {
         tab('deviceApps');
         await until('the apps', () => ofIt('apps').length > 0, 60_000);
         await looked('apps');
-        tab('tabSteps');
+        tab('tabEvents');
         await quiet(500);
-        tab('stepsRecording');
+        tab('eventsRecording');
         await quiet(2_000);
         // the fixture's button labelled Small, where its audit found it
         const small = issues.find((i) => i.label === 'Small' && i.rect)?.rect;

@@ -6,21 +6,33 @@ Cihazın ekranının yanındaki yedi sekme uygulamanın ne yaptığını göster
 
 ⌥⌘I ile, hub'da ya da cihazın kendi penceresinde açılır:
 
-| tuşlar | sekme                     | neyi yanıtlar                                                                              |
-| ------ | ------------------------- | ------------------------------------------------------------------------------------------ |
-| ⌥⌘1    | [Performans](#performans) | uygulama şu an ne kadar hızlı, yavaşladı mı                                                |
-| ⌥⌘2    | Ağ                        | hangi istekleri yaptı. Bkz. [kendi sayfası](network-window.tr.md)                          |
-| ⌥⌘3    | [Loglar](#loglar)         | uygulama ne yazdı, son crash'leri neler                                                    |
-| ⌥⌘4    | [Veri](#veri)             | dosyaları, tercihleri ve veritabanları                                                     |
-| ⌥⌘5    | Ekran                     | [Erişilebilirlik](#erişilebilirlik), [Görünümler](#görünümler) ve [Tasarım](#tasarım)      |
-| ⌥⌘6    | Cihaz                     | [Ayarlar](#ayarlar) ve [Uygulamalar](#uygulamalar)                                         |
-| ⌥⌘7    | Flow                      | [Flow Kaydı](../guides/record-a-flow.tr.md) ve [İstemcinin Adımları](#i̇stemcinin-adımları) |
+| tuşlar | sekme                     | neyi yanıtlar                                                                          |
+| ------ | ------------------------- | -------------------------------------------------------------------------------------- |
+| ⌥⌘1    | Olaylar                   | cihazda neler oldu: [Olaylar](#olaylar) ve [Flow Kaydı](../guides/record-a-flow.tr.md) |
+| ⌥⌘2    | Ağ                        | hangi istekleri yaptı. Bkz. [kendi sayfası](network-window.tr.md)                      |
+| ⌥⌘3    | [Loglar](#loglar)         | uygulama ne yazdı, son crash'leri neler                                                |
+| ⌥⌘4    | [Veri](#veri)             | dosyaları, tercihleri ve veritabanları                                                 |
+| ⌥⌘5    | Ekran                     | [Erişilebilirlik](#erişilebilirlik), [Görünümler](#görünümler) ve [Tasarım](#tasarım)  |
+| ⌥⌘6    | Cihaz                     | [Ayarlar](#ayarlar) ve [Uygulamalar](#uygulamalar)                                     |
+| ⌥⌘7    | [Performans](#performans) | uygulama şu an ne kadar hızlı, yavaşladı mı                                            |
 
-Her sekmenin adı simgesinin altındadır. Denetçi yedi ada yetmeyecek kadar darsa yalnızca seçili sekmenin adı görünür; ötekiler adlarını imlecin altında söyler. ⌘F açık panelde arar. ⌘R Erişilebilirlik'i, Veri'yi, Tasarım'ı, Cihaz'ı ve Uygulamalar'ı yeniden okur; ötekiler uygulamayı kendiliğinden izler. ⌘C, Uygulamalar'da, Erişilebilirlik'te, Veri'de ve Görünümler'de seçtiğiniz satırları kopyalar.
+Her sekmenin adı simgesinin altındadır. Denetçi yedi ada yetmeyecek kadar darsa yalnızca seçili sekmenin adı görünür; ötekiler adlarını imlecin altında söyler. ⌘F açık panelde arar. ⌘R Erişilebilirlik'i, Veri'yi, Tasarım'ı, Cihaz'ı ve Uygulamalar'ı yeniden okur; ötekiler uygulamayı kendiliğinden izler. ⌘C, Olaylar'da, Uygulamalar'da, Erişilebilirlik'te, Veri'de ve Görünümler'de seçtiğiniz satırları kopyalar.
 
 Kenarından sürükleyerek 320 ile 560 nokta arasında daraltıp genişletebilirsiniz. Dar pencerede kendiliğinden kapanır, yer açılınca geri gelir.
 
 Panel gizliyken hiçbir şey okunmaz. Ölçüm ve kayıt, bir denetim ya da uygulamanın yeniden başlaması gibi onları bozacak işleri bekletir; panel bunu söyler.
+
+## Olaylar
+
+Bu cihazda olan her şey tek listede, en yenisi üstte: bir ajanın adımları, pencerede sizin yaptıklarınız, yakalama sürerken her istek ve logdaki uyarılar, hatalar, crash'ler.
+
+Ekranın o anki hâlini görmek için bir satır seçin. Cihazın altındaki [zaman çizgisi](mirror-details.tr.md#zaman-çizgisi) aynı ana gider; orada tıklanan bir işaret de satırını burada seçer. Esc cihazı canlıya döndürür. **İsteği Aç**, seçtiğiniz isteği Ağ'da gösterir; çift tıklama da aynısını yapar.
+
+Aramanın yanındaki menü listeyi **Sorunlar**'a, **Yapay Zekâ İstemcisi**'ne, **Siz**'e, **Ağ**'a ya da **Loglar**'a daraltır. Zaman çizgisindeki "2 sorun" listeyi yalnızca onlarla açar.
+
+**Yapay Zekâ İstemcisi** bir ajanın işini çalıştırmalar halinde listeler. Bir çalıştırma istemciyi, saatini, kaç çağrı yaptığını ve kaçının başarısız olduğunu söyler; çağrıları okumak için açın. Yazılan metin uzunluğuyla görünür, gizli değerler gizlidir. **Çalıştırmayı Kopyala** bir çalıştırmayı metin olarak kopyalar.
+
+Panelin altındaki **Flow'u Kayda Al**, bundan sonra olanları flow olarak saklar: bkz. [Ajanınızın yaptığını saklamak](../guides/record-a-flow.tr.md#ajanınızın-yaptığını-saklamak). Zaten listelenmiş olanlar flow'a dönüşmez.
 
 ## Performans
 
@@ -120,11 +132,3 @@ Uygulamaları açın, kapatın, kaldırın ve kurun. Çift tıklama uygulamayı 
 Kurmak için paketi panele ya da cihaza bırakın, **Kur…**'u seçin ya da **Son Derlemeler**'den birini alın. `.apk`, `.aab`, `.apks`, `.app`, `.ipa`, bir uygulamanın `.zip`'i ya da `.xcarchive` alır. **Temiz kurulum**'u seçmedikçe uygulamanın verisi korunur. Bkz. [Kurmak ve derlemek](apps.tr.md#kurmak-ve-derlemek).
 
 iOS'ta sistemin uygulamaları da sizinkilerin altında listelenir. Android'de yalnızca kurulmuş olanlar vardır.
-
-## İstemcinin Adımları
-
-Bir ajanın bu cihazda yaptıkları, çalıştırmalar halinde, en yenisi üstte. Bir çalıştırma istemciyi, saatini, kaç çağrı yaptığını ve kaçının başarısız olduğunu söyler; çağrıları okumak için açın. Yazılan metin uzunluğuyla görünür, gizli değerler gizlidir.
-
-**Çalıştırmayı Kopyala** bir çalıştırmayı metin olarak kopyalar. Panelin altındaki **Flow'u Kayda Al**, istemcinin bundan sonra yaptıklarını flow olarak saklar: bkz. [Ajanınızın yaptığını saklamak](../guides/record-a-flow.tr.md#ajanınızın-yaptığını-saklamak). Listedeki bitmiş bir çalıştırma flow'a dönüşmez.
-
-Pencerede sizin yaptıklarınız burada listelenmez; pencereden başlattığınız bir çalıştırmanın yaptıkları da listelenmez.

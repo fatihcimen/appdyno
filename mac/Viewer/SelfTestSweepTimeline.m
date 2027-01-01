@@ -1,5 +1,6 @@
 // The timeline in the pictures of the sweep: what happened on a device in some minutes, as one line under it, a past screen
 // over the device, and the lanes with a request chosen and with all of it.
+#import "Activity.h"
 #import "SelfTestDesign.h"
 #import "SelfTestTimeline.h"
 #import "Timeline.h"
@@ -122,6 +123,22 @@ static MVWindow *windowIn(NSAppearanceName appearance, NSSize size) {
   return window;
 }
 
+/// The same in the Inspector's list: all of it, what failed with one chosen, and none of a kind.
+static void sweepEvents(MVWindow *window) {
+  MVActivityPane *pane = window.inspector.activity;
+  [window showPane:MVPaneActivity];
+  MVPumpUntil(1, ^BOOL {
+    return pane.lines > 0;
+  });
+  MVSweepLook(window.nsWindow, @"window: events");
+  [pane showProblems];
+  [pane chooseRow:0];
+  MVSweepLook(window.nsWindow, @"window: events, a problem chosen");
+  [window.timeline goLive];
+  [pane showClient];
+  MVSweepLook(window.nsWindow, @"window: events, no client's work yet");
+}
+
 void MVSweepTimeline(NSAppearanceName appearance, NSSize size) {
   MVWindow *window = windowIn(appearance, size);
   MVTimeline *line = window.timeline;
@@ -136,5 +153,7 @@ void MVSweepTimeline(NSAppearanceName appearance, NSSize size) {
   [line stepBy:-1 problems:YES];
   MVSweepLook(window.nsWindow, @"window: timeline, a request chosen in its lanes");
   line.open = NO;
+  [line goLive];
+  sweepEvents(window);
   [window.nsWindow orderOut:nil];
 }

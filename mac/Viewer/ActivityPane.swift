@@ -1,4 +1,5 @@
-// What an agent did on a device, as a person would tell it: runs of work in an outline, each a row that opens to what
+// What happened on a device, as a person would tell it: all of it by time (`ActivityEvents`), or an AI client's work
+// alone, runs of it in an outline, each a row that opens to what
 // was done, newest first, the newest open. Calls close together by one client are one run. What the device kept before
 // stands as the pane opens; a search finds a call among thousands, Copy takes a run or a call, and the keyboard and a
 // screen reader reach each row.
@@ -33,7 +34,16 @@ private enum ActivityItem {
   // no Refresh: its calls are listed as they come
   let head = MVPaneHead(saying: "", refresh: nil, target: nil, action: nil)
   lazy var column = MVPaneFrame(
-    in: self, segments: nil, head: head, narrows: [search], shows: [outline, room], adds: [], acts: [record])
+    in: self, segments: nil, head: head, narrows: [search, kinds], shows: [outline, events.outline, room],
+    adds: [request], acts: [record])
+  /// What the device's timeline holds, where the pane stands beside one.
+  weak var timeline: MVTimeline? { didSet { if timeline !== oldValue { follow() } } }
+  @nonobjc final let events = EventList()
+  final let kinds: NSPopUpButton = ChosenChoice()
+  /// More came than is listed, and a pass that lists it is due.
+  final var isStale = false
+  final var isListing = false
+  lazy final var request = MVPlaceButton("Open Request", "eventRequest", self, #selector(openRequest))
   /// Oldest first.
   @nonobjc private final var runs: [ActivityRun] = []
   final var hasCalls: Bool { !runs.isEmpty }
@@ -52,8 +62,8 @@ private enum ActivityItem {
   private final var opened: String?
   /// How many calls the pane has taken: each is known by its number among them.
   private final var taken = 0
-  @objc(_search) private lazy final var search = MVPaneFilter(
-    "activitySearch", "Search the calls", self, #selector(searched))
+  @objc(_search) lazy final var search = MVPaneFilter(
+    "activitySearch", "Search the events", self, #selector(searched))
   @objc(_outline) private final let outline = MVOutline()
   /// In the list's place while no call is in it, and the room it stands in.
   @objc(_none) private final let none = MVEmptyState(name: "activityNone", symbol: nothing, acts: [], inPane: true)
@@ -73,12 +83,13 @@ private enum ActivityItem {
     outline.rowHeight = activityRowHeight()
     NotificationCenter.default.addObserver(
       self, selector: #selector(sizeChosen), name: .MVPaneFontsChanged, object: nil)
-    outline.setAccessibilityLabel(MVWord("AI Client's Steps"))
+    outline.setAccessibilityLabel(MVWord("AI Client"))
     outline.viewFor = { [weak self] row in self?.cell(for: row) ?? NSView() }
     let menu = NSMenu()
     menu.delegate = self
-    outline.outlineView.menu = menu
+    (outline.outlineView.menu, events.outline.outlineView.menu) = (menu, menu)
     outline.setContentHuggingPriority(.init(1), for: .vertical)
+    setUpKinds()
     // its time ticks in place
     column.head.line.font = .monospacedDigitSystemFont(ofSize: column.head.line.font?.pointSize ?? 0, weight: .regular)
     showRecording([:])
@@ -157,8 +168,8 @@ private enum ActivityItem {
     }
   }
 
-  private func searched() {
-    outline.filter = search.stringValue.trimmingCharacters(in: .whitespaces)
+  @objc(searched) final func searched() {
+    shownList.filter = search.stringValue.trimmingCharacters(in: .whitespaces)
     showState()
   }
 
@@ -169,7 +180,7 @@ private enum ActivityItem {
     items = [:]
     items.reserveCapacity(count + runs.count)
     let rows = runs.reversed().map { run in heading(of: run, over: run.calls.reversed().map(row)) }
-    keepPlace {
+    outline.keepPlace {
       outline.rows = rows
       openNewest()
     }
@@ -181,7 +192,7 @@ private enum ActivityItem {
   private final func listFresh() {
     let (came, runs, old) = (fresh, touched, gone)
     (fresh, touched, gone) = ([], [], [])
-    keepPlace {
+    outline.keepPlace {
       if !old.isEmpty { outline.removeRowsKeyed(old) }
       for key in old { items[key] = nil }
       for run in runs where !run.calls.isEmpty { put(run, fresh: came) }
@@ -247,46 +258,35 @@ private enum ActivityItem {
     return chosen == run.key || run.calls.contains { $0.key == chosen }
   }
 
-  /// Rows told anew with the row at the top of a list scrolled down still there: calls that come stand above it, and
-  /// would push what a person reads away.
-  private final func keepPlace(_ tell: () -> Void) {
-    let view = outline.outlineView, seen = view.visibleRect
-    let top = seen.minY > 0 ? view.row(at: NSPoint(x: seen.midX, y: seen.minY + 1)) : -1
-    let kept = key(at: top), into = kept == nil ? 0 : seen.minY - view.rect(ofRow: top).minY
-    tell()
-    guard let kept else { return }
-    // what came stands above it: it is at the row it was or after
-    let rows = view.numberOfRows
-    guard let at = (0..<rows).lazy.map({ (top + $0) % rows }).first(where: { key(at: $0) == kept }) else { return }
-    view.scroll(NSPoint(x: 0, y: view.rect(ofRow: at).minY + into))
-  }
-
-  private final func key(at row: Int) -> String? {
-    let view = outline.outlineView
-    return row >= 0 && row < view.numberOfRows ? (view.item(atRow: row) as? MVOutlineRow)?.key : nil
-  }
-
   /// The text's size a person chose: each row as tall as its lines then, and drawn again at once.
   private func sizeChosen() {
     outline.rowHeight = activityRowHeight()
-    outline.outlineView.enumerateAvailableRowViews { row, _ in
-      for cell in row.subviews { cell.needsDisplay = true }
-    }
+    outline.redrawRows()
+    events.sized()
   }
 
-  private final func showState() {
-    let isAny = !runs.isEmpty, isShown = outline.shown > 0
-    column.hasNarrows = isAny
+  final func showState() {
+    let isRuns = showsRuns
+    let isAny = isRuns ? !runs.isEmpty : !events.isEmpty, isShown = shownList.shown > 0
+    // what narrows an empty list is there only to choose another
+    column.hasNarrows = isAny || timeline != nil && events.kind != .all
+    search.isHidden = !isAny
+    kinds.isHidden = timeline == nil
+    request.isHidden = isRuns || events.chosen?.request == nil
     sayState()
-    outline.isHidden = !isShown
+    outline.isHidden = !isRuns || !isShown
+    events.outline.isHidden = isRuns || !isShown
     room.isHidden = isShown
     if isShown { return }
     none.mark(isAny ? "magnifyingglass" : nothing, color: MVQuietColor())
     if isAny {
-      none.say(MVFormat("No call matches “%@”", [search.stringValue]), words: "")
-    } else {
+      none.say(MVFormat(isRuns ? "No call matches “%@”" : "Nothing matches “%@”", [search.stringValue]), words: "")
+    } else if timeline == nil {
       let how = MVWord("Ask an AI client to use this device. Each thing it does is listed here, newest first.")
       none.say(MVWord("Nothing yet"), words: how)
+    } else {
+      let (title, words) = events.kind.nothing
+      none.say(MVWord(title), words: MVWord(words))
     }
   }
 
@@ -314,26 +314,28 @@ private enum ActivityItem {
     return cell
   }
 
-  /// What an item is for: the row its menu opened on, or in the menu bar the row chosen.
-  @nonobjc private final func told(for item: NSMenuItem?) -> ActivityItem? {
-    let view = outline.outlineView, isOwn = item?.menu == view.menu && view.clickedRow >= 0
-    return key(at: isOwn ? view.clickedRow : view.selectedRow).flatMap { items[$0] }
+  /// The row an item is for: the one its menu opened on, or in the menu bar the one chosen.
+  final func row(for item: NSMenuItem?) -> Int {
+    let view = shownList.outlineView, isOwn = item?.menu == view.menu && view.clickedRow >= 0
+    return isOwn ? view.clickedRow : view.selectedRow
   }
 
-  final func canCopy(for item: NSMenuItem) -> Bool { told(for: item) != nil }
-
-  /// What Copy is called on the row its menu opens on.
-  final var copyTitle: String? {
-    switch key(at: outline.outlineView.clickedRow).flatMap({ items[$0] }) {
-    case .run: MVWord("Copy Run")
-    case .call: MVWord("Copy Call")
-    case nil: nil
+  /// What Copy is called on a row, and what it copies.
+  @nonobjc private final func copied(at row: Int) -> (title: String, text: String)? {
+    if !showsRuns { return events.event(at: row).map { ("Copy Event", $0.told) } }
+    return outline.key(at: row).flatMap { items[$0] }.map { item in
+      if case .run = item { ("Copy Run", item.text) } else { ("Copy Call", item.text) }
     }
   }
 
-  /// A run with its calls, or a call, as its rows say them, to paste in a note or a report.
+  final func canCopy(for item: NSMenuItem) -> Bool { copied(at: row(for: item)) != nil }
+
+  /// What Copy is called on the row its menu opens on.
+  final var copyTitle: String? { copied(at: shownList.outlineView.clickedRow).map { MVWord($0.title) } }
+
+  /// A run with its calls, a call or an event, as its rows say them, to paste in a note or a report.
   @objc(copy:) final func copyTold(_ sender: Any?) {
-    guard let told = told(for: sender as? NSMenuItem) else { return }
+    guard let told = copied(at: row(for: sender as? NSMenuItem)) else { return }
     MVCopyText(told.text, MVPlaceBoard())
     _ = MVToast(self, MVWord("Copied"), nil, nil)
   }
@@ -341,9 +343,16 @@ private enum ActivityItem {
   override open func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()
     keepTime()
+    listEvents()
   }
 
-  func lines() -> UInt { outline.shown }
+  override open func viewDidUnhide() {
+    super.viewDidUnhide()
+    listEvents()
+  }
+
+  private final var shownList: MVOutline { showsRuns ? outline : events.outline }
+  func lines() -> UInt { shownList.shown }
 
   func firstLinePoint() -> NSPoint {
     let view = outline.outlineView
@@ -354,12 +363,12 @@ private enum ActivityItem {
   func firstLine() -> String { seen(0)?.components(separatedBy: "\n").first ?? "" }
 
   final func seen(_ row: Int) -> String? {
-    let view = outline.outlineView
+    let view = shownList.outlineView
     if row >= view.numberOfRows { return nil }
     return (view.view(atColumn: 0, row: row, makeIfNecessary: true) as? MVActivityCell)?.shownWords
   }
 
-  final var rowsSeenNow: [String] { (0..<outline.outlineView.numberOfRows).compactMap(seen) }
+  final var rowsSeenNow: [String] { (0..<shownList.outlineView.numberOfRows).compactMap(seen) }
 
   /// The apps the device lists, by their ids: the calls listed before it named them are named again.
   final func name(_ apps: [String: String]) {
@@ -381,10 +390,13 @@ private enum ActivityItem {
 }
 
 extension MVActivityPane: NSMenuDelegate, NSMenuItemValidation {
-  /// The menu of the row it opens on: Copy Run on a run's heading, Copy Call on a call, Edit › Copy's twin.
+  /// The menu of the row it opens on: a request's first opens it, and each has Edit › Copy's twin.
   public func menuNeedsUpdate(_ menu: NSMenu) {
     menu.removeAllItems()
     guard let title = copyTitle else { return }
+    if !showsRuns, events.event(at: events.outline.outlineView.clickedRow)?.request != nil {
+      menu.addItem(withTitle: MVWord("Open Request"), action: #selector(openRequest), keyEquivalent: "").target = self
+    }
     let copy = NSMenuItem(title: title, action: #selector(copyTold), keyEquivalent: "c")
     copy.target = self
     menu.addItem(copy)

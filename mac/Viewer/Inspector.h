@@ -6,7 +6,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-@class MVAuditPane, MVDataPane, MVDesignPane, MVNetworkPane, MVPaneFrame, MVPaneHead, MVRow, MVViewsPane;
+@class MVAuditPane, MVDataPane, MVDesignPane, MVNetworkPane, MVPaneFrame, MVPaneHead, MVRow, MVTimeline, MVViewsPane;
 
 /// A pane that wears the one head the Inspector's panes share: a line of what it shows and how it stands, Refresh where
 /// reading again means something, which stands at its first line's end, and a band for answers.
@@ -40,8 +40,10 @@ NS_ASSUME_NONNULL_BEGIN
 NSTextField *MVPaneNote(NSString *text);
 NSTextField *MVPaneHeading(NSString *text);
 
-/// What an agent did on this device, as runs of work.
+/// What happened on this device, all of it by time or an agent's work alone, as runs of it.
 @interface MVActivityPane : NSView <MVHeaded>
+/// The timeline whose events it lists; none, and it lists an agent's work alone.
+@property(nonatomic, weak, nullable) MVTimeline *timeline;
 /// Calls as the parent tells them, under `calls`.
 - (void)add:(NSDictionary *)message;
 /// The newest line, for a look at what it says, how many lines stand, and where the triangle of the first, which opens
@@ -328,7 +330,7 @@ enum { MVPanePerf,
        MVPaneDesign,
        MVPanes };
 
-/// The Inspector's tabs: Performance, Network, Logs, Data, Screen, Device and Steps.
+/// The Inspector's tabs: Events, Network, Logs, Data, Screen, Device and Performance.
 enum { MVTabs = 7 };
 /// The tab a pane stands under, by its place in the row; -1 for a pane of the Send panel.
 NSInteger MVTabOf(NSInteger pane);
@@ -359,6 +361,8 @@ NSMenu *MVInspectorMenu(SEL action);
 @property(nonatomic, readonly) MVPaneTabs *tabs;
 /// The device's name as its window says it, for a window of a pane's own.
 @property(nonatomic, copy, nullable) NSString *deviceName;
+/// The timeline under the device, whose events its first pane lists.
+@property(nonatomic, weak, nullable) MVTimeline *timeline;
 /// The Network pane's own window, where it was made: it is made as it is first opened.
 @property(nonatomic, readonly, nullable) NSWindow *networkWindow;
 @property(nonatomic, readonly) MVPerfPane *perf;

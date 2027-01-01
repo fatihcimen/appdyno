@@ -6,21 +6,33 @@ Seven tabs beside a device's screen show what the app does and change the device
 
 Open it with ⌥⌘I, in the hub or in a device's own window:
 
-| keys | tab                         | what it answers                                                                         |
-| ---- | --------------------------- | --------------------------------------------------------------------------------------- |
-| ⌥⌘1  | [Performance](#performance) | how fast the app is now, and whether it got slower                                      |
-| ⌥⌘2  | Network                     | which requests it made. See [its own page](network-window.md)                           |
-| ⌥⌘3  | [Logs](#logs)               | what the app logged, and its last crashes                                               |
-| ⌥⌘4  | [Data](#data)               | its files, preferences and databases                                                    |
-| ⌥⌘5  | Screen                      | [Accessibility](#accessibility), [Views](#views) and [Design](#design)                  |
-| ⌥⌘6  | Device                      | [Settings](#settings) and [Apps](#apps)                                                 |
-| ⌥⌘7  | Flow                        | [Flow Recording](../guides/record-a-flow.md) and [AI Client's Steps](#ai-clients-steps) |
+| keys | tab                         | what it answers                                                                                 |
+| ---- | --------------------------- | ----------------------------------------------------------------------------------------------- |
+| ⌥⌘1  | Events                      | what happened on the device: [Events](#events) and [Flow Recording](../guides/record-a-flow.md) |
+| ⌥⌘2  | Network                     | which requests it made. See [its own page](network-window.md)                                   |
+| ⌥⌘3  | [Logs](#logs)               | what the app logged, and its last crashes                                                       |
+| ⌥⌘4  | [Data](#data)               | its files, preferences and databases                                                            |
+| ⌥⌘5  | Screen                      | [Accessibility](#accessibility), [Views](#views) and [Design](#design)                          |
+| ⌥⌘6  | Device                      | [Settings](#settings) and [Apps](#apps)                                                         |
+| ⌥⌘7  | [Performance](#performance) | how fast the app is now, and whether it got slower                                              |
 
-Each tab has its name under its symbol. Where the Inspector is too narrow for seven names, only the chosen tab has one; the others say theirs under the pointer. ⌘F searches the pane shown. ⌘R reads Accessibility, Data, Design, Device and Apps again; the others follow the app by themselves. ⌘C copies the rows you chose in Apps, Accessibility, Data and Views.
+Each tab has its name under its symbol. Where the Inspector is too narrow for seven names, only the chosen tab has one; the others say theirs under the pointer. ⌘F searches the pane shown. ⌘R reads Accessibility, Data, Design, Device and Apps again; the others follow the app by themselves. ⌘C copies the rows you chose in Events, Apps, Accessibility, Data and Views.
 
 Drag its edge to make it narrower or wider, from 320 to 560 points. In a narrow window it closes by itself, and comes back when there is room.
 
 Nothing is read while a pane is hidden. A measure and a recording each hold back what would disturb them, such as an audit or a restart of the app, and the pane says so.
+
+## Events
+
+Everything that happened on this device in one list, the newest first: an agent's steps, what you did in the window, each request while a capture runs, and the log's warnings, errors and crashes.
+
+Choose a row to see the screen as it was then. The [timeline](mirror-details.md#the-timeline) under the device goes to the same moment, and a mark clicked there chooses its row here. Esc brings the device back live. **Open Request** shows the request you chose in Network; a double-click does the same.
+
+The menu beside the search narrows the list to **Problems**, **AI Client**, **You**, **Network** or **Logs**. The "2 problems" on the timeline opens the list with only those.
+
+**AI Client** lists an agent's work as runs. A run names the client, its time and how many calls it made and how many failed; open it to read the calls. Typed text is shown by its length, and secrets are hidden. **Copy Run** copies a run as text.
+
+**Record Flow**, at the foot of the pane, keeps what happens next as a flow: see [Keep what your agent does](../guides/record-a-flow.md#keep-what-your-agent-does). What is listed already cannot become a flow.
 
 ## Performance
 
@@ -120,11 +132,3 @@ Launch, quit, remove and install apps. A double click launches one. On a phone R
 To install, drop a package on the pane or on the device, choose **Install…**, or take one from **Recent Builds**. It takes an `.apk`, `.aab`, `.apks`, `.app`, `.ipa`, a `.zip` of an app or an `.xcarchive`. The app's data is kept unless you choose **Fresh install**. See [Installing and building](apps.md#installing-and-building).
 
 On iOS the system's apps are listed too, under your own. On Android only what was installed is.
-
-## AI Client's Steps
-
-What an agent did on this device, as runs of work, the newest first. A run names the client, its time and how many calls it made and how many failed; open it to read the calls. Typed text is shown by its length, and secrets are hidden.
-
-**Copy Run** copies a run as text. **Record Flow**, at the foot of the pane, keeps what the client does next as a flow: see [Keep what your agent does](../guides/record-a-flow.md#keep-what-your-agent-does). A run already listed cannot become a flow.
-
-What you do in the window yourself is not listed here, nor is what a run you start from it does.

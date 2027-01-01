@@ -202,7 +202,6 @@ NSImage *_Nullable MVSystemSymbol(NSString *name, NSString *_Nullable says) {
     @"cable.connector.slash": @"cable.connector",
     @"gauge.with.dots.needle.33percent": @"gauge.medium",
     @"gauge.with.dots.needle.67percent": @"speedometer",
-    @"point.topleft.down.to.point.bottomright.curvepath": @"point.topleft.down.curvedto.point.bottomright.up",
     @"smartphone": @"candybarphone",
   }[name];
   NSImage *now = [NSImage imageWithSystemSymbolName:name accessibilityDescription:says];

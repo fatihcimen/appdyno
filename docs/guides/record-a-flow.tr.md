@@ -60,7 +60,7 @@ Listede bir adıma tıklayıp `checkout.submit` gibi bir ad yazın. Dosyada o sa
 
 ## Ajanınızın yaptığını saklamak
 
-Denetçi'nin Flow sekmesindeki İstemcinin Adımları'nın altında duran **Flow'u Kayda Al**, ajanınızın bundan sonra yaptıkları için aynı kaydı başlatır. Çağrıları ve tıklamalarınız geldikleri sırayla yazılır, **Durdur** flow'u kaydeder.
+Denetçi'nin ilk sekmesi Olaylar'ın altında duran **Flow'u Kayda Al**, ajanınızın bundan sonra yaptıkları için aynı kaydı başlatır. Çağrıları ve tıklamalarınız geldikleri sırayla yazılır, **Durdur** flow'u kaydeder.
 
 Kaydı ajan başlamadan başlatın: bitmiş bir çalıştırmadan flow yapılamaz.
 

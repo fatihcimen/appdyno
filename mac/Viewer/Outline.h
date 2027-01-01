@@ -33,6 +33,8 @@ NS_ASSUME_NONNULL_BEGIN
 /// Only the rows whose title or detail holds these words, each whole with the rows under it and with the rows it stands
 /// under, all open: a folder's name shows its files. None: every row, open as a person left them.
 @property(nonatomic, copy, nullable) NSString *filter;
+/// No row of it holds another, and none leaves room for a triangle.
+@property(nonatomic) BOOL plain;
 /// The height of every row, 22 points unless set, before its rows are given.
 @property(nonatomic) CGFloat rowHeight;
 /// The size of its rows' own words unless it is given a font.
