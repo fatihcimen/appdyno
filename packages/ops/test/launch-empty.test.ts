@@ -16,8 +16,16 @@ SCREENS.short = [
   { c: 'android.widget.Button', t: 'Başla', b: [300, 2200, 780, 2260], f: 19 },
 ];
 
-/** A launch whose screen lists nothing, or what `first` does, and its first content `lateMs` later, or never. */
+// the first page of an app that Xcode makes, and one whose field says that it takes text and not that it takes a touch
+SCREENS.hello = [{ t: 'Hello, world!', b: [300, 1100, 780, 1160] }];
+SCREENS.asks = [
+  { t: 'Your name', b: [300, 600, 780, 660] },
+  { c: 'android.widget.EditText', h: 'Name', b: [300, 700, 780, 800], f: 1 | 4 | 16 | 128 },
+];
+
+/** A start whose screen lists nothing, or what `first` does, and its first content `lateMs` later, or never. */
 class FillsLate extends FakeDevice {
+  override running = false;
   constructor(
     readonly lateMs: number | undefined,
     readonly first = 'blank',
@@ -91,6 +99,66 @@ describe('a launch whose screen shows an opening page', () => {
       const started = Date.now();
       const r = await call('launch_app', { app: 'dev.app' });
       expect(r.text).toContain('"Başla"');
+      expect(r.text).not.toContain(STILL_OPENING);
+      expect(Date.now() - started).toBeLessThan(FIRST_CONTENT_MS);
+    }),
+  );
+
+  it(
+    'waits for nothing more where a page of few words has a field to type in',
+    fakeTimed(async () => {
+      const { call } = await connect(new FillsLate(undefined, 'asks'));
+      const started = Date.now();
+      const r = await call('launch_app', { app: 'dev.app' });
+      expect(r.text).toContain('textField');
+      expect(r.text).not.toContain(STILL_OPENING);
+      expect(Date.now() - started).toBeLessThan(FIRST_CONTENT_MS);
+    }),
+  );
+
+  it(
+    'waits for the page after it too where the screen listed nothing before it',
+    fakeTimed(async () => {
+      const device = new FillsLate(3_000);
+      const launch = device.launch.bind(device);
+      device.launch = (pkg) =>
+        launch(pkg).then(() => void setTimeout(() => (device.screen = 'opening'), 1_000));
+      const { call } = await connect(device);
+      const r = await call('launch_app', { app: 'dev.app' });
+      expect(r.text).toContain('"Ana sayfa"');
+      expect(r.text).not.toContain(STILL_OPENING);
+    }),
+  );
+
+  it(
+    'waits so once for an app whose page is no more than that, and says no more of it at its next start',
+    fakeTimed(async () => {
+      const { call } = await connect(new FillsLate(undefined, 'hello'));
+      const launched = async () => {
+        const from = Date.now();
+        const { text } = await call('launch_app', { app: 'dev.app' });
+        expect(text).toContain('started dev.app');
+        return { ms: Date.now() - from, opens: text.includes(STILL_OPENING) };
+      };
+      const first = await launched();
+      expect(first.ms).toBeGreaterThanOrEqual(OPENING_MS);
+      expect(first.opens).toBe(true);
+      const next = await launched();
+      expect(next.ms).toBeLessThan(FIRST_CONTENT_MS);
+      expect(next.opens).toBe(false);
+    }),
+  );
+
+  it(
+    'waits for nothing where the app ran already and only came to the front',
+    fakeTimed(async () => {
+      const device = new FillsLate(undefined, 'hello');
+      device.running = true;
+      const { call } = await connect(device);
+      const started = Date.now();
+      const r = await call('launch_app', { app: 'dev.app' });
+      expect(r.text).toContain('brought dev.app to the front');
+      expect(r.text).toContain('Hello, world!');
       expect(r.text).not.toContain(STILL_OPENING);
       expect(Date.now() - started).toBeLessThan(FIRST_CONTENT_MS);
     }),

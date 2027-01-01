@@ -19,7 +19,7 @@ Kendi kendine kıpırdayan bir bölüm, örneğin bir carousel, beklemeyi uzun t
 
 Ekranı henüz hiçbir şey listelemeyen bir açılış, kodu yüklenirken bir React Native uygulamasınınki gibi, 3 s daha izlenir. O zamana kadar bir şey gelmediyse yanıt `the screen lists nothing after 3 s` der ve bir okuma daha ya da bir ekran görüntüsü ister; çünkü bir oyun ya da canvas her şeyi kendisi çizer.
 
-Uygulamanın, üzerinde dokunulacak hiçbir şey olmayan logosunda duran bir açılış, ardından gelen sayfayı en çok 5 s bekler. O zamana kadar gelmediyse yanıt `nothing here takes a touch yet, 5 s on: the app may still be opening` der. Böyle bir ekranda kalan bir uygulama o oturumda bir daha beklenmez.
+Uygulamanın, üzerinde dokunulacak hiçbir şey olmayan logosunda duran bir açılış, ardından gelen sayfayı en çok 5 s bekler. O zamana kadar gelmediyse yanıt `nothing here takes a touch yet, 5 s on: the app may still be opening` der. Böyle bir ekranda kalan bir uygulama o oturumda bir daha beklenmez, zaten çalışan bir uygulama ise hiç beklenmez.
 
 Hiçbir şey değişmediyse yanıt "no change seen in N ms" der ve yavaş bir tepki beklediğiniz yerde `check_element`'i `timeoutMs` ile kullanmanızı söyler.
 

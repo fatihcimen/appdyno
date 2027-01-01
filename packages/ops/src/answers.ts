@@ -312,7 +312,8 @@ type Was = {
   ran: boolean;
   since: number;
   seen?: true;
-  started?: true;
+  /** Whether a launch started the app, or it ran already; not known: undefined. */
+  started?: boolean | undefined;
   /** The app's requests are no action's, as those it makes while a capture's own start restarts it: none is judged. */
   apart?: true;
   /** The screen before the change, by its nodes, where it was read since the last action. */
@@ -369,7 +370,7 @@ async function afterChange(
   // from the screen the change came to, as a launch's start is no page's time
   const content = await cameTo(s, prior ?? [], await settleRead(s, maxMs), started, {
     launched: !!launched,
-    fresh: !!fresh,
+    fresh,
   });
   const {
     screen,

@@ -19,7 +19,7 @@ A part that moves by itself, such as a carousel, does not hold the wait for long
 
 A launch whose screen lists nothing yet, as a React Native app's while its code loads, is watched for 3 s more. If nothing has come by then, the answer says `the screen lists nothing after 3 s`, and asks for another read or a screenshot, as a game or a canvas draws everything itself.
 
-A launch that stands on the app's logo, with nothing on it to touch, waits up to 5 s for the page after it. If none has come by then, the answer says `nothing here takes a touch yet, 5 s on: the app may still be opening`. An app that stays on such a screen is not waited for again in that session.
+A launch that stands on the app's logo, with nothing on it to touch, waits up to 5 s for the page after it. If none has come by then, the answer says `nothing here takes a touch yet, 5 s on: the app may still be opening`. An app that stays on such a screen is not waited for again in that session, and one that ran already is not waited for at all.
 
 If nothing changed, the answer says "no change seen in N ms" and tells you to use `check_element` with `timeoutMs` where you expect a slow reaction.
 

@@ -45,8 +45,9 @@ async function connect(
   return { call, device, s };
 }
 
-/** Has a launch on `device` show `screen`. */
+/** Has a launch on `device`, a start each time, show `screen`. */
 function opensOn(device: FakeDevice, screen: string) {
+  device.running = false;
   const launch = device.launch.bind(device);
   device.launch = (...args) => launch(...args).then(() => void (device.screen = screen));
 }

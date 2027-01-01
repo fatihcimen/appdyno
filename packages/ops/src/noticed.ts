@@ -154,51 +154,64 @@ const OPENING_LINES = 3;
 /** Words of the picture alone, as of a logo: a tree that lists none has nothing to touch either. */
 const drawn = (x: Screen) => x.elements.some((e) => e.type === PICTURE_TEXT);
 
-/** A screen that is the app's opening page and not yet one of its own: few words, and nothing that takes a touch. */
+/** A screen that is the app's opening page and not yet one of its own: few words, and nothing to touch or to type in. */
 const opening = (x: Screen) =>
   drawn(x) ||
-  (x.list.length <= OPENING_LINES && !x.list.some((e) => e.flags.includes('clickable')));
+  (x.list.length <= OPENING_LINES &&
+    !x.list.some((e) => e.flags.includes('clickable') || e.role === 'textField'));
 
-/** What a launch's answer says of a screen that is not the app's own yet, once its watch is over. */
-const notYet = (x: Screen) =>
+/** What a launch's answer says of a screen that is not the app's own yet, once its watch is over; `watched`: it had one. */
+const notYet = (watched: boolean) => (x: Screen) =>
   x.list.length === 0
     ? [hintSaid(NOTHING_LISTED)]
-    : opening(x) && !drawn(x)
+    : watched && opening(x) && !drawn(x)
       ? [hintSaid(STILL_OPENING)]
       : [];
 
-/** The apps a session waited for in vain that draw themselves, as a game: their next launch is not watched again. */
-const drawThemselves = new WeakMap<Session, Set<string | undefined>>();
+/**
+ * The apps a session waited for in vain, as a game that draws itself, a clock or a page of one line: what they show is
+ * their own, and their next launch is not watched again.
+ */
+const stayed = new WeakMap<Session, Set<string | undefined>>();
 
 /** Watches the tree alone for the app's own page, as each look at a picture's words takes the picture and its reading. */
-async function wordsCame(s: Session, app: string | undefined) {
-  const known = drawThemselves.get(s) ?? new Set();
-  drawThemselves.set(s, known);
-  if (known.has(app)) return false;
+async function wordsCame(s: Session) {
   const read = () => s.device.tree().then((t) => s.screenOf(t));
   const came = await waitUntil(
     { read: () => read().catch(() => undefined) },
     (x) => x.list.some((e) => e.label) && !opening(x),
     OPENING_MS,
   );
-  if (!came.met) known.add(app);
   return came.met;
 }
 
 /**
  * What a launch shows first, where its screen held still with nothing listed, as a React Native app's while its code
  * loads, or with the app's opening page: watched for FIRST_CONTENT_MS or OPENING_MS, and settled again once more came.
+ * An app that `ran` and only came to the front has no opening page.
  */
-export async function firstContent(s: Session, now: { screen: Screen; settled: boolean }) {
+export async function firstContent(
+  s: Session,
+  now: { screen: Screen; settled: boolean },
+  ran = false,
+): Promise<{ screen: Screen; settled: boolean; watched: boolean }> {
   const settled = () => s.settle(SETTLE_DEFAULT.quietMs, SETTLE_DEFAULT.maxMs);
-  if (!opening(now.screen)) return now;
-  if (drawn(now.screen)) return (await wordsCame(s, now.screen.foreground)) ? settled() : now;
-  const empty = now.screen.list.length === 0;
-  const came = await s.until(
-    (x) => !opening(x) || (empty && x.list.length > 0),
-    empty ? FIRST_CONTENT_MS : OPENING_MS,
-  );
-  return came.met ? settled() : { ...now, screen: came.screen ?? now.screen };
+  let at = now;
+  if (at.screen.list.length === 0) {
+    const came = await s.until((x) => x.list.length > 0, FIRST_CONTENT_MS);
+    if (!came.met) return { ...at, screen: came.screen ?? at.screen, watched: false };
+    at = await settled();
+  }
+  const { screen } = at;
+  const known = stayed.get(s) ?? new Set();
+  stayed.set(s, known);
+  if (!opening(screen) || ran || known.has(screen.foreground)) return { ...at, watched: false };
+  const came = drawn(screen)
+    ? { met: await wordsCame(s), screen: undefined }
+    : await s.until((x) => !opening(x), OPENING_MS);
+  if (came.met) return { ...(await settled()), watched: true };
+  known.add(screen.foreground);
+  return { ...at, screen: came.screen ?? screen, watched: true };
 }
 
 /** The app whose empty web view was last waited for in vain, as a game's that draws its own page. */
@@ -261,17 +274,19 @@ export async function cameTo(
   prior: Tree['nodes'],
   read: { screen: Screen; settled: boolean },
   since: number,
-  { launched, fresh }: { launched: boolean; fresh: boolean },
+  { launched, fresh }: { launched: boolean; fresh: boolean | undefined },
 ) {
   // from when the change was done, as a touch's own settle watches from the touch
   const page = await pageCame(s, prior, read, since + WEB_PAGE_MS);
-  const first = launched ? await firstContent(s, page) : page;
+  const first = launched
+    ? await firstContent(s, page, fresh === false)
+    : { ...page, watched: false };
   // a first-run sheet may come once its first screen held still
   const late =
     fresh && s.device.platformScreen.lateAfterLaunch
       ? await lateContent(s, first.screen, first.settled)
       : first;
-  return { ...late, notYet: launched ? notYet : () => [] };
+  return { ...late, notYet: launched ? notYet(first.watched) : () => [] };
 }
 
 /** How long an actionable tap that changed nothing is watched for a late reaction, as an iOS device watches itself. */

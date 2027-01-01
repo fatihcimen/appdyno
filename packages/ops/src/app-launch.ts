@@ -104,7 +104,7 @@ export function launchOp(
         const said = [launchSaid(pkg, ran), noProbe].filter(Boolean).join('; ') + later;
         const out = await afterChange(
           s,
-          ran === false ? { ...was, started: true } : was,
+          { ...was, started: ran === undefined ? undefined : !ran },
           said,
           read,
           pkg,
