@@ -166,3 +166,31 @@ describe('a web view a tap brought up', () => {
     }),
   );
 });
+
+describe('the watch for a system alert after a tap', () => {
+  // the fixture's list, iOS 27.2: a row's count, its button, and the list's bar, which has no name and moves by itself
+  // as the list comes up
+  const list = (count: string, bar = [396, 119, 399, 293] as Node['b'], ...more: Node[]) =>
+    screen([
+      app,
+      { p: 0, w: 0, c: 'CollectionView', id: 'list', b: [0, 0, 402, 874], f: 9 },
+      { p: 1, w: 0, c: 'StaticText', id: 'count', d: count, b: [215, 173, 303, 193], f: 17 },
+      { p: 1, w: 0, c: 'Button', d: 'Add', b: [330, 170, 370, 196], f: 19 },
+      { p: 1, w: 0, c: 'Other', b: bar, f: 1 },
+      ...more,
+    ]);
+  const alert: Node = { p: 0, w: 0, c: 'Alert', d: 'Allow?', b: [60, 300, 340, 500], f: 17 };
+  const none = list('In basket: 0');
+  const add = (before: Tree, at: (ms: number) => Tree) =>
+    tapOn(before, at, 350, 183).then(answered);
+
+  it(
+    'takes the move of a list’s own bar for no answer of the app’s',
+    fakeTimed(async () => {
+      const before = list('In basket: 0', [396, 806, 399, 813]);
+      const late = list('In basket: 0', undefined, alert);
+      const r = await add(before, (ms) => (ms < 900 ? none : late));
+      expect(r.tree.nodes.map((n) => n.c)).toContain('Alert');
+    }),
+  );
+});

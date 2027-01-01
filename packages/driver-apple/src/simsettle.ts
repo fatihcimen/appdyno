@@ -8,7 +8,6 @@ import {
   leftBehind,
   popoverClosing,
   sameContent,
-  sameLayout,
   stickingOut,
   surrounded,
 } from './simtree.js';
@@ -226,9 +225,9 @@ export async function settleAfter(on: SettleOn, action: ActParams, opts: ActOpti
   let { settled, reads } = r;
   let ms = r.elapsedMs;
   // what a part known to cycle holds says nothing of the tap: over slides that never stop the alert is watched for
-  // as on a still screen
+  // as on a still screen. Nor does what has no name, as a list's bar, which the system moves as the list comes up
   const unmoved = (now: Node[]) =>
-    !!before && sameLayout(on.cycling.rest(before, on.clock()), on.cycling.rest(now, on.clock()));
+    !!before && sameContent(on.cycling.rest(before, on.clock()), on.cycling.rest(now, on.clock()));
   const unchanged = unmoved(last.tree.nodes) && !hasAlert(last.tree.nodes);
   // a reaction that began after the settle is at its first frame: it is settled in turn from there, within `budget`
   const settleAgain = async (budget: number) => {
