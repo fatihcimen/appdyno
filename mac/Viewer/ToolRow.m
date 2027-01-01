@@ -1,6 +1,7 @@
 // A row that runs one command: what it does, and once it has run, what came of it in a person's words, with its device,
 // how long it took and its page. What the command said in full stays behind Show Details, as it is full of ids and
 // paths, but for a failure, whose reason is in it.
+#import "Dragon.h"
 #import "HubPage.h"
 #import "Place.h"
 #import "Wait.h"
@@ -67,6 +68,8 @@ static NSString *_Nullable durationOf(double seconds) {
   NSView *_told;
   NSButton *_open, *_details;
   NSView *_logCard;
+  /// Beside what a run of flows came to, where every one of them passed.
+  MVDragon *_dragon;
   /// All of it, its details last.
   NSStackView *_whole;
   NSMutableString *_said;
@@ -107,7 +110,10 @@ static NSString *_Nullable durationOf(double seconds) {
     _logCard.hidden = YES;
     if (inForm) {
       _hint.textColor = MVQuietColor();
-      _told = MVPlaceRow(lines, @[_details, _open]);
+      NSStackView *verdict = [NSStackView stackViewWithViews:@[lines]];
+      verdict.spacing = 8;
+      if (runsFlows(name)) [verdict insertArrangedSubview:_dragon = [MVDragon besideVerdict] atIndex:0];
+      _told = MVPlaceRow(verdict, @[_details, _open]);
       _told.hidden = YES;
       _whole = MVPlaceColumn(@[MVPlaceRow(_hint, @[_button]), _told, _logCard], 8);
       _view = MVMarkedRow(nil, _hint, _whole);
@@ -169,6 +175,7 @@ static NSString *_Nullable durationOf(double seconds) {
   _began = [NSDate date];
   self.file = nil;
   _open.hidden = _meta.hidden = YES;
+  [_dragon standFor:NO];
   _details.hidden = NO;
   _button.title = MVWord(@"Stop");
   _wait.words = MVWord(@"Running…");
@@ -196,6 +203,7 @@ static NSString *_Nullable durationOf(double seconds) {
        color:plain ? MVQuietColor() : more          ? MVMarkAmber()
                                   : good || stopped ? MVGreen()
                                                     : MVRed()];
+  [_dragon standFor:[sentence isEqual:@"All passed"]];
   [_resultLine layoutSubtreeIfNeeded];
   MVPulse(_mark, kEndGrows);
   MVAnnounce(sentence);

@@ -5,6 +5,8 @@
 #import "HubParts.h"
 #import "SelfTest.h"
 #import "SelfTestHub.h"
+#import "SelfTestTestsPage.h"
+#import "ToolRows.h"
 #import "WelcomeStage.h"
 #import <AVFoundation/AVFoundation.h>
 
@@ -236,8 +238,64 @@ static void checkFace(NSString *_Nullable fixtures) {
   MVCheck(name, !wrong.count, [wrong componentsJoinedByString:@"; "]);
 }
 
+/// The dragon beside a verdict of Tests, in each of the two places that say one: with a good one alone, as high as its two
+/// lines, drawn and still. One that is bad, was stopped or could not be told has none, as it would look glad of it.
+static void checkVerdictDragon(NSString *_Nullable fixtures) {
+  NSString *name = @"tests: the dragon stands still beside a verdict that is good, and beside no other";
+  NSURL *movie = MVTestWelcomeMovie(fixtures);
+  if (!movie) return MVSkip(name, @"no movie beside the fixtures");
+  MVWelcomeMovie(movie);
+  MVTestsPane *tests = [MVTestsPane new];
+  tests.devices = @[MVTestsDevice(@"SIM-A", @"iPhone 17", @"running")];
+  [tests fillDevice:tests.devices.firstObject];
+  [tests chooseApp:@"com.acme.shop" folder:@"/flows"];
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  void (^look)(NSString *, NSView *, BOOL) = ^(NSString *what, NSView *in, BOOL good) {
+    NSView *dragon = MVViewNamed(in, @"verdictDragon");
+    BOOL stands = dragon && !dragon.isHiddenOrHasHiddenAncestor;
+    if (stands != good) return [wrong addObject:[NSString stringWithFormat:@"%@: stands %d", what, stands]];
+    if (!good) return;
+    BOOL drawn = MVPumpUntil(10, ^BOOL { return dragon.layer.contents != nil; });
+    [tests layoutSubtreeIfNeeded];
+    if (!drawn || NSHeight(dragon.frame) != 32 || dragon.layer.animationKeys.count) [wrong addObject:[NSString stringWithFormat:@"%@: drawn %d, %@, moves %@", what, drawn, NSStringFromRect(dragon.frame), dragon.layer.animationKeys]];
+  };
+  tests.frame = NSMakeRect(0, 0, 700, 800);
+  [tests openPage:@"run"];
+  [tests showResults:@{@"rows": @[],
+                       @"flows": @{@"count": @4}}];
+  MVPumpUntil(5, ^BOOL { return !MVPassesDue(); });
+  for (NSArray *run in @[@[@"passed", @YES, @{@"code": @0}], @[@"failed", @NO, @{@"code": @1,
+                                                                                 @"count": @{@"passed": @3, @"failed": @1, @"all": @4}}],
+                         @[@"stopped", @NO, @{@"code": @0,
+                                              @"stopped": @YES}],
+                         @[@"on a retry", @NO, @{@"code": @0,
+                                                 @"count": @{@"flaky": @1}}],
+                         @[@"not judged", @NO, @{@"code": @3}], @[@"passed again", @YES, @{@"code": @0}]]) {
+    [tests heard:@{@"name": @"flows",
+                   @"started": @YES,
+                   @"command": @"appdyno test"}];
+    NSView *row = [tests.toolRows rowNamed:@"flows"].view;
+    look([run[0] stringByAppendingString:@", as it runs"], row, NO);
+    NSMutableDictionary *ended = [@{@"name": @"flows"} mutableCopy];
+    [ended addEntriesFromDictionary:run[2]];
+    [tests heard:ended];
+    look(run[0], row, [run[1] boolValue]);
+  }
+  [tests openPage:@"slower"];
+  MVPumpUntil(5, ^BOOL { return !MVPassesDue(); });
+  for (NSArray *verdict in @[@[@"slower", @NO], @[@"faster", @YES], @[@"other", @NO], @[@"same", @YES], @[@"undecided", @NO]]) {
+    [tests showResults:@{@"rows": @[],
+                         @"compared": @{@"app": @"com.acme.shop", @"measure": @"launch", @"stands": @"compared", @"verdict": verdict[0], @"before": @812, @"now": @640, @"unit": @"ms"}}];
+    MVPump(0.05);
+    look(verdict[0], MVViewNamed(tests, @"testsAnswer"), [verdict[1] boolValue]);
+  }
+  MVWelcomeMovie(nil);
+  MVCheck(name, !wrong.count, [wrong componentsJoinedByString:@"; "]);
+}
+
 void MVCheckWelcomeStage(NSString *fixtures) {
   checkFace(fixtures);
+  checkVerdictDragon(fixtures);
   checkMovie(fixtures);
   checkCentred(fixtures);
   checkAloneLate(fixtures);

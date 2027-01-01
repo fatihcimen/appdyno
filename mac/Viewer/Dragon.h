@@ -1,4 +1,5 @@
-// The site's dragon, still, for the one page of the app that has nothing else to show: the hub's room with no device yet.
+// The site's dragon, still: on the page that has nothing else to show, the hub's room with no device yet, and small beside
+// a verdict of Tests that is good.
 #import <AppKit/AppKit.h>
 
 NS_ASSUME_NONNULL_BEGIN
@@ -12,6 +13,10 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)read;
 /// The movie turned out to show no dragon.
 @property(nonatomic, copy, nullable) void (^onNone)(void);
+/// One as high as a verdict's two lines, hidden till one is good.
++ (MVDragon *)besideVerdict;
+/// Stands beside a verdict that is good, and never beside another.
+- (void)standFor:(BOOL)good;
 @end
 
 NS_ASSUME_NONNULL_END

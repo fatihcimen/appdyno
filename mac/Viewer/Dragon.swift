@@ -1,9 +1,11 @@
-// The last frame of the welcome's movie, where the dragon has landed, cut to the dragon itself.
+// The last frame of the welcome's movie, where the dragon has landed, cut to the dragon itself. It is a picture at
+// every size, so that nothing of it moves beside what a person reads.
 import AppKit
 import AVFoundation
 
 /// A part of the frame with less than this of its alpha is the movie's own empty room.
 private let seen: UInt8 = 8
+private let verdictSide = 32.0
 
 /// The frame's part that has the dragon in it; nil where it has none.
 private func dragon(in frame: CGImage) -> CGImage? {
@@ -37,6 +39,8 @@ private func dragon(in frame: CGImage) -> CGImage? {
     identifier = .init("roomDragon")
     wantsLayer = true
     layer?.contentsGravity = .resizeAspect
+    // drawn a fifth of its size beside a verdict: without its smaller copies its edges broke up there
+    layer?.minificationFilter = .trilinear
     widthAnchor.constraint(equalToConstant: side).isActive = true
     heightAnchor.constraint(equalToConstant: side).isActive = true
   }
@@ -56,6 +60,19 @@ private func dragon(in frame: CGImage) -> CGImage? {
       let still = frame.flatMap(dragon(in:))
       DispatchQueue.main.async { [weak self] in self?.show(still) }
     }
+  }
+
+  class func besideVerdict() -> MVDragon {
+    let dragon = MVDragon(side: verdictSide)
+    dragon.identifier = .init("verdictDragon")
+    dragon.isHidden = true
+    dragon.onNone = { [weak dragon] in dragon?.isHidden = true }
+    return dragon
+  }
+
+  func stand(for good: Bool) {
+    isHidden = !good || !stands
+    if !isHidden { read() }
   }
 
   @nonobjc private final func show(_ still: CGImage?) {

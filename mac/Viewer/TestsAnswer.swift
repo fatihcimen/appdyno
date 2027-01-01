@@ -52,7 +52,9 @@ private final class TestsBar: NSView {
     (self.compared, ago) = (compared, saidAgo(compared.at))
     isWorse = compared.mark == .bad
     let mark = MVInk(symbol: compared.mark.symbol, color: compared.mark.color, size: markSize)
-    let head = NSStackView(views: [mark, MVContentText(compared.answer, .title)])
+    let dragon = MVDragon.besideVerdict()
+    dragon.stand(for: compared.mark == .good)
+    let head = NSStackView(views: [dragon, mark, MVContentText(compared.answer, .title)])
     head.spacing = 8
     var parts: [NSView] = [head]
     if let because = compared.because { parts.append(quietParagraph(because, .body)) }
