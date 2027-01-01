@@ -113,7 +113,7 @@ function shiftsOf(
       expect(r.text).toContain(
         'id="begin_button" was shown at step 2, and the screen changed to "Details" before step 4',
       );
-    else expect(r.text).toMatch(/^2\. check_element failed.*"Details"/m);
+    else expect(r.text).toMatch(/^CHECK_FAILED: step 2 of 4, check_element .*"Details"/);
   });
 
   it('says a page that held through the wait moved on before a later step', async () => {

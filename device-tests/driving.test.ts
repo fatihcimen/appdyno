@@ -117,7 +117,7 @@ function shared(
       ],
     });
     expect(fail.error).toBe(true);
-    expect(fail.text).toContain('2. check_element failed');
+    expect(fail.text).toMatch(/^CHECK_FAILED: step 2 of 2, check_element: text="Nothing here" /);
     expect(fail.text).toMatch(/@\w+/);
   });
 
