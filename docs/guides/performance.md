@@ -51,6 +51,8 @@ An agent does it in two calls: `measure_performance launch` with `baseline: true
 
 The baseline is in `.appdyno/perf/baselines/`. Commit it, so that your team compares with the same one.
 
+In the Mac app, **Did the App Get Slower?** in Tests does all of it from the files of two builds: see [Tests in the hub](../reference/mirror.md#tests).
+
 ## How the gate decides
 
 <picture>

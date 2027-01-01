@@ -51,6 +51,8 @@ Ajan bunu iki çağrıda yapar: `baseline: true` ile `measure_performance launch
 
 Baseline `.appdyno/perf/baselines/` içindedir. Ekibiniz aynısıyla karşılaştırsın diye commit edin.
 
+Mac uygulamasında, Testler'deki **Uygulama Yavaşladı mı?** hepsini iki derlemenin dosyalarından yapar: bkz. [Hub'daki testler](../reference/mirror.tr.md#testler).
+
 ## Kapı nasıl karar verir
 
 <picture>
