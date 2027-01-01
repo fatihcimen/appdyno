@@ -70,7 +70,8 @@ object SettingsScript {
      */
     private const val FOCUSED_APP =
         "dumpsys window displays 2>/dev/null | " +
-            "sed -E '/Display: mDisplayId=[1-9]/,/Display: mDisplayId=0/{/Display: mDisplayId=0/!d;}' | grep -m 1 mFocusedApp"
+            "sed -E -e '/Display: mDisplayId=[1-9]/,/Display: mDisplayId=0|^WINDOW MANAGER/" +
+            "{/Display: mDisplayId=0|^WINDOW MANAGER/!d;}' | grep -m1 mFocusedApp"
 
     /** Leaves in `under` whether the home screen is in front, on an Android that keeps a locked screen's rotation there. */
     private val UNDER_HOME = listOf(

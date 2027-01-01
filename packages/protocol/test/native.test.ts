@@ -271,13 +271,25 @@ describe('the stream, which a viewer speaks to the agent with no host between th
 });
 
 describe('a turn put back under the home screen, by the agent and by the host', () => {
-  const agent = inside(read(`${AGENT}/HeldSettings.kt`), /val UNDER_HOME = /, '\n    }');
-  const host = read('packages/driver-android/src/home-turn.ts');
+  const held = read(`${AGENT}/HeldSettings.kt`);
+  const dump = read('packages/driver-android/src/window-dump.ts');
+  /** What each side reads what is in front by: a constant of its own, which the rest names. */
+  const ofAgent = inside(held, /const val FOCUSED_APP =\s*"/, '"\n\n').replaceAll(/" \+\s*"/g, '');
+  const filled = (text: string): string =>
+    text.replaceAll(/\$\{([A-Z_]+)\}/g, (_, name: string) =>
+      filled(inside(dump, new RegExp(`const ${name} = ['\`]`), ';\n').slice(0, -1)),
+    );
+  const ofHost = filled('${FOCUSED_APP_READ}');
+  const agent = inside(held, /val UNDER_HOME = /, '\n    }').replaceAll('$FOCUSED_APP', ofAgent);
+  const host = read('packages/driver-android/src/home-turn.ts').replaceAll(
+    /\$\{FOCUSED_APP_READ\}|\bFOCUSED_APP_READ,/g,
+    () => ofHost,
+  );
   /** What each side writes of it, by what it is: one changed alone puts a turn back that the other's next app undoes. */
   const said = (text: string, sdk: RegExp) => ({
     from: read$(text, sdk),
     home: read$(text, /(cmd package resolve-activity [^)']*tail -n 1)/g),
-    front: read$(text, /(dumpsys window displays [^)']*mFocusedApp)/g),
+    front: read$(text, /(dumpsys window displays [^)]*?mFocusedApp)/g),
     leave: read$(
       text.replaceAll(/" \+\s*"/g, ''),
       /(settings put system accelerometer_rotation 1; for n in 1 2; do timeout 5 am start .*?; done)/g,
@@ -290,11 +302,11 @@ describe('a turn put back under the home screen, by the agent and by the host', 
   });
 
   it('asks the same of the device, and leaves the home screen the same way', () => {
-    const ofAgent = said(agent, /ro\.build\.version\.sdk\).* -ge (\d+)/g);
+    const asked = said(agent, /ro\.build\.version\.sdk\).* -ge (\d+)/g);
     // what is in front is asked before the page and after it
-    for (const [what, words] of Object.entries(ofAgent))
+    for (const [what, words] of Object.entries(asked))
       expect(words, what).toHaveLength(what === 'front' ? 2 : 1);
-    expect(said(host, /KEEPS_FROM = (\d+)/g)).toEqual(ofAgent);
+    expect(said(host, /KEEPS_FROM = (\d+)/g)).toEqual(asked);
   });
 });
 
