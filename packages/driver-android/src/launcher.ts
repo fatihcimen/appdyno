@@ -22,6 +22,14 @@ export async function launcherOf(sh: (command: string) => Promise<string>, pkg: 
   // which of the two is asked only here: a start that finds its activity pays nothing for it
   if (!(await sh(`pm path ${pkg}`)).includes('package:'))
     throw new DeviceError('APP_NOT_RUNNING', `${pkg} is not installed`);
+  // one turned off resolves to nothing either: the list holds every app whose name has these words in it
+  const off = await sh(`pm list packages -d ${pkg}`);
+  if (off.split(/\r?\n/).includes(`package:${pkg}`))
+    throw new DeviceError(
+      'APP_NOT_RUNNING',
+      `${pkg} is installed, but turned off on this device`,
+      "a person turns it on in the device's Settings, under Apps",
+    );
   throw new DeviceError(
     'APP_NOT_RUNNING',
     `${pkg} is installed, but the system resolves no launcher activity for it`,

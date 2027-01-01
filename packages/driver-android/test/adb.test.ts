@@ -242,9 +242,15 @@ describe('launching an app', () => {
   });
 
   it('refuses an app with no launcher activity, saying whether it is installed', async () => {
-    const launch = (paths: string) => {
+    const launch = (paths: string, off = '') => {
       const exec = (_: string, command: string) =>
-        Promise.resolve(command.startsWith('pm path ') ? paths : 'No activity found\n');
+        Promise.resolve(
+          command.startsWith('pm path ')
+            ? paths
+            : command.startsWith('pm list packages -d ')
+              ? off
+              : 'No activity found\n',
+        );
       return new AndroidDevice('emulator-5640', { exec } as unknown as Adb).launch('a.b');
     };
     await expect(launch('')).rejects.toMatchObject({
@@ -256,6 +262,16 @@ describe('launching an app', () => {
       code: 'APP_NOT_RUNNING',
       message: 'a.b is installed, but the system resolves no launcher activity for it',
       hint: 'an app that has one on its icon is installed broken: install it again',
+    });
+    // one a person turned off has no icon either, and installing it again helps nothing: the list names any that holds the words
+    const installed = 'package:/product/app/A/A.apk\n';
+    await expect(launch(installed, 'package:a.b.c\npackage:a.b\n')).rejects.toMatchObject({
+      code: 'APP_NOT_RUNNING',
+      message: 'a.b is installed, but turned off on this device',
+      hint: "a person turns it on in the device's Settings, under Apps",
+    });
+    await expect(launch(installed, 'package:a.b.c\n')).rejects.toMatchObject({
+      message: 'a.b is installed, but the system resolves no launcher activity for it',
     });
   });
 
