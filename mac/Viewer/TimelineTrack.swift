@@ -99,7 +99,6 @@ private let near = 6.0
 
   private func told() {
     needsDisplay = true
-    setAccessibilityValue(says)
     NSAccessibility.post(element: self, notification: .valueChanged)
     onMoment?()
   }
@@ -210,6 +209,8 @@ private let near = 6.0
   private func openChosen() {
     if let request = store.event(chosen)?.request { onRequest?(request) }
   }
+
+  override func accessibilityValue() -> Any? { says }
 
   override func accessibilityPerformIncrement() -> Bool {
     step(1, isProblem: false)

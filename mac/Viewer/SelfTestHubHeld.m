@@ -54,7 +54,7 @@ static void checkUnread(void) {
   NSMutableDictionary *device = [MVHubDevice(@"iPhone 17 (iOS 27.2)", @"simulator", @"running") mutableCopy];
   device[@"unread"] = @"Acme Agent";
   MVRow *row = MVListedRow(device);
-  MVCheck(@"held: a device a client's check could not read says so on its row, and what to do under the pointer", [row.detail isEqual:@"Acme Agent could not read it"] && [row.dotShape isEqual:@"exclamationmark.triangle.fill"] && row.shaped && [row.says hasPrefix:@"Running"] && [row.help hasSuffix:@"Test it again in AI Clients."], [NSString stringWithFormat:@"%@ [%@] %@ / %@", row.detail, row.dotShape, row.says, row.help]);
+  MVCheck(@"held: a device a client's check could not read says so on its row, and what to do under the pointer", [row.detail isEqual:@"Acme Agent could not read it"] && [row.dotShape isEqual:@"exclamationmark.triangle.fill"] && row.shaped && [row.says hasPrefix:@"Running"] && [row.help hasSuffix:@"Test Acme Agent again in AI Clients"], [NSString stringWithFormat:@"%@ [%@] %@ / %@", row.detail, row.dotShape, row.says, row.help]);
   NSMutableArray<NSString *> *wrong = [NSMutableArray array];
   [@{@"held": @{@"by": @"appdyno mcp", @"client": @"Other Agent"},
      @"need": @"locked",

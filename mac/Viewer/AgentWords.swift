@@ -74,7 +74,8 @@ final class AgentWords: MVBarButton, MVFitsWords {
     if case .asked = said {
       if named > width { high.who *= 2 }
       let all = tall(in: width), line = high.what
-      high.what = all > (Self.most + 0.5) * line ? Self.more * line : max(all, line)
+      // at whole points: where a point is one pixel, a page half a point off stood scrolled by as much
+      high.what = (all > (Self.most + 0.5) * line ? Self.more * line : max(all, line)).rounded(.up)
     }
     if had != high {
       invalidateIntrinsicContentSize()
@@ -110,7 +111,7 @@ final class AgentWords: MVBarButton, MVFitsWords {
   override var wantsUpdateLayer: Bool { false }
 
   private var boxes: (who: NSRect, what: NSRect) {
-    let top = (bounds.height - high.who - high.what) / 2
+    let top = ((bounds.height - high.who - high.what) / 2).rounded(.down)
     return (
       NSRect(x: 0, y: top, width: bounds.width, height: high.who),
       NSRect(x: 0, y: top + high.who, width: bounds.width, height: high.what)

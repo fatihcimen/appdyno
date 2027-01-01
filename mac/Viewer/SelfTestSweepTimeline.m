@@ -137,6 +137,9 @@ static void sweepEvents(MVWindow *window) {
   [window.timeline goLive];
   [pane showClient];
   MVSweepLook(window.nsWindow, @"window: events, no client's work yet");
+  [window addActivity:@{@"calls": @[did(168, @"Launched Shop", 1400), did(150, @"Tapped Basket", 90)]}];
+  MVPumpUntilLines(pane, 1);
+  MVSweepLook(window.nsWindow, @"window: events, a client's work");
 }
 
 void MVSweepTimeline(NSAppearanceName appearance, NSSize size) {

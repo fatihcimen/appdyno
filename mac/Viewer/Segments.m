@@ -11,6 +11,8 @@ static const double kBand = 24, kTrack = 0.09, kRound = 6, kPlateIn = 2, kOffAlp
 @interface MVSegmentButton : MVBarButton
 @property(nonatomic) BOOL chosen;
 @property(nonatomic, copy, nullable) NSString *count;
+/// What a screen reader says in place of its words.
+@property(nonatomic, copy, nullable) NSString *heard;
 @end
 
 @implementation MVSegmentButton
@@ -35,6 +37,11 @@ static const double kBand = 24, kTrack = 0.09, kRound = 6, kPlateIn = 2, kOffAlp
   [self tellCell];
   [self invalidateIntrinsicContentSize];
   self.needsDisplay = YES;
+}
+
+- (void)setHeard:(NSString *)heard {
+  _heard = [heard copy];
+  [self tellCell];
 }
 
 - (void)setEnabled:(BOOL)enabled {
@@ -89,7 +96,8 @@ static const double kBand = 24, kTrack = 0.09, kRound = 6, kPlateIn = 2, kOffAlp
 }
 
 - (NSString *)accessibilityLabel {
-  return _count.length ? [NSString stringWithFormat:@"%@, %@", self.title, _count] : self.title;
+  NSString *name = _heard ?: self.title;
+  return _count.length ? [NSString stringWithFormat:@"%@, %@", name, _count] : name;
 }
 
 @end
@@ -203,6 +211,10 @@ static const double kBand = 24, kTrack = 0.09, kRound = 6, kPlateIn = 2, kOffAlp
 - (void)setCount:(nullable NSString *)count at:(NSInteger)at {
   if (at >= 0 && at < (NSInteger)_buttons.count) _buttons[(NSUInteger)at].count = count;
   self.needsLayout = YES;
+}
+
+- (void)setHeard:(NSString *)heard at:(NSInteger)at {
+  if (at >= 0 && at < (NSInteger)_buttons.count) _buttons[(NSUInteger)at].heard = heard;
 }
 
 - (void)setShown:(BOOL)shown at:(NSInteger)at {

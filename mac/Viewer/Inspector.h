@@ -277,6 +277,8 @@ void MVPaneWatch(NSView<MVAsks> *pane, NSString *name, BOOL on, NSString *_Nulla
 /// A person chose another.
 @property(nonatomic, copy, nullable) void (^onChoose)(NSInteger at);
 - (void)setCount:(nullable NSString *)count at:(NSInteger)at;
+/// What a screen reader says for a section whose words another control of the window has.
+- (void)setHeard:(NSString *)heard at:(NSInteger)at;
 /// A section offered or not: one not offered takes no room, and the rest share it.
 - (void)setShown:(BOOL)shown at:(NSInteger)at;
 /// A section that stands and cannot be chosen now, which says why under the pointer.

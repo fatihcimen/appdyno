@@ -7,6 +7,7 @@ const MVWordRow MVWordTableDevice[] = {
     {"General", "Genel"},
     {"Hardware", "Donanım"},
     {"Events", "Olaylar"},
+    {"Events List", "Olay Listesi"},
     {"Dark Mode", "Karanlık Mod"},
     {"Text Size", "Metin Boyutu"},
     {"Display Size", "Ekran Boyutu"},

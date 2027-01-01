@@ -175,7 +175,7 @@ MVRow *MVListedRow(NSDictionary *device) {
   row.help = [whole componentsJoinedByString:@"\n"];
   NSString *unread = unreadBy(device);
   if (unread) {
-    [whole addObject:MVFormat(@"%@ could not read its screen. Test it again in AI Clients.", @[unread])];
+    [whole addObject:MVFormat(@"Test %@ again in AI Clients", @[unread])];
     row.help = [whole componentsJoinedByString:@"\n"];
     row.says = row.detail;
     row.detail = MVFormat(@"%@ could not read it", @[unread]);

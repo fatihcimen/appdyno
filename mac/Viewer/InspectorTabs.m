@@ -172,6 +172,9 @@ NSMenu *MVInspectorMenu(SEL action) {
   }
   MVSegments *segments = [[MVSegments alloc] initWithNames:names titles:titles];
   segments.accessibilityLabel = MVWord(MVTabTitle(tab));
+  // the tab over it has the same words
+  NSUInteger same = [titles indexOfObject:MVTabTitle(tab)];
+  if (same != NSNotFound) [segments setHeard:MVWord(@"Events List") at:(NSInteger)same];
   segments.hidden = YES;
   __weak MVInspector *weak = self;
   segments.onChoose = ^(NSInteger at) {

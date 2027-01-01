@@ -240,8 +240,10 @@ private let openKey = "timeline.open", highKey = "timeline.high"
     func put(_ view: NSView, atLeft: Bool) {
       if view.isHidden { return }
       let size = view.fittingSize, wide = min(size.width, max(right - left, 0))
-      let foot = (line.midY - size.height / 2).rounded()
-      view.frame = NSRect(x: atLeft ? left : right - wide, y: foot, width: wide, height: size.height)
+      // a button of words alone is as high as they are, which is less than a pointer is sure of
+      let high = view is NSButton ? max(size.height, lineHigh) : size.height
+      let foot = (line.midY - high / 2).rounded()
+      view.frame = NSRect(x: atLeft ? left : right - wide, y: foot, width: wide, height: high)
       if atLeft { left += wide + gap } else { right -= wide + gap }
     }
     put(lanes, atLeft: true)

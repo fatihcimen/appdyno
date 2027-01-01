@@ -40,6 +40,11 @@ static const CGFloat kTriangle = 12;
 @implementation MVOutlineLine
 @end
 
+/// The mark of a row, at the size of its name.
+static NSImageSymbolConfiguration *markOf(NSFont *font, BOOL heavy) {
+  return [NSImageSymbolConfiguration configurationWithPointSize:font.pointSize weight:heavy ? NSFontWeightSemibold : NSFontWeightRegular];
+}
+
 @implementation MVOutlineCell
 - (void)setBackgroundStyle:(NSBackgroundStyle)style {
   [super setBackgroundStyle:style];
@@ -64,6 +69,9 @@ static const CGFloat kTriangle = 12;
   self.detail.textColor = ink;
   // the quiet colour holds the detail's 4.5:1 and so the symbol's 3:1, where the system's secondary label colour gave 2.5
   self.imageView.contentTintColor = self.tint && !chosen ? self.tint : ink;
+  // as heavy as the name for who asked for more contrast: a thin line is paler than its ink where a point is one pixel
+  NSImageSymbolConfiguration *mark = markOf(font, chosen && MVStrongContrast());
+  if (![self.imageView.symbolConfiguration isEqual:mark]) self.imageView.symbolConfiguration = mark;
 }
 @end
 
@@ -115,7 +123,7 @@ MVOutlineCell *MVNewOutlineCell(NSFont *font, NSString *identifier) {
   mark.translatesAutoresizingMaskIntoConstraints = NO;
   // the row's words say what it is: heard, the mark was AppKit's name of its symbol
   MVUnheard(mark);
-  mark.symbolConfiguration = [NSImageSymbolConfiguration configurationWithPointSize:font.pointSize weight:NSFontWeightRegular];
+  mark.symbolConfiguration = markOf(font, NO);
   NSTextField *title = lineField(MVInkColor(), font), *detail = lineField(MVQuietColor(), font);
   for (NSView *view in @[mark, title, detail]) [cell addSubview:view];
   cell.imageView = mark;
