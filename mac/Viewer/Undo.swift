@@ -24,7 +24,7 @@ func toastUndo(
   // the window's own, which Edit › Undo and ⌘Z ask after what a person typed since; it keeps the deed, not its target
   undoes?.registerUndo(withTarget: deed) { [deed] _ in deed.takeBack() }
   undoes?.setActionName(name as String? ?? "")
-  let shown = toast(at, words, action) {
+  let shown = toast(at, words, action, teaching: undoes == nil ? "" : MVWord("Undo it with ⌘Z.")) {
     undoes?.removeAllActions(withTarget: deed)
     deed.takeBack()
   }

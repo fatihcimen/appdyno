@@ -62,6 +62,36 @@ private enum ToastPlace { case column, foot, strip, banner }
   _ = ToastMark(.banner, in: banner)
 }
 
+/// Its one button. A click leaves the keyboard where it was, with the device or the pane a person types in; Tab brings
+/// it here, which holds the toast as the pointer on it does.
+private final class ToastAct: MVAccentButton {
+  var onKeyboard: ((Bool) -> Void)?
+
+  override var acceptsFirstResponder: Bool { isKeyStepping && super.acceptsFirstResponder }
+  override func becomeFirstResponder() -> Bool {
+    let took = super.becomeFirstResponder()
+    if took { onKeyboard?(true) }
+    return took
+  }
+
+  override func resignFirstResponder() -> Bool {
+    let left = super.resignFirstResponder()
+    if left { onKeyboard?(false) }
+    return left
+  }
+}
+
+@MainActor private func toastAct(_ title: String, _ target: MVToastView, _ act: Selector) -> ToastAct? {
+  let button = MVMadeButton(ToastAct.self, MVWord(title), target, act) as? ToastAct
+  button?.identifier = .init("toastAction")
+  button?.isBordered = false
+  button?.quiet = true
+  button?.setContentHuggingPriority(.required, for: .horizontal)
+  button?.setContentCompressionResistancePriority(.required, for: .horizontal)
+  button?.onKeyboard = { [weak target] holds in target?.hold(holds) }
+  return button
+}
+
 /// The window of what a toast is said at: a view's, or itself.
 @MainActor func toastWindow(_ at: NSResponder?) -> NSWindow? {
   at as? NSWindow ?? (at as? NSView)?.window
@@ -110,6 +140,10 @@ private func named(_ words: String) -> (words: String, path: String?) {
   var gone: Bool { isGone }
 
   private final var said = ""
+  /// What a person who hears it is told past its words: the key that does what its button does.
+  @nonobjc fileprivate final var taught = ""
+  /// What had the keyboard before it came, which has it again as the button that took it goes.
+  @nonobjc private final weak var before: NSResponder?
   /// The column it was done in, while that is there.
   @nonobjc private final weak var column: ToastMark?
   private final var act: NSButton?, waiting: MVWaitView?
@@ -146,9 +180,7 @@ private func named(_ words: String) -> (words: String, path: String?) {
     (said, toolTip, onAct) = (words, path.map { ($0 as NSString).abbreviatingWithTildeInPath }, act)
     if waits { waiting = MVNewWait(.body, widest) }
     waiting?.words = words
-    self.act = title.map { MVPlaceButton($0, "toastAction", self, #selector(acted)) }
-    // a click on it leaves the keyboard where it was, with the device or the pane a person types in
-    self.act?.refusesFirstResponder = true
+    self.act = title.flatMap { toastAct($0, self, #selector(acted)) }
     let line = NSStackView(views: [waiting ?? field(), self.act].compactMap { $0 })
     line.spacing = between
     line.alignment = .centerY
@@ -198,6 +230,9 @@ private func named(_ words: String) -> (words: String, path: String?) {
   fileprivate final func show(at: NSResponder?) -> Self? {
     guard let window = toastWindow(at), let content = host(of: window) else { return nil }
     toast(of: window)?.leave()
+    // a field's words are typed in an editor its window lends it: the field is what has the keyboard
+    let typing = (window.firstResponder as? NSText).flatMap { $0.isFieldEditor ? $0.delegate as? NSResponder : nil }
+    before = typing ?? window.firstResponder
     column = columnMark(over: at as? NSView)
     // an Inspector is no part of the content: its column holds its own
     let ground = column?.superview
@@ -219,7 +254,8 @@ private func named(_ words: String) -> (words: String, path: String?) {
         layer.add(rise, forKey: "rise")
       }
     }
-    MVAnnounce(words)
+    let ends = words.hasSuffix(".") || words.hasSuffix("…")
+    MVAnnounce(taught.isEmpty ? words : words + (ends ? " " : ". ") + taught)
   }
 
   /// Its one timer, at its end: none while the pointer holds it, none for a wait, none once gone.
@@ -235,22 +271,27 @@ private func named(_ words: String) -> (words: String, path: String?) {
     timer = end
   }
 
-  override open func mouseEntered(with _: NSEvent) {
-    if isHeld { return }
-    isHeld = true
-    rest = ends.map { max($0.timeIntervalSinceNow, 0) } ?? 0
-    arm()
-  }
+  override open func mouseEntered(with _: NSEvent) { hold(true) }
+  override open func mouseExited(with _: NSEvent) { if !hasKeyboard { hold(false) } }
 
-  override open func mouseExited(with _: NSEvent) {
-    if !isHeld { return }
-    isHeld = false
-    if ends != nil { ends = Date(timeIntervalSinceNow: max(rest, afterPointer)) }
+  @nonobjc private final var hasKeyboard: Bool { act.map { $0 === window?.firstResponder } ?? false }
+
+  /// For as long as the pointer rests on it or its button has the keyboard, and a few seconds past that.
+  @nonobjc fileprivate final func hold(_ holds: Bool) {
+    if isHeld == holds || isGone { return }
+    isHeld = holds
+    if holds {
+      rest = ends.map { max($0.timeIntervalSinceNow, 0) } ?? 0
+      arm()
+    } else if ends != nil {
+      ends = Date(timeIntervalSinceNow: max(rest, afterPointer))
+    }
   }
 
   func leave() {
     if isGone { return }
     isGone = true
+    if hasKeyboard { window?.makeFirstResponder(before) }
     timer?.invalidate()
     timer = nil
     guard MVMoves(), window != nil, let layer else {
@@ -278,7 +319,17 @@ private func named(_ words: String) -> (words: String, path: String?) {
 
 @_cdecl("MVToast") @MainActor
 func toast(_ at: NSResponder?, _ words: NSString, _ action: NSString?, _ act: (() -> Void)?) -> MVToastView? {
-  let shown = MVToastView(words as String, action: action as String?, act: act, waits: false).show(at: at)
+  toast(at, words, action, teaching: "", act)
+}
+
+/// The same, which tells a person who hears it `teaching` past its words.
+@MainActor
+func toast(
+  _ at: NSResponder?, _ words: NSString, _ action: NSString?, teaching: String, _ act: (() -> Void)?
+) -> MVToastView? {
+  let made = MVToastView(words as String, action: action as String?, act: act, waits: false)
+  made.taught = teaching
+  let shown = made.show(at: at)
   shown?.ends = Date(timeIntervalSinceNow: stands)
   return shown
 }
