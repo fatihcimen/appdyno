@@ -255,6 +255,13 @@ describe('a copied request, run as it is', () => {
     const only = headers.filter((h) => h.name !== 'X-Try');
     expect(copyAs('python', { ...sent, headers: only })).not.toContain('headers=');
   });
+
+  it('has cURL open what it asks packed, which prints the packed bytes otherwise', () => {
+    expect(copyAs('curl', { ...sent, headers })).toBe(
+      "curl -X POST 'https://a.test/x' -H 'X-Try: 2' --compressed --data-raw ''",
+    );
+    expect(copyAs('curl', sent)).not.toContain('--compressed');
+  });
 });
 
 describe('two requests compared in the Network pane', () => {

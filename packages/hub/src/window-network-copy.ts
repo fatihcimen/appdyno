@@ -45,10 +45,17 @@ const swift = (s: string) =>
     )
     .join('')}"`;
 
+/** The header by which a client asks for an answer packed. */
+const ASKS_PACKED = /^accept-encoding$/i;
+
+/** cURL opens a packed answer only where its own option asked for one. */
 const curl = (r: Sent) =>
   [
     `curl -X ${r.method} ${shell(r.url)}`,
-    ...r.headers.map((h) => `-H ${shell(`${h.name}: ${h.value}`)}`),
+    ...r.headers
+      .filter((h) => !ASKS_PACKED.test(h.name))
+      .map((h) => `-H ${shell(`${h.name}: ${h.value}`)}`),
+    ...(r.headers.some((h) => ASKS_PACKED.test(h.name)) ? ['--compressed'] : []),
     ...(r.body === undefined ? [] : [`--data-raw ${shell(r.body)}`]),
   ].join(' ');
 
@@ -145,7 +152,7 @@ const ASKS_ITSELF: ReadonlySet<CopyForm> = new Set(['kotlin', 'python']);
 /** A request as code that sends it again, in the form asked: the same parts in each, and no name that is no header. */
 export const copyAs = (form: CopyForm, r: Sent) => {
   const headers = r.headers.filter(
-    ({ name }) => !isPseudo(name) && !(ASKS_ITSELF.has(form) && /^accept-encoding$/i.test(name)),
+    ({ name }) => !isPseudo(name) && !(ASKS_ITSELF.has(form) && ASKS_PACKED.test(name)),
   );
   return FORMS[form]({ ...r, headers });
 };
