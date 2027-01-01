@@ -175,7 +175,7 @@ const MVWordRow MVWordTable[] = {
     {"Refresh", "Yenile"},
     {"Measure Launch", "Açılışı Ölç"},
     {"Measure Scroll", "Kaydırmayı Ölç"},
-    {"Measure Journey…", "Akışı Ölç…"},
+    {"Measure a Flow…", "Bir Flow Ölç…"},
     {"Measure Again", "Yeniden Ölç"},
     {"Open Dashboard", "Gösterge Panelini Aç"},
     {"Touches Go to Both", "Dokunuşlar İkisine de Gitsin"},

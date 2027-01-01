@@ -68,7 +68,7 @@ const MVWordRow MVWordTableMenus[] = {
     {"Turned off, your agent goes ahead and says what it did.", "Kapalıyken ajanınız sormadan yapar ve ne yaptığını söyler."},
     {"Open devices:", "Cihazları aç:"},
     {"Appearance:", "Görünüm:"},
-    {"In the Hub", "Hub'da"},
+    {"In the Main Window", "Ana Pencerede"},
     {"In Their Own Windows", "Kendi Pencerelerinde"},
     {"Where a device chosen from Appdyno's item in the menu bar opens.", "Menü çubuğundaki Appdyno öğesinden seçilen bir cihazın açıldığı yer."},
     {"This copy has no item in the menu bar. The Mac app has one.", "Bu kopyanın menü çubuğunda öğesi yok. Mac uygulamasında var."},

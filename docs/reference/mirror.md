@@ -213,7 +213,7 @@ A touch goes to the same thing on the other device, found by its id or its words
 
 Both screens are read before each touch. That took 30 to 60 ms on a simulator and an emulator, and 150 to 250 ms on two phones.
 
-**Measure Journey…** in the Performance pane runs a flow on one device and then on the other, and says which was slower and at which step.
+**Measure a Flow…** in the Performance pane runs a flow on one device and then on the other, and says which was slower and at which step.
 
 ## With an agent
 

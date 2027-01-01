@@ -30,7 +30,7 @@ static const NSInteger kDesktop = 0;
   NSTextField *apps = MVSettingsNote(@"An AI may touch any app and the home screen. Turned off, it touches only the app it opened. If a client's entry lists the apps it may touch, that list decides instead. It can read every screen either way.");
   _askFirst = MVSettingsBox(@"Ask me before data is lost or a build runs", @"askFirstOn", self, @selector(askFirst:));
   NSTextField *asks = MVSettingsNote(@"Turned off, your agent goes ahead and says what it did.");
-  _opensIn = MVSettingsPopUp(@[@"In the Hub", @"In Their Own Windows"], @"menuBarOpens", self, @selector(opensIn:));
+  _opensIn = MVSettingsPopUp(@[@"In the Main Window", @"In Their Own Windows"], @"menuBarOpens", self, @selector(opensIn:));
   // a choice that cannot be made says why, where it said what it would do
   NSTextField *opens = MVSettingsNote(MVInTheApp() ? @"Where a device chosen from Appdyno's item in the menu bar opens." : @"This copy has no item in the menu bar. The Mac app has one.");
   NSTextField *follows = MVSettingsNote(@"Language and light or dark follow macOS.");

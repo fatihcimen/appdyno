@@ -213,7 +213,7 @@ Dokunuş öteki cihazda aynı yere değil, kimliğinden ya da sözlerinden bulun
 
 Her dokunuştan önce iki ekran da okunur. Bu bir simulator ile bir emulator'da 30 ile 60 ms, iki telefonda 150 ile 250 ms sürdü.
 
-Performans panelindeki **Akışı Ölç…** bir flow'u önce bir cihazda, sonra ötekinde çalıştırır; hangisinin, hangi adımda daha yavaş olduğunu söyler.
+Performans panelindeki **Bir Flow Ölç…** bir flow'u önce bir cihazda, sonra ötekinde çalıştırır; hangisinin, hangi adımda daha yavaş olduğunu söyler.
 
 ## Bir ajanla birlikte
 
