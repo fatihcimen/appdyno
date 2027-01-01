@@ -210,6 +210,16 @@ static void checkPrompts(MVHub *hub) {
   MVPump(0.1);
 }
 
+/// The clients of On This Mac, top to bottom.
+static NSString *rowsOf(MVHub *hub) {
+  [hub.placeShown layoutSubtreeIfNeeded];
+  CGFloat (^top)(NSString *) = ^CGFloat(NSString *name) {
+    NSView *its = MVFindControl(hub.placeShown, [@"more:" stringByAppendingString:name]) ?: MVFindControl(hub.placeShown, [@"show:" stringByAppendingString:name]);
+    return NSMaxY([its convertRect:its.bounds toView:nil]);
+  };
+  return [[@[@"One", @"Two", @"Three", @"Four", @"Seven"] sortedArrayUsingComparator:^(NSString *a, NSString *b) { return [@(top(b)) compare:@(top(a))]; }] componentsJoinedByString:@" "];
+}
+
 /// With a client connected the requests lead, and the clients do with none, or with one that waits for a person; neither
 /// moves while it is looked at.
 static void checkOrder(MVHub *hub) {
@@ -225,8 +235,12 @@ static void checkOrder(MVHub *hub) {
       return !MVPassesDue();
     });
   };
+  comeBack();
   // one of these has an entry that is old, and one a file that cannot be read
   BOOL waits = !asksFirst();
+  NSString *came = rowsOf(hub);
+  [hub showClients:toldWith(2, @{@"name": @"Three", @"state": @"connected", @"file": @"/x/three"}, @{})];
+  MVCheck(@"clients: what waits for a person stands first, then one to restart, one to add and one that works, till the page is left", [came isEqual:@"Four Seven Two Three One"] && [rowsOf(hub) isEqual:came], [NSString stringWithFormat:@"%@, then %@", came, rowsOf(hub)]);
   NSDictionary *none = @{@"rows": @[@{@"name": @"Three", @"state": @"open", @"file": @"/x/three"}],
                          @"browser": @[],
                          @"server": @{}};

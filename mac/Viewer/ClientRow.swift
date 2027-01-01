@@ -43,12 +43,18 @@ extension Told {
   var isAdded: Bool { state == "connected" || state == "added" }
   /// It does not work, or not as it will, till a person does something to it. One added and never used is no fault.
   var needsPerson: Bool { isStale || state == "refused" }
+  /// How soon a person is wanted: where it does not work, where it waits for a restart, where it is not added.
+  var turn: Int {
+    if needsPerson { return 0 }
+    return ["added": 1, "open": 2][state] ?? 3
+  }
   /// Someone has it: it is on this Mac, or it called from a browser.
   var isHad: Bool { isBrowser ? state == "connected" : state != "absent" }
 
   // a call on record, however long ago: no process is watched, so no line says that it is connected now
   var stands: String {
     switch state {
+    case _ where isStale: "Its entry is old. Update it, then restart it."
     case "connected": told.words("lastSaid").map { "Last call \($0)" } ?? "Has called a tool"
     case "added": "Added, restart it"
     case "open": "Not added"
@@ -61,6 +67,7 @@ extension Told {
   /// A state is a symbol and a word as well as a colour.
   var mark: (symbol: String, color: NSColor)? {
     switch state {
+    case _ where isStale: ("exclamationmark.triangle.fill", MVMarkAmber())
     case "connected": ("checkmark.circle.fill", MVGreen())
     case "added": ("arrow.clockwise.circle.fill", MVMarkAmber())
     case "refused": ("exclamationmark.triangle.fill", MVMarkAmber())

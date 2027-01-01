@@ -48,6 +48,8 @@ private let install = "Install one of those under Not on This Mac and open it on
   private final var near: String?
   private final var drawn: Data?
   private final var isOrdered = false
+  /// Where each client stands among its own, by its name.
+  private final var places: [String: Int] = [:]
   private final var isServing = false
 
   override init(frame: NSRect) {
@@ -95,6 +97,7 @@ private let install = "Install one of those under Not on This Mac and open it on
       return
     }
     order()
+    draw()
     MVAskClients("list", [:])
     tick = .scheduledTimer(
       timeInterval: listSeconds, target: self, selector: #selector(ticked), userInfo: nil, repeats: true)
@@ -110,12 +113,14 @@ private let install = "Install one of those under Not on This Mac and open it on
     draw()
   }
 
-  /// The requests lead once a client is connected to paste them into, and none waits for a person: one whose entry is
-  /// old or cannot be written was under the fold of a small window. Kept while the page shows: a client that connects
-  /// under a person's eyes moves nothing.
+  /// The clients that need a person stand first. The requests lead once a client is connected to paste them into, and
+  /// none waits for a person: one whose entry is old or cannot be written was under the fold of a small window. Kept
+  /// while the page shows: a client that connects under a person's eyes moves nothing.
   private final func order() {
     guard let rows, !isOrdered else { return }
     isOrdered = true
+    let turns = rows.enumerated().sorted { ($0.element.turn, $0.offset) < ($1.element.turn, $1.offset) }
+    places = Dictionary(turns.enumerated().map { ($1.element.name, $0) }) { first, _ in first }
     let isConnected = rows.contains { $0.state == "connected" }
     let waits = rows.contains { !$0.isBrowser && $0.needsPerson }
     let parts = isConnected && !waits ? [prompts.view, clients] : [clients, prompts.view]
@@ -203,8 +208,9 @@ private let install = "Install one of those under Not on This Mac and open it on
     let still = (rows ?? []).map { row in
       row.told.all.filter { $0.key as? String != "lastSaid" }.map { "\($0)" }.sorted()
     }
+    let order = (rows ?? []).map { places[$0.name] ?? -1 }
     let said = news.map { "\($0.key)\($0.value.told.all)\($0.value.isTest)" }.sorted()
-    return try? JSONSerialization.data(withJSONObject: [still, said, trying.sorted()] as [Any])
+    return try? JSONSerialization.data(withJSONObject: [still, order, said, trying.sorted()] as [Any])
   }
 
   /// Rows are made again only when what they say changed: a look at the parent must not take a button from under a
@@ -219,7 +225,10 @@ private let install = "Install one of those under Not on This Mac and open it on
     drawn = now
     let held = focused
     stands = [:]
-    let shown = rows.filter { $0.state != "absent" && !$0.isBrowser }, away = rows.filter { $0.state == "absent" }
+    // one that came since the page did stands last
+    let shown = rows.filter { $0.state != "absent" && !$0.isBrowser }
+      .sorted { (places[$0.name] ?? rows.count) < (places[$1.name] ?? rows.count) }
+    let away = rows.filter { $0.state == "absent" }
     MVFillPageRows(here, shown.map(made), clientWords)
     MVFillPageRows(browser, rows.filter(\.isBrowser).map(made), clientWords)
     awayNames.stringValue = away.map(\.shown).joined(separator: ", ")
