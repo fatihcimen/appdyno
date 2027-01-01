@@ -403,7 +403,7 @@ describe('steps across screens', () => {
           true,
         ]);
         expect(r.text).toMatch(
-          /^APP_NOT_RUNNING: the app died: fixture crash \(\/tmp\/report\.ips\)\nits last log lines:\nE AndroidRuntime: FATAL EXCEPTION: main\nIllegalStateException: fixture crash/,
+          /^APP_NOT_RUNNING: tapped \S+ "Form"; the app died: fixture crash \(\/tmp\/report\.ips\)\nits last log lines:\nE AndroidRuntime: FATAL EXCEPTION: main\nIllegalStateException: fixture crash/,
         );
         expect(r.text).toMatch(/\tat Frame5\nhint:/);
       }

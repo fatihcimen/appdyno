@@ -114,6 +114,8 @@ async function typeText(
   // heard by the device before its first key, and below
   settled.catch(() => undefined);
   const waited = s.device.agentUp ? undefined : Date.now();
+  const n = Array.from(st.text).length;
+  s.does(`typed (${n} characters)`);
   const r = await s.device
     .typeText(st.text, {
       ...(at && { at }),
@@ -151,7 +153,6 @@ async function typeText(
       undefined,
       true,
     );
-  const n = Array.from(st.text).length;
   // keys no field reported the focus for, and no field read back: nothing says they were typed into anything
   if (r.noFocus && r.verified !== true)
     return {
@@ -210,6 +211,7 @@ async function pressKey(
   const dark = NOTHING_TO_READ.has(key);
   const quiet = { settle: false, read: 'none' } as const;
   const count = st.count ?? 1;
+  s.does(`pressed ${st.key}`);
   const pressed: ActResult[] = [];
   const press = async () => {
     for (let i = 1; i < count; i++) {
@@ -254,9 +256,10 @@ export async function stepOnDevice(
       const screen = shownSize(s.device.hello?.screen, s.fresh?.window);
       if (screen) noteTouch(s.device.serial, t.point.x / screen.w, t.point.y / screen.h);
       const back = await closes(s, t.point);
+      const done = s.does(`tapped ${t.name}`);
       return {
         r: await s.device.tap(t.point, aimedOn(opts, t)),
-        done: `tapped ${t.name}`,
+        done,
         back,
         at: t.point,
       };
@@ -264,24 +267,27 @@ export async function stepOnDevice(
     case 'long_press': {
       const t = await target(s, st, patient);
       const back = await closes(s, t.point);
+      const done = s.does(`long-pressed ${t.name}`);
       return {
         r: await s.device.longPress(t.point, st.durationMs ?? LONG_PRESS_MS, aimedOn(opts, t)),
-        done: `long-pressed ${t.name}`,
+        done,
         back,
       };
     }
     case 'double_tap': {
       const t = await target(s, st, patient);
       const back = await closes(s, t.point);
+      const done = s.does(`double-tapped ${t.name}`);
       return {
         r: await s.device.act({ kind: 'doubleTap', ...t.point }, aimedOn(opts, t)),
-        done: `double-tapped ${t.name}`,
+        done,
         back,
       };
     }
     case 'drag': {
       const from = await target(s, st, patient);
       const to = await target(s, st.to);
+      const done = s.does(`dragged ${from.name} to ${to.name}`);
       return {
         r: await s.device.act(
           {
@@ -292,7 +298,7 @@ export async function stepOnDevice(
           },
           aimedOn(opts, from, to),
         ),
-        done: `dragged ${from.name} to ${to.name}`,
+        done,
       };
     }
     case 'swipe': {
@@ -303,9 +309,10 @@ export async function stepOnDevice(
         return scrolling.scrollBy(s, { ...st, ...t?.point, distance: st.distance });
       }
       const { from, to } = swipeLine(await windowSize(s), { ...st, ...t?.point });
+      const done = s.does(`swiped (${st.direction})`);
       return {
         r: await s.device.swipe(from, to, st.durationMs ?? swipeMs(st.direction), aimedOn(opts, t)),
-        done: `swiped (${st.direction})`,
+        done,
       };
     }
     case 'type_text': {

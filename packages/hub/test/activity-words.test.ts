@@ -52,7 +52,7 @@ describe('a call that failed', () => {
         ok: false,
         args: { selector: { text: 'Place order' } },
         code: 'APP_NOT_RUNNING',
-        died: true,
+        died: 'dev.acme.shop',
         ...(done && { done }),
       });
       return [ok, said, on, failure];

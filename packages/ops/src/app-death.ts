@@ -163,6 +163,8 @@ export const diedLine = ({ reason, file }: Died) =>
 export class AppDied extends ToolError {
   /** What the action did before the app ended, as its tool said it. */
   done?: string;
+  /** The app's id. */
+  app?: string;
 }
 
 /**
@@ -322,6 +324,7 @@ export async function diedRefusal(
     diedHint(said, lines.length > 0),
     true,
   );
+  refusal.app = app;
   if (done) refusal.done = done;
   return refusal;
 }
@@ -357,7 +360,6 @@ export async function watched<T>(
     app: string;
     wasPid: string | undefined;
     since: number;
-    done: string;
     clean: Clean;
     cleanLog: Clean;
   },
@@ -394,7 +396,7 @@ export async function watched<T>(
     const cut = s.cutOff;
     s.cutOff = undefined;
     cut?.();
-    throw await diedRefusal(s, o.app, o.done, first.d, o);
+    throw await diedRefusal(s, o.app, s.doing, first.d, o);
   } finally {
     over = true;
   }

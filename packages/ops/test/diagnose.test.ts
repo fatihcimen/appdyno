@@ -447,7 +447,9 @@ describe('crashes', () => {
       );
     };
     device.logLines = ['Shop: Fatal error: Index out of range'];
-    const r = await call('tap_screen', { x: 5, y: 2390 });
+    const r = await call('tap_screen', { selector: { text: 'Form' } });
+    // the touch is named, though its own answer was lost with the app
+    expect(r.text).toMatch(/^APP_NOT_RUNNING: tapped \S+ "Form"; the app died: EXC_BREAKPOINT/);
     expect(r.text).toContain(
       'the app died: EXC_BREAKPOINT SIGTRAP (/tmp/Shop.ips)\nits last log lines:\nShop: Fatal error: Index out of range',
     );

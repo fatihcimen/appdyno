@@ -35,8 +35,8 @@ export type ActivityLine = {
   /** How a call that failed was refused: its code and hint, never its message, which may quote the screen. */
   code?: string;
   hint?: string;
-  /** Its app ended under it: what it did was done, and is in `done` where the tool said it. */
-  died?: true;
+  /** The app that ended under it, by its id: what it did was done, and is in `done` where the tool said it. */
+  died?: string;
 };
 
 /** A session of hours stays small: past this the older half goes. */
@@ -92,7 +92,7 @@ export function activityFor(ctx: ServerContext) {
                     : ctx.options.byPerson && { byPerson: true }),
                   ...(typeof code === 'string' && { code }),
                   ...(typeof hint === 'string' && { hint: clean(hint) }),
-                  ...(e instanceof AppDied && { died: true }),
+                  ...(e instanceof AppDied && e.app && { died: e.app }),
                 });
               touched = undefined;
             };

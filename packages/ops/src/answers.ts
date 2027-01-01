@@ -207,6 +207,7 @@ async function act(
   const started = Date.now();
   const before = s.shown;
   const prior = s.fresh?.tree.nodes;
+  s.does(typeof done === 'string' ? done : '');
   // the app's process after the action comes with the answer where the device can tell it
   const watching = read === 'none' ? undefined : s.watchedApp;
   const pidOf = s.device.appPid && watching;
@@ -227,7 +228,7 @@ async function act(
       if (app && e instanceof DeviceError && e.code === 'APP_NOT_RUNNING') {
         const died = await endedUnder(s, app, pid, started, clean);
         if (died)
-          throw await diedRefusal(s, app, typeof done === 'string' ? done : '', died, {
+          throw await diedRefusal(s, app, s.doing, died, {
             wasPid: pid,
             since: started,
             clean,
@@ -242,7 +243,6 @@ async function act(
           app: watching,
           wasPid: pid,
           since: started,
-          done: typeof done === 'string' ? done : '',
           clean,
           cleanLog,
         })

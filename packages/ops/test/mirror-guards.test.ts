@@ -107,12 +107,13 @@ describe('the activity of a device', () => {
     ctx.currentSerial = 'guarded';
     const died = new AppDied('tapped "Pay"; the app died: gone', 'APP_NOT_RUNNING');
     died.done = 'tapped "Pay"';
+    died.app = 'dev.shop';
     const tap = activityFor(ctx)(op('tap_screen', () => Promise.reject(died)));
     await expect(tap.handler({})).rejects.toBe(died);
     expect(readActivity()[0]).toMatchObject({
       ok: false,
       code: 'APP_NOT_RUNNING',
-      died: true,
+      died: 'dev.shop',
       done: 'tapped "Pay"',
     });
   });

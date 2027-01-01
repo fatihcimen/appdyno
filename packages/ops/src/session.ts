@@ -197,6 +197,12 @@ export class Session extends DrivenApp {
 
   /** Device actions so far. */
   version = 0;
+  /** What the step under way does, from before its touch leaves: its own answer goes with an app that dies under it. */
+  doing = '';
+  does(done: string) {
+    this.doing = done;
+    return done;
+  }
   /** The newest read, whether an action came after it or not: `fresh` is the one that still holds. */
   latest: Latest | undefined;
   /** The newest read of the call it runs in, which a read of another call beside it leaves as it was. */

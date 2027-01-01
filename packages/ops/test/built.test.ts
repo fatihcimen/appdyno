@@ -33,14 +33,10 @@ function setup() {
     },
   ]);
   const keep = async () => {
-    await keepRun(
-      ctx,
-      await ctx.session(),
-      {
-        ...{ app: APP, scenario: 'launch', source: 'test', raw: '' },
-        metrics: [{ kind: 'launch.ttid_ms', unit: 'ms', samples: [400] }],
-      },
-    );
+    await keepRun(ctx, await ctx.session(), {
+      ...{ app: APP, scenario: 'launch', source: 'test', raw: '' },
+      metrics: [{ kind: 'launch.ttid_ms', unit: 'ms', samples: [400] }],
+    });
     const [key] = await runKeys(ctx.measurementsDir, { app: APP });
     const [run] = await latestRuns(ctx.measurementsDir, must(key, 'a key'));
     return must(run, 'a run');
