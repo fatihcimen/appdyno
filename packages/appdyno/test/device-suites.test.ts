@@ -30,6 +30,7 @@ const OWN_GATE = [
   'certificate.test.ts',
   'hub-clients-dock.test.ts',
   'hub-look.test.ts',
+  'hub.builds.test.ts',
   'hub.clients.test.ts',
   'hub.connect.sim.test.ts',
   'hub.connect.test.ts',
