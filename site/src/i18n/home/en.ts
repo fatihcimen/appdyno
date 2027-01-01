@@ -48,14 +48,14 @@ export const en = {
       fixed: ['{price}, and still standing.', 'The same three bags, with the fix in.'],
     },
     source:
-      'The agent’s calls, their times and the crash are from a recorded run: appdyno 1.7.0, an iPhone 17 Pro simulator, iOS 27.2, 2026-12-27. The waits between the calls are left out. The requests are drawn in: the example shop has no server.',
+      'The agent’s calls, their times and the crash are from a recorded run: appdyno 1.8.0, an iPhone 17 Pro simulator, iOS 27.2, 2027-01-01. The waits between the calls are left out. The requests are drawn in: the example shop has no server.',
   },
   // the two who use the device: the person in the Mac app, and the agent by a sentence
   both: {
     title: 'You have a hand on it. So does your agent.',
     you: [
       'By hand, in the Mac app',
-      'Every simulator, emulator and phone in one window. Click, type and scroll in it, with frames, CPU and memory as they happen.',
+      'Every simulator, emulator and phone in one window. Click, type and scroll in it, and go back along its timeline to see the screen as it was.',
     ],
     agent: [
       'By a sentence, in your AI app',
@@ -70,7 +70,7 @@ export const en = {
     after:
       'The crash comes back with the tap that caused it, and the report names the function. That is enough for the agent to open your code and fix it.',
     more: 'Tour the Mac app',
-    shot: 'The hub in its dark look: an iPhone 17 Pro simulator live in the shop example’s list while an AI client scrolls it, AI client driving in its toolbar, and the Performance pane reading the picture at 42 frames a second, CPU at 57 % and memory at 61 MB',
+    shot: 'The hub in its dark look: the shop example’s checkout on an iPhone 17 Pro simulator, as its screen was when an AI client tapped Place order. A strip under it names the client and that step, and the timeline has the client’s steps, the crash, CPU and memory one under the other. Events, on the right, begins with Shop crashed, Fatal error: Index out of range',
   },
   network: {
     title: 'What did the app ask, and what came back?',

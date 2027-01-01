@@ -44,7 +44,7 @@ export const en = {
   },
   sources: {
     recording:
-      'A real run, with the times its calls took: appdyno 1.7.0 on an iPhone 17 Pro simulator with iOS 27.2, 2026-12-27.',
+      'A real run, with the times its calls took: appdyno 1.8.0 on an iPhone 17 Pro simulator with iOS 27.2, 2027-01-01.',
     example:
       'Made from the shop example’s own files: its flow, its fix and the total the flow checks. It was not recorded, so no time is shown.',
     illustrative:

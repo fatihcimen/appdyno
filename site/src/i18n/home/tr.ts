@@ -47,13 +47,13 @@ export const tr: HomeWords = {
       fixed: ['{price} ve hâlâ ayakta.', 'Aynı üç paket, bu kez düzeltmeyle.'],
     },
     source:
-      'Ajanın çağrıları, süreleri ve çökme, kaydedilmiş gerçek bir çalıştırmadan: appdyno 1.7.0, iPhone 17 Pro simulator’ı, iOS 27.2, 2026-12-27. Çağrıların arasındaki beklemeler çıkarıldı. İstekler örnek olsun diye çizildi, çünkü örnek mağazanın sunucusu yok.',
+      'Ajanın çağrıları, süreleri ve çökme, kaydedilmiş gerçek bir çalıştırmadan: appdyno 1.8.0, iPhone 17 Pro simulator’ı, iOS 27.2, 2027-01-01. Çağrıların arasındaki beklemeler çıkarıldı. İstekler örnek olsun diye çizildi, çünkü örnek mağazanın sunucusu yok.',
   },
   both: {
     title: 'Bir el sizin, bir\u00a0el ajanınızın.',
     you: [
       'Elinizle, Mac uygulamasında',
-      'Bütün simulator’lar, emulator’lar ve telefonlar tek pencerede. Orada tıklar, yazar, kaydırırsınız; kareler, CPU ve bellek de anında karşınızdadır.',
+      'Bütün simulator’lar, emulator’lar ve telefonlar tek pencerede. Orada tıklar, yazar, kaydırırsınız; zaman çizgisinde geri gidip ekranın o anki hâlini görürsünüz.',
     ],
     agent: [
       'Tek cümleyle, yapay zekâ uygulamanızda',
@@ -68,7 +68,7 @@ export const tr: HomeWords = {
     after:
       'Çökme, ona yol açan dokunuşun yanıtında gelir; rapor da fonksiyonun adını verir. Ajanın kodunuzu açıp düzeltmesi için bu kadarı yeter.',
     more: 'Mac uygulamasını gezin',
-    shot: 'Hub karanlık görünümünde: bir yapay zekâ istemcisi kaydırırken alışveriş örneğinin listesinde canlı bir iPhone 17 Pro simulator’ı, araç çubuğunda Yapay zekâ yönetiyor; Performans paneli görüntüyü saniyede 73 karede, CPU’yu %44’te, belleği 61 MB’ta okuyor',
+    shot: 'Karanlık görünümüyle hub: alışveriş örneğinin ödeme ekranı bir iPhone 17 Pro simulator’ında, bir yapay zekâ istemcisinin Place order’a dokunduğu andaki hâliyle. Altındaki şerit istemciyi ve bu adımı söylüyor; zaman çizgisinde istemcinin adımları, crash, işlemci ve bellek alt alta duruyor. Sağdaki Olaylar şöyle başlıyor: Shop çöktü, Fatal error: Index out of range',
   },
   network: {
     title: 'Uygulama ne istedi, karşılığında ne geldi?',

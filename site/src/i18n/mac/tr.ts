@@ -42,25 +42,35 @@ export const tr: MacWords = {
     ],
     kept: 'Geçmiş ekranlar bellekte durur. Diske hiç yazılmaz, hiçbir ajana verilmez, pencereyi kapattığınızda da gider.',
   },
-  hub: 'Hub karanlık görünümünde: bir yapay zekâ istemcisi kaydırırken alışveriş örneğinin listesinde canlı bir iPhone 17 Pro simulator’ı, araç çubuğunda Yapay zekâ yönetiyor; Performans paneli görüntüyü saniyede 73 karede, CPU’yu %44’te, belleği 61 MB’ta okuyor.',
-  hubSource: 'appdyno 1.7.0 ile, canlı bir simulator’da, 2026-12-27’de alındı.',
+  hub: 'Karanlık görünümüyle hub: alışveriş örneğinin ödeme ekranı bir iPhone 17 Pro simulator’ında, bir yapay zekâ istemcisinin Place order’a dokunduğu andaki hâliyle. Altındaki şerit istemciyi ve bu adımı söylüyor; zaman çizgisinde istemcinin adımları, crash, işlemci ve bellek alt alta duruyor. Sağdaki Olaylar şöyle başlıyor: Shop çöktü, Fatal error: Index out of range.',
+  hubSource: 'appdyno 1.8.0 ile, canlı bir simulator’da, 2027-01-01’de alındı.',
   tour: {
     title: 'Pencerede neler var',
     ask: 'Yakından bakmak için bir bölüm seçin',
-    whole: ['Pencerenin tamamı', 'Solda cihazlar, ortada seçtiğiniz cihaz, sağda ne yaptığı.'],
+    whole: [
+      'Pencerenin tamamı',
+      'Solda cihazlar, ortada seçtiğiniz cihaz ile zaman çizgisi, sağda olanlar.',
+    ],
     parts: [
       [
         'Bu Mac’teki her cihaz',
         'Simulator’lar, emulator’lar ve telefonlar, her birinin ne yaptığıyla. Buradan başlatın ya da yenisini oluşturun.',
       ],
       [
-        'Kim kullanıyor',
-        'Bir yapay zekâ istemcisi çalışırken araç çubuğunda görünür. Ne o sizi bekler ne siz onu.',
+        'Cihazın kendisi',
+        'Telefonda olduğu gibi tıklayın, yazın ve kaydırın. Burada, dokunulduğu andaki ekranını gösteriyor.',
       ],
-      ['Cihazın kendisi', 'Telefonda olduğu gibi tıklayın, yazın ve kaydırın.'],
       [
-        'Uygulama ne yapıyor',
-        'Kare hızı, CPU ve bellek anında. Ağ, log’lar ve uygulamanın verisi bir sekme ötede.',
+        'Kim kullanıyor',
+        'Ajanın adı ve son adımı. Devral’a bastığınızda siz cihazı kullanırken ajan bekler.',
+      ],
+      [
+        'Zaman çizgisi',
+        'Adımlar, ağ, log’lar, işlemci ve bellek alt alta. Bir işarete tıklayın, ekran o ana döner.',
+      ],
+      [
+        'Olanlar, sırasıyla',
+        'Her adım, istek ve çökme adıyla, en yenisi üstte. Ağ, log’lar ve uygulamanın verisi bir sekme ötede.',
       ],
     ],
   },

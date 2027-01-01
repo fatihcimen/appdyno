@@ -24,19 +24,19 @@ import rulesTr from '../../assets/mac/network-rules.tr.webp';
 export const PICTURES = {
   actions: {
     surface: 'window: network requests by action',
-    taken: '2026-12-28',
+    taken: '2027-01-01',
     crop: 640,
     files: { en: actionsEn, tr: actionsTr },
   },
   changes: {
     surface: 'window: network requests compared',
-    taken: '2026-12-28',
+    taken: '2027-01-01',
     crop: 1010,
     files: { en: changesEn, tr: changesTr },
   },
   rules: {
     surface: 'window: network rule in its form',
-    taken: '2026-12-28',
+    taken: '2027-01-01',
     crop: 1744,
     files: { en: rulesEn, tr: rulesTr },
   },
@@ -54,7 +54,7 @@ export const RECORDINGS = {
   checkout: {
     file: '/docs/images/checkout.webp',
     shownIn: "the home page's timeline and its slip, the playground's checkout job",
-    recorded: 'appdyno 1.7.0, an iPhone 17 Pro simulator on iOS 27.2, 2026-12-27',
+    recorded: 'appdyno 1.8.0, an iPhone 17 Pro simulator on iOS 27.2, 2027-01-01',
     refresh: 're-record at release',
   },
   hub: {
@@ -62,12 +62,13 @@ export const RECORDINGS = {
     /** Where the parts of the window stand in it, for the tour of them: left, top, width and height, in hundredths. */
     parts: [
       [0.6, 1, 22, 98],
-      [39.3, 0.8, 34.2, 5],
-      [33.5, 8, 28.6, 89.5],
-      [74.4, 0.6, 25.2, 98.8],
+      [36.6, 8, 18.7, 58.3],
+      [24.8, 67.6, 42.4, 6.3],
+      [23.2, 74.7, 45.6, 24.4],
+      [69.6, 0.6, 30, 98.8],
     ],
     shownIn: "the home page beside the agent's words, the Mac page's tour",
-    recorded: 'appdyno 1.7.0, an iPhone 17 Pro simulator on iOS 27.2, 2026-12-27',
+    recorded: 'appdyno 1.8.0, an iPhone 17 Pro simulator on iOS 27.2, 2027-01-01',
     refresh: 're-record at release',
   },
 } as const;

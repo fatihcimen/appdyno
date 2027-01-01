@@ -88,6 +88,12 @@ const places = parts.map(([x, y, w, h], i) => `--x${i + 1}:${x};--y${i + 1}:${y}
     --w: var(--w4);
     --h: var(--h4);
   }
+  .both:has(input[value='5']:checked) {
+    --x: var(--x5);
+    --y: var(--y5);
+    --w: var(--w5);
+    --h: var(--h5);
+  }
   fieldset {
     margin: 0;
     padding: 0;

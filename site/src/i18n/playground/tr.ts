@@ -46,7 +46,7 @@ export const tr: PlaygroundWords = {
   },
   sources: {
     recording:
-      'Gerçek bir çalıştırma, çağrılarının sürdüğü zamanla: appdyno 1.7.0, iOS 27.2 yüklü bir iPhone 17 Pro simulator’ı, 2026-12-27.',
+      'Gerçek bir çalıştırma, çağrılarının sürdüğü zamanla: appdyno 1.8.0, iOS 27.2 yüklü bir iPhone 17 Pro simulator’ı, 2027-01-01.',
     example:
       'Shop örneğinin kendi dosyalarından hazırlandı: flow’u, düzeltmesi ve flow’un denetlediği toplam. Kaydedilmediği için süre gösterilmez.',
     illustrative:

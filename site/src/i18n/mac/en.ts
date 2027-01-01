@@ -42,14 +42,14 @@ export const en = {
     ],
     kept: 'Past screens stay in memory. They are never written to disk, no agent gets them, and they go when you close the window.',
   },
-  hub: 'The hub in its dark look: an iPhone 17 Pro simulator live in the shop example’s list while an AI client scrolls it, AI client driving in its toolbar, and the Performance pane reading the picture at 42 frames a second, CPU at 57 % and memory at 61 MB.',
-  hubSource: 'Taken on a live simulator, with appdyno 1.7.0, on 2026-12-27.',
+  hub: 'The hub in its dark look: the shop example’s checkout on an iPhone 17 Pro simulator, as its screen was when an AI client tapped Place order. A strip under it names the client and that step, and the timeline has the client’s steps, the crash, CPU and memory one under the other. Events, on the right, begins with Shop crashed, Fatal error: Index out of range.',
+  hubSource: 'Taken on a live simulator, with appdyno 1.8.0, on 2027-01-01.',
   tour: {
     title: 'What is in the window',
     ask: 'Pick a part to look at it closely',
     whole: [
       'The whole window',
-      'Devices on the left, the one you chose in the middle, what it is doing on the right.',
+      'Devices on the left, the one you chose over its timeline in the middle, what happened on the right.',
     ],
     parts: [
       [
@@ -57,13 +57,20 @@ export const en = {
         'Simulators, emulators and phones, with what each is doing. Start or make one here.',
       ],
       [
-        'Who is driving',
-        'The toolbar shows when an AI client is at work. Neither of you waits for the other.',
+        'The device itself',
+        'Click, type and scroll in it as you would on the phone. Here it shows its screen as it was at the tap.',
       ],
-      ['The device itself', 'Click, type and scroll in it as you would on the phone.'],
       [
-        'What the app is doing',
-        'Frame rate, CPU and memory as they happen. The network, the logs and the app’s data are a tab away.',
+        'Who is driving',
+        'The agent by its name, and its last step. Take Over has it wait while you use the device.',
+      ],
+      [
+        'The timeline',
+        'Steps, network, logs, CPU and memory, one under the other. Click a mark and the screen goes back to it.',
+      ],
+      [
+        'What happened, in order',
+        'Each step, request and crash by its name, the newest on top. The network, the logs and the app’s data are a tab away.',
       ],
     ],
   },
