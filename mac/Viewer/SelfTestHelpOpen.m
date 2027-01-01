@@ -229,10 +229,10 @@ void MVCheckHelpOfOpen(MVHub *hub) {
     NSString *words = [read componentsJoinedByString:@"\n"];
     NSString *asked = MVFormat(@"%@, list the requests that failed %@ and what each was answered.", @[MVFormat(@"On %@", @[@"Another Simulator"]), MVWord(@"in my app")]);
     BOOL first = open && doctor && NSMinY([open convertRect:open.bounds toView:nil]) > NSMaxY([doctor convertRect:doctor.bounds toView:nil]);
-    MVCheck([NSString stringWithFormat:@"help: the pane left open leads it, with what it is for and a thing to ask, in %@", turkish.boolValue ? @"Turkish" : @"English"], first && !open.hidden && [words containsString:MVWord(@"Network")] && [words containsString:MVWord(@"The app's requests as it makes them. Where this device cannot show them, it says what it needs.")] && [words containsString:asked], words);
+    MVCheck([NSString stringWithFormat:@"help: the pane left open leads it, with what it is for and a thing to ask, in %@", turkish.boolValue ? @"Turkish" : @"English"], first && !open.hidden && [words containsString:MVWord(@"Network")] && [words containsString:MVWord(@"The app's requests as it makes them. Where this device cannot show them, it says what it needs.")] && [words containsString:[NSString stringWithFormat:@"“%@”", asked]], words);
     [hub pokeClick:@"copyPrompt:open"];
     MVPump(0.1);
-    MVCheckRowClick(@"help: and its thing to ask is copied as it is read", [[MVPlaceBoard() stringForType:NSPasteboardTypeString] isEqual:asked], nil);
+    MVCheckRowClick(@"help: and its thing to ask is copied without the quotes it stands in", [[MVPlaceBoard() stringForType:NSPasteboardTypeString] isEqual:asked], nil);
   }
   MVTestTurkish(NO);
   [window leave];

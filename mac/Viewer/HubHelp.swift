@@ -38,7 +38,9 @@ private let lines = 6.0, parts = 12.0
 @objc @implementation extension MVHelpPane {
   /// The Inspector's pane a person had open, with what it is for and one thing to ask of it.
   @nonobjc private final let open = MVPlaceColumn([], 8)
+  /// The request in the quotes AI Clients has round one, and as it is copied.
   @nonobjc private final let asked = MVParagraph("", .callout)
+  private final var request = "" { didSet { asked.stringValue = "“\(request)”" } }
   @nonobjc private final let found = MVPlaceColumn([], lines)
   private lazy final var check = MVPlacePrimary("Check the Connection", "runDoctor", self, #selector(checkPressed))
   private final var pane = -1
@@ -129,7 +131,7 @@ private let lines = 6.0, parts = 12.0
 
   func fillDevice(_ device: [AnyHashable: Any]?, app: String?) {
     filled = MVFilled(device: device, app: app)
-    if pane >= 0 { asked.stringValue = MVHelpAsked(pane, filled) ?? "" }
+    if pane >= 0 { request = MVHelpAsked(pane, filled) ?? "" }
   }
 
   func fillOpen(_ pane: Int) {
@@ -139,7 +141,7 @@ private let lines = 6.0, parts = 12.0
     if pane < 0 { return }
     let title = MVWord(MVPaneTitle(pane))
     let ask = MVHelpAsked(pane, filled)
-    asked.stringValue = ask ?? ""
+    request = ask ?? ""
     let copy = MVSaidOf(MVPlaceButton("Copy", "copyPrompt:open", self, #selector(copyPressed)), title)
     var words: [NSView] = [MVPlaceRow(MVText(title, .strong), ask == nil ? [] : [copy])]
     words += MVHelpPanels().filter { $0[0] == title }.map { MVParagraph($0[1], .body) }
@@ -177,7 +179,7 @@ private let lines = 6.0, parts = 12.0
   }
 
   private func copyPressed(_ sender: NSButton) {
-    MVCopyText(asked.stringValue, MVPlaceBoard())
+    MVCopyText(request, MVPlaceBoard())
     MVSayCopied(sender)
   }
 
