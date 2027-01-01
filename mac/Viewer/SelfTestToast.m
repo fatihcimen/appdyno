@@ -135,12 +135,14 @@ static void checkMotion(MVWindow *window) {
   MVCheck(@"toast: with less motion asked for it neither rises nor fades, and goes at once; with motion it rises from the foot, as soon as all that appears", none && atOnce && rises, [NSString stringWithFormat:@"still %d, at once %d, rise of %.2f s", none, atOnce, rise.duration]);
 }
 
-/// The agent's strip has the device's foot while an agent is on it: a toast stands above it, also one that was there
-/// before the agent came, and has the foot again once the strip goes.
+/// The agent's strip has the device's foot while an agent is on it, with the app's tab bar right above it: a toast comes
+/// under the toolbar then, and one that was there before the agent came stands above the strip. Each stays where it came
+/// as the strip goes, but for a banner, which has the top: a toast is at the foot then.
 static void checkStrip(MVWindow *window) {
   NSWindow *nsWindow = window.nsWindow;
   MVStage *stage = [[MVStage alloc] initNamed:nil room:nil windowless:NO];
   [stage setValue:window forKey:@"_window"];
+  [window setPicture:CGSizeMake(1320, 2868)];
   MVToastView *toast = MVToast(nsWindow, MVWord(@"Copied"), nil, nil);
   double alone = NSMinY(inWindow(toast));
   [stage handle:@"agent"
@@ -159,14 +161,25 @@ static void checkStrip(MVWindow *window) {
   CALayer *card = MVViewNamed(next, @"toastCard").layer, *body = MVViewNamed(window.agentStrip, @"agentCard").layer;
   BOOL alike = card && CGColorEqualToColor(card.backgroundColor, body.backgroundColor) && CGColorEqualToColor(card.backgroundColor, MVColorIn(next, MVFloatColor()).CGColor) && card.cornerRadius == body.cornerRadius && card.shadowOpacity > 0 && card.shadowOpacity == body.shadowOpacity && card.shadowPath && !card.masksToBounds;
   MVCheck(@"toast: it has the body the strip has: its ground, its corners and its shadow", alike, [NSString stringWithFormat:@"%@ %@", card.backgroundColor, @(card.shadowOpacity)]);
-  MVCheck(@"toast: with an agent on the device it stands above the agent's strip, whichever of the two came first", over && NSMinY(at) >= NSMaxY(strip) + 8 && NSMinY(at) <= NSMaxY(strip) + 12, [NSString stringWithFormat:@"moved %d, then %@ over %@", over, NSStringFromRect(at), NSStringFromRect(strip)]);
+  NSRect device = inWindow([window valueForKey:@"_frame"]);
+  double bar = NSMaxY(nsWindow.contentLayoutRect);
+  // a phone's status bar is the highest sixteenth of its screen, under its frame
+  BOOL clear = NSHeight(device) > 300 && NSMinY(at) > NSMaxY(device) - NSHeight(device) / 12 && NSMaxY(at) <= bar;
+  MVCheck(@"toast: one there before an agent comes makes room for its strip", over, NSStringFromRect(strip));
+  MVCheck(@"toast: one that comes while an agent is on the device stands under the toolbar, and leaves the device's tab bar free", clear, [NSString stringWithFormat:@"%@ on %@ under %.0f", NSStringFromRect(at), NSStringFromRect(device), bar]);
+  [window askPerson:@{@"id": @"1", @"text": @"A person is needed"}];
+  BOOL yields = MVPumpUntil(2, ^BOOL { return NSMinY(inWindow(next)) >= NSMaxY(strip) + 8 && NSMaxY(inWindow(next)) < NSMidY(device); });
+  [window askPerson:@{}];
+  MVCheck(@"toast: a banner that asks for a person has the top, and the toast goes above the strip", yields, NSStringFromRect(inWindow(next)));
+  next = MVToast(nsWindow, MVWord(@"Copied"), nil, nil);
+  at = inWindow(next);
   [stage handle:@"agent" message:@{@"driving": @NO}];
   [window.agentStrip forget];
-  BOOL down = MVPumpUntil(2, ^BOOL {
-    return fabs(NSMinY(inWindow(next)) - alone) < 1;
-  });
-  MVCheck(@"toast: and it has the foot again once the strip goes", down, NSStringFromRect(inWindow(next)));
-  [next leave];
+  MVPump(0.3);
+  BOOL stays = window.agentStrip.hidden && NSEqualRects(at, inWindow(next));
+  MVToastView *last = MVToast(nsWindow, MVWord(@"Copied"), nil, nil);
+  MVCheck(@"toast: it stays where it came as the strip goes, and the next has the foot again", stays && fabs(NSMinY(inWindow(last)) - alone) < 1, [NSString stringWithFormat:@"stays %d, then %@", stays, NSStringFromRect(inWindow(last))]);
+  [last leave];
 }
 
 /// What is done in the Inspector is said at the Inspector's foot, not over the device; a pane that closes while it

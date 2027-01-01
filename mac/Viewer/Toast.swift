@@ -1,5 +1,6 @@
 // The one toast of a window: where it stands, how long, and what holds it. Its clock is one timer that fires once, at
-// its end, and none while the pointer rests on it; its place is a few constraints, made again only as a banner comes.
+// its end, and none while the pointer rests on it; its place is a few constraints, made again as what it must not lie
+// on comes or goes.
 import AppKit
 
 /// How long a result stands, unless the pointer rests on it: long enough to be read twice, and gone before it is in the
@@ -8,16 +9,20 @@ private let stands = 7.0
 /// What it stands at least once the pointer leaves it: a person who read it and looked away has time to look back.
 private let afterPointer = 3.0
 private let gap = 12.0, side = 16.0, widest = 440.0, between = 8.0, inset = 12.0
-private let fadeSeconds = 0.2, riseSeconds = 0.18, riseFrom = -8.0
+/// Under the toolbar: near enough to it that a device's status bar is all it lies on.
+private let underBar = 6.0
+private let fadeSeconds = 0.2, riseSeconds = 0.18, riseFrom = 8.0
+
+private enum ToastPlace { case column, foot, strip, banner }
 
 /// Laid in a column, or in what stands at a foot, to find it by, and to hear of it as it comes and goes: what a toast
 /// stands on may go while it stands, as a form closes, and what it must not lie on may come, as one opens.
 @MainActor private final class ToastMark: NSView {
   static let all = NSHashTable<ToastMark>.weakObjects()
-  let isFoot: Bool, edge: Double
+  let place: ToastPlace, edge: Double
 
-  init(isFoot: Bool, edge: Double, in view: NSView) {
-    (self.isFoot, self.edge) = (isFoot, edge)
+  init(_ place: ToastPlace, edge: Double = 0, in view: NSView) {
+    (self.place, self.edge) = (place, edge)
     super.init(frame: .zero)
     setAccessibilityElement(false)
     Self.all.add(self)
@@ -42,11 +47,19 @@ private let fadeSeconds = 0.2, riseSeconds = 0.18, riseFrom = -8.0
 }
 
 @_cdecl("MVToastColumn") @MainActor func toastColumn(_ column: NSView, _ edge: CGFloat) {
-  _ = ToastMark(isFoot: false, edge: edge, in: column)
+  _ = ToastMark(.column, edge: edge, in: column)
 }
 
 @_cdecl("MVToastAbove") @MainActor func toastAbove(_ foot: NSView) {
-  _ = ToastMark(isFoot: true, edge: 0, in: foot)
+  _ = ToastMark(.foot, in: foot)
+}
+
+@_cdecl("MVToastClear") @MainActor func toastClear(_ strip: NSView) {
+  _ = ToastMark(.strip, in: strip)
+}
+
+@_cdecl("MVToastBelow") @MainActor func toastBelow(_ banner: NSView) {
+  _ = ToastMark(.banner, in: banner)
 }
 
 /// The window of what a toast is said at: a view's, or itself.
@@ -66,7 +79,8 @@ private let fadeSeconds = 0.2, riseSeconds = 0.18, riseFrom = -8.0
 @MainActor private func columnMark(over view: NSView?) -> ToastMark? {
   var at = view
   while let here = at {
-    if let mark = here.subviews.lazy.compactMap({ $0 as? ToastMark }).first(where: { !$0.isFoot }) { return mark }
+    let marks = here.subviews.lazy.compactMap { $0 as? ToastMark }
+    if let mark = marks.first(where: { $0.place == .column }) { return mark }
     at = here.superview
   }
   return nil
@@ -103,6 +117,9 @@ private func named(_ words: String) -> (words: String, path: String?) {
   /// When it goes, held as an object: a class Objective-C knows takes no `Date` of Swift's in its own storage.
   private final var due: NSDate?
   private final var isHeld = false, isGone = false
+  /// It came at the top, as a strip stood at the foot. Told once: as the strip goes, or comes later, it would cross the
+  /// whole window under a person's eyes.
+  private final var isHigh = false, isPlaced = false
   private final var timer: Timer?
   /// What was left of its time as the pointer came onto it.
   private final var rest = 0.0
@@ -161,12 +178,16 @@ private func named(_ words: String) -> (words: String, path: String?) {
     // over the highest of what stands at that foot, as that is laid out now. Tied to one, and asking for nothing: a
     // wish to stand low pressed what it stood on down, which sprang back under a person's pointer as the toast went
     ground.layoutSubtreeIfNeeded()
-    let feet = ToastMark.all.allObjects.filter { $0.isFoot && $0.shows && $0.isDescendant(of: ground) }
+    let marks = ToastMark.all.allObjects.filter { $0.place != .column && $0.shows && $0.isDescendant(of: ground) }
+    let has = { (place: ToastPlace) in marks.contains { $0.place == place } }
+    isHigh = (isPlaced ? isHigh : has(.strip)) && !has(.banner)
+    isPlaced = true
     let top = { (view: NSView) in view.convert(view.bounds, to: nil).maxY }
-    let under = feet.compactMap(\.superview).max { top($0) < top($1) }
+    let under = marks.filter { $0.place != .banner }.compactMap(\.superview).max { top($0) < top($1) }
+    let over = under.map { bottomAnchor.constraint(equalTo: $0.topAnchor, constant: -gap) }
     placed = [
-      under.map { bottomAnchor.constraint(equalTo: $0.topAnchor, constant: -gap) }
-        ?? bottomAnchor.constraint(equalTo: safe.bottomAnchor, constant: -edge),
+      isHigh ? topAnchor.constraint(equalTo: safe.topAnchor, constant: underBar)
+        : over ?? bottomAnchor.constraint(equalTo: safe.bottomAnchor, constant: -edge),
       centerXAnchor.constraint(equalTo: safe.centerXAnchor),
       widthAnchor.constraint(lessThanOrEqualTo: safe.widthAnchor, constant: -2 * edge)
     ]
@@ -186,15 +207,15 @@ private func named(_ words: String) -> (words: String, path: String?) {
     return self
   }
 
-  /// In where it stands, as a new view arrives: a fade, and a short rise from the foot for a person who has not asked
-  /// for less motion. Spoken once.
+  /// In where it stands, as a new view arrives: a fade, and a short way from the edge it stands at for a person who has
+  /// not asked for less motion. Spoken once.
   fileprivate final func arrive() {
     stand()
     if let layer {
       MVFade(layer, 0, 1, fadeSeconds)
       if MVMoves() {
         let rise = MVSpring("transform.translation.y", riseSeconds, 0)
-        (rise.fromValue, rise.toValue) = (riseFrom, 0)
+        (rise.fromValue, rise.toValue) = (isHigh ? riseFrom : -riseFrom, 0)
         layer.add(rise, forKey: "rise")
       }
     }

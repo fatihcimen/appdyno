@@ -392,6 +392,7 @@ void MVTestSlowConnect(double seconds) {
   // person was asked to tap
   NSView *stage = _stage ?: view;
   place(_banner, stage, stage, [_banner.topAnchor constraintEqualToAnchor:stage.safeAreaLayoutGuide.topAnchor constant:12]);
+  MVToastBelow(_banner);
   // said once a request: the same one asked again, as an agent's call that ran out asks, is not said again
   if (![m[@"id"] isEqual:was]) MVAnnounce(MVFormat(@"Needs you: %@", @[m[@"text"] ? MVSentence(m[@"text"]) : MVWord(@"A person is needed")]));
 }

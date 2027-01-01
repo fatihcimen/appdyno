@@ -56,7 +56,7 @@ static const double kComesSeconds = 0.25;
   };
   if (_apps) [_agent showApps:_apps];
   [_stage addSubview:_agent];
-  MVToastAbove(_agent);
+  MVToastClear(_agent);
   return _agent;
 }
 
