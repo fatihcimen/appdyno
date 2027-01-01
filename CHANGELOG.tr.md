@@ -189,7 +189,7 @@ appdyno 1.8.0'da ajanınız size sormadan çalışır: her adımını görür, i
 - **Ben Test Ederken Ölç**, cihazda bir hedef açıkken de cihazı testlerinize bırakır. Android cihazın tek bir UI otomasyonu vardır; appdyno onu hedef kapanana kadar elinde tutuyor, başka bir araçtan başlatılan UI testleri çalışamıyordu.
 - Bir flow kayda alınırken henüz adım yoksa paneli cihaza tıklamanızı söyler. Önceden hâlâ **Kayda Al**'a basmanızı söylüyordu.
 - Türkçede kayıt pencerenin başlığında, hedeflerde ve Flow panelinde de "kayda almak" diye geçer. Oralarda "kaydetmek" yazıyordu, o sözcük saklamak anlamına da gelir.
-- Uçuş kaydedicisi, onunla birlikte Bir Hatayı Yakala da, raporu 4 sn'den geç gelen bir çökmeyi kaybediyordu. Yoğun bir Mac'te bu oluyordu. Artık uygulama kapalı kaldıkça 20 sn'ye kadar bekliyor ve beklediği saniyeleri değil, çökmeden öncekileri saklıyor.
+- Uçuş kaydedicisi, onunla birlikte Bir Hatayı Yakala da, raporu 4 sn'den geç gelen bir çökmeyi kaybediyordu. Yoğun bir Mac'te bu oluyordu. Artık uygulama kapalı kaldıkça 20 sn'ye kadar bekliyor ve beklediği saniyeleri değil, çökmeden öncekileri saklıyor. Beklerken basılan **Hata Oluştu** da onları saklıyor. Önceden boşa düşüyordu.
 
 ## 1.7.1 - 2026-12-31
 

@@ -47,6 +47,7 @@ const LATE_CRASH_MS = 20_000;
 const POLL_MS = 500;
 /** Each is a few MB, and a stall that repeats is one to look at. */
 const MAX_SAVES = 20;
+const ASKED = 'a person asked';
 
 /** A stretch no one kept leaves nothing of its trace on this Mac. */
 const dropTrace = async (marks: FrameMarks | { why: string }) => {
@@ -84,6 +85,8 @@ type Armed = {
   since: number;
   /** When it last looked, on this Mac. */
   lookedAt: number;
+  /** How far its log has been read, on the device's clock. */
+  logsReadTo: number;
   pid: string | undefined;
   samples: LiveSample[];
 };
@@ -190,18 +193,30 @@ const emptied = (folder: string) => {
 };
 
 /**
- * A process gone with a report of why is a crash: one a person closed has none, and nothing is kept. A late report is
- * waited for no longer than the app is away, as one that runs again is to be watched, nor once the recorder is turned off.
+ * Why what an app that went leaves is kept: a report says it crashed, or a person said to keep it, at `askedAt`. One a
+ * person closed has neither, and nothing is kept. A late report is waited for no longer than the app is away, as one that
+ * runs again is to be watched, nor longer than a few seconds once a person waits, for the page or for the recorder's end.
  */
-async function crashOf(device: Device, app: string, since: number, isOver: () => boolean) {
+async function whyGone(
+  { device, app, seconds }: { device: Device; app: string; seconds: number },
+  a: Armed,
+  isOver: () => boolean,
+  askedAt: () => number | undefined,
+) {
   const began = Date.now();
+  // a report from before it was armed is of a death it kept already: a restart soon after finds it again
+  const since = Math.max(a.since, began + a.first.offsetMs - (seconds + 5) * 1_000);
   for (;;) {
     const c = await device.crashes({ app, since, limit: 1 }).catch(() => undefined);
-    if (c?.reports[0]) return c.reports[0].reason;
-    const waited = Date.now() - began;
-    if (waited >= LATE_CRASH_MS) return undefined;
-    if (waited >= CRASH_WAIT_MS)
-      if (isOver() || (await device.appRunning(app).catch(() => false))) return undefined;
+    if (c?.reports[0]) return `a crash: ${c.reports[0].reason}`;
+    const [now, asked] = [Date.now(), askedAt()];
+    const isLong = now - began >= CRASH_WAIT_MS;
+    const isWaitedFor = isOver() || (asked !== undefined && now - asked >= CRASH_WAIT_MS);
+    if (
+      now - began >= LATE_CRASH_MS ||
+      (isLong && (isWaitedFor || (await device.appRunning(app).catch(() => false))))
+    )
+      return asked === undefined ? undefined : ASKED;
     await sleep(POLL_MS);
   }
 }
@@ -214,6 +229,21 @@ const stillThere = async (device: Device, app: string, a: Armed) =>
   device.appPid
     ? (await device.appPid(app)) === a.pid && !(await device.appCrashing?.(app).catch(() => false))
     : device.appRunning(app);
+
+/** What its log says of a stop no frame shows, since the last time it looked. */
+async function stallInLog(device: Device, app: string, a: Armed) {
+  if (!device.measure.logTellsStalls) return undefined;
+  const since = a.logsReadTo;
+  const upTo = Date.now() + a.first.offsetMs;
+  const logs = await device
+    .logs({ app, level: 'info', since, maxLines: 200, timed: true, ...(a.pid && { pid: a.pid }) })
+    .catch(() => undefined);
+  // a log that was not read is read from there at the next look: a stall in it was passed over without a word
+  if (!logs) return undefined;
+  a.logsReadTo = upTo;
+  const stopped = stallsIn(logs, []).some((x) => x.ms >= FROZEN_FRAME_MS);
+  return stopped ? 'a stall of its main thread' : undefined;
+}
 
 /**
  * A timeline with no end: it holds the last `seconds` of a device and keeps them when the app crashes or stalls, by the
@@ -244,7 +274,9 @@ export async function startFlight(
   let working: Promise<unknown> = Promise.resolve();
   let over = false;
   let lastSave = 0;
-  let logsReadTo = 0;
+  /** What an app that went leaves, while the report of why is waited for; and a person's word meanwhile to keep it. */
+  let leaving: Promise<string | undefined> | undefined;
+  let asked: { at: number; into: string } | undefined;
 
   const arm = async (): Promise<Armed> => {
     const first = await measureClock(() => device.wallClock());
@@ -258,6 +290,7 @@ export async function startFlight(
       first,
       since: Date.now() + first.offsetMs,
       lookedAt: 0,
+      logsReadTo: Date.now() + first.offsetMs,
       endLive: () => undefined,
       timers: [],
       renewing: Promise.resolve(),
@@ -278,7 +311,6 @@ export async function startFlight(
         a.timers.push(
           setInterval(() => void turning.rotate().catch(() => undefined), segmentSeconds * 1_000),
         );
-      logsReadTo = Date.now() + first.offsetMs;
       a.endLive = await (device.liveMetrics ?? measuredLive(device, WATCHED, LOOK_MS)).start(
         (sample) => void watch(a, sample),
         app,
@@ -315,7 +347,8 @@ export async function startFlight(
       filming.remove(serial);
       return undefined;
     }
-    const page = await pageOf(ctx, s, a, { app, why, marks, end, seconds, folder, to: into });
+    const where = asked?.into ?? into;
+    const page = await pageOf(ctx, s, a, { app, why, marks, end, seconds, folder, to: where });
     clear();
     saved.push(page.file);
     lastSave = Date.now();
@@ -345,19 +378,28 @@ export async function startFlight(
     }
   };
 
-  /** What its log says of a stop no frame shows, since the last time it looked. */
-  const stallInLog = async (a: Armed) => {
-    if (!measure.logTellsStalls) return undefined;
-    const since = logsReadTo;
-    const upTo = Date.now() + a.first.offsetMs;
-    const logs = await device
-      .logs({ app, level: 'info', since, maxLines: 200, timed: true, ...(a.pid && { pid: a.pid }) })
-      .catch(() => undefined);
-    // a log that was not read is read from there at the next look: a stall in it was passed over without a word
-    if (!logs) return undefined;
-    logsReadTo = upTo;
-    const stopped = stallsIn(logs, []).some((x) => x.ms >= FROZEN_FRAME_MS);
-    return stopped ? 'a stall of its main thread' : undefined;
+  /** An app that went: what it held is kept or dropped, by why it went. */
+  const gone = async (a: Armed) => {
+    leaving = disarm(() =>
+      whyGone(
+        { device, app, seconds },
+        a,
+        () => over,
+        () => asked?.at,
+      ),
+    );
+    try {
+      await leaving;
+    } finally {
+      leaving = asked = undefined;
+    }
+  };
+
+  /** What it holds, kept now; of an app that just went, once its report came or a few seconds passed. */
+  const save = (into?: string) => {
+    if (!leaving) return alone(() => keep(ASKED, into));
+    asked ??= { at: Date.now(), into: into ?? to };
+    return leaving;
   };
 
   /** After a crash it waits for the app, at no cost but a look each second. */
@@ -375,17 +417,12 @@ export async function startFlight(
     await alone(async () => {
       if (a !== armed) return;
       if (!(await stillThere(device, app, a))) {
-        // a report from before it was armed is of a death it kept already: a restart soon after finds it again
-        const since = Math.max(a.since, Date.now() + a.first.offsetMs - (seconds + 5) * 1_000);
-        await disarm(async () => {
-          const crash = await crashOf(device, app, since, () => over);
-          return crash && `a crash: ${crash}`;
-        });
+        await gone(a);
         await comeBack();
         return;
       }
       if (saved.length >= MAX_SAVES || Date.now() - lastSave < seconds * 1_000) return;
-      const stall = stallOf(sample) ?? (await stallInLog(a));
+      const stall = stallOf(sample) ?? (await stallInLog(device, app, a));
       if (!stall) return;
       await sleep(AFTER_MS);
       await keep(stall);
@@ -397,7 +434,7 @@ export async function startFlight(
     seconds,
     saved,
     ...(ended && { ended }),
-    save: (into) => alone(() => keep('a person asked', into)).then((page) => page ?? undefined),
+    save,
     stop: async () => {
       over = true;
       await working;

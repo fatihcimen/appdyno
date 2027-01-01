@@ -189,7 +189,7 @@ appdyno 1.8.0 lets your agent work without stopping to ask: you see every step i
 - **Measure While I Test** frees the device for your tests also while a goal is open on it. An Android device has one UI automation, and appdyno held it until the goal was closed, so UI tests started from another tool could not run.
 - While a flow records and has no step yet, its pane says to click the device. It still said to press **Record**.
 - In Turkish, recording is "kayda almak" in the window's title, in goals and in the Flow pane too. It was "kaydetmek" there, which is also to save.
-- The flight recorder, and with it Catch a Bug, lost a crash whose report came more than 4 s after it, as on a busy Mac. It now waits up to 20 s while the app stays closed, and keeps the seconds before the crash, not those it waited.
+- The flight recorder, and with it Catch a Bug, lost a crash whose report came more than 4 s after it, as on a busy Mac. It now waits up to 20 s while the app stays closed, and keeps the seconds before the crash, not those it waited. **It Happened**, pressed while it waits, keeps them too. It was passed over.
 
 ## 1.7.1 - 2026-12-31
 

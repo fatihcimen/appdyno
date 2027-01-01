@@ -356,6 +356,33 @@ describe('the flight recorder', () => {
     await off;
   });
 
+  it.each([
+    ['the report comes', 'a crash: it crashed'],
+    ['no report comes', 'a person asked'],
+  ])('keeps what it holds when asked while it waits for a report, and %s', async (_, why) => {
+    const d = new FlightDevice();
+    const { call } = connect(d, 20);
+    await call('record_session', { kind: 'flight', action: 'start' });
+    d.running = false;
+    d.tell({ at: Date.now() });
+    await vi.advanceTimersByTimeAsync(7_000);
+    let said = '';
+    const asked = Date.now();
+    void call('record_session', { kind: 'flight', action: 'write' }).then((r) => (said = r.text));
+    await vi.advanceTimersByTimeAsync(2_000);
+    if (why !== 'a person asked')
+      d.crashReports = [{ at: new Date().toISOString(), reason: 'it crashed' }];
+    await until(() => said !== '');
+    expect(said).toMatch(/^kept: .*-flight-/);
+    expect(Date.now() - asked).toBeLessThan(9_000);
+    expect(saved()).toHaveLength(1);
+    expect(pageSaved().html).toContain(why);
+    d.running = true;
+    const off = call('record_session', { kind: 'report', action: 'stop' });
+    await vi.advanceTimersByTimeAsync(2_000);
+    await off;
+  });
+
   it('watches an app that was closed and opened again, with no more wait for a report', async () => {
     const d = new FlightDevice();
     const { call } = connect(d, 20);
