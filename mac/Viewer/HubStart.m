@@ -87,8 +87,15 @@ static NSArray<NSArray<NSString *> *> *steps(void) {
 }
 
 - (void)heardClients:(NSDictionary *)message {
-  for (NSDictionary *row in message[@"rows"])
-    if ([@[@"added", @"connected"] containsObject:row[@"state"] ?: @""]) _clientAdded = YES;
+  // one that has called is the one a person has, before one that was only added
+  for (NSString *state in @[@"connected", @"added"])
+    for (NSDictionary *row in message[@"rows"]) {
+      if (![row[@"state"] isEqual:state]) continue;
+      NSString *name = row[@"name"] ?: @"";
+      _clientAdded = YES;
+      _clientNamed = MVSaid(@{@"en": name, @"tr": row[@"tr"] ?: name});
+      return;
+    }
 }
 
 - (void)heardStarted:(NSDictionary *)started {
@@ -137,8 +144,9 @@ static NSArray<NSArray<NSString *> *> *steps(void) {
   NSUInteger now = [done indexOfObject:@NO];
   NSMutableArray<NSDictionary *> *items = [NSMutableArray array];
   [steps() enumerateObjectsUsingBlock:^(NSArray<NSString *> *step, NSUInteger at, __unused BOOL *stop) {
-    // one done has nothing left to say of what it is for
-    if (done[at].boolValue) [items addObject:@{@"title": step[0], @"state": @"done"}];
+    // one done has nothing left to say of what it is for: the client's has its name, as the welcome gives the device's
+    NSString *named = at == 1 ? self->_clientNamed : nil;
+    if (done[at].boolValue) [items addObject:named ? @{@"title": step[0], @"state": @"done", @"detail": named} : @{@"title": step[0], @"state": @"done"}];
     else [items addObject:@{@"title": step[0], @"state": at == now ? @"now" : @"later", @"detail": MVWord(step[1])}];
   }];
   return items;

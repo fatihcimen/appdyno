@@ -217,6 +217,8 @@ NSString *MVProblemWords(NSDictionary *problem);
   NSDictionary *_started;
   /// An AI client of this Mac has Appdyno in its settings, as the clients were last heard.
   BOOL _clientAdded;
+  /// Its name as it is shown: one that has called, before one that was added.
+  NSString *_clientNamed;
   /// The sidebar's head, and the tip that stands in it under the search, while one does.
   NSStackView *_sideHead;
   NSView *_tip;

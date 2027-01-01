@@ -137,12 +137,15 @@ static const double kLookSeconds = 2;
   }];
 }
 
-/// A step done, or a client added, takes its button with it: the keyboard goes on to what is next to press.
+/// A step done, or a client added, takes its button with it: the keyboard goes on to what is next to press. Where the button
+/// stays, in a row made again as another step's words changed, it has the keyboard back.
 - (void)keepKeyboardOver:(void (^)(void))change {
   NSResponder *held = self.window.firstResponder;
   NSView *view = [held isKindOfClass:NSView.class] && [(NSView *)held isDescendantOf:_steps] ? (NSView *)held : nil;
   change();
-  if (view && (!view.window || view.isHiddenOrHasHiddenAncestor) && self.main) [self.window makeFirstResponder:self.main];
+  BOOL stands = view.window && !view.isHiddenOrHasHiddenAncestor;
+  if (view && !stands && self.main) [self.window makeFirstResponder:self.main];
+  else if (stands && self.window.firstResponder != held) [self.window makeFirstResponder:held];
 }
 
 /// The filled button of the step open, or the Stop of what starts in it.

@@ -89,6 +89,9 @@ static void checkThree(void) {
   hear(hub, @[client(@"One", @"added")], @{@"done": @{@"client": @"One", @"did": @"added"}});
   MVCheck(@"welcome: a client added ticks the step, and the requests open, with what it asks for first, by its name", [[hub.startedItems valueForKey:@"state"] isEqual:(@[@"done", @"done", @"now"])] && says(hub, MVFormat(@"Restart %@, then paste one of these into it.", @[@"One"])) && stands(hub, @"welcomeCopy:0") && stands(hub, @"welcomeCopy:2") && !stands(hub, @"welcomeClients"), MVPlaceSays(hub));
   MVCheck(@"welcome: the keyboard goes on with the step", hub.room.window.firstResponder == control(hub, @"welcomeCopy:0"), hub.room.window.firstResponder.description);
+  hear(hub, @[client(@"One", @"added"), client(@"Three", @"connected"), client(@"Four", @"added")], nil);
+  MVCheck(@"welcome: the step ticked names the client, one that has called before one that was added", [hub.startedItems[1][@"detail"] isEqual:@"Three"] && says(hub, @"Three"), hub.startedItems.description);
+  MVCheck(@"welcome: and it leaves the keyboard where it was", hub.room.window.firstResponder == control(hub, @"welcomeCopy:0"), hub.room.window.firstResponder.description);
   BOOL copied = press(hub, @"welcomeCopy:0");
   NSString *board = [MVPlaceBoard() stringForType:NSPasteboardTypeString];
   MVCheck(@"welcome: Copy takes a request that names the device: three clicks from a first launch to a request to paste", copied && hub.welcomePage && [board containsString:@"iPhone 17 Pro"], board);
