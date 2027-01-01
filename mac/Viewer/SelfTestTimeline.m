@@ -7,6 +7,7 @@
 #import "Timeline.h"
 #import "WindowParts.h"
 #import "Words.h"
+#import <Carbon/Carbon.h>
 
 /// The clock the checks stand at, in ms since 1970.
 static const double kNow = 1700000000000;
@@ -236,7 +237,17 @@ static void checkPast(MVStage *stage, MVWindow *window, NSMutableArray<NSDiction
   MVCheck([@"timeline: a click on it has the device back, and touches nothing" stringByAppendingString:in], past.hidden && line.moment == MVLiveMoment && !touches.count && state.tone == MVToneLive, touches.description);
   [line stepBy:-1 problems:NO];
   BOOL stood = !past.hidden;
-  [screen keyDown:[NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:window.nsWindow.windowNumber context:nil characters:@"a" charactersIgnoringModifiers:@"a" isARepeat:NO keyCode:0]];
+  void (^type)(NSString *, unsigned short, NSEventModifierFlags) = ^(NSString *typed, unsigned short code, NSEventModifierFlags held) {
+    [screen keyDown:[NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:held timestamp:0 windowNumber:window.nsWindow.windowNumber context:nil characters:typed charactersIgnoringModifiers:typed isARepeat:NO keyCode:code]];
+  };
+  NSMutableArray<NSString *> *held = [NSMutableArray array];
+  for (NSNumber *control in @[@NO, @YES]) {
+    [window.nsWindow makeFirstResponder:screen];
+    type(@"\t", kVK_Tab, control.boolValue ? NSEventModifierFlagControl : 0);
+    if (window.nsWindow.firstResponder == screen || past.hidden || line.moment == MVLiveMoment) [held addObject:control.boolValue ? @"⌃⇥" : @"⇥"];
+  }
+  MVCheck([@"timeline: the keyboard leaves it by Tab, and the moment looked at stays" stringByAppendingString:in], !held.count, [held componentsJoinedByString:@", "]);
+  type(@"a", kVK_ANSI_A, 0);
   NSArray *keys = [sent filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"op == 'key' OR op == 'text'"]];
   MVCheck([@"timeline: and so has a key, which types nothing" stringByAppendingString:in], stood && past.hidden && !keys.count, keys.description);
   keep(moments, 0.2, 0.9);

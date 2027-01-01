@@ -161,6 +161,10 @@ static const double kOpensWide = 780;
   if (!_line.state) [self expectPicture];
   [self showState];
   [_window makeFirstResponder:_view];
+  if (_standsStill) {
+    _standsStill = NO;
+    [self watchReadings];
+  }
   if (!_hosted) MVPresent(_window, MVShowOf([attach[@"focus"] boolValue], self.behind));
 }
 

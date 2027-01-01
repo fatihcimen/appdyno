@@ -11,17 +11,18 @@ static const NSUInteger kPasteLimit = 4096;
 @implementation MVView (Typing)
 
 - (void)keyDown:(NSEvent *)event {
-  // over a past screen no key is the device's: the first one has the device back
-  if ([self.menuTarget respondsToSelector:@selector(backToLive)] && [(MVWindow *)self.menuTarget backToLive]) return;
-  // Esc ends Select Element, and is the device's again after it
-  if (event.keyCode == kVK_Escape && [self.menuTarget respondsToSelector:@selector(endSelecting)] && [(MVWindow *)self.menuTarget endSelecting]) return;
+  MVWindow *shown = [self.menuTarget respondsToSelector:@selector(backToLive)] ? (MVWindow *)self.menuTarget : nil;
   // ⌃⇥ and ⌃⇧⇥ leave the picture, as they leave any view of a Mac's that takes ⇥, and ⇥ too while the device has not the
-  // keyboard: no key holds a person on the picture
-  if (event.keyCode == kVK_Tab && (!self.takesKeys || event.modifierFlags & NSEventModifierFlagControl)) {
+  // keyboard, as over a past screen, which stays: no key holds a person on the picture
+  if (event.keyCode == kVK_Tab && (!self.takesKeys || shown.looksBack || event.modifierFlags & NSEventModifierFlagControl)) {
     if (event.modifierFlags & NSEventModifierFlagShift) [self.window selectPreviousKeyView:self];
     else [self.window selectNextKeyView:self];
     return;
   }
+  // over a past screen no other key is the device's: the first one has the device back
+  if ([shown backToLive]) return;
+  // Esc ends Select Element, and is the device's again after it
+  if (event.keyCode == kVK_Escape && [self.menuTarget respondsToSelector:@selector(endSelecting)] && [(MVWindow *)self.menuTarget endSelecting]) return;
   if (!self.takesKeys) return [self sayKeyDropped];
   uint16_t usage = MVUsageOfKeyCode(event.keyCode);
   if (usage && !self.hasMarkedText) {

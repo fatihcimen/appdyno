@@ -202,6 +202,8 @@ static NSSplitView *_Nullable splitOf(NSView *view) {
 
 /// A source runs only while something shows it: what it reads costs the device.
 - (void)watchReadings {
+  // standing still it asks for nothing: the parent has no stream of it to ask, and would never hear it again
+  if (_standsStill) return;
   _inspector.open = self.inspecting;
   // nothing is read for a window no one can see, hidden, minimized or covered: a reading costs the device and this Mac.
   // One kept behind for a test is seen by its test

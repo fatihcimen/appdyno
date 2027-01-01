@@ -87,8 +87,12 @@ static const double kMovesSeconds = 0.25;
   _timeline.past = screen && _past.offers;
 }
 
+- (BOOL)looksBack {
+  return _timeline && _timeline.moment != MVLiveMoment;
+}
+
 - (BOOL)backToLive {
-  if (!_timeline || _timeline.moment == MVLiveMoment) return NO;
+  if (!self.looksBack) return NO;
   [_timeline goLive];
   [_window makeFirstResponder:_view];
   return YES;

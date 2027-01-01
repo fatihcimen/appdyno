@@ -13,6 +13,7 @@ static NSMutableDictionary<NSString *, NSDictionary *> *gStills;
   _root.stage = attach[@"stage"];
   _look = [attach[@"look"] isKindOfClass:NSDictionary.class] ? attach[@"look"] : @{};
   _kind = attach[@"source"][@"kind"];
+  _standsStill = YES;
 }
 
 @end

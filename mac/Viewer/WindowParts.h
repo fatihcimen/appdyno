@@ -59,6 +59,8 @@ NS_ASSUME_NONNULL_BEGIN
   MVPastScreen *_past;
   /// How much of the device is read for the timeline, as the parent was last told.
   NSString *_timelineRead;
+  /// It stands as its stream last left it, and no stream of it came yet.
+  BOOL _standsStill;
 }
 - (double)fitZoom;
 - (void)setZoom:(double)zoom;
@@ -230,6 +232,8 @@ extern NSString *const MVDropInstalls, *const MVDropCompares;
 /// What it takes of the stage's foot past the device's margin, and over which height of it what stands there begins.
 @property(nonatomic, readonly) double timelineRoom, timelineTop;
 - (void)layOutTimeline;
+/// A moment of before is looked at, and not the device as it is.
+@property(nonatomic, readonly) BOOL looksBack;
 /// The device as it is again, with the keyboard; NO where no past screen was looked at.
 - (BOOL)backToLive;
 @end

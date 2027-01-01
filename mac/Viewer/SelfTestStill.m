@@ -408,7 +408,10 @@ void MVCheckStill(void) {
   MVCheck(@"chosen again: a click on it leaves the hub's bar standing", bar && hub.room.window.toolbar == bar, nil);
 
   // the parent's stream takes it up, and its word that the stream is live takes the dimming away
+  [said removeAllObjects];
   [again handle:@"attach" message:attach];
+  NSArray<NSDictionary *> *reads = [said filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"op == 'paneWatch' AND pane == 'timeline'"]];
+  MVCheck(@"chosen again: as its stream comes the parent hears, once, that its timeline is read", reads.count == 1 && [reads[0][@"on"] boolValue] && [reads[0][@"stage"] isEqual:@"still-1"], reads.description);
   [again handle:@"status" message:@{@"state": @"live"}];
   MVCheck(@"chosen again: the parent's attach takes it up, and a live stream shows undimmed", !again.isStill && [again valueForKey:@"_window"] == window && !dimmed(window), nil);
   // the capsule says the picture's rate once it has moved three seconds running: a still screen's tick, or a change that
