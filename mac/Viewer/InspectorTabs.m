@@ -166,6 +166,7 @@ NSMenu *MVInspectorMenu(SEL action) {
     [titles addObject:MVPaneTitle(kTabs[tab].panes[at])];
   }
   MVSegments *segments = [[MVSegments alloc] initWithNames:names titles:titles];
+  segments.accessibilityLabel = MVWord(MVTabTitle(tab));
   segments.hidden = YES;
   __weak MVInspector *weak = self;
   segments.onChoose = ^(NSInteger at) {

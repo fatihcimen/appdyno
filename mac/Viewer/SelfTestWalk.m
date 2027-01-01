@@ -151,11 +151,6 @@ static NSSet<NSString *> *offeredTwice(void) {
   return [NSSet setWithArray:@[@"AXButton “Measure Scroll” in the window"]];
 }
 
-/// The pairs and threes of the Inspector's tabs, which its head names as it is built again: each comes out of here then.
-static NSSet<NSString *> *unnamedYet(void) {
-  return [NSSet setWithArray:@[@"AXRadioGroup of Accessibility, Views, Design in AXSplitGroup", @"AXRadioGroup of Flow Recording, AI Client's Steps in AXSplitGroup", @"AXRadioGroup of Settings, Apps in AXSplitGroup"]];
-}
-
 void MVWalkBegin(void) {
   gFound = [NSMutableDictionary dictionary];
   gDefaults = [NSMutableSet set];
@@ -181,8 +176,7 @@ void MVWalkCheck(void) {
   Method symbol = class_getClassMethod(NSImage.class, @selector(imageWithSystemSymbolName:accessibilityDescription:));
   method_setImplementation(symbol, (IMP)gSymbol);
   MVCheckKnown(kTwice, gFound[kTwice] ?: @{}, offeredTwice());
-  MVCheckKnown(kUnnamed, gFound[kUnnamed] ?: @{}, unnamedYet());
-  for (NSString *rule in @[kOddly, kEmpty, kValueless, kFlat, kWordless]) MVCheckKnown(rule, gFound[rule] ?: @{}, [NSSet set]);
+  for (NSString *rule in @[kUnnamed, kOddly, kEmpty, kValueless, kFlat, kWordless]) MVCheckKnown(rule, gFound[rule] ?: @{}, [NSSet set]);
   MVCheckKnown(kPressless, gFound[kPressless] ?: @{}, pressedElsewhere());
   MVWalkKeysCheck(gFound);
 }
