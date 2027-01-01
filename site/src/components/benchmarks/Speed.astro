@@ -1,15 +1,23 @@
 ---
 import type { BenchWords } from '../../i18n/benchmarks/en.ts';
 import { curly, type Table } from '../../repo.ts';
+import type { Lang } from '../../site.ts';
 import { barsOf } from './speed.ts';
 
 interface Props {
+  lang: Lang;
   table: Table;
   words: BenchWords['run'];
   title: string;
 }
-const { table, words, title } = Astro.props;
+const { lang, table, words, title } = Astro.props;
 const devices = table.head.slice(1).map(curly);
+const bars = barsOf(table);
+// the lanes' own scale, marked at each half second the longest call reaches
+const [any] = bars[0]?.times ?? [];
+const half = any ? (any.part / any.ms) * 500 : 100;
+const halves = Array.from({ length: Math.floor(100 / half) + 1 }, (_, i) => i);
+const seconds = new Intl.NumberFormat(lang);
 const styleOf = (times: { ms: number; part: number }[]) =>
   times.map(({ ms, part }, i) => `--p${i}:${part.toFixed(2)};--t${i}:${ms}`).join(';');
 ---
@@ -19,8 +27,11 @@ const styleOf = (times: { ms: number; part: number }[]) =>
      does, so its button is there only with it, and where motion is wanted */
 }
 <div class="speed" data-speed>
-  <h2 id="speed">{title}</h2>
-  <p class="sub">{words.sub}</p>
+  <div class="wrap">
+  <div class="title">
+    <h2 id="speed">{title}</h2>
+    <p>{words.sub}</p>
+  </div>
   <div class="pick">
     <fieldset>
       <legend class="said">{words.device}</legend>
@@ -28,7 +39,7 @@ const styleOf = (times: { ms: number; part: number }[]) =>
         devices.map((name, i) => (
           <label>
             <input type="radio" name="device" value={i} checked={i === 0} />
-            {name}
+            <span>{name}</span>
           </label>
         ))
       }
@@ -38,13 +49,15 @@ const styleOf = (times: { ms: number; part: number }[]) =>
       {words.go}
     </button>
   </div>
-  <dl>
+  <dl style={`--half:${half.toFixed(3)}%`}>
     {
-      barsOf(table).map(({ call, times }) => (
+      bars.map(({ call, times }) => (
         <div style={styleOf(times)}>
           <dt>{call}</dt>
           <dd>
-            <span class="bar" aria-hidden="true" />
+            <span class="rail" aria-hidden="true">
+              <span class="bar" />
+            </span>
             {times.map(({ said }) => (
               <span class="time">{said}</span>
             ))}
@@ -53,6 +66,8 @@ const styleOf = (times: { ms: number; part: number }[]) =>
       ))
     }
   </dl>
+  <p class="scale" style={`--half:${half.toFixed(3)}%`} aria-hidden="true">{halves.map((i) => <span style={`--i:${i}`}>{seconds.format(i / 2)} s</span>)}</p>
+  </div>
 </div>
 
 <script>
@@ -75,17 +90,22 @@ const styleOf = (times: { ms: number; part: number }[]) =>
 </script>
 
 <style>
+  /* the lanes of the timeline, a call to each, on one scale for every device */
   .speed {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--s-4);
+    --focus: var(--by-you);
+    padding-block: var(--s-6) var(--s-7);
+    background: var(--counter);
+    color: var(--counter-ink);
   }
-  .sub {
-    font-size: var(--t-lede);
-    color: var(--shop-ink-2);
+  .title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--s-2) var(--s-6);
   }
   h2 {
-    color: var(--shop-ink);
+    color: #fff;
   }
   .pick {
     display: flex;
@@ -93,29 +113,55 @@ const styleOf = (times: { ms: number; part: number }[]) =>
     align-items: center;
     justify-content: space-between;
     gap: var(--s-4);
-    margin-top: var(--s-3);
+    margin-block: var(--s-5);
+    border-bottom: 1px solid color-mix(in srgb, currentColor 35%, transparent);
   }
   fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--s-6);
     margin: 0;
     padding: 0;
     border: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s-2) var(--s-5);
   }
   label {
-    display: flex;
-    align-items: center;
-    gap: var(--s-2);
-    min-height: 44px;
+    position: relative;
+    display: grid;
+    min-height: 52px;
+    margin-bottom: -1px;
     font-weight: 600;
     cursor: pointer;
   }
+  label span {
+    display: grid;
+    align-items: center;
+    border-bottom: 4px solid transparent;
+  }
+  label:hover span {
+    border-color: color-mix(in srgb, currentColor 35%, transparent);
+  }
   input {
-    width: 18px;
-    height: 18px;
+    position: absolute;
+    inset: 0;
     margin: 0;
-    accent-color: var(--action);
+    opacity: 0;
+    cursor: pointer;
+  }
+  input:checked + span {
+    border-color: var(--by-you);
+    color: #fff;
+  }
+  input:focus-visible + span {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .btn {
+    margin-bottom: var(--s-2);
+    background: var(--by-you);
+    color: var(--on-mark);
+  }
+  .btn:hover {
+    background: #ffd968;
   }
   .btn svg {
     width: 16px;
@@ -123,45 +169,64 @@ const styleOf = (times: { ms: number; part: number }[]) =>
     fill: currentColor;
   }
   dl {
-    margin: 0;
-    padding: var(--s-5);
     display: grid;
-    gap: var(--s-4);
-    background: var(--paper);
-    color: var(--ink);
-    border-radius: var(--r-2);
+    gap: 3px;
+    margin: 0;
   }
   dl > div {
     display: grid;
-    grid-template-columns: 11rem minmax(0, 1fr);
-    gap: var(--s-1) var(--s-4);
+    grid-template-columns: 10rem minmax(0, 1fr);
+    gap: 0 var(--s-4);
     align-items: center;
   }
   dt {
     font-weight: 600;
   }
-  /* the time stands at its bar's end, in room kept for the longest */
   dd {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 6rem;
+    gap: var(--s-4);
     align-items: center;
-    gap: var(--s-3);
     margin: 0;
-    padding-right: 5.5rem;
+  }
+  .rail {
+    height: 44px;
+    border-radius: 3px;
+    /* a tick to each half second */
+    background:
+      repeating-linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--counter-ink) 30%, transparent) 0 1px,
+        transparent 1px var(--half)
+      ),
+      var(--rail);
   }
   .bar {
-    flex: none;
+    display: block;
     width: calc(var(--p) * 1%);
-    min-width: 3px;
-    height: 20px;
-    background: var(--link);
-    border-radius: 0 4px 4px 0;
+    min-width: 4px;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--asked);
     transform-origin: 0 50%;
   }
   .time {
     display: none;
-    margin-right: -5.5rem;
-    font: 500 var(--t-small) / 1 var(--f-mono);
+    color: #fff;
+    font: 700 1.125rem / 1 var(--f-mono);
     font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .scale {
+    position: relative;
+    height: 1.5em;
+    margin: var(--s-2) calc(6rem + var(--s-4)) 0 calc(10rem + var(--s-4));
+    font-size: var(--t-micro);
+  }
+  .scale span {
+    position: absolute;
+    left: calc(var(--i) * var(--half));
     white-space: nowrap;
   }
   .speed:has(input[value='0']:checked) dl > div {
@@ -205,12 +270,29 @@ const styleOf = (times: { ms: number; part: number }[]) =>
       opacity: 0;
     }
   }
-  @media (max-width: 640px) {
+  @media (max-width: 760px) {
     dl {
-      padding: var(--s-4);
+      gap: var(--s-3);
     }
     dl > div {
       grid-template-columns: minmax(0, 1fr);
+      gap: var(--s-1);
+    }
+    .rail {
+      height: 28px;
+    }
+    dd {
+      grid-template-columns: minmax(0, 1fr) 5.25rem;
+      gap: var(--s-3);
+    }
+    .time {
+      font-size: 1rem;
+    }
+    .scale span:nth-child(even) {
+      display: none;
+    }
+    .scale {
+      margin-inline: 0 calc(5.25rem + var(--s-3));
     }
   }
 </style>

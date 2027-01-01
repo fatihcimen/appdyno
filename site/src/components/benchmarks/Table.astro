@@ -38,32 +38,33 @@ const head = table.head.map(curly);
 <style>
   /* wider than a phone, it scrolls in itself: a shade at the right edge says there is more, until there is not */
   .scroll {
+    position: relative;
     --shade: color-mix(in srgb, var(--ink) 24%, transparent);
     overflow-x: auto;
-    border: 1px solid var(--line);
-    border-radius: var(--r-2);
     background:
-      linear-gradient(to left, var(--surface) 40%, transparent) right / 2.5rem 100% no-repeat local,
+      linear-gradient(to left, var(--under, var(--bg)) 40%, transparent) right / 2.5rem 100% no-repeat local,
       radial-gradient(farthest-side at 100% 50%, var(--shade), transparent) right / 0.875rem 100% no-repeat scroll,
-      var(--surface);
+      var(--under, var(--bg));
   }
   table {
     width: 100%;
     border-collapse: collapse;
-    font-size: var(--t-small);
   }
+  /* the heading over the table says it to the eye */
   caption {
-    text-align: left;
-    padding: var(--s-3) var(--s-4);
-    font-weight: 600;
-    border-bottom: 1px solid var(--line);
+    position: absolute;
+    clip-path: inset(50%);
   }
   th,
   td {
     text-align: left;
     vertical-align: top;
-    padding: var(--s-2) var(--s-4);
-    border-top: 1px solid var(--line);
+    padding: var(--s-3) var(--s-5) var(--s-3) 0;
+    border-top: 1px solid var(--line-strong);
+  }
+  th:last-child,
+  td:last-child {
+    padding-right: 0;
   }
   thead th {
     color: var(--ink-3);
@@ -81,8 +82,7 @@ const head = table.head.map(curly);
     font-variant-numeric: tabular-nums;
   }
   td.num {
-    font-family: var(--f-mono);
-    font-size: var(--t-micro);
+    font: 400 var(--t-small) / 1.7 var(--f-mono);
   }
   /* and each row keeps its name in view while its figures pass */
   @media (max-width: 700px) {
@@ -93,7 +93,7 @@ const head = table.head.map(curly);
     thead th:first-child {
       position: sticky;
       left: 0;
-      background: var(--surface);
+      background: var(--under, var(--bg));
     }
   }
   @media (max-width: 600px) {
@@ -108,20 +108,12 @@ const head = table.head.map(curly);
     .cards tbody th {
       display: block;
     }
-    /* the heading over the cards says it already */
-    .cards caption {
-      position: absolute;
-      clip-path: inset(50%);
-    }
     .cards thead {
       display: none;
     }
     .cards tr {
-      margin-top: var(--s-3);
-      padding: var(--s-4);
-      background: var(--paper);
-      border-radius: var(--r-2);
-      box-shadow: var(--shadow);
+      padding-block: var(--s-4);
+      border-top: 1px solid var(--line-strong);
     }
     .cards tbody th,
     .cards td {
