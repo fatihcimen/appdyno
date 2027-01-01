@@ -141,12 +141,13 @@ describe('what a window measures', () => {
       };
       const keep = { action: 'baseline', scenario: 'launch', last: 3, app: 'dev.app' };
       const at: unknown[] = [];
+      const said: string[] = [];
       const goal = (calls: Parameters<typeof measures.goal>[0]) =>
         measures.goal(
           calls,
           'dev.app',
           (r) => at.push([r.at, r.of]),
-          () => undefined,
+          (line) => said.push(line),
         );
       // each call as an agent makes it, all of them while the window's picture waits once
       expect(await goal([run, run, run, { tool: 'compare_performance', args: keep }])).toEqual({});
@@ -158,11 +159,18 @@ describe('what a window measures', () => {
       expect(stream).toMatchObject({ paused: 1, resumed: 1 });
       // a launch measures a baseline's runs by itself, and says each
       at.length = 0;
+      said.length = 0;
       expect(await goal([{ ...run, args: { ...run.args, baseline: true } }])).toEqual({});
       expect(at).toEqual([
         [1, 3],
         [2, 3],
         [3, 3],
+      ]);
+      // in a person's words: what a baseline takes is an agent's to know
+      expect(said.filter((line) => line.startsWith('run '))).toEqual([
+        'run 1 of 3',
+        'run 2 of 3',
+        'run 3 of 3',
       ]);
       // under load no number can stand for the old build
       host.load = 900;
@@ -282,11 +290,16 @@ describe('what a window measures', () => {
       const call = callerOf(ctx, onFakeTime);
       const stream = windowOf(device.serial);
       const measures = windowMeasures(ctx, device, () => stream);
-      const journey = async () => (await measures.journey(file, 'dev.app', () => undefined)).said;
+      const heard: string[] = [];
+      const journey = async () =>
+        (await measures.journey(file, 'dev.app', (line) => heard.push(line))).said;
       for (let i = 0; i < 3; i++) {
         await journey();
         await call('compare_performance', { action: 'baseline', scenario: 'journey-checkout' });
       }
+      // which step it is at, with no name an agent calls it by
+      expect(heard).toContain('step 2 of 2');
+      expect(heard.filter((line) => /^step .*:/.test(line))).toEqual([]);
       device.formMs = 1_100;
       const slower = await measures.journey(file, 'dev.app', () => undefined);
       expect(slower.ran.noise).not.toContain('mirrored');

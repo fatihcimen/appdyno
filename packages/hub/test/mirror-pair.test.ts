@@ -369,13 +369,11 @@ describe('two windows as one hand', () => {
     const b = side('b', ANDROID);
     pairWindows([a.it, b.it]).control({ op: 'control', name: 'journey', file: 'x.flow' });
     await landed(() => {
-      expect(b.told).toContainEqual(
-        expect.objectContaining({ failing: 'The journey failed here' }),
-      );
+      expect(b.told).toContainEqual(expect.objectContaining({ failing: 'The flow failed here' }));
       expect(a.told).toContainEqual(
         expect.objectContaining({
           title: 'Nothing to compare',
-          detail: 'The journey failed on the b',
+          detail: 'The flow failed on the b',
         }),
       );
     });
@@ -415,9 +413,7 @@ describe('two windows as one hand', () => {
       expect(b.told.at(-1)).toEqual(stopped);
     });
     expect(a.told).not.toContainEqual({ op: 'measuring', line: 'Waiting for the b' });
-    expect(a.told).not.toContainEqual(
-      expect.objectContaining({ failing: 'The journey failed here' }),
-    );
+    expect(a.told).not.toContainEqual(expect.objectContaining({ failing: 'The flow failed here' }));
     // a Stop with no journey under way is each window's own
     expect(pair.control({ op: 'control', name: 'measureStop' })).toBe(false);
   });

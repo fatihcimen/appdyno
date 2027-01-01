@@ -138,7 +138,7 @@ static void checkCardFitsRows(void) {
   NSMutableArray<NSDictionary *> *kept = [NSMutableArray array];
   for (NSUInteger i = 0; i < 6; i++)
     [kept addObject:@{@"ok": @YES,
-                      @"title": @"Journey",
+                      @"title": @"Flow",
                       @"value": @"1840 ms",
                       @"verdict": @[@"regression", @"inconclusive", @"pass"][i % 3],
                       @"detail": why[i % 3],
@@ -172,7 +172,7 @@ static void checkFitEnds(void) {
   NSMutableArray<NSDictionary *> *kept = [NSMutableArray array];
   for (NSUInteger i = 0; i < 6; i++)
     [kept addObject:@{@"ok": @YES,
-                      @"title": @"Journey",
+                      @"title": @"Flow",
                       @"value": @"1840 ms",
                       @"verdict": @"inconclusive",
                       @"detail": @"Could not judge: the flow's steps changed since its baseline, too few samples, median of 5, loaded Mac",

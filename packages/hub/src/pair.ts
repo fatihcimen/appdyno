@@ -251,14 +251,14 @@ export function pairWindows(sides: [PairSide, PairSide]) {
     sides.forEach((side, i) => {
       const [mine, theirs] = [runs[i], runs[1 - i]];
       const other = otherOf(side).name;
-      if (!mine) say(side, 'The journey failed here');
+      if (!mine) say(side, 'The flow failed here');
       const rows =
         mine && theirs
           ? against(other, mine, theirs)
           : [
               {
                 title: 'Nothing to compare',
-                detail: `The journey failed ${mine ? `on ${other}` : 'here'}`,
+                detail: `The flow failed ${mine ? `on ${other}` : 'here'}`,
               },
             ];
       for (const row of rows) side.session.tell({ op: 'measured', ...row });

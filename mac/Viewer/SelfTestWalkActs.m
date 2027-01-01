@@ -110,7 +110,7 @@ static void checkResultsSaid(void) {
                       @"app": @"Shop"}];
   NSArray<NSString *> *journey = MVSpokenIn(^{
     [pane showMeasured:@{@"ok": @YES,
-                         @"title": @"Journey",
+                         @"title": @"Flow",
                          @"value": @"2400 ms",
                          @"verdict": @"regression",
                          @"detail": @"Regression found, measured again, median of 5"}];

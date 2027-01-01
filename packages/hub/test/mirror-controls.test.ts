@@ -479,7 +479,7 @@ describe("a window's measures", () => {
       app: 'dev.app',
       scenario: 'journey-x',
     });
-    expect(answer(told)).toMatchObject({ ok: true, title: 'Journey', verdict: 'pass' });
+    expect(answer(told)).toMatchObject({ ok: true, title: 'Flow', verdict: 'pass' });
     // one that measured nothing says so, and is no result
     measures.again.mockResolvedValueOnce({
       title: 'Not measured again',

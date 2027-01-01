@@ -23,7 +23,7 @@ static void checkJourneyVerdicts(void) {
   };
   MVTestTurkish(YES);
   [pane showMeasured:@{@"ok": @YES,
-                       @"title": @"Journey",
+                       @"title": @"Flow",
                        @"value": @"1840 ms",
                        @"verdict": @"inconclusive",
                        @"again": @YES,
@@ -31,22 +31,27 @@ static void checkJourneyVerdicts(void) {
   MVTestTurkish(NO);
   MVCheck(@"performance: a journey the gate could not decide says why, whole, in amber", [shown().symbol isEqual:@"questionmark.circle.fill"] && [MVColorParts(shown().tint) isEqual:MVColorParts(MVMarkAmber())] && shown().wraps && [shown().detail isEqual:@"Karar verilemedi: örnek çok az, 5 ölçümün ortancası, Mac yoğun"], shown().detail);
   MVCheck(@"performance: and offers one more go", !again.hidden && MVFindControl(pane, @"measureAgain") != nil, nil);
-  [pane showMeasuring:@"Measuring journey 1 of 5"];
+  double part;
+  MVTestTurkish(YES);
+  NSArray *at = @[MVSentence(MVMeasuringWords(@"step 2 of 12", &part)), MVSentence(MVMeasuringWords(@"run 2 of 3", &part))];
+  MVTestTurkish(NO);
+  MVCheck(@"performance: the step of a flow and the run of a baseline that is measured are said in the Mac's language", [at isEqual:@[@"Ölçülüyor: adım 2/12", @"Ölçülüyor: çalıştırma 2/3"]], [at componentsJoinedByString:@"; "]);
+  [pane showMeasuring:@"Measuring step 1 of 5"];
   MVCheck(@"performance: which waits while a measure runs", [MVFoundAs(MVFindControl(pane, @"measureAgain"), pane) isEqual:@"waits"], MVFoundAs(MVFindControl(pane, @"measureAgain"), pane));
   [pane showMeasured:@{@"ok": @YES,
-                       @"title": @"Journey",
+                       @"title": @"Flow",
                        @"value": @"1910 ms",
                        @"verdict": @"inconclusive",
                        @"detail": @"Could not judge: the flow's steps changed since its baseline, median of 5"}];
   MVCheck(@"performance: steps that changed are said, and no go cures them", [shown().detail hasPrefix:@"Could not judge: the flow's steps changed"] && again.hidden, shown().detail);
   [pane showMeasured:@{@"ok": @YES,
-                       @"title": @"Journey",
+                       @"title": @"Flow",
                        @"value": @"2400 ms",
                        @"verdict": @"regression",
                        @"detail": @"Regression found, measured again, median of 5"}];
   MVCheck(@"performance: a journey called slower is red", [shown().symbol isEqual:@"arrow.up.circle.fill"] && [MVColorParts(shown().tint) isEqual:MVColorParts(MVRed())] && again.hidden, MVColorParts(shown().tint));
   [pane showMeasured:@{@"ok": @YES,
-                       @"title": @"Journey",
+                       @"title": @"Flow",
                        @"value": @"1200 ms",
                        @"verdict": @"pass",
                        @"detail": @"No regression, median of 5"}];

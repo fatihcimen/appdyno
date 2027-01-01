@@ -322,8 +322,8 @@ describe('the table of words', () => {
   it('has how a journey on one device stands to the same on another, side by side', () => {
     const said = [
       'Most in tap Send',
-      'The journey failed here',
-      'The journey failed on the Pixel 9',
+      'The flow failed here',
+      'The flow failed on the Pixel 9',
       '50% slower, 1000 ms there',
       '33% faster, 1500 ms there',
       'No clear difference, 1010 ms there',

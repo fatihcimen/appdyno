@@ -190,9 +190,14 @@ export const NOT_AGAIN = {
 
 /** What a launch says of each run a baseline takes, and what a baseline's answer says of the runs it did not take. */
 const BASELINE_RUN = /^run (\d+) of the (\d+) a baseline takes/;
+const RUN_AT = /^run (\d+) of (\d+)$/;
 const LEFT_OUT = /(?:^|: |; )(?:not added, |stopped after \d)/m;
 const NO_BASELINE_YET = /^not a baseline yet: /m;
 const INCONCLUSIVE = 'inconclusive: ';
+
+/** What a measure says it is at, for a person: an agent's line names what a baseline takes, and a step's action. */
+const plainly = (line: string) =>
+  line.replace(BASELINE_RUN, 'run $1 of $2').replace(/^(step \d+ of \d+): .*$/s, '$1');
 
 export { WINDOW };
 
@@ -243,7 +248,8 @@ export function windowMeasures(
       await stream?.().pause();
       // the pane's Stop reaches each call the measure makes, as an agent's cancel does
       const signal = callSignal();
-      return await inCall({ progress: say, ...(signal && { signal }) }, work);
+      const progress = (line: string) => say(plainly(line));
+      return await inCall({ progress, ...(signal && { signal }) }, work);
     } finally {
       // in no call: the picture goes on after this one, whose Stop would end each connect it makes from here on
       await inCall({}, () => Promise.resolve(stream?.().resume()));
@@ -276,7 +282,7 @@ export function windowMeasures(
       noise: ran.noise,
     });
     return {
-      title: 'Journey',
+      title: 'Flow',
       value:
         ran.totalMs === undefined
           ? 'not measured'
@@ -360,7 +366,7 @@ export function windowMeasures(
       };
       const heard = (line: string) => {
         say(line);
-        const [, n, of] = (runs === 1 && BASELINE_RUN.exec(line)) || [];
+        const [, n, of] = (runs === 1 && RUN_AT.exec(line)) || [];
         if (n) begins({ at: Number(n), of: Number(of) });
         else if (line.startsWith(WAITS_FOR_LOAD)) {
           waited = true;
