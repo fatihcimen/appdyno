@@ -259,7 +259,7 @@ describe('a packet trace that has ended by itself', () => {
     await expect(start()).rejects.toMatchObject({
       code: 'DEVICE_CLAIMED',
       message: expect.stringMatching(/^packets has been capturing on .* since /) as unknown,
-      hint: 'capture_network stop ends it',
+      hint: 'capture_network read has what it saw so far; capture_network stop ends it',
     });
     expect(way).toEqual({ starts: 1, stops: 0 });
   });

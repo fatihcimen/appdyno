@@ -79,7 +79,7 @@ async function endOf(s: Session, now: Capture) {
   throw new ToolError(
     `${now.via} has been capturing on ${s.device.serial} since ${new Date(now.since).toISOString()}`,
     'DEVICE_CLAIMED',
-    'capture_network stop ends it',
+    'capture_network read has what it saw so far; capture_network stop ends it',
   );
 }
 

@@ -83,7 +83,7 @@ const MVWordRow MVWordTableTests[] = {
     {"Install the builds yourself", "Derlemeleri kendiniz kurun"},
     {"Measured %@.", "%@ ölçüldü."},
     {"There are too few measures to decide. Measure the new build again.", "Karar vermek için ölçüm sayısı az. Yeni derlemeyi yeniden ölçün."},
-    {"This Mac was busy while it measured. Measure again when it is quiet.", "Ölçüm sırasında bu Mac meşguldü. Mac boştayken yeniden ölçün."},
+    {"This Mac was too busy for a fair measure. Measure again when it is quiet.", "Bu Mac adil bir ölçüm için fazla meşguldü. Mac boştayken yeniden ölçün."},
     {"An agent or another run is using this device. Measure once it is done, or choose another device.", "Bu cihazı bir ajan ya da başka bir çalıştırma kullanıyor. O bitince ölçün ya da başka bir cihaz seçin."},
     {"The two builds were not measured the same way, so they cannot be compared.", "İki derleme aynı biçimde ölçülmediği için karşılaştırılamıyor."},
     {"The flow's steps changed after the old build was measured.", "Eski derleme ölçüldükten sonra flow'un adımları değişti."},

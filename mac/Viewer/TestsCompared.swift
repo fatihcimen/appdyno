@@ -50,7 +50,7 @@ struct TestsCompared: Equatable {
     if ["slower", "faster", "same", "other"].contains(verdict) { return nil }
     return switch why {
     case "few": MVWord("There are too few measures to decide. Measure the new build again.")
-    case "busy": MVWord("This Mac was busy while it measured. Measure again when it is quiet.")
+    case "busy": MVWord("This Mac was too busy for a fair measure. Measure again when it is quiet.")
     case "unlike": MVWord("The two builds were not measured the same way, so they cannot be compared.")
     case "steps": MVWord("The flow's steps changed after the old build was measured.")
     default: MVWord("The measures vary too much. Measure the new build again.")

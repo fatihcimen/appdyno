@@ -26,7 +26,7 @@ const home = mkdtempSync(join(tmpdir(), 'appdyno-slower-'));
 beforeEach(() => void vi.spyOn(process, 'cwd').mockReturnValue(home));
 afterAll(() => rmSync(home, { recursive: true, force: true }));
 
-const BUSY = 'This Mac was busy while it measured. Measure again when it is quiet.';
+const BUSY = 'This Mac was too busy for a fair measure. Measure again when it is quiet.';
 const HELD =
   'An agent or another run is using this device. Measure once it is done, or choose another device.';
 let apps = 0;

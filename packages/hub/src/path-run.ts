@@ -116,8 +116,8 @@ function asWindow(id: string, calls: PathCall[]): PathCall[] {
   return id === 'measure-after' ? (Array(MIN_BASELINE_RUNS).fill(once).flat() as PathCall[]) : once;
 }
 
-/** Measured, and no number of it can be held to: what a person reads where it says why two builds cannot be told apart. */
-const BUSY = 'This Mac was busy while it measured. Measure again when it is quiet.';
+/** Not measured, or no number of it can be held to: what a person reads where two builds cannot be told apart too. */
+const BUSY = 'This Mac was too busy for a fair measure. Measure again when it is quiet.';
 const MEASURE_ENDED = 'Measure stopped';
 /** A measure needs the device to itself, and taking over from an agent leaves it held. */
 const HELD =

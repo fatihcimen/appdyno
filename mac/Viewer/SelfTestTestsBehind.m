@@ -304,8 +304,8 @@ static void checkMeasuring(MVHub *hub, MVTestsHeard *heard) {
   MVPressTests(hub, name);
   NSDictionary *ask = heard.goals.lastObject;
   MVCheck(@"tests: the new build noticed, the button measures it, and the comparison goes on from there", ready && [ask[@"do"] isEqual:@"begin"] && [ask[@"step"] isEqual:@"measure-after"] && [standing(hub) isEqual:@"ddrl"], [NSString stringWithFormat:@"%d %@ %@", ready, standing(hub), ask]);
-  MVTellComparison(hub, @[@"what", @"before", @"measure-before", @"install"], @{@"failed": @{@"step": @"measure-after", @"said": @"This Mac was busy while it measured. Measure again when it is quiet."}});
-  MVCheck(@"tests: a measure that failed says why under its step, and can be pressed again", [MVTestsWords(hub) containsString:MVWord(@"This Mac was busy while it measured. Measure again when it is quiet.")] && act.enabled && [standing(hub) isEqual:@"ddfl"], [NSString stringWithFormat:@"%@ %@", standing(hub), MVTestsWords(hub)]);
+  MVTellComparison(hub, @[@"what", @"before", @"measure-before", @"install"], @{@"failed": @{@"step": @"measure-after", @"said": @"This Mac was too busy for a fair measure. Measure again when it is quiet."}});
+  MVCheck(@"tests: a measure that failed says why under its step, and can be pressed again", [MVTestsWords(hub) containsString:MVWord(@"This Mac was too busy for a fair measure. Measure again when it is quiet.")] && act.enabled && [standing(hub) isEqual:@"ddfl"], [NSString stringWithFormat:@"%@ %@", standing(hub), MVTestsWords(hub)]);
   MVTellComparison(hub, @[@"what", @"before", @"measure-before", @"install", @"measure-after"], @{@"doing": @"verdict"});
   BOOL last = [standing(hub) isEqual:@"dddr"];
   MVTellComparison(hub, @[@"what", @"before", @"measure-before", @"install", @"measure-after", @"verdict"], @{});
@@ -358,7 +358,7 @@ static void checkAnswer(MVHub *hub, MVTestsHeard *heard) {
   results(hub, compared(@"slower", @{@"percent": @18}));
   MVCheck(@"tests: then the new answer stands, over the steps of another comparison", MVViewNamed(hub.testsPane, @"testsAnswer") && [standing(hub) isEqual:@"nlll"] && [begin.title isEqual:MVWord(@"Measure Launch Time")] && begin.quiet, standing(hub));
   NSMutableArray<NSString *> *wrong = [NSMutableArray array];
-  NSDictionary *reasons = @{@"few": @"There are too few measures to decide. Measure the new build again.", @"busy": @"This Mac was busy while it measured. Measure again when it is quiet.", @"varies": @"The measures vary too much. Measure the new build again.", @"unlike": @"The two builds were not measured the same way, so they cannot be compared.", @"steps": @"The flow's steps changed after the old build was measured."};
+  NSDictionary *reasons = @{@"few": @"There are too few measures to decide. Measure the new build again.", @"busy": @"This Mac was too busy for a fair measure. Measure again when it is quiet.", @"varies": @"The measures vary too much. Measure the new build again.", @"unlike": @"The two builds were not measured the same way, so they cannot be compared.", @"steps": @"The flow's steps changed after the old build was measured."};
   for (NSString *reason in reasons) {
     results(hub, compared(@"undecided", @{@"why": reason}));
     NSString *says = MVTestsWords(hub);
