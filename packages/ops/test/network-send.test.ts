@@ -182,6 +182,21 @@ describe('a request sent from this Mac', () => {
     }
   });
 
+  it('says a row of its own of each of the same one sent several times at once', async () => {
+    const call = callerOf(context());
+    await call('capture_network', { action: 'start', via: 'probe', bodies: true });
+    captured('GET');
+    const { read } = at.probe;
+    at.probe.read = (h) => sleep(50).then(() => read(h));
+    // nothing tells them apart: one address, one time of the end and one duration
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now());
+    const sent = await Promise.all(
+      [1, 2, 3, 4].map(() => call('capture_network', { action: 'send', id: 0 })),
+    );
+    const ids = sent.map((one) => one.data.entries?.[0]?.id);
+    expect(new Set(ids).size, ids.join()).toBe(4);
+  });
+
   it('asks the person first for a method that may change what its server holds, and goes with a yes', async () => {
     const call = callerOf(context([], { asks: 'person' }));
     await call('capture_network', { action: 'start', via: 'probe', bodies: true });

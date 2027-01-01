@@ -17,6 +17,8 @@ import { reply, ToolError } from './tool.js';
 const SEND_MS = 30_000;
 /** How many this process has sent: each keeps what came in a file of its own, sent in one millisecond or not. */
 let sends = 0;
+/** When the last of them ended: no two are said to end at one time, which is what tells a request's row from another's. */
+let ended = 0;
 const MOST_HELD = 4 * 1024 * 1024;
 /** Methods that change nothing on a server, by HTTP's word: sent again with nothing asked. */
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -292,8 +294,9 @@ export async function sendAgain(
       }
     : { headers: {}, size: 0 };
   const detail = c.bodies ? folder.keep(request, answer) : undefined;
+  ended = Math.max(Date.now(), ended + 1);
   const row = {
-    at: Date.now(),
+    at: ended,
     method,
     url: url.href,
     status: answered ? (sent.res.statusCode ?? 0) : 0,
