@@ -51,7 +51,7 @@ appdyno 1.8.0'da ajanınız size sormadan çalışır: her adımını görür, i
 - **Bir simulator'da oturumun ilk `type_text` çağrısı 6,4 sn yerine 2,6 sn sürer**, simulator'daki beklemeler de daha erken yanıtlanır.
 - **`open_link`, bir web sayfasını** tarayıcı zaten öndeyken bir iPhone'da ya da simulator'da **2 ile 3 sn arasında açar.** Eskiden 11 ile 12 sn sürüyordu.
 - **Bir iPhone'da birkaç kimlik altında çok sayıda kontrol taşıyan sayfalar daha çabuk okunur.** Bir haber uygulamasında en yavaş okuma 4,2 yerine 0,8 sn, bir açılış da 6 ile 8 yerine 4 ile 5 sn sürer.
-- Bir simulator'da yalnızca bir sözcüğü değiştiren dokunuş 1,7 yerine yaklaşık 1,1 sn içinde yanıtlanır.
+- Bir simulator'da yalnızca bir sözcüğü değiştiren dokunuş 1,7 yerine yaklaşık 1,1 sn içinde yanıtlanır. Ondan 0,8 sn'den geç gelen bir sistem uyarısı sonraki çağrının yanıtındadır.
 - `measure_performance` `snapshot` bir iPhone'da 23 yerine yaklaşık 14 sn sürer, `inspect_app` `web_pages` ise Android'in bir uygulamayı dondurduğu yerde yaklaşık bir saniye.
 - `appdyno` komutları ve bir istemcinin sunucusu yaklaşık 70 ms daha erken başlar. Node, paketin derlenmiş kodunu geçici klasörünüzde saklar (2,7 MB); `NODE_DISABLE_COMPILE_CACHE=1` bunu kapatır.
 - **`appdyno install`, Return'e basınca bütün istemcilere ekler**; yeniden açacağınız istemciler ve yapıştıracağınız üç istekle biter. Her araçla ilgili sorusunu bir dosyada tutmayan istemci için atılacak tek adımı söyler.
@@ -94,7 +94,7 @@ appdyno 1.8.0'da ajanınız size sormadan çalışır: her adımını görür, i
 - **`record_session`, Mac uygulamasında açık olan bir iPhone'un videosunu kaydeder.** Eskiden reddediliyordu. Pencere kayıtta olduğunu gösterir, oradaki **Kaydı Durdur** kaydı bitirir.
 - **Hiç başlatılmamış bir zaman çizelgesini durdurmak bunu söyler.** `record_session` bir rapordan söz ediyordu.
 - Mac uygulamasında başlattığınız ekran kaydı, siz başka bir cihaza bakarken de sürer.
-- **Bir Hatayı Yakala ve uçuş kaydedicisi**, raporu geç gelen ya da macOS'in rapor yazmadığı **bir çökmeyi artık kaybetmez**: macOS aynı çökmeden günde yaklaşık 25 rapor saklar, sonrakilerin zamanı ve nedeni bu Mac'in logundan okunur.
+- **Bir Hatayı Yakala ve uçuş kaydedicisi**, raporu geç gelen ya da macOS'in rapor yazmadığı **bir çökmeyi artık kaybetmez**: macOS aynı çökmeden günde yaklaşık 25 rapor saklar, sonrakilerin zamanı ve nedeni bu Mac'in logundan okunur, bu da `read_logs` için yaklaşık bir saniye sürer.
 - Beş saniye içinde iki kez çöken bir Android uygulamasında her crash'e kendi yığını verilir.
 - **Bir başlatma, çağrının adını verdiği bir kütüphaneyi yüklemez.** `env` içinde `DYLD_` ya da `__XPC_DYLD_` ile başlayan bir ad `POLICY_DENIED` ile reddedilir: bir simulator'da, `--locked` ile bile, bu Mac'te sizin kullanıcınızla çalışıyordu. `--allow-build` buna izin verir.
 - **Bir uygulama yanıta sahte bir satır ekleyemez**: panosuyla, bir log satırıyla, bir bildirimle, bir dosya adıyla ya da başka bir değeriyle. Bunlardaki satır sonu tırnak içinde `\n` olarak gösterilir.

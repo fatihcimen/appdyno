@@ -51,7 +51,7 @@ appdyno 1.8.0 lets your agent work without stopping to ask: you see every step i
 - **The first `type_text` of a session on a simulator takes 2.6 s where it took 6.4 s**, and a wait on a simulator answers sooner.
 - **`open_link` to a web page returns in 2 to 3 s** on an iPhone or a simulator where the browser was in front already. It took 11 to 12 s.
 - **An iPhone's pages with many controls under a few ids are read sooner.** On a news app the slowest read took 4.2 s and takes 0.8, and a launch takes 4 to 5 s where it took 6 to 8.
-- On a simulator a tap that changes only a word is answered in about 1.1 s where it took 1.7.
+- On a simulator a tap that changes only a word is answered in about 1.1 s where it took 1.7. A system alert that comes more than 0.8 s after it is in the next call's answer.
 - `measure_performance` `snapshot` on an iPhone takes about 14 s where it took 23, and `inspect_app` `web_pages` on Android about one where Android had frozen an app.
 - `appdyno` commands and a client's server start about 70 ms sooner. Node keeps the package's compiled code in your temporary folder (2.7 MB); `NODE_DISABLE_COMPILE_CACHE=1` turns that off.
 - **`appdyno install` adds to every client at Return**, and ends with the clients to reopen and three requests to paste. For a client that keeps its question about each tool in no file, it says the one step to take.
@@ -94,7 +94,7 @@ appdyno 1.8.0 lets your agent work without stopping to ask: you see every step i
 - **`record_session` records the video of an iPhone that is open in the Mac app.** It was refused. The window says it is recording, and **Stop Recording** there ends it.
 - **Stopping a timeline that none began says so.** `record_session` spoke of a report.
 - A recording you start in the Mac app goes on while you look at another device.
-- **Catch a Bug and the flight recorder no longer lose a crash** whose report comes late, or which macOS writes no report of: it keeps about 25 a day of one crash, and the time and the reason are then read from this Mac's log.
+- **Catch a Bug and the flight recorder no longer lose a crash** whose report comes late, or which macOS writes no report of: it keeps about 25 a day of one crash, and the time and the reason are then read from this Mac's log, which takes `read_logs` about a second.
 - Of an Android app that crashed twice within five seconds, each crash is given its own stack.
 - **A launch loads no library that a call names.** A name in `env` that starts with `DYLD_` or `__XPC_DYLD_` is refused with `POLICY_DENIED`: on a simulator it ran on this Mac as your user, under `--locked` too. `--allow-build` lets it.
 - **An app cannot make up a line of an answer** with its clipboard, a log line, a notification, a file's name or any other value of its own. A line break in one is shown as `\n`, in quotes.
