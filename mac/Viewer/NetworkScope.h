@@ -23,6 +23,8 @@ typedef NS_ENUM(NSInteger, MVNetworkFault) { MVNetworkFaultAny,
 /// What a person asks of a request field by field, each as the parent takes it, and whether any one of them is enough.
 @property(nonatomic, copy) NSArray<NSDictionary<NSString *, NSString *> *> *conditions;
 @property(nonatomic) BOOL anyOf;
+/// The time the list is narrowed to, `from` and `to` in ms since 1970, both of it: a stretch drawn on the line over it.
+@property(nonatomic, copy, nullable) NSDictionary<NSString *, NSNumber *> *range;
 /// All of that as it is asked of the parent, which alone judges a request by it: nil where nothing is asked.
 @property(nonatomic, readonly, nullable) NSDictionary<NSString *, id> *where;
 /// The requests of the list that fit, by their keys, as the parent last answered; nil while it has not. And the conditions

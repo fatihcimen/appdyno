@@ -7,7 +7,9 @@ import {
   openHar,
   redactNetwork,
   shownEntry,
+  spreadOf,
   TWO_LISTS,
+  wentWrong,
   whereLook,
   type HarFile,
   type Policy,
@@ -28,6 +30,18 @@ export const HAR_TWO = 'The file has two lists of requests. Only the first is sh
 export const HAR_CHANGED = 'The HAR file changed since it was opened. Open it again';
 /** What a person reads of a list that is not whole, by what an agent hears of it. */
 const NOTES: Record<string, string> = { [CUT_SHORT]: HAR_CUT, [TWO_LISTS]: HAR_TWO };
+
+/** When a file's requests began, as a capture's counts say it of its own; none where they do not say. */
+const spreadIn = (entries: (NetworkEntry & { graphqlErrors?: boolean })[]) => {
+  const spread = spreadOf(entries, (e) => wentWrong(e, e.graphqlErrors === true));
+  return spread ? { spread } : {};
+};
+
+/** What says a file is as it was: its size and when it changed; none where it is gone. */
+const stampOf = (file: string) => {
+  const s = statSync(file, { throwIfNoEntry: false });
+  return s ? `${s.size} ${s.mtimeMs}` : undefined;
+};
 
 /** What is looked in of a capture kept past its stop: its file, the id of the request at each place there, and its list. */
 export type KeptSearch = {
@@ -132,10 +146,12 @@ export function paneHar(
       };
       search = undefined;
       answer({ ok: true, text: HAR_OPENED });
+      const told = toldApart(entries, named);
       tell({
         har: basename(file),
-        entries: toldApart(entries, named),
+        entries: told,
         total: entries.length,
+        ...spreadIn(told),
         ...(note && { note }),
       });
     },

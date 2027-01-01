@@ -101,6 +101,23 @@ describe('conditions over a capture that runs', () => {
     expect(p.asked).toEqual([]);
   });
 
+  it('narrows to a stretch of time, which the list is told the requests of all along', async () => {
+    const from = Date.parse('2026-12-20T10:00:00.000Z');
+    const p = shop({
+      more: (id) => ({
+        status: id % 10 ? 200 : 503,
+        at: new Date(from + id * 1_000).toISOString(),
+      }),
+    });
+    const m = await p.after(() => p.control({ name: 'networkRead' }), true);
+    const { spread } = m.counts as { spread: { from: number; step: number; all: number[] } };
+    expect(spread).toMatchObject({ from, step: 5_000 });
+    expect(spread.all).toEqual(Array.from({ length: 90 }, () => 5));
+    const some = await p.where({ of: [], from: from + 5_000, to: from + 9_999 });
+    expect(ids(some.found)).toEqual([5, 6, 7, 8, 9]);
+    expect(some.matched).toBe(5);
+  });
+
   it('goes as it is taken off', async () => {
     const p = shop();
     await p.where({ of: [{ field: 'status', is: 'is', value: '5xx' }] });

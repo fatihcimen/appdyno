@@ -47,6 +47,8 @@ Liste son 200 isteği tutar; sayılar ve arama hepsini kapsar. **Sabitle** (Boş
 
 **Zaman Çizelgesi** sütunu her isteği sürdüğü kadar uzun çizer. **Başlangıç**'a göre sıralıyken aynı anda çalışanlar bir çizgiyle birleşir.
 
+20 ya da daha çok istekten oluşan bir listenin üstünde alçak bir şerit, yakalamanın tamamında isteklerin ne zaman geldiğini gösterir; sorunlular kırmızıdır. Yalnızca o zamanı listelemek için üstünde sürükleyin, tek bir an için bir çubuğa tıklayın, hepsine dönmek için Esc'e basın. **Ağ** menüsündeki ya da sağ tıklamadaki **İstek Yoğunluğunu Gizle** onu kaldırır.
+
 Bir başlığın ya da gövdedeki bir değerin menüsündeki **Sütun Olarak Göster**, `X-Trace` ya da `$.error.code` gibi, her istekte orada olanı listeye koyar; adına tıklamak listeyi ona göre sıralar. Sütun adlarının menüsündeki **Sütun Ekle…** bir sütunu adıyla ekler.
 
 Renkler: kırmızı sorunlu, kehribar bekliyor ya da yavaşlatıldı, mor bir kuraldan geldi, mavi yazan bir yöntem. Yolunda gidenin rengi yoktur. Durumun yanındaki çarpı, yanıtın başladığını ama yarıda kesildiğini söyler: çarpılı bir `200` iyi bir yanıt değildir.

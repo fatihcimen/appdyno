@@ -102,7 +102,8 @@ private let formWide = 300.0, formInset = 14.0, formGap = 8.0
     done.title = MVWord(isNew ? "Add" : "Done")
     (name.stringValue, value.stringValue) = (condition.name, condition.value)
     lay()
-    popover.open(at: view, first: !namePlate.isHidden && condition.name.isEmpty ? name : valuePlate.isHidden ? field : value)
+    let isNamed = namePlate.isHidden || !condition.name.isEmpty
+    popover.open(at: view, first: !isNamed ? name : valuePlate.isHidden ? field : value)
   }
 
   /// What the field asks for, each in its own words.

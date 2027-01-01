@@ -6,9 +6,9 @@ import AppKit
   private final let field = NSPopUpButton()
   private final let note = MVPaneNote("")
   private final var then: ((String) -> Void)?
-  private final lazy var name = MVSendField("networkColumnName", "", "Header name", self, #selector(add))
-  private final lazy var done = formButton("Add", "networkColumnAdd", self, #selector(add))
-  private final lazy var popover = AskPopover(
+  private lazy final var name = MVSendField("networkColumnName", "", "Header name", self, #selector(add))
+  private lazy final var done = formButton("Add", "networkColumnAdd", self, #selector(add))
+  private lazy final var popover = AskPopover(
     [field, rulePlate(name), note, MVPlaceRow(NSView(), [done])], named: "networkColumnForm", label: "Add Column")
 
   private final var asked: AskedField { .of(field.selectedItem?.representedObject as? String ?? "header") }
@@ -32,7 +32,7 @@ import AppKit
     popover.open(at: view, first: name)
   }
 
-  @objc private final func lay() {
+  private func lay() {
     if let named = asked.named {
       ruleHold(name, named.looks)
       name.setAccessibilityLabel(MVWord(named.words))
@@ -50,7 +50,7 @@ import AppKit
     popover.fit()
   }
 
-  @objc private final func add() {
+  private func add() {
     guard done.isEnabled else { return }
     popover.close()
     then?("\(asked.name):\(name.stringValue.trimmed)")

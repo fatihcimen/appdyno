@@ -11,6 +11,12 @@ const MVWordRow MVWordTableNetworkWhere[] = {
     {"Add Column", "Sütun Ekle"},
     {"Remove Column", "Sütunu Kaldır"},
     {"A list takes 12 columns of your own. Remove one first", "Listeye en çok 12 sütun ekleyebilirsiniz. Önce birini kaldırın"},
+    // the line of when the requests came
+    {"Requests over time", "Zaman içinde istekler"},
+    {"Draw a stretch of time to list only its requests", "Yalnızca o andaki istekleri listelemek için bir zaman aralığı çizin"},
+    {"Show Request Density", "İstek Yoğunluğunu Göster"},
+    {"Hide Request Density", "İstek Yoğunluğunu Gizle"},
+    {"It stands over a list of 20 requests or more", "20 ya da daha çok istekten oluşan bir listenin üstünde durur"},
     {"Conditions", "Koşullar"},
     {"Condition", "Koşul"},
     {"Condition %@", "%@. koşul"},

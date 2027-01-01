@@ -12,6 +12,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, copy, nullable) NSView *_Nullable (^onAsk)(void);
 @property(nonatomic, copy, nullable) NSString *_Nullable (^whyOff)(void);
 @property(nonatomic, copy, nullable) void (^onKept)(void);
+/// The chip of the time the list is narrowed to was pressed.
+@property(nonatomic, copy, nullable) void (^onRange)(void);
 /// It may stand, as the scope bar does: it does where there is a condition.
 - (void)stand:(BOOL)stands;
 /// Its parts as the filter has the conditions now.

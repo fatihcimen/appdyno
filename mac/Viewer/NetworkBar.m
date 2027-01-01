@@ -36,6 +36,7 @@ NSMenuItem *MVNetworkBarItem(NSString *name, id target) {
                    @[@"networkNew", @"New Request…", @"square.and.pencil", @""],
                    @[@"networkLayout", @"Details Under the List", @"rectangle.bottomhalf.inset.filled", @""],
                    @[@"networkSidebar", @"Show Sidebar", @"sidebar.leading", @""],
+                   @[@"networkSpread", @"Show Request Density", @"chart.bar", @""],
                    @[@"networkCondition", @"Add Condition…", @"line.3.horizontal.decrease.circle", @""],
                    @[@"networkKeptConditions", @"Saved Filters", @"", @""],
                    @[@"networkColumns", @"Columns", @"rectangle.split.3x1", @""]];
@@ -149,7 +150,7 @@ void MVNetworkMenuJoin(NSMenu *bar, id target) {
     for (NSString *name in names) [items addObject:MVNetworkBarItem(name, target)];
     return items;
   };
-  NSArray<NSMenuItem *> *shows = [bars(@[@"networkSidebar", @"networkRules", @"networkLayout"]) arrayByAddingObjectsFromArray:arrangeItems(target)];
+  NSArray<NSMenuItem *> *shows = [bars(@[@"networkSidebar", @"networkRules", @"networkLayout", @"networkSpread"]) arrayByAddingObjectsFromArray:arrangeItems(target)];
   for (NSArray<NSMenuItem *> *group in @[bars(@[@"networkNew"]), bars(@[@"networkCondition", @"networkKeptConditions"]), bars(@[@"networkGo", @"networkRead", @"networkWay", @"networkThrottle"]), MVNetworkMoreItems(target), [shows arrayByAddingObjectsFromArray:bars(@[@"networkColumns"])], MVJsonTreeItems(nil), MVNetworkTabItems(target)]) {
     [network.submenu addItem:NSMenuItem.separatorItem];
     for (NSMenuItem *item in group) [network.submenu addItem:item];

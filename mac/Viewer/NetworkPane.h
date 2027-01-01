@@ -13,7 +13,7 @@ NS_ASSUME_NONNULL_BEGIN
 static NSString *const kHarOnly = @"A HAR file is read-only. Repeating and pausing require an active capture.";
 static NSString *const kHarNoRule = @"To answer a request of this file yourself, open it in a device's Network window.";
 
-@class MVNetworkRequestWindow, MVNetworkSources;
+@class MVNetworkRequestWindow, MVNetworkSources, MVNetworkSpread;
 
 @interface MVNetworkPane () <NSMenuItemValidation, NSMenuDelegate, NSSplitViewDelegate, NSToolbarDelegate, NSWindowDelegate> {
   MVNetworkDetailView *_detailView;
@@ -65,6 +65,7 @@ static NSString *const kHarNoRule = @"To answer a request of this file yourself,
   MVNetworkScope *_scope;
   /// What a person asks of the requests field by field, in a row under it while there is any.
   MVNetworkWhereBar *_conditions;
+  MVNetworkSpread *_spread;
   NSView *_listHead;
   /// Which requests the list shows, left of it, and its width; the toolbar's button for it, and that a person put it away.
   MVNetworkSources *_sources;

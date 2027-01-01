@@ -2,7 +2,9 @@
 // from, why none can be now, and what is made of a header or a value of a body they see.
 #import "NetworkOwn.h"
 #import "NetworkSources.h"
+#import "NetworkSpread.h"
 #import "NetworkWhere.h"
+#import "Words.h"
 
 @implementation MVNetworkPane (Asks)
 
@@ -18,6 +20,27 @@
 
 - (void)keptChanged {
   if (self.sourcesStand) [_sources tell];
+}
+
+- (void)takeSpread:(nullable NSDictionary *)told {
+  // a time of another capture would leave nothing of this one
+  if ([_spread take:[told[@"spread"] isKindOfClass:NSDictionary.class] ? told[@"spread"] : nil]) [self seek];
+  [_conditions tell];
+}
+
+- (void)turnSpread {
+  _spread.away = !_spread.away;
+}
+
+- (void)focusSpread {
+  if (_spread.hidden) _spread.away = NO;
+  [self.window makeFirstResponder:_spread];
+}
+
+- (BOOL)validateSpread:(NSMenuItem *)item {
+  item.title = MVWord(_spread.hidden ? @"Show Request Density" : @"Hide Request Density");
+  item.toolTip = _spread.has ? nil : MVWord(@"It stands over a list of 20 requests or more");
+  return _spread.has;
 }
 
 - (void)act:(NSString *)name field:(NSDictionary<NSString *, NSString *> *)field {

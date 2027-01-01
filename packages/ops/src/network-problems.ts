@@ -3,6 +3,7 @@ import type { Capture } from './network-capture.js';
 import { captureDetail } from './network-detail.js';
 import { graphqlParts, operations, unheardAnswers } from './network-graphql.js';
 import { endpointKey } from './network-list.js';
+import { spreadOf } from './network-spread.js';
 import type { Session } from './session.js';
 
 /** The most requests an answer's data holds: the latest. */
@@ -68,7 +69,7 @@ export const mayBeProblems = (serial: string, c: Capture, entries: NetworkEntry[
 /**
  * What a person's window is told of the whole capture beside the latest it lists: how many requests ended, how many
  * went wrong, each host's of both, each endpoint's with how long its calls took on average and at most, and the latest
- * that went wrong, for its list of them. `said` is what is known of a GraphQL one: its operation, and whether its
+ * that went wrong, for its list of them; and when they all began, for the line over the list. `said` is what is known of a GraphQL one: its operation, and whether its
  * answer holds errors; those that went wrong by that alone are counted apart as well.
  */
 export function windowCounts(
@@ -101,8 +102,17 @@ export function windowCounts(
     const mean = ms.reduce((a, b) => a + b, 0) / (ms.length || 1);
     endpoints[key] = [n, wrong, Math.round(mean), ms.reduce((a, b) => Math.max(a, b), 0)];
   }
+  const wrong = new Set(failing);
+  const spread = spreadOf(ended, (e) => wrong.has(e));
   return {
-    counts: { total: ended.length, failed: failing.length, graphql, hosts, endpoints },
+    counts: {
+      total: ended.length,
+      failed: failing.length,
+      graphql,
+      hosts,
+      endpoints,
+      ...(spread && { spread }),
+    },
     failing: failing.slice(-MAX_LISTED),
   };
 }

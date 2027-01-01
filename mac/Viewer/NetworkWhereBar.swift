@@ -11,18 +11,23 @@ private let mostLetters = 36
   var onAsk: (() -> NSView?)?
   var whyOff: (() -> String?)?
   var onKept: (() -> Void)?
+  var onRange: (() -> Void)?
 
   private final let filter: MVFilterField
   private final let form = WhereForm(), naming = NameForm()
-  private lazy final var together = MVScopeMenu(named: "networkWhereAny", words: " ", tip: MVWord("Whether a request fits all of the conditions or any one"))
+  private lazy final var together = MVScopeMenu(
+    named: "networkWhereAny", words: " ", tip: MVWord("Whether a request fits all of the conditions or any one"))
   private lazy final var more = MVScopeChip(
     named: "networkWhereAdd", words: "", tip: MVWord("Add Condition"), target: self, action: #selector(added))
   private lazy final var keeps = MVScopeChip(
-    named: "networkWhereKeep", words: MVWord("Save…"), tip: MVWord("Keeps these conditions under a name, for other captures too"),
+    named: "networkWhereKeep", words: MVWord("Save…"),
+    tip: MVWord("Keeps these conditions under a name, for other captures too"),
     target: self, action: #selector(kept))
   private lazy final var clears = MVScopeChip(
     named: "networkWhereClear", words: MVWord("Clear"), tip: MVWord("Removes all of the conditions"), target: self,
     action: #selector(cleared))
+  /// The time the list is narrowed to, which the line over it has: a press goes there, and its mark lets it go.
+  private lazy final var range = MVScopeMenu(named: "networkWhereRange", words: "", tip: "")
   private final var chips: [MVScopeMenu] = []
   @nonobjc private final var shown: [Condition] = []
   private final var mayStand = false
@@ -44,7 +49,13 @@ private let mostLetters = 36
         withTitle: MVWord(any ? "Any Condition" : "All Conditions"), action: #selector(joined(_:)), keyEquivalent: "")
       (item.target, item.tag) = (self, any ? 1 : 0)
     }
-    subviews = [together, more, keeps, clears]
+    subviews = [together, range, more, keeps, clears]
+    range.setAccessibilityLabel(MVWord("Time"))
+    range.onOpen = { [weak self] in self?.onRange?() }
+    range.onClear = { [weak self] in
+      self?.filter.narrow.range = nil
+      self?.filter.changed(nil)
+    }
     form.onRemove = { [weak self] in self?.change(nil) }
     form.onSet = { [weak self] in self?.change($0) }
     MVTakeTextSizes(self)
@@ -73,7 +84,9 @@ private let mostLetters = 36
 
   func tell() {
     let now = conditions, any = filter.narrow.anyOf
-    isHidden = !mayStand || now.isEmpty
+    isHidden = !mayStand || filter.narrow.where == nil
+    range.isHidden = filter.narrow.range == nil
+    range.choice = filter.narrow.range.map(MVNetworkRangeSays)
     if now != shown {
       shown = now
       place(now)
@@ -84,7 +97,7 @@ private let mostLetters = 36
     for item in together.list.items { item.state = (item.tag == 1) == any ? .on : .off }
     let standing = KeptConditions.standing(in: filter.narrow)
     if let standing { lastName = standing }
-    keeps.isHidden = standing != nil
+    keeps.isHidden = standing != nil || now.isEmpty
     // what may be kept is what the parent gave back, with nothing in it that the capture hides
     keeps.isEnabled = filter.narrow.safe != nil
     needsLayout = true
@@ -147,22 +160,23 @@ private let mostLetters = 36
     change(Condition(condition))
   }
 
-  @objc private final func added(_ chip: MVScopeChip) {
+  private func added(_ chip: MVScopeChip) {
     chip.state = .off
     write(for: nil)
   }
 
-  @objc private final func joined(_ item: NSMenuItem) {
+  private func joined(_ item: NSMenuItem) {
     filter.narrow.anyOf = item.tag == 1
     filter.changed(nil)
   }
 
-  @objc private final func cleared(_ chip: MVScopeChip) {
+  private func cleared(_ chip: MVScopeChip) {
     chip.state = .off
+    filter.narrow.range = nil
     conditions = []
   }
 
-  @objc private final func kept(_ chip: MVScopeChip) {
+  private func kept(_ chip: MVScopeChip) {
     chip.state = .off
     naming.open(lastName, at: chip) { [weak self] name in
       guard let self else { return }
@@ -195,9 +209,9 @@ private let mostLetters = 36
     }
   }
 
-  @objc private final func asked(_ item: NSMenuItem) { write(for: item.representedObject as? String) }
+  private func asked(_ item: NSMenuItem) { write(for: item.representedObject as? String) }
 
-  @objc private final func taken(_ item: NSMenuItem) {
+  private func taken(_ item: NSMenuItem) {
     KeptConditions.take(item.title, to: filter.narrow)
     filter.changed(nil)
   }
@@ -213,7 +227,7 @@ private let mostLetters = 36
       view.frame = NSRect(x: x, y: at.y + round((line - tall) / 2), width: wide, height: tall)
     }
     func turn() { (at, lines) = (NSPoint(x: sideRoom, y: at.y + line), lines + 1) }
-    for view in [together] + chips + [more] where !view.isHidden {
+    for view in [range, together] + chips + [more] where !view.isHidden {
       let wide = ceil(view.intrinsicContentSize.width)
       if at.x > sideRoom, at.x + wide > edge { turn() }
       set(view, from: at.x)

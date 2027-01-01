@@ -9,6 +9,7 @@
 #import "NetworkColumns.h"
 #import "NetworkOwn.h"
 #import "NetworkSources.h"
+#import "NetworkSpread.h"
 #import "NetworkWhere.h"
 #import "Passes.h"
 #import "Place.h"
@@ -133,6 +134,10 @@ static NSArray<NSString *> *namesOf(id said) {
       [weak keptChanged];
     };
     _scope.conditions = _conditions;
+    _spread = [[MVNetworkSpread alloc] initWithFilter:_filter];
+    _conditions.onRange = ^{
+      [weak focusSpread];
+    };
     // the list beside what is open of the request chosen, or over it, the line between them a person's to move
     [self readLayout];
     _split = [MVPaneSplit new];
@@ -150,8 +155,8 @@ static NSArray<NSString *> *namesOf(id said) {
     [self makeMenu];
     // the card that starts a capture, and the iPhone's under it, over the scope bar, which with its note stands right on
     // the list
-    _column = MVPaneFill([self makeSources], @[_keptLine, _cardPlace, _scope, _conditions, _listHead, _split, _slack, _answer], 10);
-    for (NSView *row in @[_scope, _conditions]) [_column setCustomSpacing:0 afterView:row];
+    _column = MVPaneFill([self makeSources], @[_keptLine, _cardPlace, _scope, _conditions, _spread, _listHead, _split, _slack, _answer], 10);
+    for (NSView *row in @[_scope, _conditions, _spread]) [_column setCustomSpacing:0 afterView:row];
     [_column setCustomSpacing:0 afterView:_listHead];
     [self makeRoot];
     [self takeDrops];
@@ -234,6 +239,7 @@ static NSArray<NSString *> *namesOf(id said) {
   if ([name isEqual:@"networkRules"]) return [self turnRules];
   if ([name isEqual:@"networkNew"]) return [self writeNew];
   if ([name isEqual:@"networkCondition"]) return [_conditions writeFor:nil];
+  if ([name isEqual:@"networkSpread"]) return [self turnSpread];
   if ([name isEqual:@"networkLayout"]) return [self turnLayout];
   if ([name isEqual:@"networkSidebar"]) return [self toggleSidebar:nil];
   if ([name isEqual:@"networkFold"]) return [_list closeAll:!_list.allClosed];
@@ -355,6 +361,7 @@ static NSArray<NSString *> *namesOf(id said) {
     // one that ended is told without a search: what the last found stands till what was kept of it is looked in
     if (!ended || m[@"found"]) [self takeFound:m];
     _counts = [m[@"counts"] isKindOfClass:NSDictionary.class] ? m[@"counts"] : nil;
+    [self takeSpread:_counts];
     [self takePins:m];
   } else if (!capturing && !m[@"was"]) {
     // a stop that could not read its log tells no list: the one read before stands, never a list of none

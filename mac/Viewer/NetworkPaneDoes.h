@@ -104,6 +104,12 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, readonly, nullable) NSString *whyNoAsk;
 /// A set of conditions was kept under a name, or is no more.
 - (void)keptChanged;
+/// When the capture's requests came, `spread` of what the parent told: the line of it over the list, put away or back
+/// from the Network menu, and the keyboard on it.
+- (void)takeSpread:(nullable NSDictionary *)told;
+- (void)turnSpread;
+- (void)focusSpread;
+- (BOOL)validateSpread:(NSMenuItem *)item;
 /// `networkWhere`, a condition made of the field: a header or a place in a JSON body by its name, with its value.
 /// `networkColumn`, a column of the list made of it.
 - (void)act:(NSString *)name field:(NSDictionary<NSString *, NSString *> *)field;

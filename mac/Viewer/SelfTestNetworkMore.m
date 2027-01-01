@@ -1,6 +1,7 @@
 // The Network window's forms and rows as the sweep looks at them, over the requests it has shown: the conditions of the
-// list with the form of one, and the columns a person added with the form of those.
+// list with the form of one, the time taken on the line over it, and the columns a person added with the form of those.
 #import "NetworkPane.h"
+#import "NetworkSpread.h"
 #import "NetworkWhere.h"
 #import "SelfTest.h"
 #import "SelfTestNetworkCompare.h"
@@ -25,6 +26,22 @@ static NSView *_Nullable lookOver(NSView *from, NSString *named, NSString *surfa
   [part.window setFrameOrigin:NSMakePoint(round(NSMidX(at) - NSWidth(part.window.frame) / 2), NSMinY(part.window.frame))];
   MVSweepLook(part.window, surface);
   return part;
+}
+
+/// When the requests came, over the list, and a time taken on it.
+static void sweepSpread(MVNetworkPane *pane) {
+  NSMutableArray<NSNumber *> *all = [NSMutableArray array], *bad = [NSMutableArray array];
+  for (NSUInteger i = 0; i < 60; i++) {
+    [all addObject:@(i % 4 ? 0 : i % 9 + 1)];
+    [bad addObject:@(i % 12 ? 0 : 1)];
+  }
+  [pane takeSpread:@{@"spread": @{@"from": @1797760800000, @"step": @500, @"all": all, @"bad": bad}}];
+  MVNetworkSpread *line = [pane valueForKey:@"_spread"];
+  [line accessibilityPerformDecrement];
+  MVSweepLook(pane.home, @"window: network requests over time");
+  [line accessibilityPerformIncrement];
+  [(NSButton *)MVFindNamed([pane valueForKey:@"_conditions"], @"networkWhereClear") performClick:nil];
+  [pane takeSpread:nil];
 }
 
 static void sweepConditions(MVNetworkPane *pane) {
@@ -60,6 +77,7 @@ static void sweepColumns(MVNetworkPane *pane) {
 }
 
 void MVSweepNetworkMore(MVNetworkPane *pane) {
+  sweepSpread(pane);
   sweepConditions(pane);
   sweepColumns(pane);
 }

@@ -218,6 +218,8 @@ export type NetworkToldMore = {
    */
   fits?: number[];
   safe?: NetworkCondition[];
+  /** When a file's requests began, by stretches of time, as the `counts` of a capture say it of theirs. */
+  spread?: { from: number; step: number; all: number[]; bad: number[] };
   /** What requests have in the columns `networkCells` asked of, by their ids: null where one has nothing there. */
   cells?: { columns: NetworkColumn[]; of: Record<number, (string | null)[]> };
   /**

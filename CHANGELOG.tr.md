@@ -30,6 +30,7 @@ appdyno 1.8.0'da ajanınız size sormadan çalışır: her adımını görür, i
 - Sorun raporu her cihaza son zamanlarda ne olduğunu da içerir: ne zaman canlıydı, neden durdu, bu Mac ne zaman uyudu.
 - **Ağ penceresi listesini koşullarla daraltır**: bir başlık, bir gövde, yoluyla bir JSON değeri, bir süre ya da boyut; hepsi ya da biri, yakalamanın tamamında. **Koşul Ekle…** (⌥⇧⌘F) **Filtrele**'nin sonundadır, karttaki bir değerde **Koşul Olarak Ekle** vardır, **Kaydet…** de onları bir adla kenar çubuğunda saklar.
 - **Bir başlık ya da JSON değeri Ağ penceresinin listesinde sütun olabilir:** menüsündeki **Sütun Olarak Göster** ya da sütun adlarının menüsündeki **Sütun Ekle…** ile. Yakalamanın gizlediği orada da gizli kalır.
+- **Ağ penceresinin listesi üstündeki bir şerit isteklerin ne zaman geldiğini gösterir**; sorunlular kırmızıdır, yakalamanın tamamını kapsar. Yalnızca o zamanı listelemek için üstünde sürükleyin.
 - `capture_network` `rule` birden çok `rules` alır; o kuralın yerine geçerler.
 - Bir sürüme örnek uygulama da eklenir: `appdyno-shop.apk` ve `appdyno-shop-simulator.zip`. Mac uygulaması ikincisini siz istediğinizde indirir, `APPDYNO_NO_FETCH=1` bunu kapatır.
 

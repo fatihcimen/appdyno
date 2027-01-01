@@ -52,6 +52,8 @@ void MVCheckNetworkScope(void);
 void MVCheckNetworkWhere(void);
 /// A part of the form that stands open over the window, by its name.
 NSView *_Nullable MVNetworkFormPart(NSString *name);
+/// When the requests came, over the list: a stretch of time taken on it.
+void MVCheckNetworkSpread(void);
 /// The columns a person adds: asked, filled, sorted, kept and removed.
 void MVCheckNetworkOwn(void);
 /// The sidebar: its rows and what each chooses; and where it stands, with the bar over the list as it is beside it.

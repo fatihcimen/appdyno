@@ -24,6 +24,8 @@ function counted(counts: Counts, more: Listed[]): Counts {
     graphql: counts.graphql + graphql,
     hosts: { ...counts.hosts },
     endpoints: { ...counts.endpoints },
+    // one from before the list was cleared is in it, and in no stretch of what came since
+    ...(counts.spread && { spread: counts.spread }),
   };
   for (const [name, [n, wrong]] of Object.entries(hosts)) {
     const [had, bad] = out.hosts[name] ?? [0, 0];

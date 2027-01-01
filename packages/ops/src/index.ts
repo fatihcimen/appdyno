@@ -149,6 +149,7 @@ export { bodyOperation, graphqlParts, heardOperations, queryOperation } from './
 export { harFind, type HeldIn } from './network-har-find.js';
 export { captureDetail, type Detail } from './network-detail.js';
 export { captureFind } from './network-live-find.js';
+export { spreadOf, type Spread } from './network-spread.js';
 export { cellOf, cleanConditions, whereLook, type WhereLook } from './network-where.js';
 export { cameAfter, moved } from './network-acts.js';
 export { startOf } from './network-ties.js';

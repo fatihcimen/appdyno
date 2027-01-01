@@ -112,6 +112,7 @@
   _found = @[];
   _matched = _others = nil;
   _counts = nil;
+  [self takeSpread:m];
   [self takePins:m];
   _total = _told.count;
   _latest = 0;

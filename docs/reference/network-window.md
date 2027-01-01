@@ -47,6 +47,8 @@ The list holds the latest 200 requests, and the counts and the search cover all 
 
 The **Timeline** column draws each request as long as it took. Sorted by **Started**, those that ran at once are joined by a line.
 
+Over a list of 20 requests or more, a low line shows when they came, across the whole capture, with problems in red. Drag along it to list only that time, click a bar for its moment, and press Esc to have all of them back. **Hide Request Density**, in the **Network** menu or with a right click on it, puts it away.
+
 **Show as Column**, in the menu of a header or of a value in a body, puts what every request has there in the list, such as `X-Trace` or `$.error.code`, and a click on its name sorts by it. **Add Column…**, in the menu of the column names, adds one by its name.
 
 Colours: red is a problem, amber waits or was slowed, purple came from a rule, blue is a method that writes. What went well has none. A cross after the status says that the answer began and was then cut off: a `200` with one is no good answer.

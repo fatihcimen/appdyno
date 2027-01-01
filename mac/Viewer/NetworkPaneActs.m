@@ -96,6 +96,7 @@ static NSString *const kBodiesKept = @"networkBodies";
   if (item.action == @selector(choiceChosen:)) return [name isEqual:@"networkWay"] ? !_capturing && !_har : self.setsRules && !_har;
   if ([name isEqual:@"networkLayout"]) return [self validateLayout:item];
   if ([name isEqual:@"networkSidebar"]) return [self validateSidebar:item];
+  if ([name isEqual:@"networkSpread"]) return [self validateSpread:item];
   if ([name isEqual:@"networkFold"]) {
     BOOL grouped = _list.grouping != MVNetworkGroupingNone;
     item.title = MVWord(grouped && _list.allClosed ? @"Expand All" : @"Collapse All");

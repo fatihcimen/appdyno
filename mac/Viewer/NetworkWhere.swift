@@ -1,5 +1,5 @@
-// One condition of the Network window's list, as a person reads it and as the parent takes it: a field of a request, how
-// it compares and with what; and the conditions kept on this Mac under a name.
+// One condition of the Network window's list, as a person reads it and as the parent takes it: a field of a request,
+// how it compares and with what; and the conditions kept on this Mac under a name.
 import AppKit
 
 /// How a field's value compares: the word the parent takes it by, the one its form offers, and the sentence of it.
@@ -38,7 +38,9 @@ struct AskedField {
   private static let texts = "has lacks is not starts ends", figures = "over under is not"
   static let all = [
     AskedField(name: "url", words: "Address", comparisons: Comparison.named(texts), looks: "/v1/orders"),
-    AskedField(name: "host", words: "Host", comparisons: Comparison.named("is not has lacks starts ends"), looks: "api.example.com"),
+    AskedField(
+      name: "host", words: "Host", comparisons: Comparison.named("is not has lacks starts ends"),
+      looks: "api.example.com"),
     AskedField(name: "path", words: "Path", comparisons: Comparison.named(texts), looks: "/v1/orders"),
     AskedField(name: "method", words: "Method", comparisons: Comparison.named("is not"), looks: "GET"),
     AskedField(name: "status", words: "Status", comparisons: Comparison.named("is not over under"), looks: "404, 5xx"),
@@ -103,7 +105,10 @@ struct Condition: Equatable {
     let compares = how == "over" || how == "under"
     if field == "status", compares { return reads(value, "^[0-9]{3}$") ? nil : "Write a status, such as 404" }
     if let rule = figureRead[field], !reads(value, rule) {
-      return ["ms": "Write a time, such as 500 ms or 2 s", "bytes": "Write a size, such as 20 KB", "status": "Write a status, such as 404 or 5xx"][field]
+      return [
+        "ms": "Write a time, such as 500 ms or 2 s", "bytes": "Write a size, such as 20 KB",
+        "status": "Write a status, such as 404 or 5xx"
+      ][field]
     }
     return field == "json" && compares && !reads(value, "^-?[0-9][0-9.,]*$") ? "Write a number" : nil
   }
@@ -141,7 +146,8 @@ struct Condition: Equatable {
   static func standing(in narrow: MVNetworkNarrow) -> String? {
     if narrow.conditions.isEmpty { return nil }
     let safe = narrow.safe ?? narrow.conditions
-    return all.first { conditions($0) == safe && ($0["any"] as? Bool ?? false) == (narrow.anyOf && safe.count > 1) }?["name"] as? String
+    let any = narrow.anyOf && safe.count > 1
+    return all.first { conditions($0) == safe && ($0["any"] as? Bool ?? false) == any }?["name"] as? String
   }
 
   /// Under a name that one has, it stands in its place.

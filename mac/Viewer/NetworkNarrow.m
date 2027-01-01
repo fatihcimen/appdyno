@@ -34,12 +34,15 @@ BOOL MVNetworkIsOf(NSString *kind, NSString *_Nullable said, NSString *choice) {
 }
 
 - (NSDictionary<NSString *, id> *)where {
-  if (!_conditions.count) return nil;
-  return _anyOf && _conditions.count > 1 ? @{@"of": _conditions, @"any": @YES} : @{@"of": _conditions};
+  if (!_conditions.count && !_range) return nil;
+  NSMutableDictionary<NSString *, id> *where = [@{@"of": _conditions} mutableCopy];
+  if (_anyOf && _conditions.count > 1) where[@"any"] = @YES;
+  [where addEntriesFromDictionary:_range ?: @{}];
+  return where;
 }
 
 - (NSString *)alone {
-  if (_conditions.count || _mocked || _paused || _kept || _hidden.count || _failed + _chosen.count != 1) return nil;
+  if (self.where || _mocked || _paused || _kept || _hidden.count || _failed + _chosen.count != 1) return nil;
   return _failed ? @"failed" : _chosen.allKeys.firstObject;
 }
 
