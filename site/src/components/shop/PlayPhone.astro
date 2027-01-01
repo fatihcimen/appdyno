@@ -1,44 +1,38 @@
 ---
+import { countOf } from './price.ts';
+import type { Tap, Till } from './till.ts';
 import type { HomeWords } from '../../i18n/home/index.ts';
-import { CATALOG, DELIVER, DISCOUNTS, priceOf } from '../../shop.ts';
-import Bag from './Bag.astro';
-import Cups from './Cups.astro';
-import Till from './Till.astro';
+import { CATALOG, DELIVER, priceOf } from '../../shop.ts';
 import { APPS, SHOP_ICON } from './icons.ts';
 import Sign from './Sign.astro';
 
 interface Props {
-  shop: HomeWords['shop'];
+  clock: HomeWords['clock'];
+  /** The screen it shows before a script takes over, and where the finger is on it. */
+  till: Till;
+  pressed: Tap | undefined;
 }
-const { shop } = Astro.props;
+const { clock, till, pressed } = Astro.props;
+const count = countOf(till.cart);
+const hides = (screen: Till['screen']) => till.screen !== screen;
+/** Marks the button the finger is on. */
+const down = (on: Tap['on']) => (pressed?.on === on ? { 'data-down': '' } : {});
 // the app's own words are English in either language, as the app is
-const goods = CATALOG;
 ---
 
-{/* The shop example as a visitor can play it: its screens as its source lays them out, the bags they buy on the counter, and a till that adds the cart up and prints a slip of what to try and what came of it. `till.ts` is its mind. */}
-<div class="play" data-play data-shop={JSON.stringify({ goods, discounts: DISCOUNTS })} data-slips={JSON.stringify(shop.slips)}>
-  <div class="desk">
-    <div class="slip" data-slip>
-      <p class="said-big" data-slip-title>{shop.slips.start[0]}</p>
-      <p data-slip-text>{shop.slips.start[1]}</p>
-      <a class="watch" href="#agent" data-slip-watch hidden>{shop.watch}</a>
-      <span class="said" role="status" data-slip-status></span>
-    </div>
-    <div class="scenery" aria-hidden="true"><Till due={priceOf(0)} /></div>
-  </div>
-
-  <div class="stand" data-perch>
+{/* The shop example's phone: every screen of it, as its source lays them out, and one of them shown. `till.ts` is its mind. */}
+<div class="stand" data-perch>
   <slot />
-  <div class="phone" role="group" aria-label={shop.name}>
-    <div class="glass" data-screen="catalog" lang="en">
+  <div class="phone" role="group" aria-label={clock.phone}>
+    <div class="glass" data-screen={till.screen} lang="en">
       <div class="bar" aria-hidden="true"><span>9:41</span><span class="island"></span><span class="battery"></span></div>
 
-      <div class="screen" data-is="catalog" tabindex="-1">
-        <p class="tool"><span></span><button type="button" data-on="cart">Cart (<span data-count>0</span>)</button></p>
+      <div class="screen" data-is="catalog" tabindex="-1" hidden={hides('catalog')}>
+        <p class="tool"><span></span><button type="button" data-on="cart">Cart (<span data-say="count">{count}</span>)</button></p>
         <p class="title">Shop</p>
         <ul class="rows">
           {
-            goods.map(({ name, cents }, id) => (
+            CATALOG.map(({ name, cents }, id) => (
               <li>
                 <button type="button" data-on="product" data-id={id}>
                   <span>{name}</span>
@@ -50,21 +44,21 @@ const goods = CATALOG;
         </ul>
       </div>
 
-      <div class="screen" data-is="product" tabindex="-1" hidden>
+      <div class="screen" data-is="product" tabindex="-1" hidden={hides('product')}>
         <p class="tool">
-          <button type="button" class="back" data-on="back" aria-label={shop.back}></button>
-          <button type="button" data-on="cart">Cart (<span data-count>0</span>)</button>
+          <button type="button" class="back" data-on="back" aria-label={clock.back}></button>
+          <button type="button" data-on="cart">Cart (<span data-say="count">{count}</span>)</button>
         </p>
-        <p class="title" data-name></p>
+        <p class="title" data-say="name"></p>
         <div class="center">
-          <p class="price" data-price></p>
+          <p class="price" data-say="price"></p>
           <button type="button" class="buy" data-on="add">Add to cart</button>
-          <p class="dim">In your cart: <span data-mine>0</span></p>
+          <p class="dim">In your cart: <span data-say="mine">0</span></p>
         </div>
       </div>
 
-      <div class="screen" data-is="cart" tabindex="-1" hidden>
-        <p class="tool"><button type="button" class="back" data-on="back" aria-label={shop.back}></button><span></span></p>
+      <div class="screen" data-is="cart" tabindex="-1" hidden={hides('cart')}>
+        <p class="tool"><button type="button" class="back" data-on="back" aria-label={clock.back}></button><span></span></p>
         <p class="title">Cart</p>
         <ul class="rows" data-lines></ul>
         <ul class="rows">
@@ -72,21 +66,21 @@ const goods = CATALOG;
         </ul>
       </div>
 
-      <div class="screen" data-is="checkout" tabindex="-1" hidden>
-        <p class="tool"><button type="button" class="back" data-on="back" aria-label={shop.back}></button><span></span></p>
+      <div class="screen" data-is="checkout" tabindex="-1" hidden={hides('checkout')}>
+        <p class="tool"><button type="button" class="back" data-on="back" aria-label={clock.back}></button><span></span></p>
         <p class="title">Checkout</p>
         <p class="group">Deliver to</p>
         <ul class="rows still">{DELIVER.map((line) => <li>{line}</li>)}</ul>
         <ul class="rows">
-          <li><button type="button" class="link plain" data-on="place"><span>Place order</span></button></li>
-          <li class="done" data-placed tabindex="-1" hidden></li>
+          <li><button type="button" class="link plain" data-on="place" {...down('place')}><span>Place order</span></button></li>
+          <li class="done" data-say="placed" tabindex="-1" hidden></li>
         </ul>
       </div>
 
-      <div class="screen home" data-is="dead" tabindex="-1" hidden>
+      <div class="screen home" data-is="dead" tabindex="-1" hidden={hides('dead')}>
         <div class="icons">
           {APPS.map((app) => <Sign {...app} />)}
-          <button type="button" class="app" data-on="open" aria-label={shop.open}>
+          <button type="button" class="app" data-on="open" aria-label={clock.open}>
             <span class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={SHOP_ICON}></path></svg></span>
             <span class="name">Shop</span>
           </button>
@@ -94,33 +88,18 @@ const goods = CATALOG;
       </div>
     </div>
   </div>
-  </div>
-
-  <div class="bags" aria-hidden="true">{[0, 1, 2].map((n) => <Bag n={n} />)}</div>
-  <div class="spare" aria-hidden="true"><Cups /></div>
 </div>
-<script>
-  import './play.client.ts';
-</script>
 
 <style>
-  .play {
-    --w: clamp(232px, 36vh, 300px);
-    position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) var(--w) minmax(84px, 0.4fr);
-    align-items: end;
-    gap: var(--s-4);
-  }
-  /* the phone's place, whose top edge the dragon stands on */
+  /* the phone's place, whose top edge the dragon stands on. The phone's foot is behind the clock it stands in */
   .stand {
     position: relative;
   }
   .phone {
     width: var(--w);
-    aspect-ratio: 300 / 610;
-    padding: 9px;
-    border-radius: 46px;
+    height: var(--h);
+    padding: 9px 9px 0;
+    border-radius: 46px 46px 0 0;
     background: #12142b;
     box-shadow:
       inset 0 0 0 2px #4a4f78,
@@ -129,8 +108,9 @@ const goods = CATALOG;
   .glass {
     position: relative;
     height: 100%;
-    overflow: hidden;
-    border-radius: 37px;
+    overflow: hidden auto;
+    scrollbar-width: none;
+    border-radius: 37px 37px 0 0;
     background: var(--app);
     color: var(--app-ink);
     font: 400 14px / 1.35 var(--f-ui);
@@ -299,6 +279,24 @@ const goods = CATALOG;
     outline-offset: 2px;
     border-radius: 999px;
   }
+  /* where the finger was at the moment shown */
+  .phone :global([data-down]) {
+    position: relative;
+    z-index: 1;
+  }
+  .phone :global([data-down])::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 46px;
+    height: 46px;
+    margin: -23px;
+    border: 3px solid var(--tap);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--tap) 28%, transparent);
+    pointer-events: none;
+  }
   .home {
     position: absolute;
     inset: 0;
@@ -336,170 +334,5 @@ const goods = CATALOG;
   .name {
     font-size: 11px;
     text-align: center;
-  }
-
-  /* the till beside the phone, and the slip it prints: what to try, then what came of it */
-  .desk {
-    display: grid;
-    justify-self: end;
-    width: 100%;
-    max-width: 216px;
-  }
-  .slip {
-    position: relative;
-    z-index: 1;
-    /* its foot is in the till's slot, a tenth of the way down it */
-    margin: 0 9% -9.5%;
-    display: grid;
-    gap: var(--s-2);
-    padding: var(--s-5) var(--s-3) var(--s-5);
-    background: var(--slip);
-    color: var(--slip-ink-2);
-    font-size: 0.9375rem;
-    line-height: 1.45;
-    /* its head is torn off the slip before it */
-    --tooth: 10px;
-    mask:
-      conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50% 0 / var(--tooth) 51% repeat-x,
-      linear-gradient(#000 0 0) bottom / 100% calc(100% - var(--tooth) / 2) no-repeat;
-  }
-  .said-big {
-    font: 800 1.625rem / 1.1 var(--f-display);
-    letter-spacing: -0.02em;
-    color: var(--slip-ink);
-  }
-  .watch {
-    min-height: 44px;
-    align-content: center;
-    color: var(--slip-link);
-    font-weight: 700;
-  }
-  .slip :focus-visible {
-    outline-color: var(--slip-link);
-  }
-
-  .spare {
-    position: absolute;
-    right: -30px;
-    bottom: 0;
-    width: 62px;
-  }
-  .bags {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex-direction: column-reverse;
-    align-items: center;
-    margin-left: calc(-1 * var(--s-2));
-  }
-  .bags :global(.bag) {
-    width: 78px;
-    height: auto;
-    margin-top: -14px;
-  }
-  .bags :global(.bag:nth-child(2)) {
-    translate: 6px 0;
-    rotate: 3deg;
-  }
-  .bags :global(.bag:nth-child(3)) {
-    translate: -4px 0;
-    rotate: -4deg;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .slip[data-new] {
-      animation: print 620ms cubic-bezier(0.3, 0.7, 0.3, 1);
-    }
-    .bags :global(.bag:not([hidden])) {
-      animation: drop 460ms cubic-bezier(0.2, 0.9, 0.3, 1);
-    }
-    .play[data-fell] .bags :global(.bag) {
-      animation: fall 700ms cubic-bezier(0.5, 0, 0.8, 0.6) forwards;
-    }
-    .play[data-fell] .bags :global(.bag:nth-child(2)) {
-      --to: 70px;
-      animation-delay: 60ms;
-    }
-    .play[data-fell] .bags :global(.bag:nth-child(3)) {
-      --to: -50px;
-      animation-delay: 120ms;
-    }
-  }
-  /* it comes up out of the slot: what is still under the slot is not seen */
-  @keyframes print {
-    from {
-      translate: 0 100%;
-      clip-path: inset(0 0 100% 0);
-    }
-    to {
-      clip-path: inset(0);
-    }
-  }
-  @keyframes drop {
-    from {
-      translate: 0 -160px;
-      rotate: -12deg;
-    }
-  }
-  @keyframes fall {
-    to {
-      translate: var(--to, 30px) 220px;
-      rotate: 95deg;
-      opacity: 0;
-    }
-  }
-  @media (max-width: 1080px) {
-    .play {
-      grid-template-columns: minmax(0, 1fr) var(--w);
-    }
-    /* no room beside the phone: the bags stand before it, and the cups are put away */
-    .bags {
-      position: absolute;
-      right: -14px;
-      bottom: 0;
-    }
-    .bags :global(.bag) {
-      width: 60px;
-    }
-    .spare {
-      display: none;
-    }
-  }
-  /* a phone's page: the slip over the phone, so what to try is in the first screen, and the phone cut at the counter */
-  @media (max-width: 560px) {
-    .play {
-      grid-template-columns: minmax(0, 1fr);
-      justify-items: center;
-      gap: calc(var(--mascot) + var(--s-3));
-      --w: min(290px, 78vw);
-    }
-    .phone {
-      aspect-ratio: 300 / 500;
-      min-height: 492px;
-      padding-bottom: 0;
-      border-radius: 46px 46px 0 0;
-    }
-    .glass {
-      border-radius: 37px 37px 0 0;
-    }
-    .desk {
-      max-width: none;
-    }
-    .slip {
-      margin: 0;
-      min-height: 6.5rem;
-      padding: var(--s-5) var(--s-4) var(--s-4);
-    }
-    .scenery {
-      display: none;
-    }
-    .said-big {
-      font-size: 1.375rem;
-    }
-    .bags {
-      right: -6px;
-    }
-    .bags :global(.bag) {
-      width: 54px;
-    }
   }
 </style>

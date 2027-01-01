@@ -27,7 +27,7 @@ const auditFirst = () => {
 export const materialOf = (lang: Lang): Material => ({
   recorded: RECORDED,
   died: DIED,
-  cause: home[lang].loop.cause,
+  cause: home[lang].both.cause,
   fix: home[lang].keep.fix,
   flow: FLOW,
   replay: REPLAY,

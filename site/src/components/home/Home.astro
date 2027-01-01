@@ -5,15 +5,15 @@ import { words } from '../../i18n/index.ts';
 import { home } from '../../i18n/home/index.ts';
 import Page from '../../layouts/Page.astro';
 import { NPM, REPO, SITE, pathIn, shareImageOf, type Lang } from '../../site.ts';
+import Clock from '../clock/Clock.astro';
 import Mascot from '../mascot/Mascot.astro';
-import Agent from './Agent.astro';
 import Asks from './Asks.astro';
+import Both from './Both.astro';
 import Close from './Close.astro';
 import Devices from './Devices.astro';
 import Faq from './Faq.astro';
-import Hero from './Hero.astro';
 import Keep from './Keep.astro';
-import MacBand from './MacBand.astro';
+import Network from './Network.astro';
 import Trust from './Trust.astro';
 
 interface Props {
@@ -69,17 +69,14 @@ const jsonLd = [
   path="/"
   jsonLd={jsonLd}
   mascot>
-  <Hero lang={lang} t={t} h={h} />
-  <Agent lang={lang} t={t} h={h} />
+  <Clock lang={lang} t={t} h={h} />
+  <Both lang={lang} h={h} />
+  <Network lang={lang} h={h} />
   <Keep lang={lang} t={t} h={h} />
   <Asks lang={lang} t={t} h={h} />
-  <MacBand lang={lang} h={h} />
   <Devices lang={lang} h={h} />
   <Trust lang={lang} h={h} />
   <Faq h={h} />
   <Close lang={lang} t={t} h={h} />
   <Mascot t={t} slot="after" />
 </Page>
-<script>
-  import './home.client.ts';
-</script>

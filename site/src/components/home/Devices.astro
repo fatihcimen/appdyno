@@ -1,5 +1,6 @@
 ---
 import type { HomeWords } from '../../i18n/home/index.ts';
+import { HEADINGS, inline, readmeTable } from '../../repo.ts';
 import { pathIn, type Lang } from '../../site.ts';
 import Device from '../shop/Device.astro';
 
@@ -11,10 +12,21 @@ const { lang, h } = Astro.props;
 const { devices: d } = h;
 /** The drawing of each kind, in the shelf's order. */
 const KINDS = [0, 1, 2, 3] as const;
+// two calls of the README's speed table, reading the screen and a tap by what it says, in its own order of devices
+const speed = readmeTable(lang, HEADINGS.speed[lang]);
+/** Where each kind's times are in that table. */
+const COLUMN = [1, 3, 2, 4];
+const timesOf = (kind: number) => [
+  [d.read, speed.rows[0]?.[COLUMN[kind] ?? 1] ?? ''],
+  [d.tap, speed.rows[2]?.[COLUMN[kind] ?? 1] ?? ''],
+];
+/** A time as its length, of the longest there is. */
+const ms = (time: string) => Number(time.replace(/\D/g, ''));
+const most = Math.max(...KINDS.flatMap((kind) => timesOf(kind).map(([, time = '']) => ms(time))));
 ---
 
-{/* Where it runs: the four kinds of device on one shelf, each with the same app on it, what it needs and its guide, and the limits in the same place. */}
-<section class="section devices" id="devices">
+{/* Where it runs: the four kinds of device on one shelf, each with the same app on it, what it needs, its guide and how long a call takes there, and the limits in the same place. */}
+<section class="devices" id="devices">
   <div class="wrap">
     <div class="head">
       <h2 data-perch>{d.title}</h2>
@@ -29,10 +41,19 @@ const KINDS = [0, 1, 2, 3] as const;
               <b>{name}</b>
             </a>
             <span>{needs}</span>
+            <dl>
+              {timesOf(i).map(([said, time = '']) => (
+                <div style={`--part:${((ms(time) / most) * 100).toFixed(1)}%`}>
+                  <dt>{said}</dt>
+                  <dd>{time}</dd>
+                </div>
+              ))}
+            </dl>
           </li>
         ))
       }
     </ul>
+    <p class="provenance"><span set:html={inline(speed.before)} /> <a href={pathIn(lang, '/benchmarks/')}>{d.benchmarks}</a></p>
     <div class="foot">
       <p>{d.versions} {d.linux}</p>
       <div>
@@ -48,6 +69,12 @@ const KINDS = [0, 1, 2, 3] as const;
 </section>
 
 <style>
+  .devices {
+    padding-block: var(--section);
+  }
+  .head {
+    margin-bottom: var(--s-6);
+  }
   /* one plank, a piece of it under each device, and each one's name stuck to its front */
   .shelf {
     display: grid;
@@ -60,13 +87,51 @@ const KINDS = [0, 1, 2, 3] as const;
   /* the planks of a row in one line, however many lines a name takes */
   .shelf li {
     display: grid;
-    grid-row: span 2;
+    grid-row: span 3;
     grid-template-rows: subgrid;
     row-gap: var(--s-3);
     color: var(--ink-2);
   }
   .shelf li > span {
     padding-right: var(--s-6);
+  }
+  /* how long a call takes there, as a length: the longest of the eight is the whole of it */
+  .shelf dl {
+    display: grid;
+    gap: var(--s-2);
+    align-content: start;
+    margin: var(--s-2) var(--s-6) 0 0;
+    font-size: var(--t-small);
+  }
+  .shelf dl div {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s-2);
+    padding-bottom: 10px;
+  }
+  .shelf dl div::before,
+  .shelf dl div::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--line);
+  }
+  .shelf dl div::after {
+    right: auto;
+    width: max(4px, var(--part));
+    background: var(--action);
+  }
+  .shelf dd {
+    margin: 0;
+    color: var(--ink);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .devices .provenance {
+    margin-top: var(--s-5);
   }
   .shelf a {
     --device: min(200px, 82%);

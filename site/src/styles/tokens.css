@@ -61,6 +61,15 @@
   --shop-link: light-dark(#1f37b8, #ffcc3f);
   --counter: light-dark(#12163a, #0a0c1a);
   --counter-ink: #d6daf5;
+  /* the clock on the counter, in the app's own hues: whose mark it is, a request, a line of the log, and a crash */
+  --tap: #c29bff;
+  --by-agent: #c29bff;
+  --by-you: #ffcc3f;
+  --asked: #5fd0f7;
+  --logged: #c6cad6;
+  --broke: #ff6b5e;
+  --on-mark: #12163a;
+  --rail: light-dark(#262c5c, #1c2145);
   /* a band of the page that is dark in either look, as the Mac app's */
   --night: #12163a;
   /* paper: a slip, a receipt, a page of a test */
@@ -70,6 +79,9 @@
   --slip-ink: #12163a;
   --slip-ink-2: #3b3f63;
   --slip-link: #2745d2;
+  --slip-agent: #6a32c8;
+  --slip-you: #2447e0;
+  --slip-bad: #a8180f;
 
   /* the shop example's phone is light under either look, as the app is */
   --app: #f2f2f7;

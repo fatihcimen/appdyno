@@ -7,16 +7,17 @@ interface Props {
 const { faq } = Astro.props.h;
 ---
 
-<section class="section faq" id="faq">
-  <div class="wrap grid">
+{/* Every answer open, in columns: nothing to press before it can be read. */}
+<section class="faq" id="faq">
+  <div class="wrap">
     <h2>{faq.title}</h2>
-    <div>
+    <div class="all">
       {
         faq.items.map((item) => (
-          <details>
-            <summary>{item.q}</summary>
+          <div>
+            <h3>{item.q}</h3>
             <p>{item.a}</p>
-          </details>
+          </div>
         ))
       }
     </div>
@@ -24,29 +25,27 @@ const { faq } = Astro.props.h;
 </section>
 
 <style>
-  .grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-    gap: var(--s-6);
+  .faq {
+    padding-block: var(--section);
   }
-  details {
-    border-top: 1px solid var(--line);
+  h2 {
+    margin-bottom: var(--s-6);
   }
-  details:last-child {
-    border-bottom: 1px solid var(--line);
+  .all {
+    columns: 3 20rem;
+    column-gap: var(--s-7);
   }
-  summary {
-    padding-block: var(--s-4);
-    font-weight: 600;
+  .all div {
+    break-inside: avoid;
+    padding-bottom: var(--s-6);
   }
-  details p {
-    padding-bottom: var(--s-4);
+  h3 {
+    margin-bottom: var(--s-2);
+  }
+  .all p {
     color: var(--ink-2);
-    max-width: var(--w-text);
-  }
-  @media (max-width: 760px) {
-    .grid {
-      grid-template-columns: minmax(0, 1fr);
-    }
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    overflow-wrap: break-word;
   }
 </style>

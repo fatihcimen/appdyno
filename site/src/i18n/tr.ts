@@ -11,9 +11,9 @@ export const tr: Words = {
   },
   share: {
     landing: {
-      title: 'Yapay zekâ ajanınıza bir telefon verin.',
-      said: 'iOS ya da Android uygulamanızı adım adım gezsin, neyin neden bozulduğunu göstersin.',
-      alt: 'Sarı duvarın önünde bir kahve dükkânının tezgâhı: appdyno ejderhası, alışveriş örneğinin listesini gösteren bir telefonun üstünde duruyor; yanındaki yazarkasanın fişinde “Hadi, bozun” yazıyor',
+      title: 'Uygulamayı bozan dokunuşa geri dönün.',
+      said: 'Uygulamanızın bütün dokunuşları, istekleri ve log’u tek bir zaman çizgisinde.',
+      alt: 'Kahve dükkânı örneğinin ödeme ekranını gösteren bir telefon zaman çizgisinin üstünde duruyor: altında ajanın dokunuşları, istekler ve log tek bir çizgide, yanında adımları sıralayan bir fiş, telefonun tepesinde appdyno ejderhası var',
     },
     guides: {
       title: 'Rehberler',

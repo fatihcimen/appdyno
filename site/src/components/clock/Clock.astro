@@ -1,0 +1,297 @@
+---
+import { getImage } from 'astro:assets';
+import dyno from '../../assets/dyno.webp';
+import { withClients } from '../../clients.ts';
+import type { Words } from '../../i18n/index.ts';
+import type { HomeWords } from '../../i18n/home/index.ts';
+import { CATALOG, DISCOUNTS, RECORDED, callsOf } from '../../shop.ts';
+import { INSTALL, MAC_APP, type Lang } from '../../site.ts';
+import Bag from '../shop/Bag.astro';
+import PlayPhone from '../shop/PlayPhone.astro';
+import Install from '../site/Install.astro';
+import Line from './Line.astro';
+import Slip from './Slip.astro';
+import { recorded, tapFor } from './hand.ts';
+import { momentAt } from './run.ts';
+
+interface Props {
+  lang: Lang;
+  t: Words;
+  h: HomeWords;
+}
+const { lang, t, h } = Astro.props;
+const { clock } = h;
+const still = await getImage({ src: dyno, format: 'webp', width: 240 });
+const shop = { goods: CATALOG, discounts: DISCOUNTS };
+const run = recorded(
+  shop,
+  callsOf(RECORDED).map(([name, ms]) => [name ? tapFor(shop, name) : null, ms]),
+);
+// the page opens on the tap that took the app down
+const now = run.at(-1)?.t ?? 0;
+const { till, pressed } = momentAt(run, now);
+const bags = till.cart[0] ?? 0;
+const { tapped, died, noRequest, quiet, slips, take, live, play, pause } = clock;
+const log = RECORDED.died.split(' · ').at(-1);
+const given = { shop, run, log, words: { you: clock.who.you, tapped, died, noRequest, quiet, slips, take, live, play, pause } };
+---
+
+{/* What appdyno is, shown by its own idea: a phone that stands on a clock. Dragging the moment turns the phone, the request and the log back together, and a visitor who takes the phone puts their own taps on the same clock. */}
+<section class="hero" id="shop" data-clock aria-label={clock.name}>
+  <div class="copy">
+    <h1>{h.hero.title}</h1>
+    <p class="sub">{h.hero.sub}</p>
+  </div>
+  <div class="stage">
+    <PlayPhone clock={clock} till={till} pressed={pressed}>
+      <img
+        class="mascot-still"
+        src={still.src}
+        width={still.attributes.width}
+        height={still.attributes.height}
+        alt={t.mascot.picture}
+        fetchpriority="high"
+        decoding="async"
+      />
+    </PlayPhone>
+    <div class="bags" aria-hidden="true">{[0, 1, 2].map((n) => <Bag n={n} out={n >= bags} />)}</div>
+  </div>
+  <div class="paper"><Slip clock={clock} run={run} now={now} /></div>
+  <div class="foot"><Line clock={clock} run={run} now={now} /></div>
+  <p class="source">{clock.source}</p>
+  <div class="get">
+    <p class="route">{withClients(lang, h.hero.route)}</p>
+    <Install t={t} command={INSTALL} />
+    <p class="needs">{h.hero.needs}</p>
+    <p class="mac">
+      <a href={MAC_APP}>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m0 0-4-4m4 4 4-4M4 16h12"></path></svg>
+        {h.hero.mac}
+      </a>
+      <span class="needs">{h.hero.macNeeds}</span>
+    </p>
+  </div>
+  <script type="application/json" is:inline data-given set:html={JSON.stringify(given).replaceAll('<', '\\u003c')} />
+</section>
+<script>
+  import './clock.client.ts';
+</script>
+
+<style>
+  .hero {
+    --gap: 24px;
+    --w: 292px;
+    --h: clamp(430px, 100svh - 440px, 560px);
+    display: grid;
+    grid-template-columns:
+      minmax(calc(var(--gutter) - var(--gap)), 1fr) minmax(0, 462px) calc(var(--w) + 76px)
+      minmax(0, 322px) minmax(calc(var(--gutter) - var(--gap)), 1fr);
+    grid-template-areas: '. copy stage paper .' '. get stage paper .' 'foot foot foot foot foot' '. from from from .';
+    grid-template-rows: auto 1fr auto auto;
+    column-gap: var(--gap);
+    overflow: clip;
+    background: var(--shop);
+    color: var(--shop-ink);
+  }
+  .copy {
+    grid-area: copy;
+    display: grid;
+    gap: var(--s-4);
+    align-content: start;
+    padding-top: clamp(24px, 5svh, 64px);
+  }
+  h1 {
+    font-size: clamp(2.5rem, 1.2rem + 3.4vw, 3.875rem);
+  }
+  /* its first word is the longest, and it still takes three lines beside the phone */
+  h1:lang(tr) {
+    font-size: clamp(2.25rem, 1.2rem + 2.6vw, 3.3rem);
+  }
+  .sub {
+    font-size: var(--t-lede);
+    line-height: 1.45;
+    color: var(--shop-ink-2);
+  }
+  .stage {
+    grid-area: stage;
+    position: relative;
+    align-self: end;
+    padding-top: calc(var(--mascot) * 1.15);
+  }
+  .bags {
+    position: absolute;
+    right: -4px;
+    bottom: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+  }
+  .bags :global(.bag) {
+    width: 78px;
+    height: auto;
+    margin-top: -14px;
+  }
+  .bags :global(.bag:nth-child(2)) {
+    translate: 6px 0;
+    rotate: 3deg;
+  }
+  .bags :global(.bag:nth-child(3)) {
+    translate: -4px 0;
+    rotate: -4deg;
+  }
+  .paper {
+    grid-area: paper;
+    align-self: end;
+  }
+  .foot {
+    grid-area: foot;
+    /* over the phone's cut foot */
+    position: relative;
+    z-index: 2;
+    min-width: 0;
+  }
+  .source {
+    grid-area: from;
+    max-width: 66rem;
+    padding-block: var(--s-3);
+    color: var(--shop-ink-2);
+    font-size: 0.75rem;
+    line-height: 1.5;
+  }
+  .get {
+    grid-area: get;
+    display: grid;
+    gap: var(--s-2);
+    align-content: start;
+    padding-block: var(--s-4);
+    --focus: var(--shop-link);
+  }
+  .route {
+    font-weight: 700;
+  }
+  .needs {
+    color: var(--shop-ink-2);
+    font-size: var(--t-small);
+    line-height: 1.45;
+  }
+  .mac {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--s-4);
+  }
+  .mac a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    min-height: 44px;
+    color: var(--shop-ink);
+    font-weight: 700;
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  }
+  .mac a:hover {
+    text-decoration-color: currentColor;
+  }
+  .mac svg {
+    width: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .hero[data-moving] .bags :global(.bag:not([hidden])) {
+      animation: drop 460ms cubic-bezier(0.2, 0.9, 0.3, 1);
+    }
+    .hero[data-fell] .bags :global(.bag) {
+      animation: fall 700ms cubic-bezier(0.5, 0, 0.8, 0.6) forwards;
+    }
+    .hero[data-fell] .bags :global(.bag:nth-child(2)) {
+      --to: 70px;
+      animation-delay: 60ms;
+    }
+    .hero[data-fell] .bags :global(.bag:nth-child(3)) {
+      --to: -50px;
+      animation-delay: 120ms;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero[data-fell] .bags {
+      visibility: hidden;
+    }
+  }
+  @keyframes drop {
+    from {
+      translate: 0 -160px;
+      rotate: -12deg;
+    }
+  }
+  @keyframes fall {
+    to {
+      translate: var(--to, 30px) 220px;
+      rotate: 95deg;
+      opacity: 0;
+    }
+  }
+  /* no room for three beside each other: the words over the phone and its slip, the command under the clock */
+  @media (max-width: 1080px) {
+    .hero {
+      --h: 470px;
+      grid-template-columns:
+        calc(var(--gutter) - var(--gap)) calc(var(--w) + 76px) minmax(0, 1fr)
+        calc(var(--gutter) - var(--gap));
+      grid-template-areas: '. copy copy .' '. stage paper .' 'foot foot foot foot' '. from from .' '. get get .';
+      grid-template-rows: none;
+    }
+    .copy {
+      padding-top: var(--s-6);
+    }
+    .stage {
+      margin-top: var(--s-4);
+    }
+    .get {
+      max-width: 34rem;
+      padding-block: var(--s-6) var(--s-7);
+    }
+  }
+  @media (max-width: 700px) {
+    .hero {
+      --w: min(292px, 78vw);
+      --h: 356px;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'copy' 'stage' 'foot' 'paper' 'from' 'get';
+    }
+    .copy,
+    .get,
+    .source,
+    .paper {
+      padding-inline: max(var(--gutter), env(safe-area-inset-left, 0px));
+    }
+    .copy {
+      gap: var(--s-3);
+      padding-top: var(--s-5);
+    }
+    .sub {
+      font-size: 1rem;
+    }
+    .stage {
+      justify-self: center;
+      margin-top: var(--s-2);
+    }
+    .bags {
+      right: -22px;
+    }
+    .bags :global(.bag) {
+      width: 58px;
+    }
+    /* the slip hangs from the clock here */
+    .paper {
+      margin-top: -5px;
+    }
+    .get {
+      max-width: none;
+    }
+  }
+</style>

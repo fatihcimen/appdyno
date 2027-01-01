@@ -29,6 +29,10 @@ export const RECORDED: { calls: Call[]; died: string } = {
   died: 'APP_NOT_RUNNING: the app died: EXC_BREAKPOINT SIGTRAP Trace/BPT trap: 5 · Fatal error: Index out of range',
 };
 
+/** The run's calls as the clock takes them: what each tapped, in the screen's own words, or '' where it read, and its time. */
+export const callsOf = ({ calls }: typeof RECORDED) =>
+  calls.map(({ args, ms }) => [/"text":"([^"]+)"/.exec(args)?.[1] ?? '', ms] as const);
+
 /** The first fenced block of a kind in a Markdown text, as its lines. */
 export const blockIn = (text: string, kind: string) => {
   const found = new RegExp('```' + kind + '\\n([^]*?)\\n```').exec(text)?.[1];

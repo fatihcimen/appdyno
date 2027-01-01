@@ -11,9 +11,9 @@ export const en = {
   // a share's image for each part of the site: the lines on it, and what it shows
   share: {
     landing: {
-      title: 'Give your AI agent a phone.',
-      said: 'It taps through your iOS or Android app and shows you what broke, and why.',
-      alt: 'A coffee shop’s counter on a yellow wall: the appdyno dragon stands on a phone with the shop example’s list, beside a till whose slip says to go on and break it',
+      title: 'Go back to the tap that broke it.',
+      said: 'Every tap, request and log line of your app, on one clock.',
+      alt: 'A phone with the coffee shop example’s checkout stands on a clock: under it the agent’s taps, the requests and the log lie on one line of time, a slip beside it lists the steps, and the appdyno dragon is on the phone',
     },
     guides: {
       title: 'Guides',

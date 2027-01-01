@@ -1,0 +1,170 @@
+---
+import type { HomeWords } from '../../i18n/home/index.ts';
+import { clockOf, endOf, momentAt, type Run } from './run.ts';
+
+interface Props {
+  clock: HomeWords['clock'];
+  run: Run;
+  /** The moment shown before a script takes over. */
+  now: number;
+}
+const { clock, run, now } = Astro.props;
+const { index } = momentAt(run, now);
+---
+
+{/* The slip the clock prints: every step with the second it began, a press on one goes there, and under them what was sent and logged at the moment shown. */}
+<div class="slip">
+  <div class="tip">
+    <p class="big" data-say="tip">{clock.slips.past[0]}</p>
+    <p data-say="more">{clock.slips.past[1]}</p>
+  </div>
+  <ol data-steps>
+    {
+      run.map((step, i) => (
+        <li>
+          <button type="button" data-at={step.t} data-who={step.who} aria-current={i === index ? 'step' : undefined}>
+            <span class="said">{clock.who[step.who]}: </span>
+            <span>{step.name ? clock.tapped.replace('{name}', step.name) : clock.read}</span>
+            <time>{clockOf(step.t)}</time>
+          </button>
+        </li>
+      ))
+    }
+    <li>
+      <button type="button" data-at={endOf(run)} data-who="crash">
+        <span>{clock.died}</span>
+        <time>{clockOf(endOf(run))}</time>
+      </button>
+    </li>
+  </ol>
+  <dl>
+    <dt>{clock.request}</dt>
+    <dd data-say="request">{clock.noRequest}</dd>
+    <dt>{clock.log}</dt>
+    <dd data-say="log">{clock.quiet}</dd>
+  </dl>
+  <p class="said" role="status" data-say="status"></p>
+</div>
+
+<style>
+  .slip {
+    position: relative;
+    display: grid;
+    gap: var(--s-3);
+    padding: var(--s-5) var(--s-3) var(--s-4);
+    background: var(--slip);
+    color: var(--slip-ink-2);
+    font-size: var(--t-small);
+    line-height: 1.4;
+    /* its head is torn off the slip before it */
+    --tooth: 10px;
+    mask:
+      conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50% 0 / var(--tooth) 51% repeat-x,
+      linear-gradient(#000 0 0) bottom / 100% calc(100% - var(--tooth) / 2) no-repeat;
+    --focus: var(--slip-link);
+  }
+  .tip {
+    display: grid;
+    gap: var(--s-1);
+    min-height: 74px;
+    padding-inline: var(--s-2);
+  }
+  .big {
+    font: 800 1.5rem / 1.1 var(--f-display);
+    letter-spacing: -0.02em;
+    color: var(--slip-ink);
+  }
+  ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 272px;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    border-block: 1px dashed color-mix(in srgb, var(--slip-ink) 35%, transparent);
+  }
+  button,
+  ol :global(button) {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    width: 100%;
+    min-height: 30px;
+    padding: 0 var(--s-2);
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--slip-ink);
+    font: 500 var(--t-small) / 1.3 var(--f-ui);
+    text-align: left;
+    cursor: pointer;
+  }
+  /* whose step it is, as its mark on the clock */
+  ol :global(button)::before {
+    content: '';
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+    background: var(--slip-agent);
+  }
+  ol :global(button[data-who='you'])::before {
+    border-radius: 50%;
+    background: var(--slip-you);
+  }
+  ol :global(button[data-who='crash']) {
+    color: var(--slip-bad);
+    font-weight: 700;
+  }
+  ol :global(button[data-who='crash'])::before {
+    background: var(--slip-bad);
+    rotate: 45deg;
+  }
+  ol :global(time) {
+    margin-left: auto;
+    font: 400 var(--t-micro) / 1 var(--f-mono);
+    color: var(--slip-ink-2);
+  }
+  ol :global(button:hover) {
+    background: color-mix(in srgb, var(--slip-ink) 8%, transparent);
+  }
+  ol :global(button[aria-current]) {
+    background: var(--slip-ink);
+    color: #fff;
+  }
+  ol :global(button[aria-current])::before {
+    outline: 2px solid #fff;
+  }
+  ol :global(button[aria-current] time) {
+    color: #fff;
+  }
+  ol :global(button:focus-visible) {
+    outline-offset: -2px;
+  }
+  dl {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--s-1) var(--s-3);
+    margin: 0;
+    padding-inline: var(--s-2);
+  }
+  dd {
+    margin: 0;
+    color: var(--slip-ink);
+    font: 500 var(--t-micro) / 1.55 var(--f-mono);
+    overflow-wrap: anywhere;
+  }
+  /* room for the crash's own line, so the slip does not grow as the moment passes it */
+  dd:last-child {
+    min-height: 3.1em;
+  }
+  @media (max-width: 900px) {
+    button,
+    ol :global(button) {
+      min-height: 36px;
+    }
+    ol {
+      max-height: 330px;
+    }
+  }
+</style>

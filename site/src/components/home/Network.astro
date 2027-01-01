@@ -1,0 +1,409 @@
+---
+import { CAPTURE, FAILED, WORKED, copiesOf, differOf, span } from '../../capture.ts';
+import type { HomeWords } from '../../i18n/home/index.ts';
+import { msOf } from '../../shop.ts';
+import { pathIn, type Lang } from '../../site.ts';
+
+interface Props {
+  lang: Lang;
+  h: HomeWords;
+}
+const { lang, h } = Astro.props;
+const { network: n } = h;
+const keys = ['all', 'bad', 'slow', 'checkout'] as const;
+const copies = copiesOf(FAILED);
+const kindOf = (call: (typeof CAPTURE)[number]) => ['all', ...call.is].join(' ');
+---
+
+{/* The Network window in small, over the sample capture the repository keeps: a filter narrows the line and the list together, and one failed request lies open beside them. Its choices are radio buttons, so it works with no script. */}
+<section class="network" id="network">
+  <div class="wrap">
+    <div class="head">
+      <h2 data-perch>{n.title}</h2>
+      <p>{n.sub}</p>
+    </div>
+    <div class="window">
+      <fieldset class="chips">
+        <legend class="said">{n.show}</legend>
+        {
+          keys.map((key, i) => (
+            <label>
+              <input type="radio" name="net-show" value={key} checked={i === 0} />
+              <span>{n.filters[i]}</span>
+            </label>
+          ))
+        }
+      </fieldset>
+      <div class="density" aria-hidden="true">
+        {CAPTURE.map((call) => <i data-is={kindOf(call)} style={`--x:${((call.at / span) * 100).toFixed(1)}%;--y:${Math.max(18, Math.round(Math.sqrt(call.ms / 5000) * 100))}%`}></i>)}
+      </div>
+      <div class="list">
+        <table>
+          <caption class="said">{n.left}</caption>
+          <thead>
+            <tr>{n.columns.map((name) => <th scope="col">{name}</th>)}</tr>
+          </thead>
+          <tbody>
+            {
+              CAPTURE.map((call) => (
+                <tr data-is={kindOf(call)} data-open={call === FAILED || undefined}>
+                  <td>
+                    <b>{call.method}</b> {call.path} <span>{call.host}</span>
+                  </td>
+                  <td>{call.status || n.unanswered}</td>
+                  <td>{msOf(call.ms, lang)}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <p class="line"><b>{FAILED.method}</b> {FAILED.path} <span class="bad">{FAILED.status}</span></p>
+        <h3>{n.worked}</h3>
+        <dl>
+          {
+            differOf(FAILED, WORKED).map(([key, worked, failed]) => (
+              <div>
+                <dt>{key}</dt>
+                <dd>
+                  <del>{worked ?? n.nothing}</del> <ins>{failed ?? n.nothing}</ins>
+                </dd>
+              </div>
+            ))
+          }
+        </dl>
+        <fieldset class="chips small">
+          <legend>{n.copy}</legend>
+          {
+            copies.map(([name], i) => (
+              <label>
+                <input type="radio" name="net-copy" value={i} checked={i === 3} />
+                <span>{name}</span>
+              </label>
+            ))
+          }
+        </fieldset>
+        {copies.map(([name, text], i) => <pre data-copy-as={i} data-scrolls={name}><code>{text}</code></pre>)}
+      </div>
+    </div>
+    <p class="provenance">{n.example} <a href={pathIn(lang, '/docs/guides/network/')}>{n.more}</a></p>
+    <dl class="also">
+      {
+        n.also.map(([name, text]) => (
+          <div>
+            <dt>{name}</dt>
+            <dd>{text}</dd>
+          </div>
+        ))
+      }
+    </dl>
+    <p class="hidden">{n.hidden}</p>
+  </div>
+</section>
+
+<style>
+  .network {
+    --focus: var(--term-call);
+    padding-block: var(--section);
+    background: var(--night);
+    color: var(--term-ink);
+  }
+  .head {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: end;
+    gap: var(--s-4) var(--s-8);
+    max-width: none;
+    margin-bottom: var(--s-6);
+  }
+  h2 {
+    color: #fff;
+  }
+  .head p {
+    color: var(--term-ink);
+  }
+  .window {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    overflow: hidden;
+    border: 1px solid var(--term-edge);
+    border-radius: var(--r-3);
+    background: var(--term);
+  }
+  fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .window > .chips {
+    grid-column: 1 / -1;
+    padding: var(--s-3) var(--s-4);
+  }
+  label {
+    position: relative;
+    cursor: pointer;
+  }
+  input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  label span {
+    display: grid;
+    align-items: center;
+    min-height: 36px;
+    padding-inline: var(--s-4);
+    border: 1px solid var(--term-edge);
+    border-radius: var(--r-pill);
+    font: 500 var(--t-small) / 1.2 var(--f-ui);
+  }
+  label:hover span {
+    background: var(--term-raised);
+  }
+  input:checked + span {
+    border-color: var(--by-you);
+    background: var(--by-you);
+    color: var(--on-mark);
+    font-weight: 700;
+  }
+  input:focus-visible + span {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  /* every request where it lies on the run, as high as it was slow */
+  .density {
+    grid-column: 1 / -1;
+    position: relative;
+    height: 56px;
+    margin-inline: var(--s-4);
+    border-bottom: 1px solid var(--term-edge);
+  }
+  .density i {
+    position: absolute;
+    left: var(--x);
+    bottom: 0;
+    width: 10px;
+    height: var(--y);
+    border-radius: 3px 3px 0 0;
+    background: var(--asked);
+    transition: opacity var(--d-2) var(--ease);
+  }
+  .density i[data-is~='bad'] {
+    background: var(--broke);
+  }
+  /* as tall as the request beside it, whose own height the capture does not stretch */
+  .list {
+    contain: size;
+    min-height: 388px;
+    overflow: auto;
+    border-right: 1px solid var(--term-line);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font: 400 var(--t-micro) / 1.4 var(--f-mono);
+  }
+  th {
+    position: sticky;
+    top: 0;
+    padding: var(--s-2) var(--s-4);
+    background: var(--term);
+    color: var(--term-dim);
+    font: 500 var(--t-micro) / 1.4 var(--f-ui);
+    text-align: left;
+  }
+  td {
+    padding: 9px var(--s-4);
+    border-top: 1px solid var(--term-line);
+    white-space: nowrap;
+  }
+  td:first-child {
+    width: 100%;
+    max-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  th:not(:first-child),
+  td:not(:first-child) {
+    padding-left: 0;
+    text-align: right;
+  }
+  td b,
+  .line b {
+    color: var(--term-call);
+    font-weight: 700;
+  }
+  td span {
+    color: var(--term-dim);
+  }
+  tr[data-is~='bad'] td:nth-child(2),
+  .bad {
+    color: var(--broke);
+    font-weight: 700;
+  }
+  tr[data-is~='slow'] td:nth-child(3) {
+    color: var(--term-time);
+  }
+  tr[data-open] td {
+    background: var(--term-raised);
+  }
+  .window:has([value='bad']:checked) tr:not([data-is~='bad']):has(td),
+  .window:has([value='slow']:checked) tr:not([data-is~='slow']):has(td),
+  .window:has([value='checkout']:checked) tr:not([data-is~='checkout']):has(td) {
+    display: none;
+  }
+  .window:has([value='bad']:checked) i:not([data-is~='bad']),
+  .window:has([value='slow']:checked) i:not([data-is~='slow']),
+  .window:has([value='checkout']:checked) i:not([data-is~='checkout']) {
+    opacity: 0.22;
+  }
+  .card {
+    display: grid;
+    align-content: start;
+    gap: var(--s-3);
+    min-width: 0;
+    padding: var(--s-4);
+  }
+  .line {
+    font: 400 var(--t-small) / 1.4 var(--f-mono);
+  }
+  .card h3,
+  .small legend {
+    color: var(--term-dim);
+    font: 500 var(--t-micro) / 1.4 var(--f-ui);
+    letter-spacing: 0;
+  }
+  .small legend {
+    float: left;
+    width: 100%;
+    padding: 0;
+    margin-bottom: var(--s-2);
+  }
+  .card dl {
+    display: grid;
+    gap: var(--s-1);
+    margin: 0;
+    font: 400 var(--t-micro) / 1.5 var(--f-mono);
+  }
+  .card dl div {
+    display: grid;
+    grid-template-columns: 5.2rem minmax(0, 1fr);
+    gap: var(--s-2);
+  }
+  .card dt {
+    color: var(--term-dim);
+  }
+  .card dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  del {
+    color: var(--term-ok);
+    text-decoration: none;
+  }
+  del::after {
+    content: ' → ';
+    color: var(--term-dim);
+  }
+  ins {
+    color: var(--broke);
+    text-decoration: none;
+  }
+  .small label span {
+    padding-inline: var(--s-3);
+    font-size: var(--t-micro);
+  }
+  pre {
+    display: none;
+    height: 162px;
+    margin: 0;
+    padding: var(--s-3);
+    overflow: auto;
+    border-radius: var(--r-1);
+    background: var(--term-raised);
+    font: 400 0.75rem / 1.6 var(--f-mono);
+  }
+  pre code {
+    font: inherit;
+  }
+  .card:has([value='0']:checked) pre[data-copy-as='0'],
+  .card:has([value='1']:checked) pre[data-copy-as='1'],
+  .card:has([value='2']:checked) pre[data-copy-as='2'],
+  .card:has([value='3']:checked) pre[data-copy-as='3'],
+  .card:has([value='4']:checked) pre[data-copy-as='4'] {
+    display: block;
+  }
+  .provenance {
+    margin-top: var(--s-3);
+    color: var(--term-dim);
+  }
+  .provenance a {
+    color: var(--term-call);
+  }
+  /* the rest of it: a name and a line each, with a rule between and nothing else */
+  .also {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: var(--s-7) 0 0;
+    border-top: 1px solid var(--term-edge);
+  }
+  .also div {
+    padding: var(--s-4) var(--s-5) var(--s-5) 0;
+    border-bottom: 1px solid var(--term-edge);
+  }
+  .also div:not(:nth-child(4n + 1)) {
+    padding-left: var(--s-5);
+    border-left: 1px solid var(--term-edge);
+  }
+  .also dt {
+    margin-bottom: var(--s-1);
+    color: #fff;
+    font-weight: 700;
+  }
+  .also dd {
+    margin: 0;
+    font-size: var(--t-small);
+    line-height: 1.5;
+  }
+  .hidden {
+    margin-top: var(--s-5);
+    font-weight: 600;
+  }
+  @media (max-width: 860px) {
+    .head {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .window {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .list {
+      min-height: 264px;
+      border-right: 0;
+      border-bottom: 1px solid var(--term-line);
+    }
+    .also {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .also div:nth-child(odd) {
+      padding-left: 0;
+      border-left: 0;
+    }
+  }
+  @media (max-width: 480px) {
+    td,
+    th {
+      padding-inline: var(--s-3);
+    }
+    .also div {
+      padding-right: var(--s-3);
+    }
+    .also div:nth-child(even) {
+      padding: var(--s-4) 0 var(--s-5) var(--s-3);
+    }
+  }
+</style>

@@ -87,15 +87,20 @@ test('every text of the site has 4.5:1 on its ground, light and dark', () => {
     '--shop-ink': ['--shop'],
     '--shop-ink-2': ['--shop'],
     '--shop-link': ['--shop'],
-    '--counter-ink': ['--counter'],
     '--slip-ink': ['--slip'],
     '--slip-ink-2': ['--slip'],
     '--slip-link': ['--slip'],
+    '--slip-bad': ['--slip'],
+    '#ffffff': ['--slip-ink', '--night'],
+    // the clock: its words, and what is written on its marks
+    '--counter-ink': ['--counter', '--rail'],
+    '--on-mark': ['--by-agent', '--by-you', '--broke'],
     // a terminal's lines, and a verdict inside one
-    '--term-ink': ['--term'],
-    '--term-dim': ['--term'],
-    '--term-call': ['--term'],
+    '--term-ink': ['--term', '--term-raised', '--night'],
+    '--term-dim': ['--term', '--term-raised', '--night'],
+    '--term-call': ['--term', '--term-raised', '--night'],
     '--term-time': ['--term'],
+    '--broke': ['--term', '--term-raised'],
     '--term-ok': ['--term', '--term-ok-tint'],
     '--term-bad': ['--term', '--term-bad-tint'],
     '--term-ask': ['--term', '--term-ask-tint'],
@@ -114,6 +119,7 @@ test('the ring round what has the focus is seen on every ground: 3:1', () => {
     '--shop-link': ['--shop'],
     '--slip-link': ['--slip'],
     '--term-call': ['--term', '--term-raised', '--night'],
+    '--by-you': ['--counter', '--rail'],
   };
   const failed = [light, dark].flatMap((set) =>
     Object.entries(rings).flatMap(([ring, grounds]) =>

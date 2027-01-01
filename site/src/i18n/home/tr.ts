@@ -3,63 +3,107 @@ import type { HomeWords } from './en.ts';
 /** The home page's words in Turkish, key for key with `en.ts`. */
 export const tr: HomeWords = {
   hero: {
-    title: 'Yapay zekâ ajanınıza bir telefon verin.',
-    sub: 'iOS ya da Android uygulamanızı denemesini isteyin. Simulator’da ya da gerçek telefonda adım adım gezer, neyin neden bozulduğunu gösterir, size de bir test bırakır.',
+    title: 'Uygulamayı bozan dokunuşa geri dönün.',
+    sub: 'iOS ya da Android uygulamanızı simulator’da veya gerçek telefonda çalıştırın. Sizin dokunuşlarınız da ajanınızınkiler de, her istek ve log satırı da tek bir zaman çizgisine düşer.',
     route: '{names} kullanıyorsanız bunu terminale yapıştırın:',
     mac: 'Mac uygulamasını indirin',
-    macNeeds:
-      'Ücretsiz ve açık kaynak. Mac uygulaması için Apple silicon ve macOS 13.5 ya da üzeri gerekir.',
+    needs:
+      'Hangi yapay zekâ uygulamalarınıza ekleneceğini sorar. Mac ve Node 22 ya da üzeri gerekir.',
+    macNeeds: 'Ücretsiz ve açık kaynak. Apple silicon, macOS 13.5 ya da üzeri.',
   },
-  shop: {
-    name: 'Denemeniz için örnek mağaza',
+  clock: {
+    name: 'Örnek mağazanın bir çalıştırması, tek bir zaman çizgisinde',
+    phone: 'Örnek mağazanın telefonu',
     back: 'Geri',
     open: 'Shop’u yeniden aç',
+    play: 'Oynat',
+    pause: 'Duraklat',
+    prev: 'Önceki adım',
+    next: 'Sonraki adım',
+    crash: 'Çökmeye git',
+    take: 'Telefonu siz alın',
+    live: 'Canlı: telefon sizde',
+    moment: 'Gösterilen an',
+    who: { agent: 'Ajan', you: 'Siz' },
+    requests: 'Ağ',
+    log: 'Log',
+    read: 'Ekranı okudu',
+    tapped: 'Dokundu: {name}',
+    died: 'Uygulama çöktü',
+    request: 'İstek',
+    noRequest: 'Hiç istek çıkmadı',
+    quiet: 'Yeni satır yok',
     slips: {
+      past: ['Çizgiyi sürükleyin.', 'Telefon, istek ve log da onunla birlikte geri gider.'],
       start: ['Hadi, bozun.', 'Sepete üç paket kahve çekirdeği koyup siparişi verin.'],
       cart: ['Sepette {count} ürün var.', 'Aynı üründen üç tane olunca iş ilginçleşiyor.'],
       ready: ['Üç oldu.', 'Şimdi sepeti açın, ödemeye geçin ve siparişi verin.'],
       placed: ['{price}. Bu sorunsuz geçti.', 'Şimdi aynı üründen üç paket deneyin.'],
-      dead: ['Bozdunuz!', 'İndirim listesi aynı üründen üç tane beklemiyordu, uygulama çöktü.'],
+      dead: ['Bozdunuz!', 'Çizgiyi geri çekin, hemen öncesinde ne yaptığınıza bakın.'],
       mended: [
         'Düzeldi. Bir daha deneyin.',
         'Aynı üç paket kahve çekirdeğini alıp siparişi verin.',
       ],
       fixed: ['{price} ve hâlâ ayakta.', 'Aynı üç paket, bu kez düzeltmeyle.'],
     },
-    watch: 'Şimdi bir ajan bulsun, izleyin',
-    model: 'Örnek uygulamamızın bir modeli; fiyatları, indirimleri ve hatası gerçek.',
+    source:
+      'Ajanın çağrıları, süreleri ve çökme, kaydedilmiş gerçek bir çalıştırmadan: appdyno 1.7.0, iPhone 17 Pro simulator’ı, iOS 27.2, 2026-12-27. Çağrıların arasındaki beklemeler çıkarıldı. İstekler örnek olsun diye çizildi, çünkü örnek mağazanın sunucusu yok.',
   },
-  loop: {
-    title: 'Elle yedi dokunuş. Ajanla tek cümle.',
-    sub: 'Aynı hatayı bu kez bir ajan buluyor. iPhone simulator’ında kaydedilmiş gerçek bir çalıştırma, her çağrı süresiyle.',
+  both: {
+    title: 'Bir el sizin, bir\u00a0el ajanınızın.',
+    you: [
+      'Elinizle, Mac uygulamasında',
+      'Bütün simulator’lar, emulator’lar ve telefonlar tek pencerede. Orada tıklar, yazar, kaydırırsınız; kareler, CPU ve bellek de anında karşınızdadır.',
+    ],
+    agent: [
+      'Tek cümleyle, yapay zekâ uygulamanızda',
+      'Script yazmazsınız. Ajan ekranı okur, nereye dokunacağını kendisi bulur; her yanıtla birlikte açılan ekran da gelir.',
+    ],
     prompt: 'dev.appdyno.shop’u aç, üç paket kahve çekirdeği al ve neyin bozulduğunu söyle.',
     asked: 'Sizin isteğiniz',
     did: 'Ajanın yaptıkları',
     sum: 'Çökmeye kadar {calls} çağrı',
-    notes: {
-      ask: [
-        'Kendi cümlenizle söyleyin',
-        'Yazacağınız bir script yok. Ajan ekranı okur, nereye dokunacağını kendisi bulur.',
-      ],
-      act: [
-        'Dokunur, sonra bakar',
-        'Her dokunuşun yanıtında açılan ekran da gelir. Ajan sonraki adımı tahmin etmez.',
-      ],
-      died: [
-        'Çökme, dokunuşun yanıtında gelir',
-        'Ayrıca aramazsınız: log’un son satırları da aynı yanıttadır.',
-      ],
-      cause: [
-        'Çökme raporu fonksiyonun adını verir',
-        'Ajanın kodunuzu açıp düzeltmesi için bu kadarı yeter.',
-      ],
-    },
+    found: 'Bulduğu',
     cause: 'discount(forQuantity:), total(of:) içinden çağrılıyor',
-    recording: 'Kaydı oynat',
-    stop: 'Kaydı durdur',
-    shot: 'Gerçek bir çalıştırma: bir MCP istemcisi, appdyno hub’ındaki bir iPhone simulator’ında Shop örneğinin ödeme adımlarından geçiyor; sepete üç paket kahve çekirdeği koyup Place order’a geliyor ve uygulama çöküyor. Altında çağrılardan çizilen bir şerit her çağrıyı süresiyle ve son yanıtı gösteriyor: APP_NOT_RUNNING, Fatal error: Index out of range.',
-    times:
-      'appdyno 1.7.0 ile, iOS 27.2 yüklü bir iPhone 17 Pro simulator’ında, 2026-12-27’de kaydedildi.',
+    after:
+      'Çökme, ona yol açan dokunuşun yanıtında gelir; rapor da fonksiyonun adını verir. Ajanın kodunuzu açıp düzeltmesi için bu kadarı yeter.',
+    more: 'Mac uygulamasını gezin',
+    shot: 'Hub karanlık görünümünde: bir yapay zekâ istemcisi kaydırırken alışveriş örneğinin listesinde canlı bir iPhone 17 Pro simulator’ı, araç çubuğunda Yapay zekâ yönetiyor; Performans paneli görüntüyü saniyede 73 karede, CPU’yu %44’te, belleği 61 MB’ta okuyor',
+  },
+  network: {
+    title: 'Uygulama ne istedi, karşılığında ne geldi?',
+    sub: 'Ağ penceresi bütün istekleri, her birini hemen önceki dokunuşla birlikte listeler. İşinize yarayanları ayırın, birini açın, değiştirip yeniden gönderin.',
+    show: 'Göster',
+    filters: ['Hepsi', 'Sorunlular', '500 ms’den yavaşlar', 'Ödeme'],
+    left: 'Her isteğin çıktığı an',
+    columns: ['İstek', 'Durum', 'Süre'],
+    unanswered: 'yok',
+    worked: 'Başarılı ödemeden farkı',
+    nothing: 'yok',
+    copy: 'Şu biçimde kopyala',
+    example:
+      'Bu, depomuzdaki örnek yakalama: iki kez başarısız olup sonra geçen bir ödeme. Rehber onu tek komutla, cihaz gerekmeden listeleyip karşılaştırır.',
+    more: 'Bir ağ hatasını bulmak',
+    also: [
+      [
+        'Sunucunun yerine geçin',
+        'Kendi kuralınızla 500 dönün, boş liste yollayın ya da yanıtı geciktirin.',
+      ],
+      [
+        'Saklanan koşullar',
+        'Host, durum, süre, boyut, bir başlık ya da JSON’daki bir değer. Hepsini bir adla saklayın.',
+      ],
+      ['Kendi sütunlarınız', 'Her isteğin yanına bir başlığı ya da bir JSON değerini koyun.'],
+      ['Renk ve not', 'Bir isteği işaretleyin. Kaydettiğiniz HAR’a ikisi de onunla gider.'],
+      ['cURL ile başlayın', 'Yapıştırın; değiştirip gönderebileceğiniz bir istek olarak açılır.'],
+      [
+        'Üst üste birkaç kez gönderin',
+        'Yanıtların nerede ayrıldığını ve her birinin ne kadar sürdüğünü görün.',
+      ],
+      ['Okunur gövdeler', 'JSON ağaç olarak, XML ve HTML düzenli, kalanı bayt bayt.'],
+      ['OpenAPI dosyası', 'Endpoint’leri seçin, gerçekte ne yanıt verdiklerini dosyaya dökün.'],
+    ],
+    hidden: 'Token’lar ve parolalar, siz bakarken bile ajandan gizlidir.',
   },
   keep: {
     title: 'Ajanın bir kez yaptığı, sizde test olarak kalır.',
@@ -120,26 +164,11 @@ export const tr: HomeWords = {
     ],
     all: '{tools} aracın hepsine bakın',
   },
-  mac: {
-    title: 'Omzunun üstünden izleyin.',
-    sub: 'Mac uygulaması bütün simulator’ları, emulator’ları ve telefonları tek pencerede gösterir. Ajan çalışırken siz de aynı pencerede tıklayabilir, yazabilir, kaydırabilirsiniz.',
-    points: [
-      ['Uygulama ne yapıyor, görün', 'Kareler, CPU ve bellek anında karşınızda.'],
-      [
-        'Her isteği okuyun',
-        'Başlıkları ve gövdesiyle. Yanıtı değiştirin, bekletin ya da yavaşlatın.',
-      ],
-      [
-        'Yapay zekâ uygulamalarınızı bağlayın',
-        'Mac’inizdekileri bulur, ayarlarını sizin için yapar.',
-      ],
-    ],
-    more: 'Mac uygulamasını gezin',
-    shot: 'Hub karanlık görünümünde: bir yapay zekâ istemcisi kaydırırken alışveriş örneğinin listesinde canlı bir iPhone 17 Pro simulator’ı, araç çubuğunda Yapay zekâ yönetiyor; Performans paneli görüntüyü saniyede 73 karede, CPU’yu %44’te, belleği 61 MB’ta okuyor',
-  },
   devices: {
     title: 'Elinizdeki cihazlarda çalışır.',
-    sub: 'Her birini hazırlayan bir rehber var.',
+    sub: 'Her ad, o cihazı hazırlayan rehbere götürür.',
+    read: 'Ekranı okuma',
+    tap: 'Dokunma',
     kinds: [
       ['iOS simulator’ı', 'Xcode. Hesap da imzalama da gerekmez.', '/docs/guides/ios-simulator/'],
       [
@@ -166,6 +195,7 @@ export const tr: HomeWords = {
       more: 'Buluttaki telefonlar',
       guide: '/docs/guides/cloud-phones/',
     },
+    benchmarks: 'Bütün ölçümler',
     limits: 'Henüz yapamadıkları',
     limitItems: [
       'Bir iPhone’un canlı görüntüsü deneyseldir ve Apple’ın belgelenmemiş servislerine dayanır.',
@@ -182,8 +212,6 @@ export const tr: HomeWords = {
       'İstediğinizi durup size sormadan yapar. Gerçek bir telefonda silmeyi, yeniden başlatmayı ve aramayı size bırakır.',
     ],
     security: 'Güvenlik politikası',
-    speed: 'Bir çağrı ne kadar sürer',
-    benchmarks: 'Bütün ölçümler',
     news: 'Yenilikler',
     changelog: 'Değişiklikler',
   },

@@ -1,3 +1,5 @@
+import { countOf } from './price.ts';
+
 /**
  * The shop example as a visitor can play it: its screens, its cart, and the bug it keeps. Pure, and by the example's
  * own prices and discounts, so what breaks here is what breaks in the app.
@@ -35,8 +37,6 @@ export const opened = (fixed = false): Till => ({
   under: [],
 });
 
-export const countOf = (cart: Cart) => Object.values(cart).reduce((sum, n) => sum + n, 0);
-
 /** What a cart costs in cents, or nothing where a line reads past the end of the discounts: the app dies there. */
 export const totalOf = ({ goods, discounts }: Shop, cart: Cart, fixed: boolean) => {
   let sum = 0;
@@ -48,13 +48,6 @@ export const totalOf = ({ goods, discounts }: Shop, cart: Cart, fixed: boolean) 
   }
   return sum;
 };
-
-/**
- * What the till on the counter shows, in cents: what is in the cart, or what was just paid. Nothing where it cannot be
- * added up, which is seen from the third bag on, before Place order dies of it.
- */
-export const dueOf = (shop: Shop, till: Till) =>
-  till.placed ?? totalOf(shop, till.cart, till.fixed);
 
 const to = (till: Till, screen: Screen): Till => ({
   ...till,

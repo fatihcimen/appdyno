@@ -1,18 +1,38 @@
 /** The home page's words in English. `tr.ts` has the same keys, held to them by `HomeWords`. */
 export const en = {
   hero: {
-    title: 'Give your AI agent a phone.',
-    sub: 'Ask it to try your iOS or Android app. It taps through on a simulator or a real phone, shows you what broke and why, and leaves a test behind.',
+    title: 'Go back to the tap that broke it.',
+    sub: 'Run your iOS or Android app on a simulator or a real phone. Every tap, request and log line lands on one clock, yours and your AI agent’s alike.',
     route: 'Using {names}? Paste this in a terminal:',
     mac: 'Download the Mac app',
-    macNeeds: 'Free and open source. The Mac app needs Apple silicon and macOS 13.5 or newer.',
+    needs: 'It asks which of your AI apps to connect. A Mac with Node 22 or newer.',
+    macNeeds: 'Free and open source. Apple silicon, macOS 13.5 or newer.',
   },
-  // the example app a visitor can play with, and what a slip of paper beside it says as they do
-  shop: {
-    name: 'The example shop, to play with',
+  // the run at the top of the page: a phone, the clock under it and the slip that lists its steps
+  clock: {
+    name: 'A run of the example shop, on one clock',
+    phone: 'The example shop’s phone',
     back: 'Back',
     open: 'Open Shop again',
+    play: 'Play',
+    pause: 'Pause',
+    prev: 'Previous step',
+    next: 'Next step',
+    crash: 'Go to the crash',
+    take: 'Take the phone',
+    live: 'Live: the phone is yours',
+    moment: 'The moment shown',
+    who: { agent: 'Agent', you: 'You' },
+    requests: 'Network',
+    log: 'Log',
+    read: 'Read the screen',
+    tapped: 'Tap {name}',
+    died: 'The app died',
+    request: 'Request',
+    noRequest: 'None went out',
+    quiet: 'Nothing new',
     slips: {
+      past: ['Drag the line.', 'The phone, the request and the log go back with it.'],
       start: [
         'Go on, break it.',
         'Put three bags of coffee beans in the cart and place the order.',
@@ -20,49 +40,69 @@ export const en = {
       cart: ['{count} in the cart.', 'Three of the same thing is where it gets interesting.'],
       ready: ['That makes three.', 'Now open the cart, check out and place the order.'],
       placed: ['{price}. That one works.', 'Now try three bags of the same thing.'],
-      dead: [
-        'You broke it!',
-        'Three of one thing is more than the discount list knows, and the app dies.',
-      ],
+      dead: ['You broke it!', 'Drag the line back and see what you did just before.'],
       mended: [
         'Fixed. Try it again.',
         'The same three bags of coffee beans, all the way to the order.',
       ],
       fixed: ['{price}, and still standing.', 'The same three bags, with the fix in.'],
     },
-    watch: 'Now watch an agent find it',
-    model: 'A model of our example app, with its real prices, discounts and bug.',
+    source:
+      'The agent’s calls, their times and the crash are from a recorded run: appdyno 1.7.0, an iPhone 17 Pro simulator, iOS 27.2, 2026-12-27. The waits between the calls are left out. The requests are drawn in: the example shop has no server.',
   },
-  loop: {
-    title: 'By hand, seven taps. With an agent, one sentence.',
-    sub: 'The same bug, found by an agent. This is a recorded run on an iPhone simulator, with the time each call took.',
+  // the two who use the device: the person in the Mac app, and the agent by a sentence
+  both: {
+    title: 'You have a hand on it. So does your agent.',
+    you: [
+      'By hand, in the Mac app',
+      'Every simulator, emulator and phone in one window. Click, type and scroll in it, with frames, CPU and memory as they happen.',
+    ],
+    agent: [
+      'By a sentence, in your AI app',
+      'No script to write. The agent reads the screen, works out the taps, and each answer brings the screen it led to.',
+    ],
     prompt: 'Open dev.appdyno.shop, buy three bags of coffee beans, and tell me what breaks.',
     asked: 'You asked',
     did: 'It did',
     sum: '{calls} calls to the crash',
-    notes: {
-      ask: [
-        'Say it your way',
-        'No script to write. The agent reads the screen and works out the taps.',
-      ],
-      act: [
-        'It taps, then looks',
-        'Every tap answers with the screen it led to, so the next one is not a guess.',
-      ],
-      died: [
-        'The crash comes back with the tap',
-        'You do not go looking for it: the last lines of the log are in the same answer.',
-      ],
-      cause: [
-        'The crash report names the function',
-        'That is enough for the agent to open your code and fix it.',
-      ],
-    },
+    found: 'It found',
     cause: 'discount(forQuantity:), called from total(of:)',
-    recording: 'Play the recording',
-    stop: 'Stop the recording',
-    shot: 'A real run: an MCP client taps through the checkout of the shop example on an iPhone simulator in the appdyno hub, three bags of coffee beans into the cart and on to Place order, which takes the app down. A strip under it, drawn from the calls, lists each with its time, and the last answer: APP_NOT_RUNNING, Fatal error: Index out of range.',
-    times: 'Recorded with appdyno 1.7.0 on an iPhone 17 Pro simulator, iOS 27.2, on 2026-12-27.',
+    after:
+      'The crash comes back with the tap that caused it, and the report names the function. That is enough for the agent to open your code and fix it.',
+    more: 'Tour the Mac app',
+    shot: 'The hub in its dark look: an iPhone 17 Pro simulator live in the shop example’s list while an AI client scrolls it, AI client driving in its toolbar, and the Performance pane reading the picture at 42 frames a second, CPU at 57 % and memory at 61 MB',
+  },
+  network: {
+    title: 'What did the app ask, and what came back?',
+    sub: 'The Network window lists every request, with the tap just before it. Keep the ones that matter, open one, change it and send it again.',
+    show: 'Show',
+    filters: ['Everything', 'Problems', 'Slower than 500 ms', 'Checkout'],
+    left: 'When each request went out',
+    columns: ['Request', 'Status', 'Time'],
+    unanswered: 'none',
+    worked: 'Against the checkout that worked',
+    nothing: 'nothing',
+    copy: 'Copy as',
+    example:
+      'This is the sample capture in our repository: a checkout that fails twice, then works. The guide lists and compares it with one command, no device needed.',
+    more: 'Finding a network fault',
+    also: [
+      [
+        'Stand in for the server',
+        'Answer with a 500, an empty list or a slow reply, by a rule of your own.',
+      ],
+      [
+        'Conditions you keep',
+        'By host, status, time, size, a header or a value in the JSON. Save the set under a name.',
+      ],
+      ['Columns of your own', 'Put a header or a JSON value beside every request.'],
+      ['A colour and a note', 'Mark a request. Both go with it into the HAR you save.'],
+      ['Start from a cURL', 'Paste one, and it opens as a request to change and send.'],
+      ['Send it several times', 'See how the answers differed and how long each one took.'],
+      ['Bodies you can read', 'JSON as a tree, XML and HTML laid out, the rest as bytes.'],
+      ['An OpenAPI file', 'Pick endpoints and write down what they really answer.'],
+    ],
+    hidden: 'Tokens and passwords are hidden from the agent, even while you look at them.',
   },
   keep: {
     title: 'What the agent did once is a test you keep.',
@@ -124,20 +164,11 @@ export const en = {
     ],
     all: 'See all {tools} tools',
   },
-  mac: {
-    title: 'Look over its shoulder.',
-    sub: 'The Mac app shows every simulator, emulator and phone in one window. Click, type and scroll in it while the agent does the same.',
-    points: [
-      ['See what the app is doing', 'Frames, CPU and memory, as they happen.'],
-      ['Read every request', 'Headers and bodies. Change an answer, hold it or slow it down.'],
-      ['Connect your AI apps', 'It finds the ones on your Mac and sets them up for you.'],
-    ],
-    more: 'Tour the Mac app',
-    shot: 'The hub in its dark look: an iPhone 17 Pro simulator live in the shop example’s list while an AI client scrolls it, AI client driving in its toolbar, and the Performance pane reading the picture at 42 frames a second, CPU at 57 % and memory at 61 MB',
-  },
   devices: {
     title: 'It runs on the devices you already have.',
-    sub: 'Each has a guide that gets it ready.',
+    sub: 'Each name leads to the guide that gets it ready.',
+    read: 'Reading the screen',
+    tap: 'A tap',
     kinds: [
       ['iOS simulator', 'Xcode. No account and no signing.', '/docs/guides/ios-simulator/'],
       [
@@ -160,6 +191,7 @@ export const en = {
       more: 'Phones in the cloud',
       guide: '/docs/guides/cloud-phones/',
     },
+    benchmarks: 'All the benchmarks',
     limits: 'What it cannot do yet',
     limitItems: [
       'An iPhone’s live picture is experimental and rests on undocumented Apple services.',
@@ -176,8 +208,6 @@ export const en = {
       'It does what you ask without stopping to ask you. It leaves erasing, restarting and calling on a real phone to you.',
     ],
     security: 'Security policy',
-    speed: 'How long a call takes',
-    benchmarks: 'All the benchmarks',
     news: 'What is new',
     changelog: 'Changelog',
   },

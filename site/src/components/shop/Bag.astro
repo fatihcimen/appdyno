@@ -2,8 +2,10 @@
 interface Props {
   /** Which of the three coffees it is: each has a label of its own. */
   n: number;
+  /** It is not on the counter yet. */
+  out?: boolean;
 }
-const { n } = Astro.props;
+const { n, out = true } = Astro.props;
 const [body, fold, label] = [
   ['#3358f0', '#2745d2', '#ffffff'],
   ['#d92f9b', '#b41f7f', '#ffffff'],
@@ -12,7 +14,7 @@ const [body, fold, label] = [
 ---
 
 {/* a paper bag of coffee beans, its top rolled down */}
-<svg class="bag" viewBox="0 0 96 128" data-bag={n} hidden>
+<svg class="bag" viewBox="0 0 96 128" data-bag={n} hidden={out}>
   <path d="M10 26h76l5 94a6 6 0 0 1-6 6H11a6 6 0 0 1-6-6z" fill={body}></path>
   <path d="M70 26h16l5 94a6 6 0 0 1-6 6H76z" fill={fold}></path>
   <path d="M8 12a4 4 0 0 1 4-4h72a4 4 0 0 1 4 4v16H8z" fill={fold}></path>

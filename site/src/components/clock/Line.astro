@@ -1,0 +1,265 @@
+---
+import type { HomeWords } from '../../i18n/home/index.ts';
+import { clockOf, endOf, momentAt, type Run } from './run.ts';
+
+interface Props {
+  clock: HomeWords['clock'];
+  run: Run;
+  now: number;
+}
+const { clock, run, now } = Astro.props;
+const step = momentAt(run, now).step;
+const said = step ? `${clockOf(now)}, ${clock.who[step.who]}: ${clock.tapped.replace('{name}', step.name)}` : '';
+const asked = run.flatMap(({ request }) => (request ? [request] : []));
+const mark = (t: number, ms: number) => `--t:${Math.round(t)};--d:${Math.round(ms)}`;
+---
+
+{/* The clock: a lane for who did what, one for what was sent and one for what was logged, all on one length of time, with the moment shown across them. Its slider works by drag, by a press anywhere on it and by the arrow keys. */}
+<div class="line">
+  <div class="wrap">
+    <div class="bar" data-controls>
+      <button type="button" class="round" data-go="-1" aria-label={clock.prev} title={clock.prev}>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"></path></svg>
+      </button>
+      <button type="button" class="round full" data-play aria-label={clock.play} title={clock.play}>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path class="off" d="M6.5 4v12l10-6z"></path><path class="on" d="M5.5 4h3.5v12H5.5zM11.5 4H15v12h-3.5z"></path></svg>
+      </button>
+      <button type="button" class="round" data-go="1" aria-label={clock.next} title={clock.next}>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5 13 10l-5.5 5.5"></path></svg>
+      </button>
+      <span class="time" aria-hidden="true" data-say="time">{clockOf(now)}</span>
+      <button type="button" class="word crash" data-go="crash">{clock.crash}</button>
+      <button type="button" class="word take" data-take aria-pressed="false">{clock.take}</button>
+    </div>
+    <div class="lanes" style={`--all:${endOf(run)};--now:${now}`} data-lanes>
+      <div class="names" aria-hidden="true">
+        <span>{clock.who.agent}</span><span>{clock.who.you}</span><span>{clock.requests}</span><span>{clock.log}</span>
+      </div>
+      <div class="rails" aria-hidden="true">
+        <div data-lane="agent">{run.map((s) => <i style={mark(s.t, s.ms)} data-bad={s.bad || undefined}>{s.name}</i>)}</div>
+        <div data-lane="you"></div>
+        <div data-lane="asked">{asked.map((r) => <i style={mark(r.at, r.ms)}></i>)}</div>
+        <div data-lane="logged"><i style={mark(endOf(run), 0)} data-bad></i></div>
+      </div>
+      <input type="range" min="0" max={endOf(run)} step="1" value={now} aria-label={clock.moment} aria-valuetext={said} data-range />
+    </div>
+  </div>
+</div>
+
+<style>
+  .line {
+    --focus: var(--by-you);
+    position: relative;
+    padding-block: var(--s-3) var(--s-4);
+    background: var(--counter);
+    color: var(--counter-ink);
+  }
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2);
+    min-height: 44px;
+    margin-bottom: var(--s-3);
+  }
+  button {
+    display: inline-grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--r-pill);
+    background: none;
+    color: inherit;
+    font: 600 var(--t-small) / 1.2 var(--f-ui);
+    cursor: pointer;
+  }
+  button:hover {
+    background: var(--rail);
+  }
+  svg {
+    width: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .full {
+    background: var(--by-you);
+    color: var(--on-mark);
+  }
+  .full:hover {
+    background: #ffd968;
+  }
+  .full path {
+    fill: currentColor;
+    stroke: none;
+  }
+  .on,
+  [data-playing] .off {
+    display: none;
+  }
+  [data-playing] .on {
+    display: block;
+  }
+  .time {
+    min-width: 6.2ch;
+    margin-inline: var(--s-2) auto;
+    font: 700 1.375rem / 1 var(--f-mono);
+    font-variant-numeric: tabular-nums;
+    color: #fff;
+  }
+  .word {
+    padding-inline: var(--s-4);
+    border-color: color-mix(in srgb, currentColor 40%, transparent);
+  }
+  .take[aria-pressed='true'] {
+    border-color: var(--by-you);
+    background: var(--by-you);
+    color: var(--on-mark);
+  }
+  .lanes {
+    --lane: 24px;
+    --grip: 20px;
+    position: relative;
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+  .names span {
+    display: flex;
+    align-items: center;
+    height: var(--lane);
+    font-size: var(--t-micro);
+  }
+  .rails {
+    display: grid;
+    gap: 2px;
+    /* a tick to each second, however long the run */
+    background: repeating-linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--counter-ink) 30%, transparent) 0 1px,
+        transparent 1px calc(1000 / var(--all) * 100%)
+      )
+      bottom / 100% 6px no-repeat;
+    padding-bottom: 10px;
+  }
+  .rails div {
+    position: relative;
+    height: calc(var(--lane) - 2px);
+    border-radius: 4px;
+    background: var(--rail);
+  }
+  .rails :global(i) {
+    position: absolute;
+    left: calc(var(--t) / var(--all) * 100%);
+    width: max(5px, calc(var(--d) / var(--all) * 100% - 2px));
+    inset-block: 3px;
+    overflow: hidden;
+    padding-inline: 6px 0;
+    border-radius: 3px;
+    background: var(--mark);
+    color: var(--on-mark);
+    font: 600 11px / 16px var(--f-ui);
+    white-space: nowrap;
+    transition: left var(--d-2) var(--ease), width var(--d-2) var(--ease);
+  }
+  [data-lane='agent'] {
+    --mark: var(--by-agent);
+  }
+  [data-lane='you'] {
+    --mark: var(--by-you);
+  }
+  [data-lane='asked'] {
+    --mark: var(--asked);
+  }
+  [data-lane='logged'] {
+    --mark: var(--logged);
+  }
+  .rails :global([data-bad]) {
+    background: var(--broke);
+  }
+  [data-lane='logged'] :global(i) {
+    translate: -100% 0;
+    width: 10px;
+    padding: 0;
+    border-radius: 50% 50% 0 50%;
+  }
+  /* the slider lies over the lanes, half a grip wider on each side, so its grip's middle is on the marks' own scale */
+  input {
+    position: absolute;
+    inset: -6px calc(var(--grip) / -2) 0 calc(72px - var(--grip) / 2);
+    width: auto;
+    margin: 0;
+    background: none;
+    appearance: none;
+    cursor: ew-resize;
+    touch-action: pan-y;
+  }
+  input::-webkit-slider-runnable-track {
+    height: 100%;
+  }
+  input::-moz-range-track {
+    height: 100%;
+  }
+  input::-webkit-slider-thumb {
+    appearance: none;
+    width: var(--grip);
+    height: 100%;
+    background:
+      radial-gradient(circle closest-side, #fff 92%, transparent) top / 14px 14px no-repeat,
+      linear-gradient(#fff 0 0) center / 2px 100% no-repeat;
+  }
+  input::-moz-range-thumb {
+    width: var(--grip);
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    background:
+      radial-gradient(circle closest-side, #fff 92%, transparent) top / 14px 14px no-repeat,
+      linear-gradient(#fff 0 0) center / 2px 100% no-repeat;
+  }
+  input:focus-visible {
+    outline-offset: 0;
+  }
+  @media (max-width: 900px) {
+    .lanes {
+      --lane: 26px;
+      --grip: 32px;
+      grid-template-columns: 52px minmax(0, 1fr);
+    }
+    input {
+      left: calc(52px - var(--grip) / 2);
+    }
+    .rails :global(i) {
+      color: transparent;
+    }
+    .time {
+      margin-right: auto;
+    }
+  }
+  /* two rows on a phone: the clock with its keys, then the two places to go */
+  @media (max-width: 560px) {
+    .time {
+      margin-right: 0;
+      margin-left: auto;
+    }
+    .round + .time {
+      flex-basis: calc(100% - 3 * 44px - 4 * var(--s-2));
+      text-align: right;
+    }
+    .crash,
+    .take {
+      flex: 1;
+      padding-inline: var(--s-2);
+    }
+  }
+  /* with no script nothing here would move: the run is read from the slip and the lanes */
+  @media (scripting: none) {
+    .bar,
+    input {
+      display: none;
+    }
+  }
+</style>

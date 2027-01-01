@@ -37,8 +37,8 @@ test('the home page says what the example proves, as its own files have it', () 
   const bag = CATALOG.find((p) => p.name === 'Coffee beans')?.cents ?? 0;
   const paid = `$${(Math.round((3 * bag * 95) / 100) / 100).toFixed(2)}`;
   for (const lang of LANGS) {
-    const { loop, keep } = home[lang];
-    assert.ok(loop.cause.startsWith(cause), `${lang}: ${loop.cause}`);
+    const { both, keep } = home[lang];
+    assert.ok(both.cause.startsWith(cause), `${lang}: ${both.cause}`);
     assert.equal(keep.placed, `Order placed: ${paid}`);
     assert.ok(keep.after.includes(paid), `${lang}: ${keep.after}`);
   }
@@ -137,7 +137,7 @@ test("the shop example's lines are its own: the crash, the flow that keeps it ou
   assert.ok(DIED.some((line) => line.includes('Fatal error: Index out of range')));
   for (const lang of LANGS) {
     assert.equal(FLOW.at(-1), `assert text="${home[lang].keep.placed}"`);
-    assert.ok(FLOW.includes(`app ${home.en.loop.prompt.split(' ')[1]?.replace(/,$/, '')}`));
+    assert.ok(FLOW.includes(`app ${home.en.both.prompt.split(' ')[1]?.replace(/,$/, '')}`));
   }
   assert.match(REPLAY, /^npx -y appdyno test flows\/checkout\.flow /);
   // the recorded run ends on the tap that took the app down

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { dueOf, opened, tap, totalOf, type Tap, type Till } from '../src/components/shop/till.ts';
+import { opened, tap, totalOf, type Tap, type Till } from '../src/components/shop/till.ts';
 import { CATALOG, DISCOUNTS, FLOW, msOf, priceOf } from '../src/shop.ts';
 
 const shop = { goods: CATALOG, discounts: DISCOUNTS };
@@ -47,16 +47,16 @@ test('one product three times breaks, three products once each do not', () => {
   assert.equal(till.placed, 1450 + 4900 + 2200);
 });
 
-test('the till on the counter shows what is due, then what was paid, and nothing it cannot add up', () => {
-  const due = (taps: Tap[], from?: Till) => dueOf(shop, play(taps, from));
-  assert.equal(due([]), 0);
-  assert.equal(due(order(2).slice(0, 3)), 2755);
-  assert.equal(due(order(2)), 2755);
-  // the third bag is where the discounts end, before the app has died of it, and after
-  assert.equal(due(order(3).slice(0, 4)), undefined);
-  assert.equal(due(order(3)), undefined);
-  assert.equal(due(order(3), opened(true)), 4133);
-  assert.equal(due([...order(3), { on: 'open' }]), 0);
+test('a cart adds up until the third of one thing, and past it once the fix is in', () => {
+  const sum = (taps: Tap[], from?: Till) => {
+    const till = play(taps, from);
+    return totalOf(shop, till.cart, till.fixed);
+  };
+  assert.equal(sum([]), 0);
+  assert.equal(sum(order(2).slice(0, 3)), 2755);
+  // the third bag is where the discounts end, before the app has died of it
+  assert.equal(sum(order(3).slice(0, 4)), undefined);
+  assert.equal(sum(order(3).slice(0, 4), opened(true)), 4133);
 });
 
 test("a call's time is written as its reader writes a number", () => {

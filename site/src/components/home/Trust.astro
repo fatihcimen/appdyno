@@ -1,5 +1,5 @@
 ---
-import { HEADINGS, curly, inline, readmeTable, releases, told } from '../../repo.ts';
+import { inline, releases, told } from '../../repo.ts';
 import { anchorOfRelease } from '../../feed.ts';
 import type { HomeWords } from '../../i18n/home/index.ts';
 import { REPO, pathIn, type Lang } from '../../site.ts';
@@ -10,202 +10,106 @@ interface Props {
 }
 const { lang, h } = Astro.props;
 const { trust } = h;
-const speed = readmeTable(lang, HEADINGS.speed[lang]);
-// two calls of the README's speed table, reading the screen and a tap, and a row for each kind of device
-const calls = speed.rows.filter((_, i) => i === 0 || i === 2);
-const devices = speed.head.slice(1).map((device, i) => ({ device: curly(device), times: calls.map((call) => call[i + 1] ?? '') }));
 const latest = releases(lang)[0];
-const file = (name: string) => `${REPO}/blob/main/${name}${lang === 'tr' ? '.tr' : ''}.md`;
+const security = `${REPO}/blob/main/SECURITY${lang === 'tr' ? '.tr' : ''}.md`;
 ---
 
-{/* The shop's sign, with what appdyno keeps to, and beside it how quick a call is and what came last. */}
-<section class="section trust" id="trust">
-  <div class="wrap grid">
-    <div class="stays">
+{/* The shop's sign over the whole width, with what appdyno keeps to, and under it what came last. */}
+<section class="trust" id="trust">
+  <div class="wrap">
+    <div class="sign">
       <h2 data-perch>{trust.title}</h2>
-      <ul>
-        {
-          trust.items.map((item) => (
-            <li>
-              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9"></path></svg>
-              <span>{item}</span>
-            </li>
-          ))
-        }
-      </ul>
-      <a href={file('SECURITY')}>{trust.security}</a>
+      <ul>{trust.items.map((item) => <li>{item}</li>)}</ul>
+      <a href={security}>{trust.security}</a>
     </div>
-    <div class="facts">
-      <div>
-        <h3>{trust.speed}</h3>
-        <table>
-          <thead>
-            <tr>
-              <td></td>
-              {calls.map(([call]) => <th scope="col">{call}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {
-              devices.map(({ device, times }) => (
-                <tr>
-                  <th scope="row">{device}</th>
-                  {times.map((time) => (
-                    <td>{time}</td>
-                  ))}
-                </tr>
-              ))
-            }
-          </tbody>
-        </table>
-        <p class="provenance" set:html={inline(speed.before)} />
-        <p><a href={pathIn(lang, '/benchmarks/')}>{trust.benchmarks}</a></p>
-      </div>
-      {
-        latest && (
-          <div>
-            <h3>{trust.news}</h3>
-            <p>
-              <a href={`${pathIn(lang, '/changelog/')}#${anchorOfRelease(latest.version)}`}>{latest.version}</a>{' '}
-              <time datetime={latest.date}>{latest.date}</time>{' '}
-              <span set:html={`${inline(told(latest.summary, lang).headline)}.`} />
-            </p>
-            <p>
-              <a href={pathIn(lang, '/changelog/')}>{trust.changelog}</a>
-            </p>
-          </div>
-        )
-      }
-    </div>
+    {
+      latest && (
+        <p class="news">
+          <b>{trust.news}</b>{' '}
+          <a href={`${pathIn(lang, '/changelog/')}#${anchorOfRelease(latest.version)}`}>{latest.version}</a>{' '}
+          <time datetime={latest.date}>{latest.date}</time>{' '}
+          <span set:html={`${inline(told(latest.summary, lang).headline)}.`} />{' '}
+          <a href={pathIn(lang, '/changelog/')}>{trust.changelog}</a>
+        </p>
+      )
+    }
   </div>
 </section>
 
 <style>
-  .grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-    gap: var(--s-7) var(--s-8);
-  }
-  .stays,
-  .facts,
-  .facts > div {
-    display: grid;
-    align-content: start;
-    justify-items: start;
+  .trust {
+    padding-block: calc(var(--section) + 20px) var(--section);
+    overflow: clip;
   }
   /* a sign on two strings from one nail */
-  .stays {
+  .sign {
     --focus: var(--shop-link);
     position: relative;
-    gap: var(--s-5);
-    align-self: start;
-    margin-top: 54px;
-    padding: var(--s-6) var(--s-6) var(--s-5);
+    display: grid;
+    gap: var(--s-6);
+    justify-items: start;
+    padding: clamp(24px, 4vw, 56px);
+    border-radius: var(--r-3);
     background: var(--shop);
     color: var(--shop-ink);
-    border-radius: var(--r-3);
-    box-shadow: var(--shadow);
-    rotate: -1.4deg;
+    rotate: -0.7deg;
     transform-origin: 50% -54px;
   }
-  .stays::before {
+  .sign::before {
     content: '';
     position: absolute;
-    inset: -54px 18% 100%;
+    inset: -54px 30% 100%;
     background:
       radial-gradient(circle at 50% 5px, var(--ink-2) 5px, transparent 5.5px),
       linear-gradient(to bottom left, transparent calc(50% - 1px), var(--line-strong) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)) right / 50% 100% no-repeat,
       linear-gradient(to bottom right, transparent calc(50% - 1px), var(--line-strong) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)) left / 50% 100% no-repeat;
   }
-  .stays h2 {
-    font-size: clamp(1.75rem, 1.3rem + 1.4vw, 2.375rem);
-  }
-  .stays a {
-    color: var(--shop-link);
-    font-weight: 700;
-  }
-  .facts {
-    gap: var(--s-6);
-  }
-  .facts > div {
-    gap: var(--s-3);
-    color: var(--ink-2);
-    min-width: 0;
-    max-width: 100%;
-  }
-  .facts h3 {
-    color: var(--ink);
+  h2 {
+    max-width: 18ch;
+    font-size: clamp(2rem, 1.2rem + 3vw, 3.75rem);
+    line-height: 1;
   }
   ul {
     display: grid;
-    gap: var(--s-4);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--s-5) var(--s-6);
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: 1.0625rem;
-    line-height: 1.5;
     color: var(--shop-ink-2);
+    line-height: 1.5;
   }
   li {
-    display: grid;
-    grid-template-columns: 24px 1fr;
-    gap: var(--s-3);
+    padding-top: var(--s-3);
+    border-top: 2px solid var(--shop-ink);
   }
-  li svg {
-    width: 24px;
-    margin-top: 0.2em;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2.6;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-variant-numeric: tabular-nums;
-  }
-  th,
-  td {
-    padding: var(--s-2) 0 var(--s-2) var(--s-4);
-    text-align: right;
-  }
-  th:first-child {
-    padding-left: 0;
-    text-align: left;
-    font-weight: 500;
-  }
-  thead th {
-    vertical-align: bottom;
-    font-size: var(--t-small);
-    font-weight: 500;
-    color: var(--ink-3);
-  }
-  /* the README begins a call's name with a small letter, as in the middle of a sentence */
-  thead th::first-letter {
-    text-transform: uppercase;
-  }
-  tbody tr {
-    border-top: 1px solid var(--line);
-  }
-  tbody td {
-    color: var(--ink);
-    font-size: 1.125rem;
+  .sign a {
+    color: var(--shop-link);
     font-weight: 700;
-    white-space: nowrap;
+  }
+  .news {
+    margin-top: var(--s-7);
+    color: var(--ink-2);
+  }
+  .news b {
+    margin-right: var(--s-2);
+    color: var(--ink);
   }
   time {
     color: var(--ink-3);
     font-size: var(--t-small);
   }
-  @media (max-width: 900px) {
-    .grid {
-      grid-template-columns: minmax(0, 1fr);
+  @media (max-width: 1000px) {
+    ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
-  @media (max-width: 600px) {
-    .stays {
-      padding-inline: var(--s-5);
+  @media (max-width: 560px) {
+    .sign {
+      rotate: none;
+    }
+    ul {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>

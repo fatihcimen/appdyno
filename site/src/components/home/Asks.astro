@@ -13,15 +13,12 @@ const { lang, t, h } = Astro.props;
 const { asks } = h;
 ---
 
-{/* What to ask it: each question opens on what comes back, and what of appdyno gives it. One is open at a time. */}
-<section class="section asks" id="asks">
-  <div class="wrap grid">
-    <div class="side">
-      <h2 data-perch>{asks.title}</h2>
-      <p>{asks.sub}</p>
-      <a href={pathIn(lang, '/docs/reference/tools/')}>{asks.all.replace('{tools}', String(TOOL_COUNT))}</a>
-    </div>
-    <div>
+{/* What to ask it, in the words one would use: each question opens on what comes back and what of appdyno gives it. One is open at a time. */}
+<section class="asks" id="asks">
+  <div class="wrap">
+    <h2 data-perch>{asks.title}</h2>
+    <p class="sub">{asks.sub} <a href={pathIn(lang, '/docs/reference/tools/')}>{asks.all.replace('{tools}', String(TOOL_COUNT))}</a></p>
+    <div class="list">
       {
         asks.items.map((item, i) => (
           <details name="ask" open={i === 0}>
@@ -48,40 +45,50 @@ const { asks } = h;
 </section>
 
 <style>
-  .grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
-    gap: var(--s-6) var(--s-8);
+  .asks {
+    padding-block: var(--section);
+    background: var(--surface);
   }
-  .side {
-    display: grid;
-    gap: var(--s-4);
-    align-content: start;
-    justify-items: start;
+  h2 {
+    margin-bottom: var(--s-3);
+  }
+  .sub {
+    margin-bottom: var(--s-6);
+    font-size: var(--t-lede);
     color: var(--ink-2);
   }
-  .side h2 {
-    color: var(--ink);
+  details {
+    border-top: 1px solid var(--line-strong);
+  }
+  details:last-child {
+    border-bottom: 1px solid var(--line-strong);
   }
   summary {
-    padding-block: var(--s-3);
-    font: 800 clamp(1.375rem, 1.1rem + 1.3vw, 2.125rem) / 1.18 var(--f-display);
-    letter-spacing: -0.02em;
+    padding-block: var(--s-4);
+    font: 800 clamp(1.5rem, 1rem + 2.4vw, 2.75rem) / 1.1 var(--f-display);
+    letter-spacing: -0.025em;
     color: var(--ink-2);
     text-wrap: balance;
-    transition: color var(--d-1) var(--ease);
+    transition: color var(--d-1) var(--ease), padding var(--d-2) var(--ease);
   }
   summary:hover,
   details[open] summary {
     color: var(--ink);
   }
+  summary:hover {
+    padding-left: var(--s-3);
+  }
   .answer {
     display: grid;
-    gap: var(--s-3);
-    max-width: 40rem;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: var(--s-4) var(--s-8);
+    align-items: start;
     padding-bottom: var(--s-6);
-    font-size: 1.0625rem;
+    font-size: 1.125rem;
     color: var(--ink-2);
+  }
+  .answer > p:first-child {
+    grid-row: span 2;
   }
   .by {
     display: flex;
@@ -99,9 +106,10 @@ const { asks } = h;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--s-3) var(--s-5);
+    font-size: var(--t-body);
   }
-  @media (max-width: 900px) {
-    .grid {
+  @media (max-width: 800px) {
+    .answer {
       grid-template-columns: minmax(0, 1fr);
     }
   }
