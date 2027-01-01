@@ -1,4 +1,4 @@
-import type { MemoryReading } from '@appdyno/core';
+import type { DeviceVitals, MemoryReading } from '@appdyno/core';
 import { z } from 'zod';
 import type { ServerContext } from '../context.js';
 import { Remeasure, SnapshotOut } from './schemas.js';
@@ -9,6 +9,18 @@ import { frameVitals } from './vitals.js';
 
 /** Most of the PSS swapped out, as on a loaded emulator: its heaps in RAM then read as next to nothing. */
 const swappedMost = (m: MemoryReading) => m.swapPssKb !== undefined && m.swapPssKb * 2 >= m.kb;
+
+/** What the device said of itself, and nothing where it said nothing. */
+function deviceLine(v: DeviceVitals = {}) {
+  const asleep = v.parkedKernelThreads;
+  const said = [
+    v.load &&
+      `load ${v.load.join(' ')}${asleep ? ` (${asleep} of it kernel threads asleep, no CPU)` : ''}`,
+    v.cpuPressure !== undefined && `CPU pressure ${v.cpuPressure}`,
+    v.thermalStatus !== undefined && `thermal ${v.thermalStatus}`,
+  ].filter(Boolean);
+  return said.length ? [`device: ${said.join(', ')}`] : [];
+}
 
 export function perfSnapshotOp(ctx: ServerContext) {
   const { measure, measuredApp, virtualNote, save, keep, noisy } = perfTools(ctx);
@@ -38,7 +50,7 @@ export function perfSnapshotOp(ctx: ServerContext) {
       const readMemory = measure(s, 'memory');
       const cpu = await readCpu(pkg, cpuWindowMs);
       const behind = cpu.value.behind;
-      const mem = await readMemory(pkg, { others: true });
+      const mem = cpu.memory ?? (await readMemory(pkg, { others: true }));
       const source = s.device.measure;
       const frames = await unlessUnsupported(source.frames(pkg));
       const vitals = await unlessUnsupported(source.vitals());
@@ -62,7 +74,10 @@ export function perfSnapshotOp(ctx: ServerContext) {
       }
       const saved = await save(
         'snapshot',
-        [cpu, mem, frames, vitals, ...got.map((g) => g.measured)].flatMap((x) => x ?? []),
+        // what one recording gave is written once
+        [cpu, cpu.memory ? undefined : mem, frames, vitals, ...got.map((g) => g.measured)].flatMap(
+          (x) => x ?? [],
+        ),
         {
           cpu: cpu.value,
           memory: mem.value,
@@ -132,11 +147,7 @@ export function perfSnapshotOp(ctx: ServerContext) {
               ]
             : []),
           ...play.lines,
-          ...(v
-            ? [
-                `device: load ${v.load?.join(' ') ?? '?'}${v.parkedKernelThreads ? ` (${v.parkedKernelThreads} of it kernel threads asleep, no CPU)` : ''}${v.cpuPressure !== undefined ? `, CPU pressure ${v.cpuPressure}` : ''}${v.thermalStatus !== undefined ? `, thermal ${v.thermalStatus}` : ''}`,
-              ]
-            : []),
+          ...deviceLine(v),
           ...got.map((g) => g.line),
           ...(lacking.length ? [`not measurable here: ${lacking.join(', ')}`] : []),
           ...noisy(noise),

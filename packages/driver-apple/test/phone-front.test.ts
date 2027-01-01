@@ -8,7 +8,10 @@ describe('a CPU reading of an app a phone may have stopped', () => {
   const reading = (foreground: () => Promise<string | undefined>, agentUp = true) => {
     const target = vi.fn(() => Promise.resolve(undefined));
     const perf = new IosPhonePerf({ agentUp, target, foreground } as never);
-    const read = { value: { footprintBytes: 1, cpuPercent: 0, windowMs: 1_200 }, raw: 'a trace' };
+    const read = {
+      value: { footprintBytes: 2_097_152, cpuPercent: 0, windowMs: 1_200 },
+      raw: 'a trace',
+    };
     const held = perf as unknown as { activity(): Promise<unknown> };
     vi.spyOn(held, 'activity').mockResolvedValue(read);
     return { cpu: () => perf.cpu(APP), target };
@@ -33,6 +36,12 @@ describe('a CPU reading of an app a phone may have stopped', () => {
     expect((await cpu()).value).toEqual({ percent: 0, windowMs: 1_200 });
     expect(target).not.toHaveBeenCalled();
     expect(foreground).not.toHaveBeenCalled();
+  });
+
+  it('gives the memory of the same recording, which another would cost as much again to read', async () => {
+    const { cpu } = reading(() => Promise.resolve(APP));
+    const { memory, at } = await cpu();
+    expect(memory).toEqual({ value: { kb: 2_048, kind: 'footprint' }, raw: 'a trace', at });
   });
 
   it('keeps its reading when the runner cannot say', async () => {

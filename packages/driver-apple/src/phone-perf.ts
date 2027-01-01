@@ -39,6 +39,11 @@ const now = () => new Date().toISOString();
  */
 const PHONE_FRAMES_PLACED = { by: 'the date their trace began', withinMs: 215 };
 
+const footprint = (read: { footprintBytes: number }) => ({
+  kb: Math.round(read.footprintBytes / 1024),
+  kind: 'footprint' as const,
+});
+
 /** What a phone's measures ask of the device. */
 export type PerfPhone = Pick<
   IosPhoneDevice,
@@ -175,8 +180,7 @@ export class IosPhonePerf extends IosPerf implements MeasureSource {
 
   async memory(bundle: string) {
     const { value, raw } = await this.activity(bundle, 2_000);
-    const kb = Math.round(value.footprintBytes / 1024);
-    return { value: { kb, kind: 'footprint' as const }, raw, at: now() };
+    return { value: footprint(value), raw, at: now() };
   }
 
   async cpu(bundle: string, windowMs = 3_000) {
@@ -184,6 +188,7 @@ export class IosPhonePerf extends IosPerf implements MeasureSource {
     if (value.cpuPercent === undefined)
       throw new DeviceError('UNSUPPORTED', `the trace has one reading of ${bundle}: no CPU share`);
     const behind = await this.inFrontOf(bundle);
+    const at = now();
     return {
       value: {
         percent: value.cpuPercent,
@@ -191,7 +196,9 @@ export class IosPhonePerf extends IosPerf implements MeasureSource {
         ...(behind && { behind }),
       },
       raw,
-      at: now(),
+      at,
+      // a recording takes some 10 s of a phone for a window of 2, and holds both
+      memory: { value: footprint(value), raw, at },
     };
   }
 

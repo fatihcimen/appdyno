@@ -92,6 +92,35 @@ describe('perf tools', () => {
     expect(r.text).not.toContain('?');
   });
 
+  it('snapshot: says only what a phone told of itself, and asks no memory the CPU reading held', async () => {
+    const dev = new FakeDevice();
+    const at = new Date().toISOString();
+    const memory = vi.fn(() => Promise.reject(new Error('asked again')));
+    const held = { value: { kb: 2_048, kind: 'footprint' as const }, raw: 'one trace', at };
+    Object.defineProperty(dev, 'measure', {
+      value: {
+        ...dev.measure,
+        cpu: () =>
+          Promise.resolve({
+            value: { percent: 3, windowMs: 1_143 },
+            raw: 'one trace',
+            at,
+            memory: held,
+          }),
+        memory,
+        vitals: () => Promise.resolve({ value: { thermalStatus: 0 }, raw: '', at }),
+      },
+    });
+    const snapshot = async () =>
+      (await (await connect({}, dev)).textOf('measure_performance', { metric: 'snapshot' })).text;
+    const text = await snapshot();
+    expect(text).toContain('memory: physical footprint 2.0 MB');
+    expect(memory).not.toHaveBeenCalled();
+    expect(text).toContain('\ndevice: thermal 0\n');
+    Object.assign(dev.measure, { vitals: () => Promise.resolve({ value: {}, raw: '', at }) });
+    expect(await snapshot()).not.toContain('\ndevice:');
+  });
+
   it('snapshot and scroll: say the frames left out as timed to end after they were read', async () => {
     const dev = new FakeDevice();
     const frames = dev.measure.frames.bind(dev.measure);

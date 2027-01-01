@@ -203,6 +203,7 @@ appdyno 1.8.0 lets your agent work without stopping to ask: you see every step i
 - A recording you start in the Mac app goes on while you look at another device. On a phone it ended about two minutes after you left it.
 - A device that only a recording has says **Recording** in the Mac app, and **Stop Recording** ends it. It said that it stood in a window of its own, and there was none to go to.
 - A video of a screen that stood still says so: it holds one frame.
+- `measure_performance snapshot` on an iPhone reads CPU and memory from one recording. It made two, one after the other, and waited for both. It also leaves out what the phone did not tell, which read "load ?".
 - `swipe_screen` at the top of a list says so, and which way shows what is below. Its `direction` is the finger's, and one that looked for a row with `down` there was told that the list had ended.
 - An emulator that hangs is said not to answer within 25 s, over its last picture, and comes back by itself once it answers. Its window went on showing that picture as live, as a screen on which nothing moves looks the same.
 - `open_link` to a web page no longer warns that an app may have crashed where none was chosen and the one launched last stood behind another, as behind a question of the system's.
