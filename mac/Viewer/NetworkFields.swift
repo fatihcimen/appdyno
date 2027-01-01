@@ -6,6 +6,8 @@ import AppKit
 
 private let rowLeast = 22.0, lineLeast = 16.0, titleHigh = 28.0, linesMost = 3
 private let wordsHigh = 11.0
+/// What the lock of a hidden value takes before its word.
+private let lockWide = 16.0
 
 struct Field: Equatable {
   var name: String
@@ -14,6 +16,10 @@ struct Field: Equatable {
   var whole = false
   /// As it was sent, where that is not what a person reads: a query's value, which a search looks for in its address.
   var written: String?
+  /// What is said of it beside its value, in a line under it: of a cookie, its path and how long it lives.
+  var about: String?
+  /// Read out of a header, and no header itself: nothing is looked for or made by it.
+  var isPart = false
 }
 
 struct FieldGroup: Equatable {
@@ -56,7 +62,9 @@ struct FieldRow {
   var said: String {
     switch kind {
     case let .title(title, count): count > 0 ? "\(title) \(MVCount(UInt(count)))" : title
-    case .field(let field, _): "\(field.name): \(isHidden ? MVWord("Hidden") : field.value)"
+    case .field(let field, _):
+      ["\(field.name): \(isHidden ? MVWord("Hidden") : field.value)", field.about].compactMap { $0 }
+        .joined(separator: " · ")
     case .none: MVWord("None")
     }
   }
@@ -80,7 +88,12 @@ extension FieldRow {
     let font = prose ? MVPaneFont(wordsHigh, .regular) : MVPaneMono(wordsHigh, .regular)
     let quiet = over ?? MVQuietColor(), named = (field.name as NSString).length
     let name = Self.set(field.name, font, quiet)
-    if isHidden { return (name, Self.set(MVWord("Hidden"), MVPaneFont(wordsHigh, .regular), quiet)) }
+    let about = Self.set(field.about.map { "\n" + $0 } ?? "", MVPaneFont(wordsHigh, .regular), quiet)
+    if isHidden {
+      let hidden = Self.set(MVWord("Hidden"), MVPaneFont(wordsHigh, .regular), quiet)
+      hidden.append(about)
+      return (name, hidden)
+    }
     let value = Self.set(field.value, font, over ?? MVInkColor()), text = field.value as NSString
     // a part of it hidden, as a cookie's
     var from = 0
@@ -93,11 +106,12 @@ extension FieldRow {
     for mark in marks {
       let isName = mark.location < at + named, start = isName ? at : at + named + 2
       let here = NSRange(location: mark.location - start, length: mark.length), into = isName ? name : value
-      guard let shown = here.intersection(NSRange(location: 0, length: into.length)) else { continue }
+      guard let shown = here.intersection(NSRange(location: 0, length: into.length)), shown.length > 0 else { continue }
       let ground = FoundMark.ground, ink = over ?? MVInkColor()
       into.addAttributes([.backgroundColor: ground, .foregroundColor: ink], range: shown)
       if mark == current { into.addAttributes([.underlineStyle: 1, .underlineColor: MVOrange()], range: shown) }
     }
+    value.append(about)
     return (name, value)
   }
 
@@ -115,7 +129,8 @@ extension FieldRow {
     case .none: return (ceil(rowLeast * scale), false)
     case .field:
       let places = FieldPlaces(width), words = words(prose: prose)
-      let names = Self.lines(words.name, in: places.names.wide), all = Self.lines(words.value, in: places.values.wide)
+      let wide = places.values.wide - (isHidden ? lockWide * scale : 0)
+      let names = Self.lines(words.name, in: places.names.wide), all = Self.lines(words.value, in: wide)
       let folds = all > linesMost, shown = max(names, folds && !isOpen ? linesMost : all)
       return (ceil(max(rowLeast, Double(shown) * lineLeast + 6) * scale), folds)
     }

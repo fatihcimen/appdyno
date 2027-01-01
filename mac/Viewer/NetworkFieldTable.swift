@@ -171,12 +171,12 @@ extension FieldTable {
 
   func menuNeedsUpdate(_ menu: NSMenu) {
     menu.removeAllItems()
-    guard lines.indices.contains(clickedRow), lines[clickedRow].field != nil else { return }
+    guard lines.indices.contains(clickedRow), let field = lines[clickedRow].field else { return }
     var items = [("doc.on.doc", "Copy Value", #selector(copyValue)), ("", "Copy Name and Value", #selector(copy(_:)))]
-    if onOnly != nil {
+    if onOnly != nil, !field.isPart {
       items.append(("line.3.horizontal.decrease.circle", "Show Only Requests With This Value", #selector(showOnly)))
     }
-    if onField != nil {
+    if onField != nil, !field.isPart {
       items += [("", "Add as Condition", #selector(addCondition)), ("", "Show as Column", #selector(showAsColumn))]
     }
     for (symbol, words, act) in items {

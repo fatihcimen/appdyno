@@ -1,4 +1,4 @@
-// The checks of names and what each holds on a request's card: its headers.
+// The checks of names and what each holds on a request's card: its headers, its cookies and what its token says.
 #import "Choices.h"
 #import "NetworkCard.h"
 #import "NetworkPane.h"
@@ -54,6 +54,35 @@ static void checkHeaders(MVWindow *window, MVNetworkPane *pane, MVNetworkDetailV
   MVLook(window, @"request-headers");
 }
 
+/// The cookies of a request by their names, a hidden value by its word and what its server said of it in sight; and the
+/// parts of a token where its value shows, each time in words.
+static void checkCookies(MVNetworkPane *pane, MVNetworkDetailView *card, NSDictionary *parts) {
+  NSMutableDictionary *told = [parts mutableCopy];
+  told[@"requestHeaders"] = @[header(@"Authorization", @"•••"), header(@"Cookie", @"•••")];
+  told[@"responseHeaders"] = @[header(@"Set-Cookie", @"•••")];
+  told[@"requestCookies"] = @[header(@"sid", @"•••"), header(@"", @"•••")];
+  told[@"responseCookies"] = @[@{@"name": @"sid",
+                                 @"value": @"•••",
+                                 @"about": @"Path=/; HttpOnly"}];
+  [pane show:@{@"op": @"network", @"detail": told}];
+  [pane.home layoutIfNeeded];
+  NSString *hidden = MVWord(@"Hidden");
+  NSString *want = [@[[MVWord(@"Cookies Set") stringByAppendingString:@" 1"], [NSString stringWithFormat:@"sid: %@ · Path=/; HttpOnly", hidden], [MVWord(@"Cookies Sent") stringByAppendingString:@" 2"], [@"sid: " stringByAppendingString:hidden], [@"—: " stringByAppendingString:hidden]] componentsJoinedByString:@"\n"];
+  MVCheck(@"cookies: each by its name, a hidden value by its word with what was said of the cookie, and no token's part", [card.shown hasSuffix:want], card.shown);
+  NSTableView *table = (NSTableView *)MVViewNamed(card, @"networkHeaderRows");
+  MVCheck(@"cookies: what was said of one stands in a line under its value", NSHeight([table rectOfRow:6]) > NSHeight([table rectOfRow:8]) + 10, NSStringFromRect([table rectOfRow:6]));
+  // {"alg":"HS256"} . {"sub":"grace","exp":1000000000,"roles":["a"]}
+  NSString *token = @"eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJncmFjZSIsImV4cCI6MTAwMDAwMDAwMCwicm9sZXMiOlsiYSJdfQ.c2ln";
+  told[@"requestHeaders"] = @[header(@"Authorization", [@"Bearer " stringByAppendingString:token])];
+  told[@"requestCookies"] = @[header(@"jwt", token)];
+  [pane show:@{@"op": @"network", @"detail": told}];
+  NSArray<NSString *> *lines = [card.shown componentsSeparatedByString:@"\n"];
+  NSUInteger at = [lines indexOfObject:MVFormat(@"Token in %@", @[@"Authorization"])];
+  NSArray<NSString *> *said = at == NSNotFound ? @[] : [lines subarrayWithRange:NSMakeRange(at + 1, lines.count - at - 1)];
+  MVCheck(@"token: where its value shows each of its parts is read, one time, and that it has expired is said", said.count == 4 && [said[0] isEqual:@"alg: HS256"] && [said[1] isEqual:@"sub: grace"] && [said[2] hasPrefix:@"exp: 1000000000 · "] && [said[2] containsString:@"2001"] && [said[2] hasSuffix:[MVFormat(@"%@, expired", @[@""]) substringFromIndex:2]] && [said[3] isEqual:@"roles: [\"a\"]"], [said componentsJoinedByString:@" | "]);
+  [pane show:@{@"op": @"network", @"detail": parts}];
+}
+
 /// The find over them: a place in a long value closed opens it.
 static void checkHeadersFind(MVNetworkPane *pane, MVNetworkDetailView *card) {
   NSTableView *table = (NSTableView *)MVViewNamed(card, @"networkHeaderRows");
@@ -81,5 +110,6 @@ void MVCheckNetworkFields(MVWindow *window, MVNetworkPane *pane, NSDictionary *p
   MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
   checkHeaders(window, pane, card, parts);
   checkHeadersFind(pane, card);
+  checkCookies(pane, card, parts);
   [pane show:@{@"op": @"network", @"detail": parts}];
 }

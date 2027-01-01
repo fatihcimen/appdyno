@@ -15,6 +15,11 @@ const MVWordRow MVWordTableNetworkWhere[] = {
     {"Copy as Python", "Python Olarak Kopyala"},
     {"Copy as Kotlin with Real Values", "Gerçek Değerlerle Kotlin Olarak Kopyala"},
     {"Copy as Python with Real Values", "Gerçek Değerlerle Python Olarak Kopyala"},
+    // the cookies of a request and what a token says
+    {"Cookies Set", "Gelen Çerezler"},
+    {"Cookies Sent", "Gönderilen Çerezler"},
+    {"Token in %@", "%@ içindeki token"},
+    {"%@, expired", "%@, süresi doldu"},
     // what a body is looked in for
     {"Words, or a path such as $.items[*].id", "Sözcükler ya da $.items[*].id gibi bir yol"},
     // a colour and a note on a request

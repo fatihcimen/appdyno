@@ -81,7 +81,17 @@ final class PageRule: NSView {
 func fields(_ told: Any?) -> [Field] {
   (told as? [Any] ?? []).compactMap { one in
     guard let one = one as? [AnyHashable: Any], let name = one["name"] else { return nil }
-    return Field(name: "\(name)", value: "\(one["value"] ?? "")")
+    return Field(name: "\(name)", value: "\(one["value"] ?? "")", about: one["about"] as? String)
+  }
+}
+
+/// The cookies that came and those that went, where there are any: a name a cookie has none of is a line.
+private func cookieGroups(_ parts: [AnyHashable: Any]) -> [FieldGroup] {
+  [("Cookies Set", "responseCookies"), ("Cookies Sent", "requestCookies")].compactMap { title, key in
+    let cookies = fields(parts[key]).map { one in
+      Field(name: one.name.isEmpty ? "—" : one.name, value: one.value, about: one.about, isPart: true)
+    }
+    return cookies.isEmpty ? nil : FieldGroup(title: MVWord(title), fields: cookies, joint: "=")
   }
 }
 
@@ -129,10 +139,14 @@ func fields(_ told: Any?) -> [Field] {
   func showParts(_ parts: [AnyHashable: Any], of entry: [AnyHashable: Any]) {
     let told = "\(entry["id"] ?? "")", same = told == key
     key = told
-    table.show([
+    let headers = [
       FieldGroup(title: MVWord("Response"), fields: fields(parts["responseHeaders"])),
       FieldGroup(title: MVWord("Request"), fields: fields(parts["requestHeaders"]))
-    ], keeps: same)
+    ]
+    let cookies = cookieGroups(parts)
+    // what was sent first: a token is named by the header it came in rather than by a cookie
+    let held = (headers.reversed() + cookies).flatMap(\.fields)
+    table.show(headers + cookies + tokenGroups(held), keeps: same)
     if !same { page.contentView.scroll(to: .zero) }
     let other = finder.seed(listWords, in: table.text)
     look(goes: other || !same)

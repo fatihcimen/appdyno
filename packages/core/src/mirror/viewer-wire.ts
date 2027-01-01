@@ -7,6 +7,7 @@ import type {
   HubStarted,
   MeasuredTold,
   NetworkCompared,
+  NetworkCookie,
   NetworkUncompared,
   NetworkToldMore,
   PushState,
@@ -366,6 +367,9 @@ export type ViewerOrder = Staged &
           kept?: boolean;
           requestHeaders?: { name: string; value: string }[];
           responseHeaders?: { name: string; value: string }[];
+          /** The cookies in them, each by its name, with a hidden value as `•••`. */
+          requestCookies?: NetworkCookie[];
+          responseCookies?: NetworkCookie[];
           requestBody?: string;
           requestBodySize?: number;
           responseBody?: string;

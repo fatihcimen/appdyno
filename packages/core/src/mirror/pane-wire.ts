@@ -131,6 +131,9 @@ export type NetworkAct = {
   you?: boolean;
 };
 
+/** One cookie a request sent or its answer set: `about`, what the server said of it beside its value, as it came. */
+export type NetworkCookie = { name: string; value: string; about?: string };
+
 /** What a person marked a request with: a colour by its name, and a note. */
 export type NetworkMark = { color?: string; note?: string };
 

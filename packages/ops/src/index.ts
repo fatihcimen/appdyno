@@ -139,6 +139,7 @@ export { shownEntry } from './network-line.js';
 export { wentWrong, windowCounts } from './network-problems.js';
 export { HAR_DIR, saveHar } from './network-save.js';
 export { harAgain } from './network-har-again.js';
+export { cookiesOf } from './network-cookies.js';
 export { markOf } from './network-mark.js';
 export { isCut, sentBody } from './network-kept.js';
 export { messagesTold } from './network-messages.js';

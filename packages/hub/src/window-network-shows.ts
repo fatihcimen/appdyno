@@ -2,6 +2,7 @@ import type { NetworkDetail, NetworkEntry } from '@appdyno/core';
 import { jsonOf } from '@appdyno/flows';
 import {
   cleanHeaders,
+  cookiesOf,
   isCut,
   messagesTold,
   redactNetwork,
@@ -27,6 +28,15 @@ const shapes = (d: NetworkDetail, show: (text: string) => string) => {
   return {
     ...(sent && { requestShape: shapeOf(sent.value, show) }),
     ...(got && { responseShape: shapeOf(got.value, show) }),
+  };
+};
+
+/** The cookies that went and those that came, where any did. */
+const cookies = (d: NetworkDetail, show: (text: string) => string) => {
+  const [sent, got] = [cookiesOf(d.requestHeaders, show), cookiesOf(d.responseHeaders, show)];
+  return {
+    ...(sent.length > 0 && { requestCookies: sent }),
+    ...(got.length > 0 && { responseCookies: got }),
   };
 };
 
@@ -86,6 +96,7 @@ const parts = (e: NetworkEntry, d: NetworkDetail | undefined, show: (text: strin
   ...(d && {
     requestHeaders: cleanHeaders(show, d.requestHeaders),
     responseHeaders: cleanHeaders(show, d.responseHeaders),
+    ...cookies(d, show),
     ...(d.requestBody !== undefined && { requestBody: show(d.requestBody) }),
     ...(d.requestBodySize !== undefined && { requestBodySize: d.requestBodySize }),
     ...partKept('request', d.requestBody, d.requestBodySize),

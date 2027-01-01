@@ -63,7 +63,7 @@ Bir satır seçince kartı açılır. Return ya da çift tıklama onu kendi penc
 | --------- | -------------------------------------------------------------------------------------- |
 | İstek     | sorgu, varsa GraphQL işlemi ve gönderilen gövde                                        |
 | Yanıt     | gelen gövde: **Ağaç** olarak, **Metin** olarak ya da değerleri olmadan **Yapı** olarak |
-| Başlıklar | iki tarafınkiler                                                                       |
+| Başlıklar | iki tarafınkiler, ardından adlarıyla çerezler ve bir token'ın söyledikleri             |
 | Zamanlama | DNS, Bağlantı, TLS, Bekleme ve Alma, her biri bir çubuk                                |
 | Farklar   | benzeri olan daha önceki bir istekten farkı                                            |
 | Mesajlar  | bir WebSocket'in ya da olay akışının son 50 mesajı, iki yönde                          |
@@ -74,7 +74,7 @@ Pencere, yakalamanın bir gövdeden sakladığının tamamını, en çok 4 MB'ı
 
 Host'un altında kart, istekten hemen önce cihazda ne yapıldığını söyler, örneğin “Place order öğesine dokunuldu, 120 ms önce”. İkisini yalnızca zaman bağlar; bu yüzden bir eylem bittikten 10 saniyeden daha sonra başlayan istek hiçbirine bağlanmaz. Cihazın kendisine yapılan dokunuş burada bilinmez, yalnızca bu penceredeki bilinir.
 
-Token ve parola gibi gizli değerlerin yerinde **Gizli** yazar. **Gerçek Değerleri Göster** onları size gösterir, ajana asla.
+Token ve parola gibi gizli değerlerin yerinde **Gizli** yazar. **Gerçek Değerleri Göster** onları size gösterir, ajana asla. Açıkken **Başlıklar** bir JSON Web Token'ın bölümlerini de okur ve ne zaman dolduğunu söyler.
 
 ## İki isteği karşılaştırmak
 
