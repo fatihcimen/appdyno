@@ -9,8 +9,9 @@
 #import "Words.h"
 
 static const NSSize kOpens = {1240, 820};
-// under the first a window gives up its Inspector, and under the second its sidebar
-static const double kInspectorFrom = 1100, kSidebarFrom = 860;
+// what a window keeps beside its Inspector, which it gives up where it cannot; and the width under which it gives up its
+// sidebar
+static const double kBesideInspector = 780, kSidebarFrom = 860;
 static const double kContentLeast = 520;
 /// What a device's toolbar takes with every control shown, which the room keeps beside its sidebar while it can.
 static const double kContentKeeps = 528;
@@ -386,7 +387,7 @@ static NSString *const kFoldsKept = @"foldedKinds";
   // a place keeps the Inspector shut, whatever the width says
   // a wider Inspector gives way sooner by what it took
   MVInspectorSlot *slot = ((MVRoomView *)_room).slot;
-  if (!_placeShown) [slot fitWindow:wide least:kInspectorFrom + slot.width - MVInspectorWidth];
+  if (!_placeShown) [slot fitWindow:wide least:kBesideInspector + slot.width];
   // the sidebar gives way once as the window becomes narrow: one a person brings back from the bar stays. Its switch
   // comes in the same pass: a pass later, the bar had put Capture into its overflow menu and left it there
   if (wide < kSidebarFrom) {

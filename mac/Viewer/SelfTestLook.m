@@ -78,7 +78,7 @@ void MVCheckLook(void) {
   [frame setEdge:MVAgent()];
   window.nsWindow.appearance = [NSAppearance appearanceNamed:NSAppearanceNameAqua];
   MVPump(0.1);
-  NSView *tab = [window.inspector valueForKey:@"_plate"];
+  NSView *tab = [window.inspector.tabs valueForKey:@"_plate"];
   NSColor *ground = [MVAccent() colorWithAlphaComponent:MVTabAlpha];
   // light first, whatever look this Mac is in: the app's own look gave the colour, and a dark Mac's showed here
   BOOL ringLight = isIn(ring.strokeColor, MVAgent(), NSAppearanceNameAqua), tabLight = isIn(tab.layer.backgroundColor, ground, NSAppearanceNameAqua);

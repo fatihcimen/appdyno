@@ -16,9 +16,9 @@ Open it with ⌥⌘I, in the hub or in a device's own window:
 | ⌥⌘6  | Device                      | [Settings](#settings) and [Apps](#apps)                                                 |
 | ⌥⌘7  | Flow                        | [Flow Recording](../guides/record-a-flow.md) and [AI Client's Steps](#ai-clients-steps) |
 
-The tab's name over the seven symbols opens a menu of them all. ⌘F searches the pane shown. ⌘R reads Accessibility, Data, Design, Device and Apps again; the others follow the app by themselves. ⌘C copies the rows you chose in Apps, Accessibility, Data and Views.
+Each tab has its name under its symbol. Where the Inspector is too narrow for seven names, only the chosen tab has one; the others say theirs under the pointer. ⌘F searches the pane shown. ⌘R reads Accessibility, Data, Design, Device and Apps again; the others follow the app by themselves. ⌘C copies the rows you chose in Apps, Accessibility, Data and Views.
 
-Drag its edge to make it wider, up to 560 points. In a narrow window it closes by itself, and comes back when there is room.
+Drag its edge to make it narrower or wider, from 320 to 560 points. In a narrow window it closes by itself, and comes back when there is room.
 
 Nothing is read while a pane is hidden. A measure and a recording each hold back what would disturb them, such as an audit or a restart of the app, and the pane says so.
 

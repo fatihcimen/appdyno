@@ -92,7 +92,9 @@ static void checkNarrow(void) {
   [window setPicture:CGSizeMake(1344, 2992)];
   [window.nsWindow setContentSize:NSMakeSize(380, 420)];
   MVPump(0.1);
-  // opened as nothing opens it in use: a pane asked for makes the window room for both
+  // at its least, and opened as nothing opens it in use: a pane asked for makes the window room for both
+  NSView *slot = ((MVInspectorSlot *)[window valueForKey:@"_slot"]).item.viewController.view;
+  [slot setFrameSize:NSMakeSize(MVInspectorWidth, NSHeight(slot.frame))];
   [window openInspector:YES];
   [window.inspector showPane:MVPaneDevice];
   MVPumpUntil(3, ^BOOL {

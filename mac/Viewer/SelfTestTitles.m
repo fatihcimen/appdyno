@@ -201,7 +201,7 @@ void MVCheckBarTitles(void) {
   checkBarSizes();
   checkBarTitle(@"bar: a name that comes after the bar was made is whole where the bar has the room", @{@"id": @"emulator-5554", @"serial": @"emulator-5554", @"name": @"appdyno-example-1", @"kind": @"emulator", @"state": @"running", @"platform": @"android", @"model": @"Pixel 7", @"detail": @"Pixel 7"}, NSMakeSize(1240, 820));
   checkBareTitle();
-  checkBarTitle(@"bar: a long name and system have the room the bar leaves before the capsule", @{@"id": @"emulator-5554", @"serial": @"emulator-5554", @"name": @"Pixel 9 Pro XL of the example lane, made for a long title", @"kind": @"emulator", @"state": @"running", @"platform": @"android", @"model": @"Pixel 9 Pro XL", @"detail": @"Pixel 9 Pro XL"}, NSMakeSize(1600, 1000));
+  checkBarTitle(@"bar: a long name and system have the room the bar leaves before the capsule", @{@"id": @"emulator-5554", @"serial": @"emulator-5554", @"name": @"Pixel 9 Pro XL of the example lane, made for a long title", @"kind": @"emulator", @"state": @"running", @"platform": @"android", @"model": @"Pixel 9 Pro XL", @"detail": @"Pixel 9 Pro XL"}, NSMakeSize(1660, 1000));
 }
 
 void MVCheckTitles(void) {

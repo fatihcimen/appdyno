@@ -51,7 +51,7 @@ static MVWindow *roomOf(MVHub *hub) {
 static void checkLoop(MVHub *hub, MVWindow *room) {
   NSWindow *window = hub.room.window;
   NSView *search = [hub valueForKey:@"_search"], *list = ((MVList *)[hub valueForKey:@"_list"]).documentView, *screen = room.screenView;
-  NSArray<NSView *> *tabs = [room.inspector valueForKey:@"_tabs"];
+  NSArray<NSView *> *tabs = room.inspector.tabs.tabs;
   [window makeFirstResponder:list];
   [window selectNextKeyView:nil];
   BOOL toScreen = window.firstResponder == screen;
@@ -98,7 +98,7 @@ static void checkLeaving(MVHub *hub, MVWindow *room) {
 /// The Inspector's tabs are one tab group to VoiceOver, each a radio button of the tab subrole whose value says whether it
 /// is chosen; one stop of Tab's, at the tab chosen; and ← and → choose the tab beside it, and give it the keyboard.
 static void checkTabs(MVWindow *room) {
-  NSArray<NSButton *> *tabs = [room.inspector valueForKey:@"_tabs"];
+  NSArray<NSButton *> *tabs = room.inspector.tabs.tabs;
   NSView *group = tabs.firstObject.superview;
   NSWindow *window = room.inspector.window;
   [room showPane:MVPaneLogs];
@@ -110,9 +110,9 @@ static void checkTabs(MVWindow *room) {
   }
   NSString *left = [NSString stringWithFormat:@"%C", (unichar)NSLeftArrowFunctionKey], *right = [NSString stringWithFormat:@"%C", (unichar)NSRightArrowFunctionKey];
   BOOL took = [window makeFirstResponder:tabs[(NSUInteger)logs]];
-  [room.inspector keyDown:keyOf(window, kVK_RightArrow, right, NSEventModifierFlagFunction)];
+  [window.firstResponder keyDown:keyOf(window, kVK_RightArrow, right, NSEventModifierFlagFunction)];
   BOOL onward = MVTabOf(room.inspector.chosen) == logs + 1 && window.firstResponder == tabs[(NSUInteger)logs + 1] && [tabs[(NSUInteger)logs + 1].accessibilityValue isEqual:@YES];
-  [room.inspector keyDown:keyOf(window, kVK_LeftArrow, left, NSEventModifierFlagFunction)];
+  [window.firstResponder keyDown:keyOf(window, kVK_LeftArrow, left, NSEventModifierFlagFunction)];
   BOOL back = MVTabOf(room.inspector.chosen) == logs && window.firstResponder == tabs[(NSUInteger)logs];
   MVCheck(@"keys: the Inspector's tabs are one tab group to VoiceOver, each a tab of it that says whether it is chosen, one stop of Tab's, and ← and → move among them", [group.accessibilityRole isEqual:NSAccessibilityTabGroupRole] && [group.accessibilityTabs isEqual:tabs] && !wrong.count && took && onward && back, [NSString stringWithFormat:@"group %@, wrong %@, took %d onward %d back %d", group.accessibilityRole, [wrong componentsJoinedByString:@" "], took, onward, back]);
 }

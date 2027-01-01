@@ -2,9 +2,9 @@
 // of its own opens with it closed; the hub's stands open, with a word in it while no device does. A person widens it by
 // its edge, and the width stays for that window's device.
 #import "Defaults.h"
-#import "InspectorName.h"
 #import "InspectorParts.h"
 #import "Place.h"
+#import "SlotGround.h"
 #import "Toast.h"
 #import "WindowParts.h"
 
@@ -20,7 +20,7 @@ void MVGiveWay(NSSplitViewItem *item, BOOL narrow, BOOL *gaveWay) {
 
 @implementation MVInspectorSlot {
   NSViewController *_holder;
-  NSStackView *_dim;
+  MVPaneTabs *_dim;
   void (^_onMove)(void);
   BOOL _gaveWay;
   /// The window's width as it was last fitted.
@@ -40,7 +40,7 @@ static NSSplitView *_Nullable splitOf(NSView *view) {
 - (instancetype)init {
   if ((self = [super init])) {
     _holder = [NSViewController new];
-    _holder.view = [MVSlotGround new];
+    _holder.view = [[MVSlotGround alloc] initWithFrame:NSMakeRect(0, 0, MVInspectorOpens, MVInspectorOpens)];
     MVToastColumn(_holder.view, 12);
     _leaving = [NSMapTable weakToStrongObjectsMapTable];
     _item = [NSSplitViewItem inspectorWithViewController:_holder];
@@ -50,15 +50,7 @@ static NSSplitView *_Nullable splitOf(NSView *view) {
     [_item addObserver:self forKeyPath:@"collapsed" options:0 context:NULL];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(resized:) name:NSSplitViewDidResizeSubviewsNotification object:nil];
     _dim = MVDimTabs();
-    [_holder.view addSubview:_dim];
-    [NSLayoutConstraint activateConstraints:@[
-      [_dim.topAnchor constraintEqualToAnchor:_holder.view.safeAreaLayoutGuide.topAnchor
-                                     constant:MVTabsUnder],
-      [_dim.leadingAnchor constraintEqualToAnchor:_holder.view.leadingAnchor
-                                         constant:MVInspectorInset],
-      [_dim.trailingAnchor constraintEqualToAnchor:_holder.view.trailingAnchor
-                                          constant:-MVInspectorInset],
-    ]];
+    ((MVSlotGround *)_holder.view).dim = _dim;
   }
   return self;
 }
@@ -70,14 +62,14 @@ static NSSplitView *_Nullable splitOf(NSView *view) {
 
 - (double)width {
   double wide = _holder.view.frame.size.width;
-  return wide >= MVInspectorWidth ? MIN(wide, MVInspectorMostWidth) : MVInspectorWidth;
+  return wide >= MVInspectorWidth ? MIN(wide, MVInspectorMostWidth) : MVInspectorOpens;
 }
 
-/// The width kept for a window's device, given back as it comes, open or closed: 320 points for one with none.
+/// The width kept for a window's device, given back as it comes, open or closed: 380 points for one with none.
 - (void)setKeptAs:(nullable NSString *)keptAs {
   _keptAs = [keptAs copy];
   double kept = keptAs ? [(_store ?: MVDefaults()) doubleForKey:keptAs] : 0;
-  if (kept < MVInspectorWidth || kept > MVInspectorMostWidth) kept = MVInspectorWidth;
+  if (kept < MVInspectorWidth || kept > MVInspectorMostWidth) kept = MVInspectorOpens;
   if (fabs(kept - self.width) < 1) return;
   NSSplitView *split = splitOf(_holder.view);
   if (_item.collapsed || !split) {
@@ -128,7 +120,6 @@ static NSSplitView *_Nullable splitOf(NSView *view) {
   _pane = pane;
   void (^before)(void) = _onMove;
   _onMove = onMove;
-  _dim.hidden = pane != nil;
   // the one held before hides now and is taken out from half a second on, its panes a pass each and then itself: an
   // Inspector that had shown six panes held the pass of a choice 19 ms more, and on its own, all at once, 57 ms. Each is
   // held weakly: a wait holds what it holds until libdispatch lets go of the wait, later and in another pass. One held
@@ -169,7 +160,7 @@ static NSSplitView *_Nullable splitOf(NSView *view) {
       [pane.trailingAnchor constraintEqualToAnchor:view.trailingAnchor],
     ]];
   }
-  ((MVSlotGround *)_holder.view).named = [pane isKindOfClass:MVInspector.class] ? (MVInspector *)pane : nil;
+  ((MVSlotGround *)_holder.view).held = [pane isKindOfClass:MVInspector.class] ? (MVInspector *)pane : nil;
   if ([pane isKindOfClass:MVInspector.class]) [(MVInspector *)pane placeChosen];
   if (before) before();
   if (onMove) onMove();

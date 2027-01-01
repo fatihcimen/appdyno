@@ -21,19 +21,18 @@
 static const NSInteger kPanes[] = {MVPaneLogs, MVPaneData, MVPaneAccessibility, MVPaneViews, MVPaneDesign, MVPaneDevice, MVPaneApps, MVPaneActivity, MVPaneFlow, MVPaneNetwork, MVPanePerf};
 static const size_t kPaneCount = sizeof kPanes / sizeof kPanes[0];
 
-/// How far under the top of the row of tabs each part's top is, the tabs 60 points from the window's top with the name in
-/// its bar: the segments at 104, the line of state at 136, what narrows at 164 and what the pane shows at 200. A pane with
-/// no segments, or with nothing to narrow, has the next part in that one's place.
-static const double kSegments = 44, kUnderSegments = 32, kUnderState = 28, kUnderNarrows = 36, kFoot = 48;
+/// How far under the Inspector's top each part's top is, its tabs in the window's bar over it: the segments at 12, the line
+/// of state at 44, what narrows at 72 and what the pane shows at 108. A pane with no segments, or with nothing to narrow,
+/// has the next part in that one's place.
+static const double kSegments = 12, kUnderSegments = 32, kUnderState = 28, kUnderNarrows = 36, kFoot = 48;
 
 /// What a pane is told that its rows have no room for: a long name of an app, and why something cannot be.
 static NSString *const kLongName = @"an app of a name longer than the Inspector's one line of state has the room to say";
 static NSString *const kRefused = @"The device said no to this, as it does where the app in front is none of yours: open one of your apps on it, then try once more";
 
-/// A view's top under the tabs' top.
+/// A view's top under the Inspector's top.
 static double under(MVInspector *inspector, NSView *view) {
-  NSView *tabs = ((NSArray<NSView *> *)[inspector valueForKey:@"_tabs"]).firstObject;
-  return NSMaxY([tabs convertRect:tabs.bounds toView:nil]) - NSMaxY([view convertRect:view.bounds toView:nil]);
+  return NSMaxY([inspector convertRect:inspector.bounds toView:nil]) - NSMaxY([view convertRect:view.bounds toView:nil]);
 }
 
 static NSView *_Nullable segmentsIn(NSView *view) {
@@ -68,7 +67,7 @@ static MVPaneFrame *_Nullable shown(MVWindow *window, NSInteger pane) {
   return made.column;
 }
 
-/// Where each part of a pane stands under the tabs, and what of it is out of its place.
+/// Where each part of a pane stands under the Inspector's top, and what of it is out of its place.
 static NSString *places(MVInspector *inspector, MVPaneFrame *column, NSMutableArray<NSString *> *wrong) {
   NSView *segments = segmentsIn(inspector);
   double want = kSegments;
@@ -212,6 +211,8 @@ static void checkPlaces(void) {
   for (NSNumber *turkish in @[@NO, @YES]) {
     MVTestTurkish(turkish.boolValue);
     MVWindow *window = windowOf(NSMakeSize(1100, 800));
+    [window showPane:kPanes[0]];
+    MVInspectorAt(window, MVInspectorWidth);
     for (size_t i = 0; i < kPaneCount; i++) {
       NSString *name = [MVPaneTitle(kPanes[i]) stringByAppendingString:turkish.boolValue ? @" in Turkish" : @""];
       MVPaneFrame *column = shown(window, kPanes[i]);

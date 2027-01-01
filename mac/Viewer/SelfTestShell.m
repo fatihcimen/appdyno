@@ -184,9 +184,12 @@ static void checkPlaces(void) {
   [hub leavePlaceFor:@{}];
   NSWindow *window = hub.room.window;
   NSSplitViewItem *inspector = ((MVRoomView *)hub.room).slot.item;
-  [window setContentSize:NSMakeSize(1000, 700)];
+  [window setContentSize:NSMakeSize(1170, 700)];
   MVPump(0.2);
-  MVCheck(@"hub: under 1,100 wide the Inspector gives way, and the sidebar stays", inspector.collapsed && !hub.sidebarClosed, nil);
+  BOOL stood = !inspector.collapsed;
+  [window setContentSize:NSMakeSize(1150, 700)];
+  MVPump(0.2);
+  MVCheck(@"hub: under 1,160 wide the Inspector gives way, and the sidebar stays", stood && inspector.collapsed && !hub.sidebarClosed, [NSString stringWithFormat:@"at 1170 stood %d, at 1150 gone %d, sidebar closed %d", stood, inspector.collapsed, hub.sidebarClosed]);
   BOOL switchWide = [[window.toolbar.items valueForKey:@"itemIdentifier"] containsObject:NSToolbarToggleSidebarItemIdentifier];
   MVCheck(@"hub: wide enough for its sidebar, the bar has no switch for it", !switchWide, nil);
   // narrow, a place has the system's own way back to the sidebar on the bar, and a sidebar brought back stays

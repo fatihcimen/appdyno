@@ -1,4 +1,5 @@
 // The Inspector beside a device and the panes it holds.
+#import "PaneTabs.h"
 #import "Style.h"
 #import "Viewer.h"
 #import <AppKit/AppKit.h>
@@ -347,17 +348,15 @@ NSMenu *MVInspectorMenu(SEL action);
 - (void)showStats:(NSDictionary *)stats;
 @end
 
-/// What goes in the Inspector: a row of symbols, one to a tab, the name of the one chosen on a line of its own, and the
-/// segments of a tab of more than one pane under it, each tab showing the pane it showed last. A pane is made the first
-/// time it is shown or told something.
-@class MVAppsPane, MVPaneName, MVSendPanel;
+/// What goes in the Inspector: a row of tabs by their names, and the segments of a tab of more than one pane under it,
+/// each tab showing the pane it showed last. A pane is made the first time it is shown or told something.
+@class MVAppsPane, MVSendPanel;
 @interface MVInspector : NSView <MVStaged>
 - (instancetype)initWithFrame:(NSRect)frame target:(id)target;
 /// The device's own views, which name its stage: in the hub the Inspector stands apart from them, in the room's slot.
 @property(nonatomic, weak, nullable) id<MVStaged> of;
-/// The name of the tab chosen, a menu of them all, which the slot it stands in places: in the window's bar, or over the
-/// tabs.
-@property(nonatomic, readonly) MVPaneName *name;
+/// Its tabs, which the slot it stands in places: in the window's bar over it, or at its top.
+@property(nonatomic, readonly) MVPaneTabs *tabs;
 /// The device's name as its window says it, for a window of a pane's own.
 @property(nonatomic, copy, nullable) NSString *deviceName;
 /// The Network pane's own window, where it was made: it is made as it is first opened.

@@ -301,11 +301,11 @@ static void checkNarrowBar(void) {
                         @"client": @"Acme Test Agent"}];
     look(380, @"live, with an agent driving", state);
     [window openInspector:YES];
-    look(700, @"live, with an agent driving, beside the Inspector", both);
+    look(380 + MVInspectorOpens, @"live, with an agent driving, beside the Inspector", both);
     [window showAgent:@{@"driving": @NO}];
-    look(701, @"live beside the Inspector", both);
+    look(381 + MVInspectorOpens, @"live beside the Inspector", both);
     [window setRecording:YES];
-    look(702, @"recording beside the Inspector", both);
+    look(382 + MVInspectorOpens, @"recording beside the Inspector", both);
     MVCheck([NSString stringWithFormat:@"toolbar: in a narrow window what stops a recording, what says what goes on and, beside the Inspector, the device's name stay on the bar, in %@", turkish.boolValue ? @"Turkish" : @"English"], window.inspecting && !away.count, [away componentsJoinedByString:@"; "]);
     [window.nsWindow orderOut:nil];
   }

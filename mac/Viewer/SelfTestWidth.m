@@ -1,4 +1,4 @@
-// The Inspector's width as a person drags its edge, by the events a mouse sends, in windows kept behind: 320 points at
+// The Inspector's width as a person drags its edge, by the events a mouse sends, in windows kept behind: 380 points at
 // first, no wider than 560 nor narrower than 320, kept for the window's kind and device, and given back as the device
 // comes again, in a window of its own and in the hub; with it, whether it is open and the pane it shows. What it keeps is
 // kept in a domain of the test's own, gone after it.
@@ -93,7 +93,7 @@ static void checkOwn(NSUserDefaults *store) {
   double most = slot.width;
   drag(window, -400);
   double least = slot.width;
-  MVCheck(@"inspector: it opens 320 points wide, and a drag of its edge takes it no wider than 560 points nor narrower than 320", fabs(first - MVInspectorWidth) < 1 && fabs(most - MVInspectorMostWidth) < 1 && fabs(least - MVInspectorWidth) < 1, [NSString stringWithFormat:@"%.0f, %.0f, %.0f", first, most, least]);
+  MVCheck(@"inspector: it opens 380 points wide, and a drag of its edge takes it no wider than 560 points nor narrower than 320", fabs(first - MVInspectorOpens) < 1 && fabs(most - MVInspectorMostWidth) < 1 && fabs(least - MVInspectorWidth) < 1, [NSString stringWithFormat:@"%.0f, %.0f, %.0f", first, most, least]);
   drag(window, 120);
   double kept = [store doubleForKey:@"inspector.window.wide"];
   MVCheck(@"inspector: a width a person drags it to is kept for its window's kind and device", fabs(kept - slot.width) < 1 && fabs(kept - 440) < 2, @(kept).stringValue);
@@ -108,7 +108,7 @@ static void checkOwn(NSUserDefaults *store) {
   id stored = [store objectForKey:@"inspector.window.wide"];
   MVWindow *again = opened(@"wide", store), *other = opened(@"other", store);
   double back = slotOf(again).width, apart = slotOf(other).width;
-  MVCheck(@"inspector: the device's window opened again has its width back, and another device's window its own", fabs(back - kept) < 2 && fabs(apart - MVInspectorWidth) < 1 && ![store objectForKey:@"inspector.window.other"], [NSString stringWithFormat:@"kept %.0f, stored %@, back %.0f, apart %.0f, the other's %@", kept, stored ?: @"none", back, apart, [store objectForKey:@"inspector.window.other"] ?: @"none"]);
+  MVCheck(@"inspector: the device's window opened again has its width back, and another device's window its own", fabs(back - kept) < 2 && fabs(apart - MVInspectorOpens) < 1 && ![store objectForKey:@"inspector.window.other"], [NSString stringWithFormat:@"kept %.0f, stored %@, back %.0f, apart %.0f, the other's %@", kept, stored ?: @"none", back, apart, [store objectForKey:@"inspector.window.other"] ?: @"none"]);
   [again leave];
   [other leave];
 }
@@ -210,7 +210,7 @@ static void checkLetGo(NSUserDefaults *store) {
   [window leave];
 }
 
-/// In the hub: a device with a width kept has it back as it is chosen, in the choice's pass, and one with none stands at 320.
+/// In the hub: a device with a width kept has it back as it is chosen, in the choice's pass, and one with none stands at 380.
 static void checkHub(NSUserDefaults *store) {
   [store setDouble:480 forKey:@"inspector.hub.kept"];
   MVHub *hub = MVOpenHub(NO);
@@ -238,7 +238,7 @@ static void checkHub(NSUserDefaults *store) {
   room = chosen(@"later");
   MVPump(0.3);
   double later = slotOf(room).width;
-  MVCheck(@"inspector: in the hub each device has the width kept for it as it is chosen, and one with none 320 points", fabs(none - MVInspectorWidth) < 1 && fabs(kept - 480) < 2 && fabs(later - MVInspectorWidth) < 1, [NSString stringWithFormat:@"%.0f, %.0f, %.0f", none, kept, later]);
+  MVCheck(@"inspector: in the hub each device has the width kept for it as it is chosen, and one with none 380 points", fabs(none - MVInspectorOpens) < 1 && fabs(kept - 480) < 2 && fabs(later - MVInspectorOpens) < 1, [NSString stringWithFormat:@"%.0f, %.0f, %.0f", none, kept, later]);
   MVJudgeTime(@"speed: a device chosen in the hub with its Inspector's width to give back, within the choice's pass", ms < kChosenMs, [NSString stringWithFormat:@"%.1f ms (budget %.0f ms)", ms, kChosenMs]);
   [room leave];
   [window orderOut:nil];
@@ -306,8 +306,8 @@ static void checkNarrowData(NSUserDefaults *store) {
                                                 @"folder": @YES,
                                                 @"files": @3},
                                               @{@"path": @"Documents/notes.json", @"size": @"26 B"}]}];
-  double wide = NSWidth(window.nsWindow.contentView.frame), grown = sized(window, NSMakeSize(700, 520));
-  BOOL shows = wide >= 700 && window.inspecting && window.inspector.chosen == MVPaneData;
+  double both = 380 + MVInspectorOpens, wide = NSWidth(window.nsWindow.contentView.frame), grown = sized(window, NSMakeSize(both, 520));
+  BOOL shows = wide >= both && window.inspecting && window.inspector.chosen == MVPaneData;
   sized(window, NSMakeSize(400, grown));
   BOOL closed = !window.inspecting;
   sized(window, NSMakeSize(1400, 800));

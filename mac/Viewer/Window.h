@@ -300,7 +300,8 @@ NSRect MVMarkFrame(NSDictionary *rect, CGSize size);
 /// Text on a pasteboard: a person's is the general one.
 void MVCopyText(NSString *text, NSPasteboard *board);
 
-static const double MVInspectorWidth = 320, MVInspectorMostWidth = 560;
+/// The Inspector's least width and its most, and the one it opens at: its seven tabs are named from there in every language.
+static const double MVInspectorWidth = 320, MVInspectorMostWidth = 560, MVInspectorOpens = 380;
 
 /// The system's Inspector of one window. It holds the panes of one device at a time, and tells that device when they show or hide.
 @interface MVInspectorSlot : NSObject

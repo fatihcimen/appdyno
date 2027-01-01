@@ -11,7 +11,7 @@
 - (NSArray<NSView *> *)keyParts {
   MVWindow *holder = [self holder];
   NSView *sidebar = _sidebarItem.viewController.view;
-  return holder ? @[sidebar, holder.screenView, holder.inspector, _room] : @[sidebar, _room];
+  return holder ? @[sidebar, holder.screenView, holder.inspector.tabs, holder.inspector, _room] : @[sidebar, _room];
 }
 
 /// Edit › Search Devices.

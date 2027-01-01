@@ -16,9 +16,9 @@ Cihazın ekranının yanındaki yedi sekme uygulamanın ne yaptığını göster
 | ⌥⌘6    | Cihaz                     | [Ayarlar](#ayarlar) ve [Uygulamalar](#uygulamalar)                                         |
 | ⌥⌘7    | Flow                      | [Flow Kaydı](../guides/record-a-flow.tr.md) ve [İstemcinin Adımları](#i̇stemcinin-adımları) |
 
-Yedi simgenin üstündeki sekme adı, hepsini sunan bir menü açar. ⌘F açık panelde arar. ⌘R Erişilebilirlik'i, Veri'yi, Tasarım'ı, Cihaz'ı ve Uygulamalar'ı yeniden okur; ötekiler uygulamayı kendiliğinden izler. ⌘C, Uygulamalar'da, Erişilebilirlik'te, Veri'de ve Görünümler'de seçtiğiniz satırları kopyalar.
+Her sekmenin adı simgesinin altındadır. Denetçi yedi ada yetmeyecek kadar darsa yalnızca seçili sekmenin adı görünür; ötekiler adlarını imlecin altında söyler. ⌘F açık panelde arar. ⌘R Erişilebilirlik'i, Veri'yi, Tasarım'ı, Cihaz'ı ve Uygulamalar'ı yeniden okur; ötekiler uygulamayı kendiliğinden izler. ⌘C, Uygulamalar'da, Erişilebilirlik'te, Veri'de ve Görünümler'de seçtiğiniz satırları kopyalar.
 
-Kenarından sürükleyerek 560 noktaya kadar genişletebilirsiniz. Dar pencerede kendiliğinden kapanır, yer açılınca geri gelir.
+Kenarından sürükleyerek 320 ile 560 nokta arasında daraltıp genişletebilirsiniz. Dar pencerede kendiliğinden kapanır, yer açılınca geri gelir.
 
 Panel gizliyken hiçbir şey okunmaz. Ölçüm ve kayıt, bir denetim ya da uygulamanın yeniden başlaması gibi onları bozacak işleri bekletir; panel bunu söyler.
 

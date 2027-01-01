@@ -1,14 +1,13 @@
-// Where the name of the Inspector's tab chosen stands: in the band the window's bar leaves empty over the Inspector, so that
-// it takes no height there and no tab moves for it.
-#import "InspectorName.h"
+// Where the Inspector's tabs stand: in the band the window's bar leaves empty over the Inspector, so that they take no
+// height of a pane's there.
+#import "SlotGround.h"
 #import "InspectorParts.h"
-#import "PaneName.h"
 #import "Place.h"
 #import "Present.h"
 
-/// The least a band is one; the words' room at their left, and past the name, for the switch; and what it takes over the
-/// tabs.
-static const double kBand = 44, kNameIn = 16, kPastName = 60, kOverTabs = 26;
+/// The least a band is one; the tabs' room from the Inspector's edges; what the Inspector's switch takes of the band; and
+/// the room over and under the tabs where they stand in the Inspector.
+static const double kBand = 44, kBeside = 8, kSwitch = 44, kOver = 8;
 
 static void *const kBarStands = (void *)&kBarStands;
 
@@ -48,13 +47,17 @@ static void *const kBarStands = (void *)&kBarStands;
 }
 
 - (nullable NSEvent *)handOn:(NSEvent *)event {
-  MVPaneName *name = _named.name;
-  if (!_inBar || !name || event.window != self.window || name.isHiddenOrHasHiddenAncestor) return event;
-  if (!NSPointInRect([name convertPoint:event.locationInWindow fromView:nil], name.bounds)) return event;
-  // the window comes forward as it would for a press on anything of its bar
-  if (!MVPlaceIsBehind() && !self.window.isKeyWindow) MVPresent(self.window, MVShowAsked);
-  [name mouseDown:event];
-  return nil;
+  MVPaneTabs *tabs = _held.tabs;
+  if (!_inBar || !tabs || event.window != self.window || self.window.attachedSheet || tabs.isHiddenOrHasHiddenAncestor) return event;
+  for (MVPaneTab *tab in tabs.tabs) {
+    if (!NSPointInRect([tab convertPoint:event.locationInWindow fromView:nil], tab.bounds)) continue;
+    // the window comes forward as it would for a press on anything of its bar
+    if (!MVPlaceIsBehind() && !self.window.isKeyWindow) MVPresent(self.window, MVShowAsked);
+    // not by `performClick:`, which holds the window while it shows the button pressed
+    [tab sendAction:tab.action to:tab.target];
+    return nil;
+  }
+  return event;
 }
 
 - (void)observeValueForKeyPath:(NSString *)path ofObject:(id)object change:(NSDictionary *)change context:(void *)context {
@@ -62,7 +65,7 @@ static void *const kBarStands = (void *)&kBarStands;
   else [super observeValueForKeyPath:path ofObject:object change:change context:context];
 }
 
-/// A person's set of a bar changes one item at a time: where the name stands is looked at once it has.
+/// A person's set of a bar changes one item at a time: where the tabs stand is looked at once it has.
 - (void)barChanged:(NSNotification *)note {
   if (note.object != self.window.toolbar) return;
   dispatch_async(dispatch_get_main_queue(), ^{
@@ -70,11 +73,17 @@ static void *const kBarStands = (void *)&kBarStands;
   });
 }
 
-- (void)setNamed:(nullable MVInspector *)named {
-  if (named != _named) [_named.name removeFromSuperview];
-  _named = named;
-  if (named) [self addSubview:named.name];
+- (void)setHeld:(nullable MVInspector *)held {
+  if (held != _held) [_held.tabs removeFromSuperview];
+  _held = held;
+  if (held) [self addSubview:held.tabs];
+  _dim.hidden = held != nil;
   self.needsLayout = YES;
+}
+
+- (void)setDim:(nullable MVPaneTabs *)dim {
+  _dim = dim;
+  if (dim) [self addSubview:dim];
 }
 
 /// Nothing stands over the Inspector in the window's bar but its switch.
@@ -93,16 +102,13 @@ static void *const kBarStands = (void *)&kBarStands;
 
 - (void)layout {
   [super layout];
-  MVInspector *named = _named;
-  if (!named) return;
   double band = self.safeAreaInsets.top;
   _inBar = band >= kBand && self.barIsFree;
-  [named roomForName:_inBar ? 0 : kOverTabs];
-  // over the tabs its words stand where the bar's would, 8 points under it
-  double middle = _inBar ? band / 2 : band + 8 + named.name.words.intrinsicContentSize.height / 2, left = kNameIn - MVPaneNameIn;
-  NSRect at = NSMakeRect(left, round(middle - MVPaneNameHigh / 2), MIN(ceil(named.name.needs), NSWidth(self.bounds) - left - (_inBar ? kPastName : left)), MVPaneNameHigh);
-  if (!self.isFlipped) at.origin.y = NSHeight(self.bounds) - NSMaxY(at);
-  named.name.frame = at;
+  [_held roomForTabs:_inBar ? 0 : kOver + MVPaneTabsHigh + kOver];
+  double top = _inBar ? round((band - MVPaneTabsHigh) / 2) : band + kOver, wide = NSWidth(self.bounds) - kBeside - (_inBar ? kSwitch : kBeside);
+  NSRect at = NSMakeRect(kBeside, self.isFlipped ? top : NSHeight(self.bounds) - top - MVPaneTabsHigh, MAX(0, wide), MVPaneTabsHigh);
+  _held.tabs.frame = at;
+  _dim.frame = at;
 }
 
 @end

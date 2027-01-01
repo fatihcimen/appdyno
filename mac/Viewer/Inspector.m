@@ -10,7 +10,6 @@
 #import "Network.h"
 #import "PaneFrame.h"
 #import "PaneHead.h"
-#import "PaneName.h"
 #import "Place.h"
 #import "SendPanel.h"
 #import "ViewsPane.h"
@@ -40,26 +39,16 @@
 
 - (instancetype)initWithFrame:(NSRect)frame target:(id)target {
   if ((self = [super initWithFrame:frame])) {
-    NSStackView *row = [self makeTabs];
-    _name = [[MVPaneName alloc] initWithTarget:target];
+    _tabs = [self makeTabs];
     _rule = MVSeparator();
-    [self addSubview:_plate];
-    for (NSView *part in @[row, _rule]) {
-      part.translatesAutoresizingMaskIntoConstraints = NO;
-      [self addSubview:part];
-    }
+    _rule.translatesAutoresizingMaskIntoConstraints = NO;
+    [self addSubview:_rule];
     _counted = [MVNumbers new];
     _numbers = _counted.view;
     _target = target;
-    _rowTop = [row.topAnchor constraintEqualToAnchor:self.topAnchor constant:MVTabsUnder];
+    _ruleTop = [_rule.topAnchor constraintEqualToAnchor:self.topAnchor];
     [NSLayoutConstraint activateConstraints:@[
-      _rowTop,
-      [row.leadingAnchor constraintEqualToAnchor:self.leadingAnchor
-                                        constant:MVInspectorInset],
-      [row.trailingAnchor constraintEqualToAnchor:self.trailingAnchor
-                                         constant:-MVInspectorInset],
-      [_rule.topAnchor constraintEqualToAnchor:row.bottomAnchor
-                                      constant:8],
+      _ruleTop,
       [_rule.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
       [_rule.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
     ]];
@@ -79,13 +68,6 @@
   if (_panes[_chosen].superview) return;
   MV_PROBE(MVProbeAction(@"first pane", MVNowMs()));
   [self showPane:_chosen];
-}
-
-/// The plate stays under its tab as the Inspector is made wider or its tabs stand lower.
-- (void)layout {
-  [super layout];
-  [_tabs.firstObject.superview layoutSubtreeIfNeeded];
-  [self standPlate:NO];
 }
 
 /// A pane, made the first time it is wanted: all ten made with the window held its room's first pass for a tenth of a
