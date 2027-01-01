@@ -24,12 +24,16 @@ void MVCheckTestsBehind(void);
 void MVCheckTestsChoice(void);
 /// Run My Tests after a run that failed.
 void MVCheckTestsFailed(void);
+/// Did the App Get Slower?, by what its two builds are called and how far it is.
+void MVCheckTestsBuilds(void);
 /// Its first page with results, and the pages behind it as work on them stands, each shown to `look` by its name.
 void MVSweepTests(MVHub *hub, void (^look)(NSString *page));
 /// Tests chosen, with all its parts come.
 void MVOpenTests(MVHub *hub);
 void MVPressTests(MVHub *hub, NSString *name);
 NSString *MVTestsWords(MVHub *hub);
+/// A comparison as the parent tells it: which steps are done, and what is under way or was refused.
+void MVTellComparison(MVHub *hub, NSArray<NSString *> *done, NSDictionary *more);
 /// The first device's window, stood in the hub's room as its parent stands it there.
 MVStage *MVStandTests(MVHub *hub);
 /// No word of the window's own is cut on a page made anew, in either language, narrow and as wide as it reads well.

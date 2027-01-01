@@ -1,10 +1,11 @@
 import { ToolError } from '@appdyno/ops';
+import { MIN_BASELINE_RUNS } from '@appdyno/perf';
 import type { PathCall, PathId, PathState } from './path-checks.js';
 import { notePath, openPath } from './path-state.js';
 import { pathOf } from './paths.js';
 
-/** How far a step that measures more than once is: the run it is at, of how many. */
-export type Run = { at: number; of: number };
+/** How far a step that measures more than once is: the run it is at, of how many; `waits`, for this Mac to quiet down. */
+export type Run = { at: number; of: number; waits?: true };
 
 /** What a step's button reaches of the device's window: the calls its panes make, and its Flows pane's Record. */
 export type PathWindow = {
@@ -83,6 +84,19 @@ export const MEASURES: ReadonlySet<string> = new Set(['measure-before', 'measure
 /** What a measure needs an app for: a flow may start one itself. */
 const NEEDS_APP = (id: string, s: PathState) =>
   id === 'start' || (MEASURES.has(id) && !s.open.measure?.endsWith('.flow'));
+/**
+ * A step's measures as the window makes them: the new build's as many times as the old one's, so that an answer counts
+ * the same for both, and each once, as what would measure one again is this Mac's load, which is waited for before each.
+ */
+function asWindow(id: string, calls: PathCall[]): PathCall[] {
+  const once = calls.map((c) =>
+    c.tool === 'compare_performance' || c.args.baseline === true
+      ? c
+      : { ...c, args: { ...c.args, remeasure: 0 } },
+  );
+  return id === 'measure-after' ? (Array(MIN_BASELINE_RUNS).fill(once).flat() as PathCall[]) : once;
+}
+
 /** Measured, and no number of it can be held to: what a person reads where it says why two builds cannot be told apart. */
 const BUSY = 'This Mac was busy while it measured. Measure again when it is quiet.';
 const MEASURE_ENDED = 'Measure stopped';
@@ -137,7 +151,7 @@ export async function runStep(
   const calls = step.calls?.(open, s) ?? [];
   if (MEASURES.has(id)) {
     if (w.recording()) throw new StepRefused(RECORDS);
-    const measured = await w.measure(calls, open.app, at).catch((e: unknown) => {
+    const measured = await w.measure(asWindow(id, calls), open.app, at).catch((e: unknown) => {
       if ((e as { code?: string }).code === 'DEVICE_CLAIMED') throw new StepRefused(HELD);
       return refused(e);
     });

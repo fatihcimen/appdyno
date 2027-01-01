@@ -163,6 +163,53 @@ describe('what a window measures', () => {
     }),
   );
 
+  it(
+    'waits for the load before each run of either build, says that it waits, and measures none under it',
+    fakeTimed(async () => {
+      const device = new FakeDevice();
+      const measures = measuresOn(device, windowOf(device.serial));
+      const run = {
+        tool: 'measure_performance' as const,
+        args: { metric: 'launch', scenario: 'launch', app: 'dev.app', remeasure: 0 },
+      };
+      const at: unknown[] = [];
+      const began: unknown[] = [];
+      const goal = () =>
+        measures.goal(
+          [run, run, run],
+          'dev.app',
+          (r) => {
+            at.push(r);
+            if (!r.waits) began.push(device.calls.filter((c) => c.name === 'launch').length);
+          },
+          () => undefined,
+        );
+      const kept = async () => {
+        const [key] = await runKeys(measurements, { app: 'dev.app' });
+        return key ? (await latestRuns(measurements, key, 9)).length : 0;
+      };
+      host.load = 900;
+      expect(await goal()).toEqual({ busy: true });
+      expect(at).toEqual([
+        { at: 1, of: 3 },
+        { at: 1, of: 3, waits: true },
+      ]);
+      expect(await kept()).toBe(0);
+      // it comes down while it waits
+      at.length = 0;
+      setTimeout(() => (host.load = 1), 20_000);
+      expect(await goal()).toEqual({});
+      expect(at).toEqual([
+        { at: 1, of: 3 },
+        { at: 1, of: 3, waits: true },
+        { at: 1, of: 3 },
+        { at: 2, of: 3 },
+        { at: 3, of: 3 },
+      ]);
+      expect(await kept()).toBe(3);
+    }),
+  );
+
   it("carries the pane's Stop to each call its measure makes, as an agent's cancel is carried", async () => {
     const device = new FakeDevice();
     let signal: AbortSignal | undefined;

@@ -674,6 +674,7 @@ describe('the table of words', () => {
       'PoolTold.swift',
       'RunSheet.swift',
       'TestsAnswer.swift',
+      'TestsBuild.swift',
       'TestsCompared.swift',
       'TestsFront.swift',
       'TestsGoals.swift',

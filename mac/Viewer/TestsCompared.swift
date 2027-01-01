@@ -12,9 +12,9 @@ struct TestsCompared: Equatable {
   let verdict: String, why: String?, reason: String?
   let percent: Int?
   let before: Double?, now: Double?, unit: String
-  /// How many measures each number is of.
-  let measuresBefore: Int, measuresNow: Int
-  let runs: Int, at: Double
+  /// The two, once both were measured.
+  let builds: TestsBuilds?
+  let at: Double
 
   init?(_ told: Told) {
     guard let app = told.words("app"), let stands = told.words("stands") else { return nil }
@@ -26,8 +26,7 @@ struct TestsCompared: Equatable {
     (verdict, why, reason) = (told.words("verdict") ?? "", told.words("why"), told.words("reason"))
     percent = told.number("percent").map { Int($0) }
     (before, now, unit) = (told.number("before"), told.number("now"), told.words("unit") ?? "")
-    (measuresBefore, measuresNow) = (told["samples"].count("before"), told["samples"].count("now"))
-    (runs, at) = (told.count("runs"), told.number("at") ?? 0)
+    (builds, at) = (TestsBuilds(told["builds"]), told.number("at") ?? 0)
   }
 
   /// Where it stands, in a sentence, for the row that leads to it.

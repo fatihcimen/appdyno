@@ -12,8 +12,8 @@ export type PathView = {
   measure?: string;
   /** The step the hub's window is doing now, at its button's ask. */
   doing?: string;
-  /** Which of its runs that step is at, where it takes several: `at` of `of`. */
-  run?: { at: number; of: number };
+  /** Which of its runs that step is at, where it takes several: `at` of `of`; `waits`: for this Mac to quiet down first. */
+  run?: { at: number; of: number; waits?: true };
   /** The step the hub's window could not do, asked for last: why, and what to do about it where that is known. */
   failed?: { step: string; said: string; fix?: string };
   /** What is done is being recorded now: since when, and how many of the last seconds a flight recorder keeps. */

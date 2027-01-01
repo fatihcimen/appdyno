@@ -240,8 +240,7 @@ static void checkSlower(MVHub *hub, MVTestsHeard *heard) {
   MVPressTests(hub, @"measure:launch");
 }
 
-/// A comparison as the parent tells it: which steps are done, and what is under way or was refused.
-static void toldOf(MVHub *hub, NSArray<NSString *> *done, NSDictionary *more) {
+void MVTellComparison(MVHub *hub, NSArray<NSString *> *done, NSDictionary *more) {
   NSMutableArray *steps = [NSMutableArray array];
   for (NSString *step in @[@"what", @"before", @"measure-before", @"install", @"measure-after", @"verdict"])
     [steps addObject:@{@"id": step,
@@ -275,24 +274,24 @@ static void checkMeasuring(MVHub *hub, MVTestsHeard *heard) {
   BOOL one = [heard.goals.lastObject[@"do"] isEqual:@"begin"] && [heard.goals.lastObject[@"measure"] isEqual:@"launch"];
   MVPressTests(hub, name);
   MVCheck(@"tests: the press is answered at once by the step's wheel, and a second one asks nothing", one && heard.goals.count == 1 && !act.enabled && [standing(hub) isEqual:@"rlll"], [NSString stringWithFormat:@"%@ %@", standing(hub), heard.goals]);
-  toldOf(hub, @[@"what", @"before"], @{@"doing": @"measure-before",
-                                       @"run": @{@"at": @2, @"of": @3}});
+  MVTellComparison(hub, @[@"what", @"before"], @{@"doing": @"measure-before",
+                                                 @"run": @{@"at": @2, @"of": @3}});
   MVCheck(@"tests: a measure under way says which run it is at, and the page stays", [MVTestsWords(hub) containsString:MVFormat(@"Run %@ of %@", @[@"2", @"3"])] && [standing(hub) isEqual:@"rlll"] && !act.enabled && hub.placeShown == hub.testsPane, [NSString stringWithFormat:@"%@ %@", standing(hub), MVTestsWords(hub)]);
   [heard forget];
-  toldOf(hub, @[@"what", @"before", @"measure-before"], @{});
+  MVTellComparison(hub, @[@"what", @"before", @"measure-before"], @{});
   BOOL waits = [standing(hub) isEqual:@"dnll"] && [act.title isEqual:MVWord(@"Measure the New Build")] && !act.enabled && [act.toolTip isEqual:MVWord(@"Install the new build first")];
   MVCheck(@"tests: with the old build measured the next button waits for the new one, and what was measured is read again", waits && [heard asked:@"results"], [NSString stringWithFormat:@"%@ %@ %@", standing(hub), act.title, act.toolTip]);
-  toldOf(hub, @[@"what", @"before", @"measure-before", @"install"], @{});
+  MVTellComparison(hub, @[@"what", @"before", @"measure-before", @"install"], @{});
   BOOL ready = act.enabled && !act.quiet && [standing(hub) isEqual:@"ddnl"];
   [heard forget];
   MVPressTests(hub, name);
   NSDictionary *ask = heard.goals.lastObject;
   MVCheck(@"tests: the new build noticed, the button measures it, and the comparison goes on from there", ready && [ask[@"do"] isEqual:@"begin"] && [ask[@"step"] isEqual:@"measure-after"] && [standing(hub) isEqual:@"ddrl"], [NSString stringWithFormat:@"%d %@ %@", ready, standing(hub), ask]);
-  toldOf(hub, @[@"what", @"before", @"measure-before", @"install"], @{@"failed": @{@"step": @"measure-after", @"said": @"This Mac was busy while it measured. Measure again when it is quiet."}});
+  MVTellComparison(hub, @[@"what", @"before", @"measure-before", @"install"], @{@"failed": @{@"step": @"measure-after", @"said": @"This Mac was busy while it measured. Measure again when it is quiet."}});
   MVCheck(@"tests: a measure that failed says why under its step, and can be pressed again", [MVTestsWords(hub) containsString:MVWord(@"This Mac was busy while it measured. Measure again when it is quiet.")] && act.enabled && [standing(hub) isEqual:@"ddnl"], [NSString stringWithFormat:@"%@ %@", standing(hub), MVTestsWords(hub)]);
-  toldOf(hub, @[@"what", @"before", @"measure-before", @"install", @"measure-after"], @{@"doing": @"verdict"});
+  MVTellComparison(hub, @[@"what", @"before", @"measure-before", @"install", @"measure-after"], @{@"doing": @"verdict"});
   BOOL last = [standing(hub) isEqual:@"dddr"];
-  toldOf(hub, @[@"what", @"before", @"measure-before", @"install", @"measure-after", @"verdict"], @{});
+  MVTellComparison(hub, @[@"what", @"before", @"measure-before", @"install", @"measure-after", @"verdict"], @{});
   MVCheck(@"tests: the result is a step of its own", last && [standing(hub) isEqual:@"dddd"], standing(hub));
 }
 
@@ -304,8 +303,7 @@ static NSDictionary *compared(NSString *verdict, NSDictionary *more) {
                                 @"before": @812,
                                 @"now": @958,
                                 @"unit": @"ms",
-                                @"samples": @{@"before": @15, @"now": @5},
-                                @"runs": @3,
+                                @"builds": @{@"before": @{@"version": @"1.4.2 (318)", @"runs": @3}, @"now": @{@"version": @"1.5 (320)", @"runs": @3}},
                                 @"at": @((NSDate.date.timeIntervalSince1970 - 3700) * 1000)} mutableCopy];
   [all addEntriesFromDictionary:more];
   return @{@"compared": all};
@@ -313,13 +311,13 @@ static NSDictionary *compared(NSString *verdict, NSDictionary *more) {
 
 /// What two builds came to is said before the steps, by the numbers the parent gave, and no other.
 static void checkAnswer(MVHub *hub, MVTestsHeard *heard) {
-  results(hub, @{@"compared": @{@"app": @"com.acme.shop", @"measure": @"launch", @"stands": @"measured", @"runs": @3, @"at": @0}});
+  results(hub, @{@"compared": @{@"app": @"com.acme.shop", @"measure": @"launch", @"stands": @"measured", @"builds": @{@"before": @{@"runs": @3}}, @"at": @0}});
   MVCheck(@"tests: with the old build alone measured there is no answer yet", !MVViewNamed(hub.testsPane, @"testsAnswer"), MVTestsWords(hub));
   results(hub, compared(@"slower", @{@"percent": @18}));
   NSString *words = MVTestsWords(hub);
   MVAccentButton *why = (MVAccentButton *)control(hub, @"testsWhy"), *begin = (MVAccentButton *)control(hub, @"goal:check_slowdown");
   NSUInteger answer = [words rangeOfString:MVFormat(@"Launch got %@% slower", @[@"18"])].location, steps = [words rangeOfString:MVWord(@"Compare Another Build")].location;
-  MVCheck(@"tests: a slower build is said first, with both numbers and how many measures they are of", answer != NSNotFound && steps != NSNotFound && answer < steps && [words containsString:@"812 ms"] && [words containsString:@"958 ms"] && [words containsString:MVFormat(@"Number of measures: %@ on the old build, %@ on the new one.", @[@"15", @"5"])], words);
+  MVCheck(@"tests: a slower build is said first, with both builds by name, their numbers and how many runs they are of", answer != NSNotFound && steps != NSNotFound && answer < steps && [words containsString:@"812 ms"] && [words containsString:@"958 ms"] && [words containsString:@"Old build 1.4.2 (318)"] && [words containsString:@"New build 1.5 (320)"] && [words containsString:@"3 runs each. Measured 1 hour ago."], words);
   MVCheck(@"tests: finding why is then the one filled button", why && !why.quiet && begin.quiet && ((MVAccentButton *)control(hub, @"testsMeasureAgain")).quiet, nil);
   [heard forget];
   MVPressTests(hub, @"testsWhy");
@@ -337,9 +335,9 @@ static void checkAnswer(MVHub *hub, MVTestsHeard *heard) {
   NSDictionary *more = heard.goals.lastObject;
   BOOL begun = [more[@"do"] isEqual:@"begin"] && [more[@"step"] isEqual:@"measure-after"] && hub.placeShown == hub.testsPane;
   NSArray *all = @[@"what", @"before", @"measure-before", @"install", @"measure-after", @"verdict"];
-  toldOf(hub, all, @{@"doing": @"measure-after"});
+  MVTellComparison(hub, all, @{@"doing": @"measure-after"});
   MVCheck(@"tests: Measure Again measures the new build there and then, with its step's wheel in the answer's place", begun && [standing(hub) isEqual:@"ddrl"] && !MVViewNamed(hub.testsPane, @"testsAnswer"), [NSString stringWithFormat:@"%@ %@", more, standing(hub)]);
-  toldOf(hub, all, @{});
+  MVTellComparison(hub, all, @{});
   results(hub, compared(@"slower", @{@"percent": @18}));
   MVCheck(@"tests: then the new answer stands, over the steps of another comparison", MVViewNamed(hub.testsPane, @"testsAnswer") && [standing(hub) isEqual:@"nlll"] && [begin.title isEqual:MVWord(@"Measure Launch Time")] && begin.quiet, standing(hub));
   NSMutableArray<NSString *> *wrong = [NSMutableArray array];
@@ -351,7 +349,7 @@ static void checkAnswer(MVHub *hub, MVTestsHeard *heard) {
   }
   MVCheck(@"tests: what could not be told is said so, with its reason, and only measuring again is offered", !wrong.count, [wrong componentsJoinedByString:@", "]);
   NSMutableDictionary *bare = [compared(@"undecided", @{@"why": @"few"})[@"compared"] mutableCopy];
-  [bare removeObjectsForKeys:@[@"before", @"now", @"samples"]];
+  [bare removeObjectsForKeys:@[@"before", @"now", @"builds"]];
   results(hub, @{@"compared": bare});
   MVCheck(@"tests: a number the parent did not give is not made up", ![MVTestsWords(hub) containsString:MVWord(@"Old build")] && [MVTestsWords(hub) containsString:MVWord(@"Could not tell")], MVTestsWords(hub));
 }

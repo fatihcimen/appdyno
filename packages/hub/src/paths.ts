@@ -256,12 +256,21 @@ const checkSlowdown: Path = {
       why: 'Says whether the app got slower, or why that cannot be decided.',
       doneWhen: 'the new runs were compared with the baseline',
       // the goal's app alone: another app's runs of the scenario, with no baseline of theirs, would leave it undecided
-      calls: (c) => [
-        {
-          tool: 'compare_performance',
-          args: { action: 'compare', scenario: scenarioOf(c), ...app(c) },
-        },
-      ],
+      calls: (c, s) => {
+        // all that was measured of the new build, no more than the old one's: one run alone is what it takes by itself
+        const after = s?.open.steps.install?.at ?? Infinity;
+        const runs = (s?.perf?.runs ?? []).filter((at) => at > after).length;
+        const last = Math.min(runs, MIN_BASELINE_RUNS);
+        return [
+          {
+            tool: 'compare_performance',
+            args: {
+              ...{ action: 'compare', scenario: scenarioOf(c), ...app(c) },
+              ...(last > 1 && { last }),
+            },
+          },
+        ];
+      },
       act: 'Compare',
       needs: 'gate',
       done: (s) => {

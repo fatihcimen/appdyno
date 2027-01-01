@@ -9,7 +9,10 @@ import {
   runsIn,
   statusOf,
   type Baseline,
+  type BaselineRun,
   type Comparison,
+  type Installed,
+  type PerfRecord,
   type RunKey,
   type Unit,
 } from '@appdyno/perf';
@@ -26,6 +29,12 @@ export type CompareAsk = { app?: string; device?: string; measure?: string };
 /** Why the gate could not tell, in one word a window has a sentence for. */
 type Why = 'few' | 'busy' | 'varies' | 'unlike' | 'steps';
 
+/**
+ * A build as an answer names it, by what its device said of it: its version with its number, when the file it was
+ * installed from was made, in ms, and how many of its runs the answer is of.
+ */
+export type BuildMeasured = { version?: string; made?: number; runs: number };
+
 /** Two builds measured the same way: the old one alone so far, or what the new one makes of it. */
 export type Compared = {
   app: string;
@@ -39,9 +48,8 @@ export type Compared = {
   before?: number;
   now?: number;
   unit?: Unit;
-  samples?: { before: number; now: number };
-  /** How many runs of the old build it is held to. */
-  runs: number;
+  /** The two builds, the new one once it is measured. */
+  builds: { before: BuildMeasured; now?: BuildMeasured };
   /** When the newest run was, in ms. */
   at: number;
 };
@@ -54,10 +62,44 @@ export const percentOf = (c: Comparison) =>
 const noisyWhy = (c: Comparison | undefined): Why =>
   c?.p !== undefined && c.p < ALPHA && Math.abs(c.shift ?? 0) > (c.floor ?? 0) ? 'busy' : 'varies';
 
-/** What the gate says of the key's newest run against its baseline, by its main number. */
-async function judgedBy(dir: string, key: RunKey, baseline: Baseline) {
+const named = (is: Installed | undefined, runs: number): BuildMeasured => ({
+  ...(is?.version && { version: is.version }),
+  ...(is?.made && { made: Date.parse(is.made) }),
+  runs,
+});
+
+/**
+ * The runs of the new build, newest first: the newest, and those just before it that are of the same install, no more
+ * than the old build has and none the old one was measured by. Two builds may have one version, so what is not known to
+ * be of one install is not taken together.
+ */
+async function newRuns(dir: string, key: RunKey, since: string) {
+  const runs = await latestRuns(dir, key, MIN_BASELINE_RUNS);
+  const mark = runs[0]?.[0]?.installed?.mark;
+  const other = runs.findIndex(
+    ([r], i) => i > 0 && (!mark || r?.installed?.mark !== mark || r.at <= since),
+  );
+  return other < 0 ? runs : runs.slice(0, other);
+}
+
+/** What the gate says of the newest build's runs against the baseline, by the key's main number; none of it is newer. */
+export async function judgedBy(dir: string, key: RunKey, baseline: Baseline) {
+  const old = newestIn(baseline);
+  const [runs, builds] = [
+    await newRuns(dir, key, old.at),
+    { before: named(old.installed, runsIn(baseline)) },
+  ];
+  const newest = runs[0]?.[0];
+  if (!newest || newest.at <= old.at) return { builds };
+  return {
+    builds: { ...builds, now: named(newest.installed, runs.length) },
+    judged: judgedRuns(key, runs, baseline),
+  };
+}
+
+function judgedRuns(key: RunKey, runs: PerfRecord[][], baseline: Baseline) {
   // as `perf compare` judges it, but for a project's budgets: a limit is no answer to whether it got slower
-  const report = reportKey(key, await latestRuns(dir, key), baseline, []);
+  const report = reportKey(key, runs, baseline, []);
   const { kind } = mainOf(key.scenario);
   const lead = report.comparisons.find((c) => kind.test(c.kind));
   const status = statusOf(report);
@@ -65,7 +107,6 @@ async function judgedBy(dir: string, key: RunKey, baseline: Baseline) {
     before: lead.baseline,
     now: lead.current,
     unit: lead.unit,
-    samples: { before: lead.n.baseline, now: lead.n.current },
   };
   if (status === 'regression')
     return lead?.verdict === 'regression'
@@ -85,12 +126,27 @@ async function judgedBy(dir: string, key: RunKey, baseline: Baseline) {
   return { ...numbers, verdict: 'undecided' as const, why: why[status] ?? noisyWhy(noisy) };
 }
 
-/** The key's newest baseline run, by when it was. */
-const newestIn = (b: Baseline) =>
+/** The key's newest baseline run: when it was, and which build it was of. */
+const newestIn = (b: Baseline): Pick<BaselineRun, 'at' | 'installed'> =>
   Object.values(b.metrics)
-    .flatMap((m) => m.runs.map((r) => r.at))
-    .sort()
-    .at(-1) ?? '';
+    .flatMap((m) => m.runs)
+    .sort((x, y) => (x.at < y.at ? -1 : 1))
+    .at(-1) ?? { at: '' };
+
+/** The baselines an app's measures are held to: the goal's open on the device, which another process may keep elsewhere. */
+function perfFor(o: Places, serial: string, key: Pick<RunKey, 'app' | 'scenario'>) {
+  const open = pathOn(serial);
+  const its =
+    open?.path === 'check_slowdown' && open.app === key.app && scenarioOf(open) === key.scenario;
+  return (its && open.perf) || o.perf;
+}
+
+/** What the old build left to hold a new one to, where enough runs of it are kept. */
+export async function baselineFor(o: Places, serial: string, key: RunKey) {
+  const perf = perfFor(o, serial, key);
+  const baseline = perf ? await loadBaseline(perf, key) : undefined;
+  return runsIn(baseline) >= MIN_BASELINE_RUNS ? baseline : undefined;
+}
 
 /**
  * How far a comparison of two builds is, from what is kept: nothing where the old one was not measured yet. What the
@@ -104,22 +160,14 @@ export async function comparedOf(o: Places, ask: CompareAsk): Promise<Compared |
   const measure = ask.measure ?? goal?.measure ?? 'launch';
   if (!app || !ask.device || !o.measurements) return undefined;
   const scenario = scenarioOf({ dir: '', measure });
-  const same = goal?.app === app && scenarioOf(goal) === scenario;
-  const perf = (same && goal.perf) || o.perf;
-  if (!perf) return undefined;
   for (const key of await runKeys(o.measurements, { app, scenario })) {
     const [newest] = await latestRuns(o.measurements, key);
     if (!newest?.[0] || newest[0].device.serial !== ask.device) continue;
-    const baseline = await loadBaseline(perf, key);
-    if (!baseline || runsIn(baseline) < MIN_BASELINE_RUNS) continue;
-    const { at } = newest[0];
-    const head = { app, measure, runs: runsIn(baseline), at: Date.parse(at) };
-    if (at <= newestIn(baseline)) return { ...head, stands: 'measured' };
-    return {
-      ...head,
-      stands: 'compared',
-      ...(await judgedBy(o.measurements, key, baseline)),
-    };
+    const baseline = await baselineFor(o, ask.device, key);
+    if (!baseline) continue;
+    const { builds, judged } = await judgedBy(o.measurements, key, baseline);
+    const head = { app, measure, builds, at: Date.parse(newest[0].at) };
+    return judged ? { ...head, stands: 'compared', ...judged } : { ...head, stands: 'measured' };
   }
   return undefined;
 }

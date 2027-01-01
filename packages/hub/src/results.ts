@@ -3,7 +3,15 @@ import { extname, join } from 'node:path';
 import { cameTo, verdictWord } from '@appdyno/flows';
 import { isShared, keptRuns, type Bug, type KeptRun } from '@appdyno/ops';
 import { runFiles, runKeys, type RunKey, type Unit } from '@appdyno/perf';
-import { comparedOf, percentOf, type CompareAsk, type Compared, type Places } from './compared.js';
+import {
+  baselineFor,
+  comparedOf,
+  judgedBy,
+  percentOf,
+  type CompareAsk,
+  type Compared,
+  type Places,
+} from './compared.js';
 import { judgedRuns, mainOf, type Main } from './history.js';
 
 /** The device a result is of, by the name kept of it, and by its serial for a window that knows it by another. */
@@ -27,10 +35,12 @@ export type Result = On & { at: number } & (
         app: string;
         measure: Main['measure'];
         name?: string;
-        verdict: 'slower' | 'faster' | 'same' | 'first' | 'undecided';
+        verdict: 'slower' | 'faster' | 'same' | 'other' | 'first' | 'undecided';
         percent?: number;
         value: number;
         unit: Unit;
+        /** The two builds it is the answer of, where one before it was kept to compare with. */
+        builds?: Compared['builds'];
       }
   );
 
@@ -88,14 +98,30 @@ const VERDICTS = {
   refused: 'undecided',
 } as const;
 
-/** The newest run of a key, judged by those before it; nothing where it holds no number this window has words for. */
-async function measureRow(dir: string, key: RunKey): Promise<Result[]> {
+/**
+ * The newest run of a key: against the build kept to compare with, as the page that compares two builds says it, or by
+ * the runs before it; nothing where it holds no number this window has words for.
+ */
+async function measureRow(o: Places, dir: string, key: RunKey): Promise<Result[]> {
   const main = mainOf(key.scenario);
   const newest = (await judgedRuns(dir, key, main)).at(-1);
   if (!newest) return [];
   const { main: record } = newest;
-  const compared = newest.judge();
-  const verdict = VERDICTS[compared.verdict];
+  const baseline = await baselineFor(o, record.device.serial, key);
+  const { builds, judged } = (baseline && (await judgedBy(dir, key, baseline))) ?? {};
+  const alone = () => {
+    const compared = newest.judge();
+    const verdict = VERDICTS[compared.verdict];
+    const told = verdict === 'slower' || verdict === 'faster';
+    return { verdict, ...(told && percentOf(compared)), value: record.value, unit: record.unit };
+  };
+  const against = judged && {
+    verdict: judged.verdict,
+    ...('percent' in judged && { percent: judged.percent }),
+    value: judged.now ?? record.value,
+    unit: judged.unit ?? record.unit,
+    builds,
+  };
   return [
     {
       kind: 'measure',
@@ -103,10 +129,7 @@ async function measureRow(dir: string, key: RunKey): Promise<Result[]> {
       app: key.app,
       measure: main.measure,
       ...(main.measure === 'flow' && { name: key.scenario }),
-      verdict,
-      ...((verdict === 'slower' || verdict === 'faster') && percentOf(compared)),
-      value: record.value,
-      unit: record.unit,
+      ...(against ?? alone()),
       serial: record.device.serial,
       device: record.device.model,
     },
@@ -125,12 +148,12 @@ const keptAt = (file: string) =>
 type Waiting = { at: number; read: () => Promise<Result[]> };
 
 /** The measures by when each key's newest was: a name is read of each, and no file. */
-async function measuresWaiting(dir: string): Promise<Waiting[]> {
+async function measuresWaiting(o: Places, dir: string): Promise<Waiting[]> {
   const keys = await runKeys(dir);
   const newest = await Promise.all(keys.map(async (k) => (await runFiles(dir, k)).at(-1)));
   return keys.flatMap((key, i) => {
     const at = keptAt(newest[i] ?? '');
-    return Number.isNaN(at) ? [] : [{ at, read: () => measureRow(dir, key) }];
+    return Number.isNaN(at) ? [] : [{ at, read: () => measureRow(o, dir, key) }];
   });
 }
 
@@ -141,7 +164,7 @@ async function newestRows(o: Places): Promise<Result[]> {
     for (const row of runRow(kept)) runs.push({ at: row.at, read: () => Promise.resolve([row]) });
     if (runs.length === SHOWN) break;
   }
-  const measures = o.measurements ? await measuresWaiting(o.measurements) : [];
+  const measures = o.measurements ? await measuresWaiting(o, o.measurements) : [];
   const waiting = [...runs, ...measures].sort((a, b) => b.at - a.at);
   const rows: Result[] = [];
   for (const { read } of waiting) {

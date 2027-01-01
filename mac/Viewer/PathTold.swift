@@ -110,10 +110,11 @@ struct GoalTold {
   var isBug: Bool { path == "reproduce_bug" }
   func isDone(_ step: String) -> Bool { steps.contains { $0.id == step && $0.isDone } }
 
-  /// How far the step under way is: which of its runs, where it takes several.
+  /// How far the step under way is: which of its runs, where it takes several, and that the run waits for this Mac.
   var underWay: String {
     if run.count("of") == 0 { return MVWord("Under way…") }
-    return MVFormat("Run %@ of %@", [String(run.count("at")), String(run.count("of"))])
+    let said = MVFormat("Run %@ of %@", [String(run.count("at")), String(run.count("of"))])
+    return run.flag("waits") == true ? MVFormat("%@, once this Mac is less busy", [said]) : said
   }
   /// A bug is being recorded, and nothing of it is under way: a person makes it happen.
   var isRecording: Bool { isBug && since != nil && doing == nil }

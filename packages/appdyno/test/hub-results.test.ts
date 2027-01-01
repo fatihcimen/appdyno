@@ -77,7 +77,7 @@ describe("the results the hub's Tests page asks for", () => {
         { kind: 'run', name: 'checkout', device: 'Pixel 8' },
         { kind: 'measure', app: 'dev.shop', measure: 'scroll', verdict: 'same' },
       ],
-      compared: { app: 'dev.shop', measure: 'scroll', stands: 'measured', runs: 3 },
+      compared: { app: 'dev.shop', measure: 'scroll', stands: 'measured' },
     });
   });
 

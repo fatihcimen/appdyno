@@ -92,7 +92,7 @@ final class TestsResultRow: MVBarButton {
     self.target = target
     action = press
     let ago = saidAgo(result.at)
-    setAccessibilityLabel(([result.verdict] + result.about + [ago]).joined(separator: ", "))
+    setAccessibilityLabel(([result.verdict] + result.heard + [ago]).joined(separator: ", "))
     let mark = MVInk(symbol: result.mark.symbol, color: result.mark.color, size: markSize - 2)
     let verdict = MVContentText(result.verdict, .strong), when = MVContentText(ago, .callout)
     let about = MVContentText(result.about.joined(separator: " · "), .callout)

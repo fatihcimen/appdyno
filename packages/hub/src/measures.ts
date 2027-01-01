@@ -5,10 +5,17 @@ import {
   openPath,
   PUSH_NOT_ALLOWED_HINT,
   PUSH_STOPPED_HINT,
+  throwIfCancelled,
   type Device,
   type MirrorSession,
 } from '@appdyno/core';
-import { NO_BASELINE, writeDashboard, type Noise, type Outcome } from '@appdyno/perf';
+import {
+  MIN_BASELINE_RUNS,
+  NO_BASELINE,
+  writeDashboard,
+  type Noise,
+  type Outcome,
+} from '@appdyno/perf';
 import {
   measureHistory,
   NOISE,
@@ -27,6 +34,7 @@ import {
   claim,
   CONNECTION_HINT,
   JOURNEY_ITERATIONS,
+  loadInTheWay,
   type JourneyAnswer,
   measuredAgain,
   NO_ANSWER_HINT,
@@ -40,6 +48,7 @@ import {
   ServerContext,
   ToolError,
   type ToolResult,
+  WAITS_FOR_LOAD,
   WINDOW,
 } from '@appdyno/ops';
 
@@ -341,15 +350,31 @@ export function windowMeasures(
     },
     goal: async (calls, app, at, say) => {
       const runs = calls.filter((c) => c.tool !== 'compare_performance').length;
+      // a launch measures a baseline's runs by itself, and says each
+      let run: Run = { at: 1, of: runs === 1 ? MIN_BASELINE_RUNS : runs };
+      let waited = false;
+      const begins = (next: Run) => {
+        waited = false;
+        at((run = next));
+      };
       const heard = (line: string) => {
         say(line);
         const [, n, of] = (runs === 1 && BASELINE_RUN.exec(line)) || [];
-        if (n) at({ at: Number(n), of: Number(of) });
+        if (n) begins({ at: Number(n), of: Number(of) });
+        else if (line.startsWith(WAITS_FOR_LOAD)) {
+          waited = true;
+          at({ ...run, waits: true });
+        }
       };
       return held(heard, async () => {
         (await own.session()).select(app);
         for (const [i, { tool, args }] of calls.entries()) {
-          if (runs > 1 && i < runs) at({ at: i + 1, of: runs });
+          if (runs > 1 && i < runs) {
+            throwIfCancelled();
+            begins({ at: i + 1, of: runs });
+            if (await loadInTheWay(own, await own.session())) return { busy: true };
+            if (waited) begins(run);
+          }
           const op = must(opsFor(own)[tool], tool);
           const { data, blocks } = await op.handler(argumentsFor(op, args));
           if (args.action !== 'baseline' && args.baseline !== true) continue;

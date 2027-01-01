@@ -135,6 +135,7 @@ private struct Outcome {
     case "slower": self.init(.bad, measure.got(slower: true, by: percent, name: name), app)
     case "faster": self.init(.good, measure.got(slower: false, by: percent, name: name), app)
     case "same": self.init(.good, measure.same(name), app)
+    case "other": self.init(.bad, MVWord("Something else got worse"), app)
     case "first":
       let value = measure.value(row.number("value") ?? 0, row.words("unit") ?? "")
       self.init(.quiet, measure.named(name) + ": " + value, app)
@@ -146,8 +147,8 @@ private struct Outcome {
 /// One of the newest results, as its row says it.
 struct TestsResult {
   let mark: TestsMark, verdict: String
-  /// What it is of, and the device it was on.
-  let about: [String]
+  /// What it is of, the builds it is the answer of, and the device it was on; and the same as it is heard.
+  let about: [String], heard: [String]
   let at: Double
   /// Its own page; a measure's is the dashboard, written of its app as it is asked for.
   let file: String?, app: String?
@@ -160,7 +161,9 @@ struct TestsResult {
     (mark, verdict) = (outcome.mark, outcome.verdict)
     (file, app) = (row.words("file"), row.words("app"))
     let count = row.count("devices"), named = row.words("serial").flatMap(nameOf) ?? row.words("device")
-    about = [outcome.what, count > 1 ? MVFormat("%@ devices", [String(count)]) : named].compactMap { $0 }
+    let device = count > 1 ? MVFormat("%@ devices", [String(count)]) : named, builds = TestsBuilds(row["builds"])
+    about = [outcome.what, builds?.short, builds?.runs, device].compactMap { $0 }
+    heard = [outcome.what, builds?.old, builds?.new, builds?.runs, device].compactMap { $0 }
   }
 }
 

@@ -203,11 +203,11 @@ describe('the flows of a folder', () => {
 describe('whether the app got slower', () => {
   const ask = { app: 'dev.shop', device: 'R58M' };
   /** The old build measured three times, and kept as what the new one is held to. */
-  const before = async (samples = [steady, steady, steady]) => {
+  const before = async (samples = [steady, steady, steady], installed = {}) => {
     const { perf } = places();
     let base: Parameters<typeof addToBaseline>[1];
     for (const [i, s] of samples.entries()) {
-      const made = await measured(day(i + 1), s);
+      const made = await measured(day(i + 1), s, { installed });
       const key = { app: 'dev.shop', scenario: 'launch', deviceClass: made[0]?.deviceClass ?? '' };
       base = addToBaseline(key, base, made);
     }
@@ -225,7 +225,7 @@ describe('whether the app got slower', () => {
       app: 'dev.shop',
       measure: 'launch',
       stands: 'measured',
-      runs: 3,
+      builds: { before: { runs: 3 } },
       at: Date.parse(day(3)),
     });
   });
@@ -242,10 +242,40 @@ describe('whether the app got slower', () => {
       before: 400,
       now: 951,
       unit: 'ms',
-      samples: { before: 15, now: 5 },
-      runs: 3,
+      builds: { before: { runs: 3 }, now: { runs: 1 } },
       at: Date.parse(day(4)),
     });
+  });
+
+  it('names both builds, and counts the runs of each', async () => {
+    const made = '2026-12-12T09:00:00.000Z';
+    await before(undefined, { version: '1.4 (3)', mark: 'a' });
+    const now = { installed: { version: '1.5 (4)', made, mark: 'b' } };
+    for (const n of [4, 5, 6]) await measured(day(n), slow, now);
+    const named = {
+      before: { version: '1.4 (3)', runs: 3 },
+      now: { version: '1.5 (4)', made: Date.parse(made), runs: 3 },
+    };
+    const { compared, rows } = await results(ask);
+    expect(compared).toMatchObject({ verdict: 'slower', builds: named });
+    // measured once more, it is the newest three it goes by, as many as the old one
+    await measured(day(7), slow, now);
+    expect((await results(ask)).compared?.builds).toEqual(named);
+    // what the list says of the same two is the same: the old build's first run is no build of its own there
+    expect(rows).toMatchObject([{ verdict: 'slower', percent: 138, value: 951, builds: named }]);
+  });
+
+  it('takes no run of another build for one of the new, though they have one version', async () => {
+    await before(undefined, { version: '1.4', mark: 'a' });
+    await measured(day(4), slow, { installed: { version: '1.5', mark: 'b' } });
+    await measured(day(5), steady, { installed: { version: '1.5', mark: 'c' } });
+    expect((await results(ask)).compared).toMatchObject({
+      verdict: 'same',
+      builds: { now: { runs: 1 } },
+    });
+    // nor one that does not say which install it was of
+    await measured(day(6), steady);
+    expect((await results(ask)).compared?.builds.now).toEqual({ runs: 1 });
   });
 
   it('says it is faster, or no slower', async () => {
@@ -291,6 +321,7 @@ describe('whether the app got slower', () => {
     const { compared } = await results(ask);
     expect(compared).toMatchObject({ verdict: 'other', before: 400, now: 400 });
     expect(compared?.reason).toMatch(/^regression launch\.ttfd_ms/);
+    expect((await results(ask)).rows).toMatchObject([{ verdict: 'other', value: 400 }]);
   });
 
   it('is of the device asked about, and of no other of its kind', async () => {
@@ -306,6 +337,10 @@ describe('whether the app got slower', () => {
     // the goal was taken up by another process, which keeps its baselines in a folder of its own
     const { compared } = await resultsOf(elsewhere, { device: 'R58M' });
     expect(compared).toMatchObject({ app: 'dev.shop', stands: 'measured' });
+    await measured(day(4), slow);
+    expect((await resultsOf(elsewhere)).rows).toMatchObject([
+      { verdict: 'slower', builds: { before: { runs: 3 } } },
+    ]);
     expect((await resultsOf(elsewhere, { ...ask, measure: 'scroll' })).compared).toBeUndefined();
   });
 });

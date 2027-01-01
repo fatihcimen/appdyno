@@ -227,6 +227,9 @@ export async function quietFor(
   return true;
 }
 
+/** What it says while it waits for the load below, and a window says in its own words. */
+export const WAITS_FOR_LOAD = "waiting for this Mac's load to come down";
+
 /** How long a baseline waits for this Mac's load to come down, before each of its runs. */
 const CALM_MS = 60_000;
 
@@ -246,7 +249,7 @@ export async function loadInTheWay(ctx: ServerContext, s: Pick<Session, 'device'
     // the load upwards, the limit downwards: one just over the other must not read as the same
     const said = `this Mac's load is ${Math.ceil(load * 10) / 10}, and a baseline needs ${Math.floor(limit * 10) / 10} or less`;
     if (Date.now() >= end) return said;
-    if (!told) ctx.say(`waiting for this Mac's load to come down: ${said}`);
+    if (!told) ctx.say(`${WAITS_FOR_LOAD}: ${said}`);
     await pause(Math.min(QUIET_LOOK_MS, end - Date.now()));
   }
 }

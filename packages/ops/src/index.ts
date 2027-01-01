@@ -28,7 +28,7 @@ export { ciLineOf, repoPaths, rerunWords } from './flow/test-record.js';
 export { JOURNEY_ITERATIONS } from './flow/journey.js';
 export { installApp } from './app-install.js';
 export { installedNow, noteInstalledFrom } from './perf/built.js';
-export { keepRun } from './perf/keep-run.js';
+export { keepRun, loadInTheWay, WAITS_FOR_LOAD } from './perf/keep-run.js';
 export { measuredAgain } from './perf/again.js';
 export { PROBE_HINT } from './perf/shared.js';
 export { survey } from './survey.js';

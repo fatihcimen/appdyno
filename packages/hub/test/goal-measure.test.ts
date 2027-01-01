@@ -55,6 +55,7 @@ function setup() {
       {
         ...{ run: `r${++runs}`, app, scenario, source: '', raw: '', tool: '', device },
         ...{ build: 'release', load: { host: [1], hostCpus: 10 } },
+        installed: { version: now.build, mark: now.installed + now.build },
         at: new Date().toISOString(),
       },
       [
@@ -158,10 +159,23 @@ describe('two builds compared by the button of Did the App Get Slower?', () => {
     t.now.ms = 1_200;
     await t.paths.refresh();
     expect(t.ticks().install).toBe(true);
+    t.now.build = '1.1';
     await t.begin({ step: 'measure-after' });
-    expect(t.did.slice(1)).toEqual(['measure_performance launch', 'compare_performance']);
+    // as many runs as the old one has, so that an answer counts one thing for both
+    expect(t.did.slice(1)).toEqual([
+      ...Array<string>(3).fill('measure_performance launch'),
+      'compare_performance',
+    ]);
+    expect(t.window.measures[1]?.calls.map((c) => c.args.remeasure)).toEqual([0, 0, 0]);
+    expect(t.window.calls.at(-1)?.args).toMatchObject({ action: 'compare', last: 3 });
     expect(t.ticks()).toMatchObject({ 'measure-after': true, verdict: true });
-    expect(await t.compared()).toMatchObject({ stands: 'compared', verdict: 'slower' });
+    expect(await t.compared()).toMatchObject({
+      ...{ stands: 'compared', verdict: 'slower' },
+      builds: {
+        before: { version: '1.0', runs: 3 },
+        now: { version: '1.1', runs: 3 },
+      },
+    });
   });
 
   it('measures the new build again for Measure Again, on the same goal', async () => {

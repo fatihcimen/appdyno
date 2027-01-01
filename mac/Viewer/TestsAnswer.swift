@@ -1,8 +1,9 @@
-// What two builds came to: the answer in words, both numbers with a bar each, how many measures they are of, and what
-// to do next. A comparison that could not be decided says why in the numbers' place.
+// What two builds came to: the answer in words, both by name with a number and its bar, how many runs they are of, and
+// what to do next. A comparison that could not be decided says why in the numbers' place.
 import AppKit
 
-private let barTall = 10.0, barLeast = 4.0, rowTall = 20.0, nameWide = 96.0, valueWide = 72.0, markSize = 18.0
+private let barTall = 10.0, barLeast = 4.0, rowTall = 20.0, valueWide = 72.0, markSize = 18.0
+private let nameLeast = 96.0, nameMost = 260.0
 
 /// How long a number is beside the longer of the two.
 private final class TestsBar: NSView {
@@ -27,11 +28,15 @@ private final class TestsBar: NSView {
 }
 
 /// A build's row: its name, its bar and its number, which a screen reader hears as one line.
-@MainActor private func row(_ name: String, _ value: String, _ part: Double, _ color: NSColor) -> NSView {
-  let named = MVText(name, .callout), number = MVContentText(value, .strong)
+@MainActor private func row(
+  _ named: NSTextField, _ wide: Double, _ value: String, _ part: Double, _ color: NSColor
+) -> NSView {
+  let number = MVContentText(value, .strong)
   named.textColor = MVQuietColor()
+  named.lineBreakMode = .byTruncatingTail
+  named.toolTip = named.stringValue
   number.alignment = .right
-  named.widthAnchor.constraint(equalToConstant: nameWide).isActive = true
+  named.widthAnchor.constraint(equalToConstant: wide).isActive = true
   number.widthAnchor.constraint(greaterThanOrEqualToConstant: valueWide).isActive = true
   number.setContentCompressionResistancePriority(.required, for: .horizontal)
   let row = NSStackView(views: [named, TestsBar(part, color), number])
@@ -78,17 +83,18 @@ private final class TestsBar: NSView {
   }
 
   private static func numbers(_ compared: TestsCompared) -> [NSView] {
-    guard let before = compared.before, let now = compared.now, max(before, now) > 0 else { return [] }
+    guard let before = compared.before, let now = compared.now, max(before, now) > 0, let builds = compared.builds
+    else { return [] }
     let most = max(before, now), measure = compared.measure
     let color = compared.mark == .good ? MVGreen() : compared.mark.color
+    let old = MVContentText(builds.old, .callout), new = MVContentText(builds.new, .callout)
+    let longest = max(old.intrinsicContentSize.width, new.intrinsicContentSize.width).rounded(.up)
+    let wide = min(max(nameLeast, longest), nameMost)
     let rows = MVPlaceColumn(
       [
-        row("Old build", measure.value(before, compared.unit), before / most, MVQuietColor()),
-        row("New build", measure.value(now, compared.unit), now / most, color)
+        row(old, wide, measure.value(before, compared.unit), before / most, MVQuietColor()),
+        row(new, wide, measure.value(now, compared.unit), now / most, color)
       ], 4)
-    let count = MVFormat(
-      "Number of measures: %@ on the old build, %@ on the new one.",
-      [String(compared.measuresBefore), String(compared.measuresNow)])
-    return [rows, quietParagraph(count + " " + MVFormat("Measured %@.", [saidAgo(compared.at)]))]
+    return [rows, quietParagraph(builds.runs + ". " + MVFormat("Measured %@.", [saidAgo(compared.at)]))]
   }
 }

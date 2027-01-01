@@ -135,6 +135,7 @@ int MVSelfTest(NSString *fixtures) {
   group(^{ MVCheckTestsBehind(); });
   group(^{ MVCheckTestsChoice(); });
   group(^{ MVCheckTestsFailed(); });
+  group(^{ MVCheckTestsBuilds(); });
   group(^{ MVCheckConnect(); });
   group(^{ MVCheckHubDevices(); });
   group(^{ MVCheckHubOpen(); });
