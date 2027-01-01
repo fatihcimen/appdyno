@@ -82,6 +82,7 @@ MVNetworkEnd MVNetworkEndOf(NSDictionary *e) {
 NSString *MVNetworkBodyNone(NSDictionary *parts, NSDictionary *entry, BOOL answer) {
   double size = [parts[answer ? @"responseBodySize" : @"requestBodySize"] doubleValue];
   MVNetworkEnd end = answer ? MVNetworkEndOf(entry) : MVNetworkEndWhole;
+  if (answer && [parts[@"responseCoded"] boolValue]) return MVFormat(@"%@, not text. Show Real Values in More shows its bytes.", @[MVNetworkSize(size)]);
   if (size > 0) return MVNetworkPictureNotKept(parts[answer ? @"responseHeaders" : @"requestHeaders"], size) ?: MVFormat(@"%@, not text or not kept", @[MVNetworkSize(size)]);
   if (end == MVNetworkEndCut) return MVWord(@"Its answer began and was cut off, and none of its body came.");
   if (end == MVNetworkEndUnreached) return MVWord(@"It never reached a server.");

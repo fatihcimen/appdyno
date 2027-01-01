@@ -1,56 +1,10 @@
 // A body in the Network window's card, what was sent or what came back. A bar over it says how it is shown and what it
-// is, and has what is looked for in it and its Copy; a JSON body stands as a tree, as its text or as its shape, any
-// other as its text, a picture drawn; and a line at its foot names the value chosen by its path. Told again of the same
+// is, and has what is looked for in it and its Copy; it stands in one of the ways `NetworkBodyMode.swift` has for what
+// it is; and a line at its foot names the value chosen by its path. Told again of the same
 // request, it keeps what was opened, chosen, looked for and in sight.
 import AppKit
 
 private let side = FieldPlaces.side, apart = 8.0, modesHigh = 24.0
-private let keptMode = "networkBodyMode"
-
-/// How a JSON body is shown, as a person chose it last: from one request to the next, and to the next window.
-private enum BodyMode: String, CaseIterable {
-  case tree = "networkTree"
-  case text = "networkText"
-  case shape = "networkShape"
-
-  @MainActor static var chosen = MVDefaults().string(forKey: keptMode).flatMap(BodyMode.init) ?? .tree {
-    didSet { if !MVPlaceIsBehind() { MVDefaults().set(chosen.rawValue, forKey: keptMode) } }
-  }
-
-  var words: String { self == .tree ? "Tree" : self == .text ? "Text" : "Shape" }
-  var tip: String {
-    switch self {
-    case .tree: "Each value on a row of its own, opened and closed"
-    case .text: "As it was sent, a value to a line"
-    case .shape: "Its keys and the type of each, without the values"
-    }
-  }
-}
-
-/// The path of the value chosen, from the whole body on: a click copies it.
-private final class PathLine: MVBarButton, MVShowsWords {
-  var shownWords = "$" {
-    didSet {
-      setAccessibilityLabel(shownWords)
-      needsDisplay = true
-    }
-  }
-  override var wantsUpdateLayer: Bool { false }
-
-  override func draw(_: NSRect) {
-    let font = MVPaneMono(11, .regular), set = NSMutableParagraphStyle()
-    // the value's own key is what a person reads the line for
-    set.lineBreakMode = .byTruncatingHead
-    let line = NSMutableAttributedString(
-      string: shownWords, attributes: [.font: font, .foregroundColor: MVInkColor(), .paragraphStyle: set])
-    line.addAttribute(.foregroundColor, value: MVQuietColor(), range: NSRange(location: 0, length: 1))
-    let high = ceil(font.ascender - font.descender)
-    let place = NSRect(x: side, y: floor((bounds.height - high) / 2), width: bounds.width - 2 * side, height: high)
-    line.draw(with: place, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], context: nil)
-    MVRule(0.12).setFill()
-    NSRect(x: 0, y: isFlipped ? 0 : bounds.height - 1, width: bounds.width, height: 1).fill(using: .sourceOver)
-  }
-}
 
 @objc @implementation extension MVBodyView {
   var listWords = ""
@@ -75,8 +29,8 @@ private final class PathLine: MVBarButton, MVShowsWords {
   private final let acts = JsonActs()
   private final let modes = MVSegments(
     names: BodyMode.allCases.map(\.rawValue), titles: BodyMode.allCases.map(\.words))
-  /// How wide they stand, with Shape among them and without: their words are asked for it once.
-  @nonobjc private final var modesWide: [Bool: CGFloat] = [:]
+  /// How wide those offered stand: their words are asked for it once.
+  @nonobjc private final var modesWide: [[BodyMode]: CGFloat] = [:]
   private final let what = MVContentText("", .sub)
   private final let finder = BodyFinder(named: "networkBodyFind", hint: "Find in Body")
   private lazy final var opensFind = MVSymbolButton(
@@ -103,7 +57,11 @@ private final class PathLine: MVBarButton, MVShowsWords {
   private final var find: BodyFind?
   /// The find row under the bar, where the bar has no room for it.
   private final var seeks = false
-  private final var drawn = false
+  /// What it is; the bytes of one that is no text; and its lines laid out in another way, each made as it is shown.
+  @nonobjc private final var form = BodyForm.text
+  private final var coded: String?
+  @nonobjc private final var bytes: BodyBytes?
+  @nonobjc private final var laid: [BodyMode: CodeLines] = [:]
 
   override init(frame: NSRect) {
     super.init(frame: frame)
@@ -146,11 +104,9 @@ private final class PathLine: MVBarButton, MVShowsWords {
     needsLayout = true
   }
 
-  /// How it is shown: a JSON body as a person chose, where it has that, and any other as its text.
-  private final var mode: BodyMode {
-    guard body != nil else { return .text }
-    return BodyMode.chosen == .shape && shape == nil ? .tree : BodyMode.chosen
-  }
+  /// The ways it can be shown, and the one it is: as a person chose of one like it, where it has that.
+  @nonobjc private final var offered: [BodyMode] { form.modes.filter { $0 != .shape || shape != nil } }
+  private final var mode: BodyMode { offered.contains(form.chosen) ? form.chosen : offered[0] }
 
   func showParts(_ parts: [AnyHashable: Any], of entry: [AnyHashable: Any]) {
     let answer = !sent, told = "\(entry["id"] ?? "") \(answer)", same = told == key
@@ -165,26 +121,37 @@ private final class PathLine: MVBarButton, MVShowsWords {
       source = text
       body = text.flatMap { JsonBody($0) }
       lines = body.map { CodeLines($0) } ?? CodeLines(text ?? "")
+      laid = [:]
     }
     finder.field.toolTip = body == nil ? nil : MVWord("Words, or a path such as $.items[*].id")
     if reshaped || changed { shape = body == nil ? nil : shaped.map { CodeLines($0) } }
-    let pictured = (text?.length ?? 0) == 0 && image.map { drawnPicture($0) } ?? false
-    let none = (text?.length ?? 0) > 0 || pictured ? "" : MVNetworkBodyNone(parts, entry, answer)
-    var kind = pictured ? [picture.said] : [body != nil ? "JSON" : MVWord("Text")]
+    let written = (text?.length ?? 0) > 0, pictured = !written && image.map { drawnPicture($0) } ?? false
+    let coded = written ? nil : pictured ? image : answer ? parts["responseBytes"] as? String : nil
+    let was = offered, recoded = coded != self.coded
+    if changed || recoded {
+      let type = fields(parts[answer ? "responseHeaders" : "requestHeaders"])
+        .first { $0.name.lowercased() == "content-type" }?.value ?? ""
+      form = body != nil ? .json : pictured ? .picture : coded != nil ? .bytes
+        : text.flatMap { markupIsHtml($0, type: type) }.map { .markup(isHtml: $0) } ?? .text
+      (self.coded, bytes, laid) = (coded, nil, [:])
+    }
+    let none = written || coded != nil ? "" : MVNetworkBodyNone(parts, entry, answer)
+    var kind = [pictured ? picture.said : form.said]
     kind.append(MVNetworkSize(size > 0 ? size : Double(text?.length ?? 0)))
-    part = pictured ? 0 : (parts[answer ? "responseBodyKept" : "requestBodyKept"] as? NSNumber)?.doubleValue ?? 0
+    let kept = coded == nil ? parts[answer ? "responseBodyKept" : "requestBodyKept"] as? NSNumber : nil
+    part = kept?.doubleValue ?? 0
     if answer, MVNetworkEndOf(entry) == .cut { kind.insert(MVWord("Cut off"), at: 0) }
     kinds = none.isEmpty ? kind : []
     why.say(none, on: self)
-    drawn = pictured
-    if changed || reshaped { stand(keeps: same) } else { seed() }
+    if changed || reshaped || recoded || was != offered { stand(keeps: same) } else { seed() }
     sayWhat()
     needsLayout = true
   }
 
   /// What it is, with how much of it shows where that is a part: of one kept in part, or that has too long a line.
   private final func sayWhat() {
-    let laid = reads && mode != .tree ? code.part : 0, first = laid > 0 ? laid : part
+    let long = !reads || mode == .tree ? 0 : mode == .bytes ? bytes?.part ?? 0 : code.part
+    let first = long > 0 ? long : part
     let shows = first > 0 && !kinds.isEmpty ? [MVFormat("first %@ shown", [MVNetworkSize(first)])] : []
     what.stringValue = (kinds + shows).joined(separator: " · ")
   }
@@ -201,7 +168,37 @@ private final class PathLine: MVBarButton, MVShowsWords {
   }
 
   /// Whether there is a text to read: not where a picture is drawn, or where it says why there is none.
+  private final var drawn: Bool { mode == .picture && why.said.isEmpty }
   private final var reads: Bool { why.said.isEmpty && !drawn }
+
+  /// The text it is shown as.
+  private final var searched: CodeLines {
+    switch mode {
+    case .shape: return shape ?? lines
+    case .laid, .bytes:
+      let across = BodyBytes.across(bounds.width)
+      if let made = laid[mode], mode == .laid || made.across == across { return made }
+      let made = mode == .bytes ? bytesRead.lines(across: across) : markupLines
+      laid[mode] = made
+      return made
+    default: return lines
+    }
+  }
+
+  /// Those of a picture and of what is no text as they came, and a text's as it is shown.
+  @nonobjc private final var bytesRead: BodyBytes {
+    let data = coded.map { Data(base64Encoded: $0) ?? Data() } ?? Data(((source ?? "") as String).utf8)
+    let read = bytes ?? BodyBytes(data: data)
+    bytes = read
+    return read
+  }
+
+  @nonobjc private final var markupLines: CodeLines {
+    guard let source, case .markup(let isHtml) = form else { return lines }
+    var made = CodeLines(markupLaid(source, isHtml: isHtml))
+    made.isMarkup = true
+    return made
+  }
 
   private final func showMode() {
     if tree.superview != nil { tree.isHidden = !reads || mode != .tree }
@@ -225,13 +222,12 @@ private final class PathLine: MVBarButton, MVShowsWords {
         code.onValue = { [weak self] value in self?.went(to: value) }
         addSubview(code)
       }
-      let shaped = mode == .shape
-      code.show(shaped ? shape ?? lines : lines, of: shaped ? nil : body, keeps: keeps)
+      code.show(searched, of: mode == .shape ? nil : body, keeps: keeps)
     }
     acts.body = body
     // of a body told anew, the value chosen goes by another number
     chose(keeps && reads ? mode == .tree ? tree.chosen : mode == .text ? code.chosen : nil : nil)
-    modes.setShown(shape != nil, at: 2)
+    for (at, one) in BodyMode.allCases.enumerated() { modes.setShown(offered.contains(one), at: at) }
     modes.setAccessibilityLabel(MVWord(sent ? "Request body" : "Response body"))
     modes.chosen = BodyMode.allCases.firstIndex(of: mode) ?? 0
     seed(anew: true, keeps: keeps)
@@ -241,7 +237,7 @@ private final class PathLine: MVBarButton, MVShowsWords {
 
   private final func modeChosen(_ mode: BodyMode) {
     let value = acts.value, at = find?.at
-    BodyMode.chosen = mode
+    form.chosen = mode
     stand(keeps: false)
     guard mode != .shape else { return }
     // the tree and the text have as many places, in one order
@@ -303,9 +299,6 @@ private final class PathLine: MVBarButton, MVShowsWords {
 
 /// What a person looks for in it.
 extension MVBodyView {
-  /// The text what is looked for is found in: the one shown.
-  private var searched: CodeLines { mode == .shape ? shape ?? lines : lines }
-
   /// The list's words in the field where the body has them, or those a person looks for, found in it.
   private func seed(anew: Bool = false, keeps: Bool = true) {
     let other = finder.seed(listWords, in: reads ? searched.text : nil)
@@ -352,10 +345,10 @@ extension MVBodyView {
 
   private func wide(_ view: NSView) -> CGFloat { ceil(view.intrinsicContentSize.width) }
 
-  private func modesWidth(hasShape: Bool) -> CGFloat {
-    if let known = modesWide[hasShape] { return known }
+  private var modesWidth: CGFloat {
+    if let known = modesWide[offered] { return known }
     let wide = ceil(modes.fittingSize.width)
-    modesWide[hasShape] = wide
+    modesWide[offered] = wide
     return wide
   }
 
@@ -364,9 +357,9 @@ extension MVBodyView {
   func layBar(_ high: CGFloat) -> CGFloat {
     // Copy has no ground, so that its word and not its edge stands under the one above
     var left = side, right = bounds.width - side + apart
-    modes.isHidden = !reads || body == nil
+    modes.isHidden = offered.count < 2
     if !modes.isHidden {
-      let size = NSSize(width: modesWidth(hasShape: shape != nil), height: modesHigh)
+      let size = NSSize(width: modesWidth, height: modesHigh)
       modes.frame = NSRect(origin: NSPoint(x: left, y: floor((high - modesHigh) / 2)), size: size)
       left += size.width + apart
     }
@@ -397,6 +390,8 @@ extension MVBodyView {
   }
 
   func layBody() {
+    // more bytes to a line, or fewer, as the room for them changes
+    if reads, mode == .bytes, code.lines.across != BodyBytes.across(bounds.width) { stand(keeps: true) }
     let scale = MVPaneTextScale(), top = why.said.isEmpty ? layBar(ceil(28 * scale)) : hideBar()
     // of no value chosen it would hold a lone mark, under a rule of its own
     line.isHidden = !reads || body == nil || mode == .shape || acts.value == nil
@@ -423,10 +418,10 @@ extension MVBodyView {
 /// What its buttons do.
 extension MVBodyView {
   @objc private func copyBody() {
-    guard let source else { return }
-    let shaped = mode == .shape, isPart = !shaped && part > 0
-    MVCopyText(shaped ? searched.text as String : source as String, MVPlaceBoard())
-    let said = isPart ? MVFormat("Only the first %@ was copied", [MVNetworkSize(part)]) : MVWord("Copied")
+    let made = mode == .shape || mode == .bytes, part = mode == .bytes ? bytes?.part ?? 0 : mode == .shape ? 0 : part
+    guard let text = made ? searched.text : source else { return }
+    MVCopyText(text as String, MVPlaceBoard())
+    let said = part > 0 ? MVFormat("Only the first %@ was copied", [MVNetworkSize(part)]) : MVWord("Copied")
     _ = MVToast(self, said, nil, nil)
   }
 

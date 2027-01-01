@@ -144,7 +144,8 @@ static void checkShape(MVWindow *window, MVNetworkPane *pane) {
   [pane show:@{@"op": @"network", @"detail": partsOf(request(8, @"POST", @"https://b.test/pay", 500), @"down", nil)}];
   MVPump(0.05);
   BOOL plain = MVFindControl(card, @"networkShape").isHiddenOrHasHiddenAncestor;
-  // a person's choice holds: left as one has it at first
+  // a person's choice holds: left as one has it at first, of a body that has a tree
+  [pane show:@{@"op": @"network", @"detail": partsOf(request(8, @"POST", @"https://b.test/pay", 500), @"{\"error\":\"down\"}", nil)}];
   [MVFindControl(card, @"networkTree") performClick:nil];
   MVCheck(@"shape: a JSON body is read as its shape where a person chose it, from one request to the next, and as its text again; a body with none offers none", [shown isEqual:shape] && [next isEqual:@"{error: string}"] && [body hasPrefix:@"{\n  \"error\""] && plain, [NSString stringWithFormat:@"%@ | %@ | %@", shown, next, body]);
 }

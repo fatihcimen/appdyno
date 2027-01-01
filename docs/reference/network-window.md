@@ -72,6 +72,8 @@ Choose a row and its card opens. Return or a double click opens it in a window o
 
 The window shows, searches and copies all that the capture kept of a body, up to 4 MB, and a picture up to 4 MB. Of a longer body it shows the text alone, and says how much: “first 4.2 MB shown”.
 
+XML and HTML stand **Laid Out**, an element to a line, or **As Sent**. Any body that is not JSON, a picture too, can be read as its **Bytes**.
+
 Under the host the card says what was done on the device right before the request, such as “Tapped Place order, 120 ms before”. Time alone ties the two, so a request that begins more than 10 seconds after an action ended is tied to none. A touch on the device itself is not known here, only one in this window.
 
 Hidden values, such as tokens and passwords, say **Hidden**. **Show Real Values** shows them to you, never to an agent. With it on, **Headers** also reads the parts of a JSON Web Token, and says when it expires.

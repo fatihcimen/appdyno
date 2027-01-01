@@ -148,11 +148,11 @@ private final class CodePage: NSTextView {
 
   private var numbers: Look { [.font: MVPaneDigits(11, .regular), .foregroundColor: MVQuietColor()] }
 
-  private func wide(_ number: Int) -> CGFloat { ceil(("\(number)" as NSString).size(withAttributes: numbers).width) }
+  private func wide(_ number: String) -> CGFloat { ceil((number as NSString).size(withAttributes: numbers).width) }
 
   /// The room its lines' numbers take, the widest being the last.
   func fitNumbers() {
-    gutter = inset + wide(max(lines.starts.count, 10)) + numberGap
+    gutter = inset + wide(lines.number(of: max(lines.starts.count, 10) - 1)) + numberGap
     textContainerInset = NSSize(width: (gutter + inset) / 2, height: top)
   }
 
@@ -206,7 +206,7 @@ private final class CodePage: NSTextView {
     guard let manager = layoutManager, !lines.units.isEmpty else { return }
     for line in these where !painted.contains(line) {
       painted.insert(line)
-      for part in body.map({ lines.inks(of: line, in: $0) }) ?? [] {
+      for part in body.map({ lines.inks(of: line, in: $0) }) ?? (lines.isMarkup ? lines.markupInks(of: line) : []) {
         manager.addTemporaryAttribute(.foregroundColor, value: part.ink, forCharacterRange: part.range)
       }
       let from = lines.starts[line]
@@ -235,8 +235,8 @@ private final class CodePage: NSTextView {
       let glyph = manager.glyphIndexForCharacter(at: lines.starts[line])
       let place = manager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil, withoutAdditionalLayout: true)
       let from = place.minY + top
-      let at = NSPoint(x: gutter - numberGap - wide(line + 1), y: from + floor((high - size.height) / 2))
-      ("\(line + 1)" as NSString).draw(at: at, withAttributes: look)
+      let at = NSPoint(x: gutter - numberGap - wide(lines.number(of: line)), y: from + floor((high - size.height) / 2))
+      (lines.number(of: line) as NSString).draw(at: at, withAttributes: look)
     }
     guard let current else { return }
     let glyphs = manager.glyphRange(forCharacterRange: current, actualCharacterRange: nil)

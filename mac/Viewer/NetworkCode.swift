@@ -11,6 +11,10 @@ struct CodeLines {
   let starts: [Int]
   let values: [Int]
   let firsts: [Int]
+  /// How many bytes each line is of, where a line is numbered by the first of them; 0 where the lines are counted.
+  var across = 0
+  /// An element of XML or HTML to a line.
+  var isMarkup = false
 
   /// A text as it came.
   init(_ text: NSString) {
@@ -31,6 +35,8 @@ struct CodeLines {
     starts = Array(whole.starts[...last])
     values = whole.isJson ? Array(whole.values[...last]) : []
     firsts = whole.firsts
+    across = whole.across
+    isMarkup = whole.isMarkup
   }
 
   /// A line is laid out whole or not at all, which of too long a one a person waits for: it ends here, and what comes
@@ -166,7 +172,28 @@ func jsonInk(_ kind: JsonValue.Kind) -> NSColor {
   }
 }
 
+/// A tag's name, an attribute's, and a comment.
+private let markupMarks = try? NSRegularExpression(
+  pattern: "(</?[\\w:.-]+|/?>)|([\\w:.-]+)(?==[\"'])|(<!--.*?(?:-->|$))")
+
 extension CodeLines {
+  /// The number a line goes by: its own, or the place of its first byte.
+  func number(of line: Int) -> String {
+    across > 0 ? String(format: "%04x", line * across) : "\(line + 1)"
+  }
+
+  /// The inks of a line of XML or HTML: a tag's name and its end blue, an attribute's name as a number's is, a comment
+  /// quiet.
+  func markupInks(of line: Int) -> [CodePart] {
+    let range = NSRange(location: starts[line], length: min(end(of: line) - starts[line], 4096))
+    let found = markupMarks?.matches(in: text as String, range: range) ?? []
+    return found.flatMap { one in
+      zip([MVAccent(), MVAgent(), MVQuietColor()], 1...3).compactMap { ink, at in
+        one.range(at: at).location == NSNotFound ? nil : CodePart(range: one.range(at: at), ink: ink)
+      }
+    }
+  }
+
   /// The inks of a line of a JSON body where they are not the main one: its key blue, its value by what it is, and the
   /// marks around them quiet.
   func inks(of line: Int, in body: JsonBody) -> [CodePart] {

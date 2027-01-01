@@ -225,6 +225,16 @@ function timingsOf(e: HarEntry) {
 }
 
 /**
+ * An answer's bytes as base64, of one that is no text and no picture, whole within 4 MB. Nothing in them can be hidden,
+ * so that they are a person's who asked for real values, and no agent's.
+ */
+function bytesOf({ response }: HarEntry) {
+  const { text, encoding, mimeType } = response?.content ?? {};
+  if (!text || encoding !== 'base64' || isImage(mimeType) || isText(mimeType)) return undefined;
+  return Buffer.byteLength(text, 'base64') <= LONG_CAP ? text : undefined;
+}
+
+/**
  * A request of a HAR whole: its line, its headers and bodies as a capture keeps them, each text to 4 MB or to `cap`, and
  * its phases where it has them.
  */
@@ -232,6 +242,7 @@ export const wholeOf = (e: HarEntry, id: number, cap?: number) => ({
   entry: { ...toEntry(e), id },
   detail: detailOf(e, cap),
   timings: timingsOf(e),
+  bytes: bytesOf(e),
 });
 
 /**

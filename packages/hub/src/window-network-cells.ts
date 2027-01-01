@@ -40,7 +40,7 @@ export const wholesOf =
 
 /** Those of the file that is open now, while it `stands` as it was opened: one changed meanwhile gives none. */
 export const wholesOfFile =
-  <F extends { whole: (id: number) => Promise<Whole> }>(
+  <F extends { whole: (id: number) => Promise<Whole | undefined> }>(
     open: () => F | undefined,
     stands: (of: F) => boolean,
   ): Wholes =>

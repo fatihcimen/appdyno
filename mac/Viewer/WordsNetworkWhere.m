@@ -15,6 +15,15 @@ const MVWordRow MVWordTableNetworkWhere[] = {
     {"Copy as Python", "Python Olarak Kopyala"},
     {"Copy as Kotlin with Real Values", "Gerçek Değerlerle Kotlin Olarak Kopyala"},
     {"Copy as Python with Real Values", "Gerçek Değerlerle Python Olarak Kopyala"},
+    // the ways a body is shown
+    {"Laid Out", "Düzenli"},
+    {"As Sent", "Geldiği Gibi"},
+    {"Bytes", "Baytlar"},
+    {"An element to a line, by what it is in", "Her öğe kendi satırında, içinde durduğuna göre"},
+    {"Its lines as they came", "Satırları geldiği gibi"},
+    {"As it is drawn", "Çizildiği gibi"},
+    {"Each byte as two digits, and its letter beside them", "Her bayt iki basamakla, harfi de yanında"},
+    {"%@, not text. Show Real Values in More shows its bytes.", "%@, metin değil. Diğer'deki Gerçek Değerleri Göster baytlarını gösterir."},
     // the cookies of a request and what a token says
     {"Cookies Set", "Gelen Çerezler"},
     {"Cookies Sent", "Gönderilen Çerezler"},

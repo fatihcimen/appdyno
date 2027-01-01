@@ -37,6 +37,7 @@ appdyno 1.8.0 lets your agent work without stopping to ask: you see every step i
 - **Color** and **Note…** mark a request in the Network window. They go into the HAR file you save, and come back when you open it.
 - **Find in Body** takes a JSON path, such as `$.items[*].id`, and goes through every value it leads to.
 - **Headers** in a request's card lists its cookies by their names, and reads a JSON Web Token's parts where **Show Real Values** is on.
+- XML and HTML are laid out in a request's card, and a body that is not JSON can be read as its bytes.
 - `capture_network` `rule` takes several `rules`, which go where that one rule was.
 - A release attaches the sample app, `appdyno-shop.apk` and `appdyno-shop-simulator.zip`. The Mac app fetches the second when you ask for it, and `APPDYNO_NO_FETCH=1` turns that off.
 

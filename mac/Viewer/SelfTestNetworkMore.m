@@ -1,10 +1,12 @@
 // The Network window's forms and rows as the sweep looks at them, over the requests it has shown: the conditions of the
-// list with the form of one, the time taken on the line over it, the columns a person added with the form of those, the marks,
-// and a request sent again several times.
+// list with the form of one, the time taken on the line over it, the columns a person added with the form of those, the
+// forms of a body, the marks, and a request sent again several times.
+#import "NetworkCard.h"
 #import "NetworkPane.h"
 #import "NetworkSpread.h"
 #import "NetworkWhere.h"
 #import "SelfTest.h"
+#import "SelfTestNetworkCard.h"
 #import "SelfTestNetworkCompare.h"
 #import "Words.h"
 
@@ -77,6 +79,34 @@ static void sweepColumns(MVNetworkPane *pane) {
   columnItem(list, @"Restore Default Columns");
 }
 
+/// A body of XML laid out and as its bytes, and the cookies of its request under its headers.
+static void sweepForms(MVNetworkPane *pane) {
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
+  MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
+  MVRow *row = list.rows.firstObject;
+  if (!row.key) return MVSweepMissing(@"window: network body laid out");
+  NSString *xml = @"<order id=\"3\"><item><name>Tea</name></item><token>•••</token></order>";
+  [pane chooseRequest:row.key];
+  [pane show:@{@"op": @"network",
+               @"detail": @{@"id": @(row.key.integerValue),
+                            @"kept": @YES,
+                            @"request": row.entry ?: @{},
+                            @"responseHeaders": @[@{@"name": @"Content-Type", @"value": @"application/xml"}],
+                            @"responseCookies": @[@{@"name": @"sid", @"value": @"•••", @"about": @"Path=/; HttpOnly"}],
+                            @"responseBody": xml,
+                            @"responseBodySize": @(xml.length)}}];
+  MVNetworkChooseTab(card, @"networkResponse");
+  MVPump(0.1);
+  MVSweepLook(pane.home, @"window: network body laid out");
+  [(NSButton *)MVFindControl(card, @"networkBytes") performClick:nil];
+  MVPump(0.1);
+  MVSweepLook(pane.home, @"window: network body as bytes");
+  [(NSButton *)MVFindControl(card, @"networkLaid") performClick:nil];
+  MVNetworkChooseTab(card, @"networkHeaders");
+  MVPump(0.1);
+  MVSweepLook(pane.home, @"window: network cookies");
+}
+
 /// Two requests marked, one of them with a note, and the note's form.
 static void sweepMarks(MVNetworkPane *pane) {
   MVNetworkTable *list = [pane valueForKey:@"_list"];
@@ -128,6 +158,7 @@ void MVSweepNetworkMore(MVNetworkPane *pane) {
   sweepSpread(pane);
   sweepConditions(pane);
   sweepColumns(pane);
+  sweepForms(pane);
   sweepMarks(pane);
   sweepRuns(pane);
 }

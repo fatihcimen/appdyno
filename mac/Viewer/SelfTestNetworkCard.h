@@ -8,6 +8,8 @@ NS_ASSUME_NONNULL_BEGIN
 /// picture; with its parts as the parent gave them.
 void MVCheckNetworkBody(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts);
 /// Names and what each holds on the card, `NetworkFields.swift`: a request's headers.
+/// The ways a body that is no JSON is shown.
+void MVCheckNetworkForms(MVNetworkPane *pane, NSDictionary *parts);
 void MVCheckNetworkFields(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts);
 /// The head of the card, `NetworkHead.swift`: how a request ended, what it is called by and what is done with it.
 void MVCheckNetworkHead(void);

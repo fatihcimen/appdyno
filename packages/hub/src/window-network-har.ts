@@ -65,6 +65,16 @@ const listedIn = ({ entries, typed }: HarFile, clean: (text: string) => string) 
     return { ...shownEntry(e, clean), ...(mime && { mime }) };
   });
 
+type HarWhole = NonNullable<Awaited<ReturnType<HarFile['whole']>>>;
+
+/** What a file has of a request beside its texts: its phases, and the bytes of an answer that is no text. */
+const besides = ({ timings, bytes }: HarWhole, real: boolean) => ({
+  har: true,
+  ...(timings && { timings }),
+  // nothing in bytes can be hidden: without real values there is only that they are there
+  ...(bytes && (real ? { responseBytes: bytes } : { responseCoded: true })),
+});
+
 /** What a request is known by at its place: a kept capture's go by their own ids, which their places in its file are not. */
 const idIn = (kept: KeptSearch | undefined) => (place: number) => {
   const id = kept?.ids[place];
@@ -178,8 +188,7 @@ export function paneHar(
     /** One of its requests whole, its headers, bodies and phases as the file has them. */
     async detail(id: number, real = false) {
       const [one] = await read([id]);
-      if (one)
-        shows.showWhole(id, one, real, { har: true, ...(one.timings && { timings: one.timings }) });
+      if (one) shows.showWhole(id, one, real, besides(one, real));
     },
 
     /** A socket's messages, as a capture's are read. */

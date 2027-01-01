@@ -304,6 +304,8 @@ static void checkLoad(MVNetworkPane *pane, NSDictionary *json) {
       body.words = @"";
     }
   }
+  // the last was no JSON, and has no tree to choose
+  [pane show:@{@"op": @"network", @"detail": with(json, @"{\"short\":1}")}];
   [MVFindControl(body, @"networkTree") performClick:nil];
   MVJudgeTime(@"speed: a body of up to a megabyte opens as a tree and as its text, and is looked in, each within a hitch of 100 ms, and one of 4 MB, in one value, one line or many, within 250", most < 1, [said componentsJoinedByString:@"; "]);
 }
@@ -432,6 +434,7 @@ void MVCheckNetworkBody(MVWindow *window, MVNetworkPane *pane, NSDictionary *par
   checkLoad(pane, json);
   checkPicture(window, pane, parts);
   checkPart(window, pane, parts);
+  MVCheckNetworkForms(pane, parts);
   [pane show:@{@"op": @"network", @"detail": parts}];
   pane.onSend = sends;
 }

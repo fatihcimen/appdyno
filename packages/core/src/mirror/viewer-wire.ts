@@ -377,6 +377,9 @@ export type ViewerOrder = Staged &
           /** A picture's bytes as base64, whole, for the window to draw. */
           requestImage?: string;
           responseImage?: string;
+          /** An answer's bytes as base64, of a file's that is no text: where real values show; else that there are some. */
+          responseBytes?: string;
+          responseCoded?: true;
           /** A JSON body's keys and their types, as `capture_network` `read` `shape` gives them. */
           requestShape?: string;
           responseShape?: string;
