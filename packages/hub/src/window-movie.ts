@@ -126,6 +126,8 @@ export function windowMovie({ device, session, result, stem }: WindowParts) {
   return {
     movieTo,
     movieFor,
+    /** A movie is being made, or begun: the device's stream is not to end under it. */
+    filming: () => Boolean(stopRecording ?? starting),
     record,
     /** A movie still being made ends with the window, and keeps what it has. */
     async end() {

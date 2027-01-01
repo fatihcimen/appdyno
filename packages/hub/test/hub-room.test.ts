@@ -37,6 +37,7 @@ function room(
     pairing: false,
     sessions,
     done: new Map<string, Promise<unknown>>(),
+    filming: new Map<string, () => boolean>(),
     onStatus: undefined as
       ((serial: string, status: { state: string; need?: string }) => void) | undefined,
     rest: vi.fn((_serial: string) => undefined),
@@ -92,6 +93,7 @@ function room(
     ...{ select, closed, opened, open, pair, shown, said, rested, asked, noted, sessions },
     ...{ gaveUp, listed, looked, gives },
     free: (serial: string) => r.free(serial),
+    filming: parent.filming,
   };
 }
 
@@ -310,6 +312,21 @@ describe("the hub's room, keeping ready the devices it left", () => {
     expect(t.rested()).not.toContain('P');
     expect(t.closed()).toEqual([]);
     rmSync(asked);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(t.rested()).toContain('P');
+  });
+
+  it('goes on with a movie a person began, as they look at another device', async () => {
+    vi.useFakeTimers();
+    const t = room(undefined, undefined, RESTS, () => 'phone');
+    let records = true;
+    await t.select('P');
+    t.filming.set('P', () => records);
+    for (const serial of ['Q', 'R', 'S']) await t.select(serial);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(t.rested()).not.toContain('P');
+    expect(t.gives('P')).toBe(false);
+    records = false;
     await vi.advanceTimersByTimeAsync(10_000);
     expect(t.rested()).toContain('P');
   });

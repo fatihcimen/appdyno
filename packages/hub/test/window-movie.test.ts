@@ -18,6 +18,7 @@ describe("a window's movie", () => {
     controls.onWindow({ op: 'control', name: 'record' });
     await vi.waitFor(() => expect(told).toContainEqual({ op: 'recording', on: true }), WAIT);
     expect(recording.start).toHaveBeenCalledOnce();
+    expect(controls.filming()).toBe(true);
     controls.onWindow({ op: 'control', name: 'record' });
     await vi.waitFor(() => {
       expect(told).toContainEqual({ op: 'recording', on: false });
@@ -27,6 +28,7 @@ describe("a window's movie", () => {
         file: expect.stringMatching(/\/Movies\/.+\.mp4$/) as unknown,
       });
     }, WAIT);
+    expect(controls.filming()).toBe(false);
   });
 
   it('a movie the viewer ended itself is said as a stop says it, and the next press starts a new one', async () => {

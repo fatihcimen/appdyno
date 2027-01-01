@@ -137,7 +137,7 @@ export class HubRoom {
     };
     // a capture would end with it: that device comes forward here instead
     parent.onGive = (serial) => {
-      if (!this.kept.has(serial) || captures.read(serial) || movieAsked(serial)) return false;
+      if (!this.kept.has(serial) || captures.read(serial) || this.filmed(serial)) return false;
       void this.letGo(serial, 'another window shows it');
       return true;
     };
@@ -236,12 +236,17 @@ export class HubRoom {
     this.kept.delete(serial);
   }
 
+  /** A movie of the device is made here, a person's or an agent's, or an agent has just asked for one. */
+  private filmed(serial: string) {
+    return this.parent.filming.get(serial)?.() || movieAsked(serial) !== undefined;
+  }
+
   /** A kept device's stream ends, and its session stays: past what its kind may rest, the one at rest longest ends. */
   private rest(serial: string, why: string) {
     const kept = this.kept.get(serial);
     if (!kept || kept.rests) return;
-    if (movieAsked(serial)) {
-      // a movie made of it here for an agent would end with the stream: it rests once that is over
+    if (this.filmed(serial)) {
+      // the movie would end with the stream: it rests once that is over
       clearTimeout(kept.timer);
       kept.timer = setTimeout(() => this.rest(serial, why), FILMED_MS).unref();
       return;

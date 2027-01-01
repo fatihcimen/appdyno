@@ -109,6 +109,8 @@ export class Parent {
   /** What a goal's step does in each device's window, as its panes would. */
   readonly paths = new Map<string, PathWindow>();
   private readonly movies: RunMovies;
+  /** Whether each device's window makes a movie now, a person's or an agent's. */
+  readonly filming = new Map<string, () => boolean>();
   /** What each device is: it stays so as the hub runs, and asking again was part of every switch to it. */
   private readonly hardwareOf = new Map<string, Promise<DeviceHardware | undefined>>();
   private readonly sides: PairSide[] = [];
@@ -220,6 +222,7 @@ export class Parent {
       // the pane's own choice of the file again, which judges the check shown against it as written
       judgeAgain: (file) => flow.onWindow({ op: 'control', name: 'auditBaseline', file }),
     });
+    this.filming.set(serial, controls.filming);
     this.paths.set(serial, {
       call: sends.stepCall,
       measure: controls.measureFor,
@@ -318,6 +321,7 @@ export class Parent {
         device.close(true);
         this.sessions.delete(serial);
         this.paths.delete(serial);
+        this.filming.delete(serial);
         if (status.state === 'stopped' && !this.stopping && status.why !== WINDOW_CLOSED)
           this.failed = true;
         return status;

@@ -200,6 +200,7 @@ appdyno 1.8.0 lets your agent work without stopping to ask: you see every step i
 - With two Appdyno windows open, as the Mac app beside `appdyno hub`, a device that one only keeps ready opens in the other, where it stood at Connecting for good.
 - On an Android phone whose picture is open in the Mac app, `read_screen` with `views` reads the app in front, a passcode is typed on the lock screen, and a turn put back holds once the next app opens. Each looked at the picture's own display, which a phone lists before its screen.
 - `record_session` records an iPhone that is open in the Mac app, where it was refused and the window came to the front. The window makes the video, shows that it records, and goes on with it while another device is chosen. **Stop Recording** there ends it, and the agent is told so.
+- A recording you start in the Mac app goes on while you look at another device. On a phone it ended about two minutes after you left it.
 - A device that only a recording has says **Recording** in the Mac app, and **Stop Recording** ends it. It said that it stood in a window of its own, and there was none to go to.
 - A video of a screen that stood still says so: it holds one frame.
 - `swipe_screen` at the top of a list says so, and which way shows what is below. Its `direction` is the finger's, and one that looked for a row with `down` there was told that the list had ended.
