@@ -6,6 +6,15 @@
 
 static NSString *const kApp = @"com.acme.shop", *const kFolder = @"/Users/me/Projects/shop/flows";
 
+/// The one that runs of the sweep's devices, which Tests takes by itself.
+static NSString *const kDevice = @"sim";
+
+/// A page that took nothing of what it was told is a picture of another state.
+static void says(MVHub *hub, NSArray<NSString *> *all) {
+  NSString *words = MVTestsWords(hub);
+  for (NSString *one in all) MVCheck([@"sweep: Tests shows what it was told, " stringByAppendingString:one], [words containsString:one], words);
+}
+
 static double ago(double minutes) {
   return (NSDate.date.timeIntervalSince1970 - minutes * 60 - 1) * 1000;
 }
@@ -49,25 +58,30 @@ static void endRun(MVHub *hub) {
 static NSString *const kOldBuild = @"/Users/person/Projects/shop/builds/1.4.2/Acme Shop for Everyone.app";
 static NSString *const kNewBuild = @"/Users/person/Projects/shop/build/Release-iphonesimulator/Acme Shop.app";
 
-/// Two files, as the parent read them: one whose name is long, and one this device takes none of.
-static void chooseBuilds(MVHub *hub) {
+/// Two files, as the parent read them: one whose name is long, and the new one.
+static void chooseBuilds(MVHub *hub, NSDictionary *new) {
+  NSMutableDictionary *read = [@{@"file": kNewBuild} mutableCopy];
+  [read addEntriesFromDictionary:new];
   [hub.testsPane chooseBuild:kOldBuild for:@"old"];
   [hub.testsPane chooseBuild:kNewBuild for:@"new"];
-  [hub showClients:@{@"builds": @{@"of": hub.chosenSerial ?: @"",
+  [hub showClients:@{@"builds": @{@"of": kDevice,
                                   @"app": kApp,
                                   @"now": @{@"version": @"1.4.3 (319)"},
                                   @"old": @{@"file": kOldBuild, @"app": kApp, @"version": @"1.4.2 (318)", @"made": @1765530000000},
-                                  @"new": @{@"file": kNewBuild, @"why": @"This is a build for an iPhone, and this is a simulator.", @"fix": @"Build it for a simulator: in Xcode, choose a simulator as the destination. An .ipa is always for an iPhone."}}}];
+                                  @"new": read}}];
 }
 
 /// The same two, the old one measured and the new one refused.
 static void compareBuilds(MVHub *hub) {
+  chooseBuilds(hub, @{@"app": kApp,
+                      @"version": @"1.5 (320)",
+                      @"made": @1767000000000});
   NSMutableArray *steps = [NSMutableArray array];
   for (NSString *step in @[@"what", @"before", @"measure-before", @"install", @"measure-after", @"verdict"])
     [steps addObject:@{@"id": step,
                        @"title": step,
                        @"done": @(![@[@"install", @"measure-after", @"verdict"] containsObject:step])}];
-  [hub showPath:@{@"serial": hub.chosenSerial ?: @"",
+  [hub showPath:@{@"serial": kDevice,
                   @"view": @{@"path": @"check_slowdown",
                              @"began": @"2026-12-31T10:00:00.000Z",
                              @"app": kApp,
@@ -98,17 +112,21 @@ void MVSweepTests(MVHub *hub, void (^look)(NSString *page)) {
   [MVFindControl(hub.testsPane, @"testsMeasures") performClick:nil];
   [MVFindControl(hub.testsPane, @"testsByHand") performClick:nil];
   stand(@"slower");
-  chooseBuilds(hub);
+  // one this device does not take
+  chooseBuilds(hub, @{@"why": @"This is a build for an iPhone, and this is a simulator.", @"fix": @"Build it for a simulator: in Xcode, choose a simulator as the destination. An .ipa is always for an iPhone."});
+  says(hub, @[@"1.4.2 (318)", @"Xcode"]);
   stand(@"slower, its builds chosen");
   compareBuilds(hub);
+  says(hub, @[@"1.4.2 (318)", @"1.5 (320)"]);
   stand(@"slower, its builds compared");
-  [hub showPath:@{@"serial": hub.chosenSerial ?: @""}];
+  [hub showPath:@{@"serial": kDevice}];
   showResults(hub, measured(@{@"stands": @"compared",
                               @"verdict": @"slower",
                               @"percent": @18,
                               @"before": @812,
                               @"now": @958,
                               @"unit": @"ms",
-                              @"samples": @{@"before": @15, @"now": @5}}));
+                              @"builds": @{@"before": @{@"version": @"1.4.2 (318)", @"runs": @3}, @"now": @{@"version": @"1.5 (320)", @"runs": @3}}}));
+  says(hub, @[@"812", @"958", @"1.5 (320)"]);
   stand(@"slower, its answer");
 }

@@ -151,7 +151,9 @@ static void sweepHub(NSAppearanceName appearance, NSSize size) {
     look(window, [NSString stringWithFormat:@"hub: pane %@", kPanes[pane]]);
   }
   MVSweepSend(room, window, @"hub");
-  [room showPane:MVPaneNetwork];
+  // a page stands at the size asked: an Inspector left open would hold the window wider
+  [room toggleInspector];
+  [window setContentSize:size];
   for (NSString *place in @[@"Help", @"Connect a Phone", @"Tests", @"AI Clients"]) {
     [hub goTo:place];
     MVPump(0.05);
@@ -363,9 +365,8 @@ static void sweepWindow(NSAppearanceName appearance, NSSize size) {
     if (MVSendsFrom(pane)) continue;
     [window showPane:pane];
     fill(window, pane);
-    // the Inspector opening fits the window to its device: the size asked comes after, and the least it stays open in for
-    // one smaller, as no window of a person's own holds both at less
-    [window.nsWindow setContentSize:NSMakeSize(MAX(size.width, 700), size.height)];
+    // the Inspector opening fits the window to its device: the size asked comes after, or the least that holds both
+    [window.nsWindow setContentSize:NSMakeSize(MAX(size.width, 380 + MVInspectorOpens), size.height)];
     MVPump(0.05);
     look(window.nsWindow, [NSString stringWithFormat:@"window: pane %@", kPanes[pane]]);
   }

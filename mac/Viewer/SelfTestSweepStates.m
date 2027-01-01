@@ -137,7 +137,7 @@ static void sweepBeside(NSAppearanceName appearance, NSSize size) {
   MVWindow *window = made(appearance, size, @{});
   [window setStatus:@{@"state": @"live"}];
   [window showPane:MVPaneLogs];
-  [window.nsWindow setContentSize:NSMakeSize(MAX(size.width, 700), size.height)];
+  [window.nsWindow setContentSize:NSMakeSize(MAX(size.width, 380 + MVInspectorOpens), size.height)];
   [window showAgent:@{@"driving": @YES,
                       @"client": @"Acme Test Agent"}];
   MVPump(0.05);
