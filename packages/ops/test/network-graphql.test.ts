@@ -1,6 +1,12 @@
 import { must, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
-import { bodyOperation, graphqlSaid, operations, queryOperation } from '../src/network-graphql.js';
+import {
+  bodyOperation,
+  graphqlSaid,
+  operations,
+  queryOperation,
+  unheardAnswers,
+} from '../src/network-graphql.js';
 import { compactList } from '../src/network-list.js';
 
 const asking = (operationName: string) =>
@@ -61,6 +67,32 @@ describe("a GraphQL answer's errors", () => {
     );
   });
 
+  it('are found in the answer of a query sent by GET too, as one a CDN is to keep', async () => {
+    const detail = () =>
+      Promise.resolve({ requestHeaders: {}, responseHeaders: {}, responseBody: errors });
+    const asked = (id: number, at: string, more = {}) => post(id, at, { method: 'GET', ...more });
+    const entries = [
+      asked(0, `${url}?operationName=Cart&query=%7Bcart%7D`),
+      asked(1, `${url}?query=%7Bcart%7D`),
+      // an address that names its operation is one of GraphQL whatever its path
+      asked(2, 'https://api.test/q?operationName=Cart&extensions=x'),
+      asked(3, 'https://api.test/v1/cart'),
+      // a subscription's socket, which has no answer to look in
+      asked(4, url, { status: 101, kind: 'ws' }),
+    ];
+    const capture = { since: 1_000, bodies: true };
+    expect(unheardAnswers('graphql-get', 1_000, entries).map((e) => e.id)).toEqual([0, 1, 2]);
+    const named = await operations('graphql-get', capture, entries, detail);
+    expect(entries.map(named)).toEqual([
+      'Cart, GraphQL errors',
+      'GraphQL errors',
+      'Cart, GraphQL errors',
+      undefined,
+      undefined,
+    ]);
+    expect(unheardAnswers('graphql-get', 1_000, entries)).toEqual([]);
+  });
+
   it('are none of an answer with an empty list, of a text, or of an API that is no GraphQL', () => {
     for (const got of ['{"data":{},"errors":[]}', '{"errors":"none"}', 'its "errors" page', ''])
       expect(
@@ -101,11 +133,11 @@ describe('the operations of a capture', () => {
     return { read, detail };
   };
 
-  it('are read from the bodies of the POSTs a list would fold or whose path says graphql, each once', async () => {
+  it('are read from the bodies of the POSTs a list would fold and of all that is GraphQL by its address, each once', async () => {
     const { read, detail } = reading();
     const capture = { since: 1_000, bodies: true };
     const named = await operations('graphql-a', capture, entries, detail);
-    expect(read).toEqual([0, 1, 2, 3, 5, 8]);
+    expect(read).toEqual([0, 1, 2, 3, 5, 7, 8]);
     expect(entries.map(named)).toEqual([
       'GetCart',
       'AddItem',
@@ -124,9 +156,9 @@ describe('the operations of a capture', () => {
       ...entries.slice(7),
     ];
     await operations('graphql-a', capture, later, detail);
-    expect(read).toEqual([0, 1, 2, 3, 5, 8, 6]);
+    expect(read).toEqual([0, 1, 2, 3, 5, 7, 8, 6]);
     await operations('graphql-a', { since: 2_000, bodies: true }, entries.slice(0, 2), detail);
-    expect(read).toEqual([0, 1, 2, 3, 5, 8, 6, 0, 1]);
+    expect(read).toEqual([0, 1, 2, 3, 5, 7, 8, 6, 0, 1]);
   });
 
   it('are those of the queries alone where the capture keeps no bodies, with nothing read', async () => {
@@ -146,7 +178,7 @@ describe('the operations of a capture', () => {
     expect(entries.flatMap((e) => named(e) ?? [])).toEqual(['Me']);
     const { read, detail } = reading();
     await operations('graphql-e', capture, entries, detail);
-    expect(read).toEqual([0, 1, 2, 3, 5, 8]);
+    expect(read).toEqual([0, 1, 2, 3, 5, 7, 8]);
   });
 
   it('are read many at once where the way reads many so, the latest of more than it reads in one answer', async () => {

@@ -77,22 +77,32 @@ export function heardOperations(serial: string, since: number) {
 
 const pathOf = (url = '') => url.replace(/[?#].*$/, '');
 const placeOf = (e: NetworkEntry) => pathOf(e.url);
-const toGraphql = (e: NetworkEntry) => /graphql/i.test(placeOf(e));
-const answeredPost = (e: NetworkEntry): e is NetworkEntry & { id: number } =>
-  e.method === 'POST' && !!e.url && e.id !== undefined && !e.inFlight && !e.error;
+/** One of GraphQL by its address alone: its path says so, or its query names an operation. */
+const toGraphql = (e: NetworkEntry) =>
+  /graphql/i.test(placeOf(e)) || queryOperation(e.url) !== undefined;
+/**
+ * A request whose bodies may name an operation or hold its errors: a POST, and a query sent by GET, as one a CDN is to
+ * keep. A socket's messages are no answer.
+ */
+const answered = (e: NetworkEntry): e is NetworkEntry & { id: number } =>
+  (e.method === 'POST' || (e.method === 'GET' && !e.kind && toGraphql(e))) &&
+  !!e.url &&
+  e.id !== undefined &&
+  !e.inFlight &&
+  !e.error;
 
 /** The answers to a GraphQL address no read of the capture looked in: each may hold errors that its status does not say. */
 export function unheardAnswers(serial: string, since: number, entries: NetworkEntry[]) {
   const was = known.get(serial);
   const names = was?.since === since ? was.names : undefined;
-  return entries.filter((e) => answeredPost(e) && toGraphql(e) && names?.has(e.id) !== true);
+  return entries.filter((e) => answered(e) && toGraphql(e) && names?.has(e.id) !== true);
 }
 
 /**
  * The GraphQL operation each request names, and whether its answer held errors, for a list that folds by it: from its
  * query, which costs nothing, and from its bodies where the capture keeps them. A body is read from the capture, so
- * only a POST that the list would fold with another at its address, or whose path says graphql, is read, each once,
- * however often the list is asked for, and the latest `most` of them in one call.
+ * only a POST that the list would fold with another at its address, and one that is GraphQL by its address, is read,
+ * each once, however often the list is asked for, and the latest `most` of them in one call.
  */
 export async function operations(
   serial: string,
@@ -108,14 +118,14 @@ export async function operations(
   const was = known.get(serial);
   const names = was?.since === capture.since ? was.names : new Map<number, string | undefined>();
   known.set(serial, { since: capture.since, names });
-  const posts = entries.filter(answeredPost);
+  const may = entries.filter(answered);
   const places = new Map<string, number>();
-  for (const e of posts) places.set(placeOf(e), (places.get(placeOf(e)) ?? 0) + 1);
-  const unread = posts
+  for (const e of may) places.set(placeOf(e), (places.get(placeOf(e)) ?? 0) + 1);
+  const unread = may
     .filter((e) => (places.get(placeOf(e)) ?? 0) > 1 || toGraphql(e))
     .flatMap((e) => (names.has(e.id) ? [] : [e.id]))
     .slice(-most);
-  const urls = new Map(posts.map((e) => [e.id, e.url]));
+  const urls = new Map(may.map((e) => [e.id, e.url]));
   try {
     const got = unread.length > 0 ? await detail.many?.(unread) : undefined;
     // one after another, where the way reads each by itself
