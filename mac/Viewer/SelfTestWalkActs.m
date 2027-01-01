@@ -221,6 +221,38 @@ static void checkToastKeys(void) {
   [nsWindow orderOut:nil];
 }
 
+/// A text that is only read hands the keyboard on in the window's order, whatever AppKit's own links say: by them Tab
+/// went past the timeline in a narrow window.
+static void checkReadText(void) {
+  NSWindow *window = [[MVOffscreenWindow alloc] initWithContentRect:NSMakeRect(0, 0, 400, 300) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
+  window.releasedWhenClosed = NO;
+  NSMutableArray<NSButton *> *buttons = [NSMutableArray array];
+  for (NSNumber *y in @[@250, @60, @20]) {
+    NSButton *button = [NSButton buttonWithTitle:y.stringValue target:nil action:nil];
+    button.frame = NSMakeRect(20, y.doubleValue, 80, 24);
+    [window.contentView addSubview:button];
+    [buttons addObject:button];
+  }
+  NSView *card = nil;
+  NSTextView *text = MVReadText(@"readText", @"Report", &card);
+  text.string = @"Nothing to type here";
+  card.frame = NSMakeRect(20, 120, 200, 100);
+  [window.contentView addSubview:card];
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  MVByKeys(^{
+    for (NSNumber *back in @[@NO, @YES]) {
+      [window makeFirstResponder:text];
+      // the button that stands last, by the links next to the text both ways
+      if (back.boolValue) buttons[2].nextKeyView = text;
+      else text.nextKeyView = buttons[2];
+      NSView *went = MVTabOn(window, back.boolValue), *next = buttons[back.boolValue ? 0 : 1];
+      if (went != next) [wrong addObject:[NSString stringWithFormat:@"%@ goes to %@", back.boolValue ? @"⇧⇥" : @"⇥", [went isKindOfClass:NSButton.class] ? ((NSButton *)went).title : went.className]];
+    }
+  });
+  MVCheck(@"keys: Tab leaves a text that is only read for the next stop of the window's own order, and ⇧Tab for the one before", !wrong.count, [wrong componentsJoinedByString:@"; "]);
+  [window close];
+}
+
 /// Each place of the sidebar chosen by its key from a control of the page before: the keyboard stands on nothing that
 /// went, and the next Tab is in sight.
 static void checkPlaces(void) {
@@ -406,6 +438,7 @@ void MVCheckWalkActs(void) {
   checkResultsSaid();
   checkCaptureSaid();
   checkToastKeys();
+  checkReadText();
   checkPlaces();
   checkDeleted();
   checkSheet();

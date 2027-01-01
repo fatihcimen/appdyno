@@ -59,10 +59,12 @@ static NSString *undoTitle(BOOL undo, NSUndoManager *deeds) {
 
 - (void)sendEvent:(NSEvent *)event {
   if (event.type == NSEventTypeLeftMouseDown || event.type == NSEventTypeRightMouseDown || event.type == NSEventTypeOtherMouseDown) self.personHere = YES;
-  // a list takes Tab itself where the Mac's Keyboard Navigation is on, into its rows by a way of AppKit's own
+  // a list takes Tab itself where the Mac's Keyboard Navigation is on, into its rows by a way of AppKit's own, and a text
+  // that is only read goes by AppKit's links, past what stood in sight
   BOOL tab = event.type == NSEventTypeKeyDown && event.keyCode == kVK_Tab && !(event.modifierFlags & (NSEventModifierFlagCommand | NSEventModifierFlagOption));
-  NSTableView *list = tab && [self.firstResponder isKindOfClass:NSTableView.class] ? (NSTableView *)self.firstResponder : nil;
-  if (list && MVKeyStep(self, list, (event.modifierFlags & NSEventModifierFlagShift) != 0)) return;
+  NSView *holder = tab && [self.firstResponder isKindOfClass:NSView.class] ? (NSView *)self.firstResponder : nil;
+  BOOL reads = [holder isKindOfClass:NSTextView.class] && !((NSTextView *)holder).editable;
+  if ((reads || [holder isKindOfClass:NSTableView.class]) && MVKeyStep(self, holder, (event.modifierFlags & NSEventModifierFlagShift) != 0)) return;
   [super sendEvent:event];
 }
 
