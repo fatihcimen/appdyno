@@ -211,7 +211,11 @@ static void checkNetwork(void) {
   MVCheck(@"places: with none in the room Network is a page of the devices that run, and of a file", page && first && file && file.action == @selector(openDocument:) && [chosenIn(hub) isEqual:[@"none / " stringByAppendingString:MVWord(@"Network")]], [NSString stringWithFormat:@"%@, %@, %@", page.className, first.title, chosenIn(hub)]);
   NSMutableArray<NSString *> *bare = [NSMutableArray array];
   for (NSString *name in @[@"network:phone 0", @"networkFile"]) {
-    NSView *row = MVFindControl(page, name), *card = row;
+    NSView *row = page ? MVFindControl(page, name) : nil, *card = row;
+    if (!row) {
+      [bare addObject:[name stringByAppendingString:@": not there"]];
+      continue;
+    }
     while (card && ![NSStringFromClass(card.class) isEqual:@"MVCardView"]) {
       row = [card isKindOfClass:NSStackView.class] ? row : card;
       card = card.superview;
