@@ -6,8 +6,9 @@
 
 static const double kNoteGap = 10;
 static const double kPathWide = 340;
-/// What the room says of a device that is not there yet needs this much beside a goal's steps.
-static const double kSaidWide = 300;
+/// What the room says of a device that is not there yet needs this much beside a goal's steps: a name, a state and a button,
+/// which stand so in a hub as it opens, its Inspector open too.
+static const double kSaidWide = 230;
 
 @implementation MVRoomView
 - (NSArray<NSView *> *)stages {
