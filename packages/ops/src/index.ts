@@ -98,10 +98,12 @@ export {
   mirrorLog,
   pauseAsked,
   removeMirrorFile,
+  thisMirror,
   windowPaused,
   writeMirrorFile,
   type MirrorFile,
 } from './mirror-state.js';
+export { movieAsked, movieInWindow, sayMovie } from './mirror-movie.js';
 export { perfLaunchOp } from './perf/launch.js';
 export { perfScrollOp } from './perf/scroll.js';
 export { keyName } from './step-schemas.js';

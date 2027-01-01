@@ -23,9 +23,17 @@ export type MirrorFile = {
   kept?: boolean;
   /** It stands in the hub's window, whose process has other devices in it too. */
   hub?: boolean;
+  /** It only writes a movie, and has no window. */
+  records?: boolean;
 };
 
 const fileOf = (serial: string) => deviceStateFile('mirror', serial);
+
+/** This process, as the file of a device it mirrors says it, a new session each time. */
+export function thisMirror(serial: string) {
+  const { pid, started, startedUtc } = thisOwner('mirror');
+  return { pid, started, startedUtc, session: randomBytes(4).toString('hex'), serial };
+}
 const logOf = (serial: string) => `${fileOf(serial)}.log`;
 
 export const mirrorLog = logOf;
@@ -84,7 +92,7 @@ export async function handedOver(kept: MirrorFile, waitMs = GIVE_MS): Promise<bo
 }
 
 /** Whole or not at all: a reader never sees half. */
-function writeWhole(to: string, data: unknown) {
+export function writeWhole(to: string, data: unknown) {
   mkdirSync(dirname(to), { recursive: true, mode: 0o700 });
   const tmp = `${to}.${randomBytes(4).toString('hex')}`;
   writeFileSync(tmp, JSON.stringify(data), { mode: 0o600 });

@@ -272,7 +272,7 @@
   if (item.action == @selector(openWindow:)) {
     item.title = MVWord([_shown[@"mirrored"] boolValue] ? @"Show Its Window" : @"Open in New Window");
     item.toolTip = [_shown[@"state"] isEqual:@"running"] ? nil : MVWord(@"Choose a running device first.");
-    return [_shown[@"state"] isEqual:@"running"];
+    return [_shown[@"state"] isEqual:@"running"] && ![_shown[@"recorded"] boolValue];
   }
   NSDictionary *device = [self deviceKeyed:_menuKey];
   BOOL running = [device[@"state"] isEqual:@"running"], phone = [device[@"kind"] isEqual:@"phone"];
@@ -283,7 +283,7 @@
   if (item.action == @selector(besideClicked:)) return running && _shown && ![device[@"id"] isEqual:_shown[@"id"]];
   if (item.action == @selector(openClicked:)) {
     item.title = MVWord([device[@"mirrored"] boolValue] ? @"Show Its Window" : @"Open in New Window");
-    return running;
+    return running && ![device[@"recorded"] boolValue];
   }
   return YES;
 }

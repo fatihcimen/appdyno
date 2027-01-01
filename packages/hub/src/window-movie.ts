@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import type { RecordingResult } from '@appdyno/core';
+import { ToolError } from '@appdyno/ops';
 import type { WindowParts } from './controls.js';
 
 const RECORD_MAX_S = 3_600;
@@ -14,15 +15,38 @@ export function windowMovie({ device, session, result, stem }: WindowParts) {
   let stopRecording: (() => Promise<MovieEnd>) | undefined;
   /** A device's own recorder takes a moment to start: meanwhile no second one starts, and the window's end waits for it. */
   let starting: Promise<unknown> | undefined;
+  /** What hears of the end of a movie another process asked for, while that is the one that runs. */
+  let forAnother: ((end: MovieEnd) => void) | undefined;
 
   /**
    * A movie into `file`, by what this source has, and how to end it: once, however many ask. `ended` hears of one the
    * viewer ended itself, with its stream or its window.
    */
-  const movieTo = (file: string, ended?: (end: MovieEnd) => void) => {
+  const movieTo = async (file: string, ended?: (end: MovieEnd) => void) => {
+    if (stopRecording || starting)
+      throw new ToolError('the window makes a movie already', 'DEVICE_CLAIMED');
     const start = begun(file, ended).finally(() => (starting = undefined));
     starting = start;
-    return start;
+    return await start;
+  };
+
+  /**
+   * A movie another process asked for, as an agent's recording of a device whose one stream this window has: shown as
+   * the window's own is, and a person may stop it. `ended` hears of one that ended before its `stop`.
+   */
+  const movieFor = async (file: string, ended?: (end: MovieEnd) => void) => {
+    const over = (end: MovieEnd) => {
+      forAnother = undefined;
+      ended?.(end);
+    };
+    const stop = await movieTo(file, over);
+    forAnother = over;
+    session().tell({ op: 'recording', on: true });
+    return () => {
+      if (forAnother === over) session().tell({ op: 'recording', on: false });
+      forAnother = undefined;
+      return stop();
+    };
   };
   const begun = async (file: string, ended?: (end: MovieEnd) => void) => {
     const { recorder } = device;
@@ -82,7 +106,14 @@ export function windowMovie({ device, session, result, stem }: WindowParts) {
     if (starting) return;
     if (stopRecording) {
       session().tell({ op: 'recording', on: false });
-      say(await stopRecording());
+      const other = forAnother;
+      const end = await stopRecording();
+      if (!other) {
+        say(end);
+        return;
+      }
+      other({ ...end, why: 'a person stopped it in the window' });
+      result("The AI client's recording was stopped");
       return;
     }
     const movies = join(homedir(), 'Movies');
@@ -94,11 +125,13 @@ export function windowMovie({ device, session, result, stem }: WindowParts) {
 
   return {
     movieTo,
+    movieFor,
     record,
     /** A movie still being made ends with the window, and keeps what it has. */
     async end() {
       await starting?.catch(() => undefined);
-      await stopRecording?.().catch(() => undefined);
+      const end = await stopRecording?.().catch(() => undefined);
+      if (end) forAnother?.({ ...end, why: 'its window closed' });
       stopRecording = undefined;
     },
   };

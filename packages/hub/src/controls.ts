@@ -312,6 +312,7 @@ export function windowControls(
     measuring: perf.measuring,
 
     movieTo: movie.movieTo,
+    movieFor: movie.movieFor,
 
     /** A press of what is more than a key; `false` leaves it to the device's own. */
     press: (button: string) => {

@@ -13,7 +13,10 @@ import {
   writeMirrorFile,
 } from '@appdyno/ops';
 import { afterEach, beforeEach, expect, it, type Mock, vi } from 'vitest';
+import { hubDevices } from '../src/hub-list.js';
+import { movieWhenAsked } from '../src/movie-asked.js';
 import { Parent } from '../src/parent.js';
+import type { MovieEnd } from '../src/window-movie.js';
 
 beforeEach(() => {
   vi.stubEnv('APPDYNO_STATE_DIR', mkdtempSync(join(tmpdir(), 'appdyno-state-')));
@@ -190,6 +193,25 @@ it('logs a button of the window that no part of it takes, once by its name, and 
   await parent.stopAll('done');
 });
 
+it('says in its file that it only records: it has no window for a person to go to', async () => {
+  const { parent } = parentOf(undefined, { record: '/tmp/phone.mp4' });
+  await parent.open('S');
+  expect(liveMirror('S')).toMatchObject({ records: true });
+  // what a hub lists of it, as another process's
+  const file = must(liveMirror('S'), 'its file');
+  writeMirrorFile({ ...file, pid: process.ppid, started: startOf(process.ppid) });
+  const phone = { serial: 'S', state: 'device', ready: true };
+  const ctx = new ServerContext(DEFAULT_POLICY, []);
+  const listed = await hubDevices(
+    ctx,
+    () => Promise.resolve(undefined),
+    Promise.resolve([]),
+    Promise.resolve([phone]),
+  );
+  expect(listed).toMatchObject([{ id: 'S', mirrored: true, recorded: true }]);
+  await parent.stopAll('done');
+});
+
 it('asks a device what it is only where the list does not know it: an iPhone takes over a second to say', async () => {
   const known = { platform: 'ios' as const, controls: [], name: 'Mine' };
   const { parent, hardware } = parentOf(undefined, {
@@ -242,4 +264,52 @@ it("says in its file where a device stands in the hub's window, which no other p
   await parent.open('T');
   expect(liveMirror('T')).toMatchObject({ hub: true, pid: process.pid });
   await parent.stopAll('done');
+});
+
+it("makes a recorder's movie in the window that has the phone's one stream, and opens none of its own", async () => {
+  // the window of another process, which streams the phone
+  const at = { pid: process.ppid, started: startOf(process.ppid), session: 's', serial: 'S' };
+  const status = { state: 'live', since: 0 } as unknown as MirrorFile['status'];
+  writeMirrorFile({ ...at, status, hub: true });
+  let itself: ((end: MovieEnd) => void) | undefined;
+  const stop = vi.fn(() => Promise.resolve({ kept: true, what: '12 frames' }));
+  const look = movieWhenAsked(
+    'S',
+    () => true,
+    (_file, ended) => {
+      itself = ended;
+      return Promise.resolve(stop);
+    },
+  );
+  const looks = setInterval(look, 10);
+  // a signal to come forward would end the process that stands for the window here
+  const kill = process.kill.bind(process);
+  const signals = vi
+    .spyOn(process, 'kill')
+    .mockImplementation((pid, signal) => signal === 'SIGUSR2' || kill(pid, signal));
+  try {
+    const record = { headless: true, record: '/tmp/phone.mp4' };
+    const one = parentOf(undefined, record);
+    await one.parent.open('S');
+    expect(one.log).toHaveBeenCalledWith('S: recording to /tmp/phone.mp4');
+    expect(one.parent.sessions.size).toBe(0);
+    await one.parent.stopAll('asked to stop');
+    await one.parent.done.get('S');
+    expect(one.log).toHaveBeenLastCalledWith('S: recorded 12 frames');
+    expect(one.parent.failed).toBe(false);
+    // one the window ended is over by itself, and says why once
+    const two = parentOf(undefined, record);
+    await two.parent.open('S');
+    itself?.({ kept: true, what: '90 frames', why: 'the stream ended' });
+    await two.parent.done.get('S');
+    expect(two.log.mock.calls.map(([line]) => line)).toEqual([
+      'S: recording to /tmp/phone.mp4',
+      'S: recorded 90 frames: the stream ended',
+    ]);
+    // the window stayed where it was: nothing asked it to come forward
+    expect(signals.mock.calls.filter(([, signal]) => signal === 'SIGUSR2')).toEqual([]);
+  } finally {
+    clearInterval(looks);
+    signals.mockRestore();
+  }
 });

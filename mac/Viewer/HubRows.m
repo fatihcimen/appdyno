@@ -96,6 +96,7 @@ static NSColor *_Nullable stateColor(NSDictionary *device) {
 /// a person who tells no green from grey. A phone listed is joined, and says only a need or its own window.
 static NSString *_Nullable stateWords(NSDictionary *device) {
   if (device[@"need"]) return MVSentence(device[@"needSaid"] ?: @"Needs you");
+  if ([device[@"recorded"] boolValue]) return MVWord(@"Recording");
   if ([device[@"mirrored"] boolValue]) return MVWord(@"In a window of its own");
   if ([device[@"kind"] isEqual:@"phone"]) return nil;
   return MVWord([device[@"state"] isEqual:@"running"] ? @"Running" : @"Shut down");
@@ -122,6 +123,7 @@ static void markRow(MVRow *row, NSDictionary *device) {
   row.dotShape = needs ? @"exclamationmark.triangle.fill" : asks                          ? MVToneSymbol(MVToneYou)
                                                         : taken                           ? MVToneSymbol(MVToneYours)
                                                         : held                            ? @"sparkles"
+                                                        : [device[@"recorded"] boolValue] ? @"record.circle"
                                                         : [device[@"mirrored"] boolValue] ? @"macwindow"
                                                                                           : @"play.circle.fill";
   row.shaped = needs || asks || taken || held;

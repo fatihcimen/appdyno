@@ -22,6 +22,8 @@ export type HubDevice = {
   kind: 'phone' | 'simulator' | 'emulator';
   state: 'running' | 'stopped';
   mirrored: boolean;
+  /** What mirrors it only records it, and has no window. */
+  recorded?: true;
   platform?: Platform;
   model?: string;
   detail: string;
@@ -117,11 +119,13 @@ export async function hubDevices(
   needOf: NeedOf = needIn(ctx),
 ): Promise<HubDevice[]> {
   // what stands in the hub's own room is the hub's
-  const mirrored = new Set(
-    liveMirrors()
-      .filter((m) => m.pid !== process.pid)
-      .map((m) => m.serial),
+  const others = new Map(
+    liveMirrors().flatMap((m) => (m.pid === process.pid ? [] : [[m.serial, m]])),
   );
+  const elsewhere = (serial = '') => ({
+    mirrored: others.has(serial),
+    ...(others.get(serial)?.records && { recorded: true as const }),
+  });
   // each list is a tool of its own, asked at once
   const [startable, listed] = await Promise.all([lists, connected]);
   const virtual: HubDevice[] = startable.flatMap(({ driver, found }) =>
@@ -131,7 +135,7 @@ export async function hubDevices(
       name: d.name,
       kind: driver.kind,
       state: d.state,
-      mirrored: d.serial !== undefined && mirrored.has(d.serial),
+      ...elsewhere(d.serial),
       platform: driver.platform,
       ...(d.model && { model: d.model }),
       detail: d.model ?? '',
@@ -161,7 +165,7 @@ export async function hubDevices(
         name: known?.name ?? known?.model ?? d.model ?? d.serial,
         kind: 'phone',
         state: 'running',
-        mirrored: mirrored.has(d.serial),
+        ...elsewhere(d.serial),
         ...(known?.platform && { platform: known.platform }),
         ...(known?.model && { model: known.model }),
         // said on the row as well as over the device: a person chooses from the list

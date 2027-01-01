@@ -39,6 +39,8 @@ Bir cihaz aynı anda tek video kaydeder. İkinci bir `start`, `DEVICE_CLAIMED` i
 | simulator | bir `.mov`; yeni bir kare yalnızca ekran değişince yazılır, bu yüzden durgun bir ekran az kare verir          |
 | iPhone    | telefonun kendi boyutunda, HEVC olarak kaydedilir                                                             |
 
+Mac uygulaması iPhone'u gösterirken videoyu o pencere çeker: kayıtta olduğunu gösterir, oradaki **Kaydı Durdur** da kaydı bitirir.
+
 Bir Android videosunun parçaları birleştirilemezse `name-1.mp4` ve `name-2.mp4` olarak kalır ve yanıt bunu söyler.
 
 Bir videonun üstü boyanmaz: düz bir alana yazılan parola içinde görünebilir.

@@ -18,6 +18,7 @@ import {
   captures,
   liveMirror,
   mirrorLog,
+  movieAsked,
   type ServerContext,
   ToolError,
 } from '@appdyno/ops';
@@ -57,6 +58,9 @@ const STAYS_KEPT = new Set<MirrorStatus['state']>(['live', 'connecting', 'reconn
 const SHUT_DOWN = new Set<Need>(['emulator-off', 'simulator-off']);
 /** What ended a mirror and is this Mac's: the same device opened anew would end the same way. */
 const FOR_GOOD = new Set<Need | undefined>(['no-compiler', 'no-hardware-decoder', 'no-display']);
+
+/** How often a device left is looked at again while a movie of it is made here. */
+const FILMED_MS = 5_000;
 
 /**
  * A window of its own for a device: a process of its own, which outlives the hub. `row`: its place in a row of windows,
@@ -133,7 +137,7 @@ export class HubRoom {
     };
     // a capture would end with it: that device comes forward here instead
     parent.onGive = (serial) => {
-      if (!this.kept.has(serial) || captures.read(serial)) return false;
+      if (!this.kept.has(serial) || captures.read(serial) || movieAsked(serial)) return false;
       void this.letGo(serial, 'another window shows it');
       return true;
     };
@@ -236,6 +240,12 @@ export class HubRoom {
   private rest(serial: string, why: string) {
     const kept = this.kept.get(serial);
     if (!kept || kept.rests) return;
+    if (movieAsked(serial)) {
+      // a movie made of it here for an agent would end with the stream: it rests once that is over
+      clearTimeout(kept.timer);
+      kept.timer = setTimeout(() => this.rest(serial, why), FILMED_MS).unref();
+      return;
+    }
     const { rests } = this.costOf(serial);
     if (rests === 0) {
       void this.letGo(serial, why);

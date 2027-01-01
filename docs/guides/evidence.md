@@ -39,6 +39,8 @@ A device records one video at a time. A second `start` is refused with `DEVICE_C
 | simulator | a `.mov`, with a new frame only when the screen changes, so a still screen gives few frames |
 | iPhone    | recorded at the phone's own size, in HEVC                                                   |
 
+While the Mac app shows an iPhone, its window makes the video: it shows that it records, and **Stop Recording** there ends it.
+
 Where the parts of an Android video cannot be joined, they stay as `name-1.mp4` and `name-2.mp4`, and the answer says so.
 
 A video is not painted over: a password typed into a plain field can be seen in it.

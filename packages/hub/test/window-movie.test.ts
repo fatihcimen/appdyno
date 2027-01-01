@@ -54,6 +54,64 @@ describe("a window's movie", () => {
     expect(told.filter((m) => m.op === 'note' || m.op === 'toast')).toEqual([]);
   });
 
+  describe('one an agent asked this window for', () => {
+    const asked = async () => {
+      const f = fixture('ios', {}, true);
+      const ended = vi.fn();
+      const stop = must(await f.controls.movieFor('/tmp/agent.mp4', ended), 'its stop');
+      const last = () => f.told.filter((m) => m.op === 'recording').at(-1);
+      return { ...f, ended, stop, last };
+    };
+
+    it('shows as one of its own until the agent ends it, and is not said to be in Movies', async () => {
+      const { told, recording, ended, stop, last } = await asked();
+      expect(recording.start).toHaveBeenCalledWith('/tmp/agent.mp4', expect.anything());
+      expect(last()).toEqual({ op: 'recording', on: true });
+      await expect(stop()).resolves.toMatchObject({ kept: true, what: '12 frames' });
+      expect(last()).toEqual({ op: 'recording', on: false });
+      expect(ended).not.toHaveBeenCalled();
+      expect(told.filter((m) => m.op === 'toast')).toEqual([]);
+    });
+
+    it('is stopped by Record, which tells the agent so and the person whose it was', async () => {
+      const { controls, told, ended, last } = await asked();
+      controls.onWindow({ op: 'control', name: 'record' });
+      await vi.waitFor(() =>
+        expect(ended).toHaveBeenCalledWith({
+          kept: true,
+          what: '12 frames',
+          why: 'a person stopped it in the window',
+          file: '/tmp/agent.mp4',
+        }),
+      );
+      expect(last()).toEqual({ op: 'recording', on: false });
+      await vi.waitFor(() =>
+        expect(told.at(-1)).toMatchObject({
+          op: 'toast',
+          text: "The AI client's recording was stopped",
+        }),
+      );
+      // the next press is the person's own
+      controls.onWindow({ op: 'control', name: 'record' });
+      await vi.waitFor(() => expect(last()).toEqual({ op: 'recording', on: true }));
+    });
+
+    it('is refused while the window makes one already', async () => {
+      const { controls, told } = fixture('ios', {}, true);
+      controls.onWindow({ op: 'control', name: 'record' });
+      await vi.waitFor(() => expect(told).toContainEqual({ op: 'recording', on: true }));
+      await expect(controls.movieFor('/tmp/agent.mp4', vi.fn())).rejects.toThrow(
+        'the window makes a movie already',
+      );
+    });
+
+    it('hears of its end where the window goes', async () => {
+      const { controls, ended } = await asked();
+      await controls.end();
+      expect(ended).toHaveBeenCalledWith(expect.objectContaining({ why: 'its window closed' }));
+    });
+  });
+
   describe("a movie by the device's own recorder, which takes a moment to start", () => {
     const slow = () => {
       let up: () => void = () => undefined;

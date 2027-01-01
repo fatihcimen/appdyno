@@ -132,6 +132,15 @@ static void checkSections(void) {
   NSMenuItem *opening = [[NSMenuItem alloc] initWithTitle:MVWord(@"Open in New Window") action:NSSelectorFromString(@"openWindow:") keyEquivalent:@""];
   [(id<NSMenuItemValidation>)other validateMenuItem:opening];
   MVCheck(@"devices: the menu names the window a device has as its own, not a new one", [opening.title isEqual:MVWord(@"Show Its Window")], opening.title);
+  // one another process only records has no window to show or to close
+  mirrored[@"recorded"] = @YES;
+  [other show:@{@"devices": @[mirrored]}];
+  BOOL opens = [(id<NSMenuItemValidation>)other validateMenuItem:opening];
+  mirrored[@"kind"] = @"phone";
+  [other show:@{@"devices": @[mirrored]}];
+  NSButton *ends = [other valueForKey:@"_start"];
+  NSString *row = MVListedRow(mirrored).detail, *stop = ends.title;
+  MVCheck(@"devices: one that is only recorded, a phone too, says so, offers to end that and no window of it", !opens && !ends.hidden && [row hasPrefix:MVWord(@"Recording")] && [stop isEqual:MVWord(@"Stop Recording")], [NSString stringWithFormat:@"%@, %@", row, stop]);
   // one chosen by a message, under the fold of a long list, is brought into view
   NSMutableArray *many = [NSMutableArray array];
   for (int i = 0; i < 26; i++) [many addObject:device([NSString stringWithFormat:@"sim%d", i], @"simulator", @"stopped")];

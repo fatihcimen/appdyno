@@ -538,6 +538,7 @@ describe('the hub', () => {
       status: { state: 'live', since: 1, inputDropped: 0, inputFailed: 0 },
     });
     await vi.waitFor(() => expect(lastList(told)?.[0]?.mirrored).toBe(true), { timeout: 5_000 });
+    expect(lastList(told)?.[0]).not.toHaveProperty('recorded');
     removeMirrorFile('R58M');
     // a stream of the fake is no matter here: only that it is asked for
     const open = vi.spyOn(ctx, 'deviceFor').mockRejectedValue(new Error('no stream here'));

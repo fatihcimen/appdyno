@@ -1,8 +1,8 @@
 import { spawn } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { must, startOf } from '@appdyno/core';
+import { dirname, join } from 'node:path';
+import { deviceStateFile, must, startOf } from '@appdyno/core';
 import {
   captures,
   DEFAULT_POLICY,
@@ -294,6 +294,24 @@ describe("the hub's room, keeping ready the devices it left", () => {
     t.said('P', 'waiting', 'asleep');
     await vi.advanceTimersByTimeAsync(1_000);
     expect([t.rested(), t.closed()]).toEqual([['P', 'Q'], []]);
+  });
+
+  it('keeps the stream of a phone left while an agent has a movie of it made here, and rests it once that ended', async () => {
+    vi.useFakeTimers();
+    const t = room(undefined, undefined, RESTS, () => 'phone');
+    await t.select('P');
+    const movie = { pid: process.pid, started: startOf(process.pid), tool: 'movie', since: 'now' };
+    const asked = deviceStateFile('mirror-movie', 'P');
+    mkdirSync(dirname(asked), { recursive: true });
+    writeFileSync(asked, JSON.stringify({ ...movie, file: '/tmp/agent.mp4' }));
+    // others are left after it, more than may stream, and its own time runs out
+    for (const serial of ['Q', 'R', 'S']) await t.select(serial);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(t.rested()).not.toContain('P');
+    expect(t.closed()).toEqual([]);
+    rmSync(asked);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(t.rested()).toContain('P');
   });
 
   it('puts a kept phone whose screen went off, or whose cable was pulled, to rest, and ends an emulator shut down', async () => {

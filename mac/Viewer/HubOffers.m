@@ -10,7 +10,12 @@
 static const NSUInteger kMost = 4;
 static const double kWide = 440;
 
+/// What a movie made by another process is said as: the one stream an iPhone gives is that movie's until it ends.
+static NSString *const kRecorded = @"Its screen is being recorded. The picture comes back once that ends.";
+
 static NSString *stateWords(NSDictionary *device) {
+  if ([device[@"recorded"] boolValue]) return kRecorded;
+  if ([device[@"mirrored"] boolValue]) return @"In a window of its own";
   if ([device[@"state"] isEqual:@"running"]) return @"Running";
   return [device[@"kind"] isEqual:@"phone"] ? @"Shut down" : @"It is shut down. Start it to see its screen, network and speed.";
 }
@@ -89,8 +94,7 @@ static NSString *stateWords(NSDictionary *device) {
   _mark.hidden = face;
   _name.stringValue = device ? MVNamedParts(device[@"name"] ?: @"")[0] : MVWord(none ? @"No Devices Yet" : @"Choose a Device");
   NSString *next = none ? @"Make a simulator or an emulator, or connect a phone." : @"Start a simulator or an emulator in the list, or connect a phone.";
-  _about.stringValue = MVWord(!device ? next : elsewhere ? @"In a window of its own"
-                                                         : stateWords(device));
+  _about.stringValue = MVWord(device ? stateWords(device) : next);
   // one starting says so in the place of its words, as every wait does: its name, and how long once past 3 s
   BOOL waits = starting && !elsewhere;
   if (waits) {
@@ -99,7 +103,8 @@ static NSString *stateWords(NSDictionary *device) {
   }
   _starts.hidden = !waits;
   _about.hidden = waits;
-  _start.title = !device ? [self primaryTitle] : MVWord(elsewhere ? @"Close That Window" : @"Start");
+  NSString *ends = [device[@"recorded"] boolValue] ? @"Stop Recording" : @"Close That Window";
+  _start.title = device ? MVWord(elsewhere ? ends : @"Start") : [self primaryTitle];
   // with no device at all it is the first run's own, whose look nothing after it wears
   _start.begins = !device;
   MVRow *row = device ? MVDeviceRow(device) : nil;
@@ -108,7 +113,8 @@ static NSString *stateWords(NSDictionary *device) {
   [self sayTitle:title];
   // it opens a pane of nothing: one that stands open keeps the way to shut it
   [_bare hideInspectorSwitch:none && ((MVRoomView *)_room).slot.item.collapsed];
-  _start.hidden = (running && !elsewhere) || starting || [device[@"kind"] isEqual:@"phone"];
+  // a phone is a person's to turn on, and its stream in another process is theirs to end as any device's is
+  _start.hidden = starting || (!elsewhere && (running || [device[@"kind"] isEqual:@"phone"]));
   _phone.hidden = device || self.primaryConnects;
   NSDictionary *other = !device || running || starting ? nil : [self runningBeside:device];
   _go.hidden = !other;
