@@ -284,8 +284,6 @@ void MVCheckViewsTree(MVWindow *window);
 /// The split's divider at `divider` drawn `by` points along its axis, toward its end where positive, by the events a mouse
 /// sends: the split view tracks them as it would a hand's.
 void MVDragDivider(NSSplitView *split, NSInteger divider, CGFloat by);
-/// The Inspector a window shows, made this wide.
-void MVInspectorAt(MVWindow *window, double wide);
 /// 3,000 views read and shown, read again with a row closed, and searched: the main thread's time for each, in ms, and
 /// the rows each left.
 NSDictionary<NSString *, NSNumber *> *MVViewsTimes(MVWindow *window);

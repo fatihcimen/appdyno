@@ -4,6 +4,7 @@
 #import "Choices.h"
 #import "DataPane.h"
 #import "SelfTest.h"
+#import "SelfTestPaneTabs.h"
 #import "WindowParts.h"
 #import "Words.h"
 
@@ -376,6 +377,7 @@ static void checkShort(void) {
 static void checkLongGroup(void) {
   MVTestTurkish(YES);
   MVWindow *window = dataWindow();
+  MVInspectorAt(window, MVInspectorWidth);
   MVDataPane *pane = window.inspector.data;
   NSString *group = @"group.com.example.shopping.widgets.shared";
   [pane show:@{@"op": @"answer",

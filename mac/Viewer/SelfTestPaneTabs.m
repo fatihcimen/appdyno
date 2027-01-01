@@ -1,13 +1,11 @@
 // The Inspector's tabs: each says its name over the pane, at the width the Inspector opens at in both languages, in the band
 // the window's bar leaves over it; symbols with the chosen one's word where it is narrower; and where a pane begins.
+#import "SelfTestPaneTabs.h"
 #import "InspectorParts.h"
 #import "SelfTest.h"
 #import "SlotGround.h"
-#import "Window.h"
 #import "WindowParts.h"
 #import "Words.h"
-
-void MVCheckPaneTabs(void);
 
 static const NSInteger kFirsts[] = {MVPanePerf, MVPaneNetwork, MVPaneLogs, MVPaneData, MVPaneViews, MVPaneApps, MVPaneActivity};
 

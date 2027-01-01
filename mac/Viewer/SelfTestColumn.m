@@ -12,6 +12,7 @@
 #import "SelfTestAudit.h"
 #import "SelfTestFlow.h"
 #import "SelfTestNetworkCompare.h"
+#import "SelfTestPaneTabs.h"
 #import "ViewsPane.h"
 #import "Window.h"
 #import "WindowParts.h"

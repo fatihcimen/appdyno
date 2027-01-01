@@ -1,6 +1,7 @@
 // A choice among a few sections: its words whole at the Inspector's least in English and Turkish, in equal shares where
 // they fit; one radio group to VoiceOver; one tab stop, the arrows moving the choice, and the focus ring on the pill.
 #import "SelfTest.h"
+#import "SelfTestPaneTabs.h"
 #import "Viewer.h"
 #import "Window.h"
 #import "WindowParts.h"
@@ -74,9 +75,6 @@ static NSString *heard(MVSegments *segments) {
   }
   return [said componentsJoinedByString:@", "];
 }
-
-/// The Inspector's tabs: SelfTestPaneTabs.m's.
-void MVCheckPaneTabs(void);
 
 void MVCheckSegments(void) {
   MVCheckPaneTabs();
