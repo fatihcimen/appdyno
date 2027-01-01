@@ -28,16 +28,27 @@
   if (self.widest > 0 && self.preferredMaxLayoutWidth != self.widest) {
     self.preferredMaxLayoutWidth = self.widest;
     [self invalidateIntrinsicContentSize];
+    // as tall at the most it may have as it stood, its frame is not set again: where it stands is asked at the layout
+    self.needsLayout = YES;
   }
+}
+
+- (void)layout {
+  [super layout];
+  [self measureGiven];
 }
 
 /// Its lines as many as the width it was given needs: a pane narrowed by scroll bars that always show, or by words of
 /// another language beside it, leaves a title less than it was measured at, and the line that wrapped had no room.
 - (void)setFrameSize:(NSSize)size {
   [super setFrameSize:size];
+  [self measureGiven];
+}
+
+- (void)measureGiven {
   if (self.widest <= 0) return;
   // its words have the frame less its insets: measured at the whole of it, words that nearly fit lost their last line
-  CGFloat given = MIN(NSWidth([self alignmentRectForFrame:(NSRect){.size = size}]), self.widest);
+  CGFloat given = MIN(NSWidth([self alignmentRectForFrame:self.frame]), self.widest);
   if (given < 1 || fabs(self.preferredMaxLayoutWidth - given) < 0.5) return;
   self.preferredMaxLayoutWidth = given;
   [self invalidateIntrinsicContentSize];

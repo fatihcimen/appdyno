@@ -33,6 +33,24 @@ static void checkNoteFits(void) {
   MVCheck(@"performance: what a measure does to the app stands on as many lines as it needs at the Inspector's width", high > 10 && high < 20, [NSString stringWithFormat:@"%.0f high", high]);
 }
 
+/// The note told of another app once the pane stands: words that need a second line there, and would have stood on one at
+/// the most the Inspector is drawn, kept the height of the one line before them, and their end was cut.
+static void checkNoteGrows(void) {
+  MVTestTurkish(YES);
+  NSWindow *window;
+  MVPerfPane *pane = tallPane(&window);
+  [pane setFrameSize:NSMakeSize(MVInspectorOpens - 32, 1000)];
+  [window display];
+  NSView *note = [pane valueForKey:@"_app"];
+  double one = NSHeight(note.frame);
+  [pane showHistory:@{@"results": @[],
+                      @"app": @"Shop"}];
+  [window display];
+  double two = NSHeight(note.frame);
+  MVTestTurkish(NO);
+  MVCheck(@"performance: the note grows as it names the app in front, its words whole", one > 10 && one < 20 && two > one * 1.7, [NSString stringWithFormat:@"%.0f high, then %.0f", one, two]);
+}
+
 /// On an iPhone the card stood bare after Measure Launch, as the room under it went to the space below.
 static void checkKeptResult(void) {
   NSWindow *window;
@@ -383,6 +401,7 @@ void MVCheckPerfApp(void);
 
 void MVCheckPerfPane(void) {
   checkNoteFits();
+  checkNoteGrows();
   MVCheckPerfVerdicts();
   MVCheckPerfApp();
   checkSaidJoined();
