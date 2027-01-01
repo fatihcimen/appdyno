@@ -101,7 +101,10 @@ export const tr: HomeWords = {
         'Yanıtların nerede ayrıldığını ve her birinin ne kadar sürdüğünü görün.',
       ],
       ['Okunur gövdeler', 'JSON ağaç olarak, XML ve HTML düzenli, kalanı bayt bayt.'],
-      ['OpenAPI dosyası', 'Endpoint’leri seçin, gerçekte ne yanıt verdiklerini dosyaya dökün.'],
+      [
+        'OpenAPI dosyası',
+        'Endpoint’leri seçin: gerçek yanıtlarının türleri dosyaya yazılır, değerleri yazılmaz.',
+      ],
     ],
     hidden: 'Token’lar ve parolalar, siz bakarken bile ajandan gizlidir.',
   },

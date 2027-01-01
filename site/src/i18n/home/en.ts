@@ -100,7 +100,10 @@ export const en = {
       ['Start from a cURL', 'Paste one, and it opens as a request to change and send.'],
       ['Send it several times', 'See how the answers differed and how long each one took.'],
       ['Bodies you can read', 'JSON as a tree, XML and HTML laid out, the rest as bytes.'],
-      ['An OpenAPI file', 'Pick endpoints and write down what they really answer.'],
+      [
+        'An OpenAPI file',
+        'Pick endpoints and write down the types of what they really answer, never the values.',
+      ],
     ],
     hidden: 'Tokens and passwords are hidden from the agent, even while you look at them.',
   },

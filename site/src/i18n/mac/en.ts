@@ -92,7 +92,7 @@ export const en = {
       ],
       [
         'Cookies and tokens',
-        'Cookies as a table and a token by its parts, where you let values show.',
+        'Each cookie by its name. Let values show, and a token is read by its parts too.',
       ],
       ['Send it several times', 'How the answers differed, and how long each one took.'],
       ['An OpenAPI file', 'Written from the endpoints you pick.'],

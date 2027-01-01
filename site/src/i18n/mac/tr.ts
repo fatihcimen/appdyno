@@ -86,7 +86,7 @@ export const tr: MacWords = {
       ],
       [
         'Çerezler ve token’lar',
-        'Değerlerin görünmesine izin verdiğiniz yerde çerezler tablo olarak, token parçalarıyla.',
+        'Çerezler adlarıyla durur. Değerleri görünür yaptığınızda bir token’ın bölümleri de okunur.',
       ],
       [
         'Üst üste birkaç kez gönderme',
