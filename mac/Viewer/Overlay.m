@@ -309,7 +309,8 @@ void MVTestSlowConnect(double seconds) {
       [self showWheel:spin for:MVWord(title ?: state) in:view];
       return [self showSlowAfter:left];
     }
-    spin.accessibilityLabel = MVWord(title ?: state);
+    // the words under it say what it waits for
+    MVUnheard(spin);
     [parts addObject:spin];
   } else {
     [parts addObject:symbol(symbolOf(state, need), NSColor.whiteColor)];
