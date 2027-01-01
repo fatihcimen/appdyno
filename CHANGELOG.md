@@ -190,6 +190,7 @@ appdyno 1.8.0 lets your agent work without stopping to ask: you see every step i
 - While a flow records and has no step yet, its pane says to click the device. It still said to press **Record**.
 - In Turkish, recording is "kayda almak" in the window's title, in goals and in the Flow pane too. It was "kaydetmek" there, which is also to save.
 - The flight recorder, and with it Catch a Bug, lost a crash whose report came more than 4 s after it, as on a busy Mac. It now waits up to 20 s while the app stays closed, and keeps the seconds before the crash, not those it waited. **It Happened**, pressed while it waits, keeps them too. It was passed over.
+- A simulator app's crash that macOS wrote no report of is now known, with its time and its reason from this Mac's log. macOS keeps about 25 reports a day of one crash. Past them the flight recorder and Catch a Bug kept nothing, and an action's refusal said a report could take a minute, or to move the old ones away, which does not help.
 
 ## 1.7.1 - 2026-12-31
 

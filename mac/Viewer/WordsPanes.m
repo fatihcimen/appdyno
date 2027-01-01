@@ -88,6 +88,7 @@ const MVWordRow MVWordTablePanes[] = {
     {"left out %@ of another simulator", "başka bir simulator'ın %@ raporu dışarıda bırakıldı"},
     {"left out %@ that name no simulator, so none could be told to be this one's", "simulator adı geçmeyen %@ rapor dışarıda bırakıldı: hiçbirinin bu simulator'a ait olduğu söylenemez"},
     {"left out %@ of another simulator, and %@ that name no simulator, so none could be told to be this one's", "başka bir simulator'ın %1$@ raporu ve simulator adı geçmeyen %2$@ rapor dışarıda bırakıldı: bunların hiçbirinin bu simulator'a ait olduğu söylenemez"},
+    {"%@ with no report file: macOS keeps about 25 a day of one crash. Why each ended is from this Mac's log", "%@ crash'in rapor dosyası yok: macOS aynı crash'ten günde yaklaşık 25 rapor saklar. Her birinin nedeni bu Mac'in logundan alındı"},
     // Network
     {"In-App Capture (Restarts the App)", "Uygulama İçi Yakalama (Uygulamayı Yeniden Başlatır)"},
     {"Data Totals", "Veri Toplamları"},
@@ -99,7 +100,7 @@ const MVWordRow MVWordTablePanes[] = {
     {"Capturing through the proxy since %@", "%@ saatinden beri proxy üzerinden yakalanıyor"},
     {"Counting bytes since %@", "%@ saatinden beri baytlar sayılıyor"},
     {"Counting packets since %@", "%@ saatinden beri paketler sayılıyor"},
-    {"Recording a trace since %@", "%@ saatinden beri iz kaydediliyor"},
+    {"Recording a trace since %@", "%@ saatinden beri iz kayda alınıyor"},
     {"Network capture is off", "Ağ yakalaması kapalı"},
     {"Failed", "Başarısız"},
     {"%@ failed", "%@ başarısız"},

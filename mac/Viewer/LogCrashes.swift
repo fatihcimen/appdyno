@@ -34,7 +34,8 @@ struct CrashReport {
 /// The reports listed, over the text of the one chosen.
 @MainActor final class LogCrashes {
   let list = MVList(), report: NSTextView, view: NSStackView
-  private let note = MVPaneNote(""), card: NSView
+  let note = MVPaneNote("")
+  private let card: NSView
   /// In the list's place while the app has none.
   private let none = MVEmptyState(name: "crashNone", symbol: "exclamationmark.octagon", acts: [], inPane: true)
   private let room: NSView
@@ -62,7 +63,8 @@ struct CrashReport {
     reports = (message["reports"] as? NSArray ?? []).compactMap(CrashReport.init)
     list.rows = reports.enumerated().map { $1.row(key: String($0)) }
     // what of the reports is not here, over them, or under the title where none is
-    let said = MVSentence(message["note"] as? String ?? ""), isNone = reports.isEmpty
+    let lines = (message["note"] as? String ?? "").components(separatedBy: "\n")
+    let said = lines.map { MVSentence($0) }.joined(separator: "\n"), isNone = reports.isEmpty
     note.stringValue = isNone ? "" : said
     note.isHidden = note.stringValue.isEmpty
     for part in [list, card] { part.isHidden = isNone }

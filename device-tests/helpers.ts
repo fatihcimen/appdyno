@@ -1,7 +1,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { generateKeyPairSync } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
-import { cpus, homedir, loadavg, tmpdir } from 'node:os';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { cpus, loadavg, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { assert, expect, type TestContext } from 'vitest';
 import { Adb, iphoneProvider, Devicectl, IosPhoneDevice } from './workspace.js';
@@ -35,19 +35,6 @@ export function notJudged(ctx: TestContext, why: string): never {
  */
 export const keepCrashReports = (serial: string) =>
   new Adb().exec(serial, 'cmd activity reset-dropbox-rate-limiter || true');
-
-/**
- * Room for the next crash report of a simulator's fixture, or of the sample `app`: macOS saves none of a process that has
- * 25 in this Mac's folder of them, and each run of the suites leaves some. Its go to a temporary folder; no other is
- * touched.
- */
-export function keepSimulatorCrashReports(app: 'Fixture' | 'Shop' = 'Fixture') {
-  const reports = join(homedir(), 'Library/Logs/DiagnosticReports');
-  const away = mkdtempSync(join(tmpdir(), 'appdyno-fixture-reports-'));
-  for (const name of readdirSync(reports))
-    if (name.startsWith(`${app}-`) && name.endsWith('.ips'))
-      renameSync(join(reports, name), join(away, name));
-}
 
 /** A person named the device to the suite: what it loses there is the fixture's, asked of nobody. Its files go to temporary folders. */
 export const SUITE_POLICY: Policy = {

@@ -50,7 +50,7 @@ What every line repeats, as the day and the process, is said once under the firs
 | simulator | this Mac's DiagnosticReports for that simulator                                                            |
 | iPhone    | the phone's crash reports for that app, and whether it was ended for memory                                |
 
-macOS keeps about 25 reports a day of one crash of one app and then writes no more. The answer says when that limit is reached: move `<process>-*.ips` out of `~/Library/Logs/DiagnosticReports` to have the next one kept.
+macOS keeps about 25 reports a day of one crash of one app and then writes no more. A simulator app's crash past that still has its time and its reason here, which appdyno reads from this Mac's log. It has no file and no stack.
 
 An iPhone app ended for memory leaves no crash report. Where iOS wrote one of its own, the answer says so: `killed for memory: per-process-limit, 3072 MB, in front`. iOS does not write one every time.
 

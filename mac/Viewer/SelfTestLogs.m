@@ -169,6 +169,13 @@ static void checkCrashesAgain(MVWindow *window, MVLogPane *pane) {
   NSString *open = [report.string copy];
   [pane showCrashes:told];
   MVCheck(@"logs: a crash report stays open as the reports are read again", [open containsString:@"1 Dev main"] && [report.string isEqual:open], [NSString stringWithFormat:@"%@ | %@", open, report.string]);
+  MVTestTurkish(YES);
+  NSMutableDictionary *noted = [told mutableCopy];
+  noted[@"note"] = @"left out 2 of another simulator\n1 with no report file: macOS keeps about 25 a day of one crash. Why each ended is from this Mac's log";
+  [pane showCrashes:noted];
+  NSString *said = [[pane valueForKey:@"_crashNote"] stringValue];
+  MVTestTurkish(NO);
+  MVCheck(@"logs: each line of what is not among the crash reports is in the window's language", [said containsString:@"2 raporu dışarıda bırakıldı\n1 crash'in rapor dosyası yok"], said);
   [window pokeClick:@"logShowLog"];
   MVPump(0.1);
 }

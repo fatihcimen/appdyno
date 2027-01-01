@@ -522,27 +522,47 @@ describe('crashes', () => {
     ]);
   });
 
-  it("asks for the app's own report, and says none will come where the system keeps no more", async () => {
+  it("asks for the app's own report, and last for a crash the system wrote none of", async () => {
     const device = new FakeDevice();
     const { call } = await connect(device);
     await call('read_screen');
     diesAsItStarts(device);
-    const unkept =
-      'this Mac holds 25 crash reports of Shop, and macOS saves none past 25: a crash now leaves no report. Move Shop-*.ips out of ~/Library/Logs/DiagnosticReports, and the next one is kept';
     const asked: CrashesQuery[] = [];
     device.crashes = (q) => {
       asked.push(q);
-      return Promise.resolve({ reports: [], source: 'fake reports', note: unkept, unkept });
+      const reports = [
+        { at: 'now', reason: 'Cart.swift:40: Fatal error: no such row', unkept: true as const },
+      ];
+      return Promise.resolve({ reports: q.quick ? [] : reports, source: 'fake reports' });
     };
     const r = await call('launch_app', { read: 'none' });
     expect(r).toMatchObject({ isError: true, structuredContent: { code: 'APP_NOT_RUNNING' } });
-    expect(r.text).toContain(
-      `the app died: its process is gone, and no crash report says why: ${unkept}`,
-    );
-    // none is waited for, nor promised
+    expect(r.text).toContain('the app died: Cart.swift:40: Fatal error: no such row');
+    // no report is promised, nor sent for
     expect(r.text).not.toContain('can take a minute');
-    expect(asked.length).toBeGreaterThan(0);
+    expect(r.text).toContain('why it died is above');
+    expect(r.text).toContain('the system wrote no report of it');
+    expect(r.text).not.toContain('has the whole report');
     expect(asked.every((q) => q.own)).toBe(true);
+    // the system's log takes a second to read: it is asked once, when no report has come
+    expect(asked.map((q) => q.quick)).toEqual([true, true, true, undefined]);
+  });
+
+  it("does not wait for the system's log under a step that failed in an app that runs on", async () => {
+    const device = new FakeDevice();
+    const { call } = await connect(device);
+    await call('read_screen');
+    const asked: CrashesQuery[] = [];
+    device.crashes = (q) => {
+      asked.push(q);
+      return Promise.resolve({ reports: [], source: 'fake reports' });
+    };
+    const r = await call('run_steps', {
+      steps: [{ tool: 'tap_screen', selector: { text: 'no such button' } }],
+    });
+    expect(r.isError).toBe(true);
+    expect(r.text).not.toContain('the app died');
+    expect(asked.map((q) => q.quick)).toEqual([true]);
   });
 
   it('says so when the system restarted the app at once, only with a report to go by', async () => {

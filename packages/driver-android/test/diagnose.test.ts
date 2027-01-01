@@ -397,7 +397,6 @@ describe('crashes', () => {
     expect(bare.note).toBe(
       'a crash here has no stack: the system kept no report of it, as it keeps few of an app, 6 in 10 minutes and then one in 20',
     );
-    expect(bare.unkept).toBeUndefined();
     expect((await androidCrashes(adb(DROPBOX), 'R1', q)).note).toBeUndefined();
     // with symbols asked for, both are said
     const both = await androidCrashes(adb(''), 'R1', { ...q, symbols: '/nowhere' });

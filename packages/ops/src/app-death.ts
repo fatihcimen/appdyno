@@ -23,7 +23,7 @@ const REPORT_GAP_MS = 700;
 type Clean = (s: string) => string;
 
 /** Why the app ended, and the report that says so; `held`: by its crash dialog, which none is written before. */
-/** `unreported`: no report has come of it yet, which the system may still write; `unkept`: it keeps no more of them. */
+/** `unreported`: no report has come of it yet, which the system may still write; `unkept`: it wrote none, and its log says why. */
 export type Died = { reason: string; file?: string; held?: true; unreported?: true; unkept?: true };
 
 /**
@@ -65,35 +65,46 @@ export function deathUnread(s: Session) {
 }
 
 /**
- * What the report of the app's own process says of its end since `since`, else why none will come; a new process with no
- * report is no death. An extension's report of the same moment is not why the app ended.
+ * What the report of the app's own process says of its end since `since`, or the system's log of one it wrote none of,
+ * asked last as that takes a second to read; a new process with no report is no death. An extension's report of the same
+ * moment is not why the app ended.
  */
 async function reportOf(
   s: Session,
   app: string | undefined,
   since: number,
   clean: Clean,
-  tries = REPORT_TRIES,
-): Promise<{ report?: Died; unkept?: string }> {
+  { tries = REPORT_TRIES, quick = false }: { tries?: number; quick?: boolean } = {},
+): Promise<Died | undefined> {
   for (let i = 0; app && i < tries; i++) {
-    const { reports, unkept, late } = await s.device
-      .crashes({ app, since: since - CLOCK_SLACK_MS, limit: 1, own: true })
+    const isLast = i === tries - 1;
+    const { reports, late } = await s.device
+      .crashes({
+        app,
+        since: since - CLOCK_SLACK_MS,
+        limit: 1,
+        own: true,
+        ...((quick || !isLast) && { quick: true }),
+      })
       .then(
         (read) => ({ ...read, late: false }),
         (e: unknown) => ({
-          ...unknown(s, 'its crash reports', { reports: [], unkept: undefined })(e),
+          ...unknown(s, 'its crash reports', { reports: [] })(e),
           late: e instanceof DeviceError && e.code === 'TIMEOUT',
         }),
       );
     const r = reports[0];
-    if (r) return { report: { reason: clean(r.reason), ...(r.file && { file: r.file }) } };
-    // the system keeps no more of the app's reports: none is waited for
-    if (unkept) return { unkept };
+    if (r)
+      return {
+        reason: clean(r.reason),
+        ...(r.file && { file: r.file }),
+        ...(r.unkept && { unkept: true as const }),
+      };
     // a device too busy to answer in its time has taken that long already: the answer does not wait for it again
-    if (late) return {};
-    await pause(REPORT_GAP_MS).catch(() => undefined);
+    if (late) return undefined;
+    if (!isLast) await pause(REPORT_GAP_MS).catch(() => undefined);
   }
-  return {};
+  return undefined;
 }
 
 /**
@@ -117,7 +128,7 @@ async function deathOf(
   clean: Clean,
   seen: { held: boolean; pid?: string | undefined },
 ): Promise<Died | undefined> {
-  const { report, unkept } = await reportOf(s, app, since, clean, seen.held ? 1 : REPORT_TRIES);
+  const report = await reportOf(s, app, since, clean, seen.held ? { tries: 1 } : {});
   if (report) return report;
   if (seen.held)
     return {
@@ -125,9 +136,7 @@ async function deathOf(
       held: true,
     };
   if (seen.pid) return undefined;
-  return unkept
-    ? { reason: `its process is gone, and no crash report says why: ${unkept}`, unkept: true }
-    : { reason: 'its process is gone, and no crash report says why yet', unreported: true };
+  return { reason: 'its process is gone, and no crash report says why yet', unreported: true };
 }
 
 /** The process an action's answer names, 0 for none, where it was asked for one: an older agent names none. */
@@ -144,9 +153,7 @@ export const diedHint = (d: Died, lines = false) =>
     : d.unreported
       ? // a simulator on a loaded Mac wrote its report a minute after the end
         'launch_app starts it again, and read_logs with source crashes says why it died once the system has written its report, which can take a minute'
-      : d.unkept
-        ? 'launch_app starts it again, and read_logs says why it died'
-        : `launch_app starts it again; why it died is above${lines ? ', with its last log lines' : ''}, and read_logs with source crashes has the whole report`;
+      : `launch_app starts it again; why it died is above${lines ? ', with its last log lines' : ''}, and ${d.unkept ? 'the system wrote no report of it' : 'read_logs with source crashes has the whole report'}`;
 
 /** An answer's line of the app's end. */
 export const diedLine = ({ reason, file }: Died) =>
@@ -216,7 +223,8 @@ export async function diedUnder(
   ran: boolean,
 ) {
   const gone = ran ? await appDeath(s, app, foreground, wasPid, since, clean, true) : undefined;
-  return gone ?? (await reportOf(s, app, since, clean, 1)).report;
+  // any failed call comes here, most of an app that runs on: none waits for the system's log
+  return gone ?? reportOf(s, app, since, clean, { tries: 1, quick: true });
 }
 
 /**
@@ -263,10 +271,7 @@ export async function endedUnder(
   since: number,
   clean: Clean,
 ) {
-  return (
-    (await deathWhile(s, app, wasPid, since, clean)) ??
-    (await reportOf(s, app, since, clean)).report
-  );
+  return (await deathWhile(s, app, wasPid, since, clean)) ?? (await reportOf(s, app, since, clean));
 }
 
 /** Lines that say why, the surest first: a stack's head, where its tail says only where. */
@@ -303,7 +308,8 @@ export async function diedRefusal(
   o: { wasPid: string | undefined; since: number; clean: Clean; cleanLog: Clean },
 ) {
   const lines = await lastLines(s, app, o.wasPid, o.cleanLog);
-  const said = d.file ? d : ((await reportOf(s, app, o.since, o.clean, 1)).report ?? d);
+  const isSaid = d.file ?? d.unkept;
+  const said = isSaid ? d : ((await reportOf(s, app, o.since, o.clean, { tries: 1 })) ?? d);
   return new AppDied(
     [
       `${done ? `${done}; ` : ''}${diedLine(said)}`,

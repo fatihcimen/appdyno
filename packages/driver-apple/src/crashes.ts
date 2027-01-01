@@ -15,6 +15,7 @@ import {
 import type { Devicectl } from './devicectl.js';
 import { appKills, JETSAM, jetsamFiles, killedSaid, type PhoneFile } from './jetsam.js';
 import { withSymbols } from './symbols.js';
+import { reporterLog, SAYS_WHY, unsavedCrashes } from './unsaved-crashes.js';
 
 /** A folder holds every app's reports: only so many are opened per query. */
 const MAX_OPENED = 200;
@@ -79,7 +80,7 @@ export function parseIps(text: string): Ips | undefined {
     // a phone's report has the exception's reason among what the system noted of the crash; a simulator's does not
     const said = Object.values(body.asi ?? {})
       .flat()
-      .find((l) => /exception|fatal error/i.test(l));
+      .find((l) => SAYS_WHY.test(l));
     const signal = [ex?.type, ex?.signal, body.termination?.indicator].filter(Boolean).join(' ');
     return {
       ...(bundle && { bundle }),
@@ -146,21 +147,23 @@ export async function reportsIn(
 
 const SIM_SOURCE = '~/Library/Logs/DiagnosticReports';
 
-/** macOS saves no crash report of a process that has as many in the folder: "the limit of 25 logs has been reached". */
-const KEPT_REPORTS = 25;
+/** How far back a crash macOS wrote no report of is looked for, where no time is asked about. */
+const LOOKED_BACK_MS = 10 * 60_000;
 
-/** What keeps a crash of the process `name` from leaving a report: the folder holds as many of its own as macOS keeps. */
-function reportLimit(dir: string, name: string | undefined) {
-  if (!name) return undefined;
-  let held: number;
-  try {
-    held = readdirSync(dir).filter((n) => n.startsWith(`${name}-`) && n.endsWith('.ips')).length;
-  } catch {
-    return undefined;
-  }
-  return held >= KEPT_REPORTS
-    ? `this Mac holds ${String(held)} crash reports of ${name}, and macOS saves none past ${String(KEPT_REPORTS)}: a crash now leaves no report. Move ${name}-*.ips out of ${SIM_SOURCE}, and the next one is kept`
-    : undefined;
+/**
+ * The crashes macOS wrote no report of, none where its log cannot be read. None are looked for where the reports there
+ * are all that was asked for, as the log takes a second to read.
+ */
+async function unsavedOf(
+  udid: string,
+  q: CrashesQuery,
+  found: number,
+  readLog: typeof reporterLog,
+): Promise<CrashReport[]> {
+  if (q.quick || (q.since && found >= q.limit)) return [];
+  const from = q.since ?? Date.now() - LOOKED_BACK_MS;
+  const log = await readLog(from).catch(() => '');
+  return unsavedCrashes(log, udid, q).filter((r) => Date.parse(r.at) >= from);
 }
 
 /** The simulator a report names: by the app's path, or by its coalition, which a system app's has as well. */
@@ -176,12 +179,11 @@ export async function simulatorCrashes(
   udid: string,
   q: CrashesQuery,
   dir = join(homedir(), 'Library/Logs/DiagnosticReports'),
-  /** The app's process, by which macOS names its reports and keeps count of them. */
-  processName?: string,
+  readLog = reporterLog,
 ): Promise<CrashesAnswer> {
   let others = 0;
   let unnamed = 0;
-  const reports = await reportsIn(dir, q, (r) => {
+  const saved = await reportsIn(dir, q, (r) => {
     const named = simulatorOf(r);
     if (named === udid) return true;
     if (named) others++;
@@ -194,12 +196,19 @@ export async function simulatorCrashes(
       ? [`${unnamed} that name no simulator, so none could be told to be this one's`]
       : []),
   ];
-  const unkept = reportLimit(dir, processName);
+  const reports = [...saved, ...(await unsavedOf(udid, q, saved.length, readLog))]
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+    .slice(0, q.limit);
+  const unkept = reports.filter((r) => r.unkept).length;
   const note = [
     ...(left.length > 0 ? [`left out ${left.join(', and ')}`] : []),
-    ...(unkept ? [unkept] : []),
+    ...(unkept > 0
+      ? [
+          `${String(unkept)} with no report file: macOS keeps about 25 a day of one crash. Why each ended is from this Mac's log`,
+        ]
+      : []),
   ].join('\n');
-  const answer = { reports, source: SIM_SOURCE, ...(note && { note }), ...(unkept && { unkept }) };
+  const answer = { reports, source: SIM_SOURCE, ...(note && { note }) };
   return q.symbols ? withSymbols(answer, q.symbols) : answer;
 }
 

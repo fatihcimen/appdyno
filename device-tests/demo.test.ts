@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, assert, beforeAll, describe, expect, it } from 'vitest';
-import { keepCrashReports, keepSimulatorCrashReports } from './helpers.js';
+import { keepCrashReports } from './helpers.js';
 
 /**
  * What a person who has just installed appdyno does: `appdyno demo`, and then what the words it prints ask of an agent.
@@ -24,9 +24,7 @@ const targets = [
   {
     platform: 'android',
     serial: ANDROID,
-    keepReports: async () => {
-      await keepCrashReports(ANDROID);
-    },
+    keepReports: () => keepCrashReports(ANDROID),
     /** What the tap that crashed the shop says of it, and the function its report names. */
     died: /ArrayIndexOutOfBoundsException: length=3; index=3/,
     where: /ShopKt\.discount\(Shop\.kt:\d+\)/,
@@ -34,9 +32,6 @@ const targets = [
   {
     platform: 'ios',
     serial: process.env.APPDYNO_IOS_UDID ?? '',
-    keepReports: () => {
-      keepSimulatorCrashReports('Shop');
-    },
     died: /Fatal error: Index out of range/,
     where: /discount\(forQuantity:\)/,
   },
@@ -63,7 +58,9 @@ for (const { platform, serial, keepReports, died, where } of targets)
     };
     const tap = (text: string) => appdyno('tap-screen', '--selector', JSON.stringify({ text }));
 
-    beforeAll(keepReports);
+    beforeAll(async () => {
+      await keepReports?.();
+    });
     afterAll(async () => {
       await done('manage-app', 'uninstall', '--app', APP, '--yes');
     });

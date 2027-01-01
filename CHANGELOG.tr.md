@@ -190,6 +190,7 @@ appdyno 1.8.0'da ajanınız size sormadan çalışır: her adımını görür, i
 - Bir flow kayda alınırken henüz adım yoksa paneli cihaza tıklamanızı söyler. Önceden hâlâ **Kayda Al**'a basmanızı söylüyordu.
 - Türkçede kayıt pencerenin başlığında, hedeflerde ve Flow panelinde de "kayda almak" diye geçer. Oralarda "kaydetmek" yazıyordu, o sözcük saklamak anlamına da gelir.
 - Uçuş kaydedicisi, onunla birlikte Bir Hatayı Yakala da, raporu 4 sn'den geç gelen bir çökmeyi kaybediyordu. Yoğun bir Mac'te bu oluyordu. Artık uygulama kapalı kaldıkça 20 sn'ye kadar bekliyor ve beklediği saniyeleri değil, çökmeden öncekileri saklıyor. Beklerken basılan **Hata Oluştu** da onları saklıyor. Önceden boşa düşüyordu.
+- Simülatördeki bir uygulamanın macOS'in rapor yazmadığı çökmesi de artık zamanı ve nedeniyle görülüyor, bunlar bu Mac'in logundan okunuyor. macOS aynı çökmeden günde yaklaşık 25 rapor saklar. Sonrakilerde uçuş kaydedicisi ve Bir Hatayı Yakala hiçbir şey saklamıyordu. Reddedilen işlemin yanıtı da raporun bir dakika sürebileceğini ya da eskileri taşımanızı söylüyordu, oysa taşımak işe yaramıyor.
 
 ## 1.7.1 - 2026-12-31
 

@@ -207,10 +207,11 @@ async function whyGone(
   // a report from before it was armed is of a death it kept already: a restart soon after finds it again
   const since = Math.max(a.since, began + a.first.offsetMs - (seconds + 5) * 1_000);
   for (;;) {
-    const c = await device.crashes({ app, since, limit: 1 }).catch(() => undefined);
+    const isLong = Date.now() - began >= CRASH_WAIT_MS;
+    const q = { app, since, limit: 1, ...(!isLong && { quick: true }) };
+    const c = await device.crashes(q).catch(() => undefined);
     if (c?.reports[0]) return `a crash: ${c.reports[0].reason}`;
     const [now, asked] = [Date.now(), askedAt()];
-    const isLong = now - began >= CRASH_WAIT_MS;
     const isWaitedFor = isOver() || (asked !== undefined && now - asked >= CRASH_WAIT_MS);
     if (
       now - began >= LATE_CRASH_MS ||

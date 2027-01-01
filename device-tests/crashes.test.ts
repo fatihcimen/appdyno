@@ -4,13 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, assert, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Adb, androidProvider, simulatorProvider, sleep } from './workspace.js';
-import {
-  keepCrashReports,
-  keepSimulatorCrashReports,
-  opsOn,
-  type Call,
-  SIM_FIXTURE,
-} from './helpers.js';
+import { keepCrashReports, opsOn, type Call, SIM_FIXTURE } from './helpers.js';
 
 /**
  * A real crash on the fixture, found by `crashes`, then named from a real symbol file: a function that only
@@ -123,7 +117,6 @@ describe.skipIf(!SIMULATOR || !RELEASE)('a crash on a simulator', () => {
 
   beforeAll(() => {
     expect(existsSync(join(build, 'FixtureRelease.app.dSYM'))).toBe(true);
-    keepSimulatorCrashReports();
     // in its time, as each install here: a sync wait holds the event loop, and the hook's timeout with it
     execFileSync('xcrun', ['simctl', 'install', SIMULATOR, join(build, 'FixtureRelease.app')], {
       timeout: INSTALL_MS,

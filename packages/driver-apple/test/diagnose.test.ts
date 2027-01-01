@@ -16,13 +16,17 @@ import {
   parseIps,
   phoneCrashes,
   reportsIn,
-  simulatorCrashes,
+  simulatorCrashes as crashesOf,
 } from '../src/crashes.js';
 import type { Devicectl } from '../src/devicectl.js';
 import { entriesOf, logShowArgs, placeLines } from '../src/logs.js';
 
 const UDID = '8BC57F11-901C-4DF6-A2B9-2A3B7DE1B79D';
 const OTHER = '11111111-2222-3333-4444-555555555555';
+
+/** By the reports in `dir` alone: unsaved-crashes.test.ts has those macOS wrote none of. */
+const simulatorCrashes = (udid: string, q: CrashesQuery, dir: string) =>
+  crashesOf(udid, q, dir, () => Promise.resolve(''));
 
 /** A time `ms` ago as a report says one. */
 const ago = (ms: number) =>
@@ -212,23 +216,6 @@ describe('crash reports', () => {
     expect(report?.reason).toBe(
       'EXC_BAD_ACCESS SIGSEGV Segmentation fault: 11, in its extension dev.app.SpringboardWidgets',
     );
-  });
-
-  it('says when macOS keeps no more reports of the process, and how to have the next kept', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'appdyno-ips-'));
-    for (let i = 0; i < 24; i++)
-      writeFileSync(join(dir, `Fixture-2026-11-09-${String(i)}.ips`), '');
-    writeFileSync(join(dir, 'Other-2026-11-09-1.ips'), '');
-    const q = { app: 'dev.app', limit: 5 };
-    expect((await simulatorCrashes(UDID, q, dir, 'Fixture')).note).toBeUndefined();
-    writeFileSync(join(dir, 'Fixture-2026-11-09-24.ips'), '');
-    const full = await simulatorCrashes(UDID, q, dir, 'Fixture');
-    expect(full.note).toBe(
-      'this Mac holds 25 crash reports of Fixture, and macOS saves none past 25: a crash now leaves no report. Move Fixture-*.ips out of ~/Library/Logs/DiagnosticReports, and the next one is kept',
-    );
-    // alone, for what waits for a report that will not come
-    expect(full.unkept).toBe(full.note);
-    expect((await simulatorCrashes(UDID, q, dir)).note).toBeUndefined();
   });
 
   it("takes a simulator's report only where it names that simulator, a system app's by its coalition, and says what it left out", async () => {

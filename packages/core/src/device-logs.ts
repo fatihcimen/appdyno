@@ -56,6 +56,8 @@ export type CrashesQuery = {
   symbols?: string;
   /** The app's own process alone: its extensions' (iOS), listed under its id, are not its end. */
   own?: boolean;
+  /** Asked again in a moment: what can be read at once, without a crash the system wrote no report of. */
+  quick?: boolean;
 };
 
 export type CrashReport = {
@@ -68,6 +70,8 @@ export type CrashReport = {
   file?: string;
   /** Its stack with the names `symbols` gave, on this machine. */
   symbolicated?: string;
+  /** The system wrote no report of it, as it keeps no more of them: this is from its own log. */
+  unkept?: true;
 };
 
 /** One way an app's processes ended, as the system keeps them, with how many went that way. */
@@ -77,8 +81,6 @@ export type CrashesAnswer = {
   reports: CrashReport[];
   source: string;
   note?: string;
-  /** Why a crash now leaves no report: the system keeps no more of the app's. */
-  unkept?: string;
   /** Every exit the system keeps, by reason, what no one calls a crash too (Android). */
   exits?: ExitCount[];
 };

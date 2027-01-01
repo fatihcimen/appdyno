@@ -6,15 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { afterEach, assert, beforeAll, describe, expect, it, onTestFinished } from 'vitest';
-import {
-  endSession,
-  keepSimulatorCrashReports,
-  opsOn,
-  shownRef,
-  SUITE_POLICY,
-  toolCaller,
-  type Answer,
-} from './helpers.js';
+import { endSession, opsOn, shownRef, SUITE_POLICY, toolCaller, type Answer } from './helpers.js';
 import { installedXcodes, xcodeEnv, xcodeTool } from '../packages/driver-apple/src/xcode-env.js';
 import { adapterOf, IosSimulatorDevice, pause, simulatorProvider } from './workspace.js';
 
@@ -96,7 +88,6 @@ describe.skipIf(!udid)("a debugger on a simulator's app", () => {
   };
 
   beforeAll(async () => {
-    keepSimulatorCrashReports();
     said(await call('launch_app', { app: APP }));
     return async () => {
       await call('open_link', { url: 'appdyno-fixture://cost/stall/0', read: 'none' });

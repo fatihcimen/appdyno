@@ -50,7 +50,7 @@ Gün ve süreç gibi her satırın yinelediği, ilk satırın altında bir kez s
 | simulator | o simulator için bu Mac'in DiagnosticReports'u                                                                  |
 | iPhone    | o uygulama için telefonun crash raporları ve bellek yüzünden sonlandırılıp sonlandırılmadığı                    |
 
-macOS bir uygulamanın aynı crash'inden günde yaklaşık 25 rapor saklar, sonrasını yazmaz. Yanıt bu sınıra ulaşıldığını söyler: sonrakinin saklanması için `<process>-*.ips` dosyalarını `~/Library/Logs/DiagnosticReports` dışına taşıyın.
+macOS bir uygulamanın aynı crash'inden günde yaklaşık 25 rapor saklar, sonrasını yazmaz. Bir simulator uygulamasının bu sınırdan sonraki crash'i de zamanı ve nedeniyle burada yer alır: appdyno bunları bu Mac'in logundan okur. Dosyası ve stack'i yoktur.
 
 Bellek yüzünden sonlandırılan bir iPhone uygulaması crash raporu bırakmaz. iOS kendi raporunu yazdıysa yanıt bunu söyler: `killed for memory: per-process-limit, 3072 MB, in front`. iOS bunu her seferinde yazmaz.
 

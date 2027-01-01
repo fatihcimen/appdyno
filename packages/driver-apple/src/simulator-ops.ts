@@ -1,4 +1,3 @@
-import { basename } from 'node:path';
 import { simulatorCrashes } from './crashes.js';
 import { simulatorDebug } from './debug.js';
 import type { IosDeviceOps } from './device-ops.js';
@@ -30,16 +29,7 @@ export function simulatorOps(udid: string, simctl: Simctl): IosDeviceOps {
       await simctl.exec(['spawn', udid, await helperBinary('SimOpen'), link]);
     },
     logs: (q) => simulatorLogs(simctl, udid, q),
-    crashes: async (q) =>
-      simulatorCrashes(
-        udid,
-        q,
-        undefined,
-        await simctl.appContainer(udid, q.app).then(
-          (app) => basename(app, '.app'),
-          () => undefined,
-        ),
-      ),
+    crashes: (q) => simulatorCrashes(udid, q),
     name: `simulator ${udid}`,
     pid: (b) => simctl.pid(udid, b),
     passive: simulatorPassive(udid, simctl),

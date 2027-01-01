@@ -101,6 +101,7 @@ private struct LogTold {
   @objc(_searching) private final var searching: NSProgressIndicator { bar.searching }
   @objc(_copy) private final var copies: NSButton { bar.copies }
   @objc(_report) private final var report: NSTextView { crashes.report }
+  @objc(_crashNote) private final var crashNote: NSTextField { crashes.note }
 
   private final var sought: String { bar.search.stringValue }
   private final var isAtEnd: Bool { text.visibleRect.maxY >= text.bounds.maxY - look.size }

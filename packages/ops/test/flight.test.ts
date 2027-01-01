@@ -356,6 +356,33 @@ describe('the flight recorder', () => {
     await off;
   });
 
+  it('keeps a crash the system wrote no report of, by its log, which it reads once one is late', async () => {
+    const d = new FlightDevice();
+    const { call } = connect(d, 20);
+    await call('record_session', { kind: 'flight', action: 'start' });
+    const gone = Date.now();
+    const asked: (boolean | undefined)[] = [];
+    d.crashes = (q) => {
+      asked.push(q.quick);
+      const unkept = {
+        at: new Date(gone).toISOString(),
+        reason: 'it crashed',
+        unkept: true as const,
+      };
+      return Promise.resolve({ reports: q.quick ? [] : [unkept], source: 'fake reports' });
+    };
+    d.running = false;
+    d.tell({ at: gone });
+    // the app is opened again meanwhile, as a person does
+    await vi.advanceTimersByTimeAsync(2_000);
+    d.running = true;
+    await until(() => saved().length === 1);
+    expect(pageSaved().html).toContain('a crash: it crashed');
+    expect(asked.filter((quick) => !quick)).toHaveLength(1);
+    expect(asked.length).toBeGreaterThan(4);
+    await call('record_session', { kind: 'report', action: 'stop' });
+  });
+
   it.each([
     ['the report comes', 'a crash: it crashed'],
     ['no report comes', 'a person asked'],
