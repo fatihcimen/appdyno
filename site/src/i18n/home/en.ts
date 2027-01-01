@@ -2,7 +2,7 @@
 export const en = {
   hero: {
     title: 'Go back to the tap that broke it.',
-    sub: 'Run your iOS or Android app on a simulator or a real phone. Every tap, request and log line lands on one clock, yours and your AI agent’s alike.',
+    sub: 'Run your iOS or Android app on a simulator or a real phone. Every tap, request and log line lands on one timeline, yours and your AI agent’s alike.',
     route: 'Using {names}? Paste this in a terminal:',
     mac: 'Download the Mac app',
     needs: 'It asks which of your AI apps to connect. A Mac with Node 22 or newer.',
@@ -10,7 +10,7 @@ export const en = {
   },
   // the run at the top of the page: a phone, the clock under it and the slip that lists its steps
   clock: {
-    name: 'A run of the example shop, on one clock',
+    name: 'A run of the example shop, on one timeline',
     phone: 'The example shop’s phone',
     back: 'Back',
     open: 'Open Shop again',

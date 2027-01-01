@@ -1,0 +1,195 @@
+---
+import { Image } from 'astro:assets';
+import type { MacWords } from '../../i18n/mac/index.ts';
+import { pathIn, type Lang } from '../../site.ts';
+import { PICTURES } from './pictures.ts';
+
+interface Props {
+  lang: Lang;
+  m: MacWords;
+}
+const { lang, m } = Astro.props;
+/** What the Network window is for, each with its picture: on a phone the half of it the words are about comes near. */
+const SHOWN = [
+  { id: 'network', of: m.network, picture: PICTURES.actions, near: '--near:645/330;--nx:0%;--ny:-8.5%' },
+  { id: 'changes', of: m.changes, picture: PICTURES.changes, near: '--near:645/455;--nx:-53.9%;--ny:-17%' },
+  { id: 'rules', of: m.rules, picture: PICTURES.rules, near: '--near:645/415;--nx:-53.9%;--ny:-10%' },
+] as const;
+---
+
+{/* The Network window: three things it is for, each choosing the picture under them by a radio button, and the rest of it as a list. */}
+<section class="traffic" aria-labelledby="traffic">
+  <div class="wrap">
+    <h2 id="traffic">{m.traffic.title}</h2>
+    <fieldset>
+      <legend class="said">{m.traffic.ask}</legend>
+      {
+        SHOWN.map(({ id, of }, i) => (
+          <label style={`--nth:${i * 2}`}>
+            <input type="radio" name="shown" value={i} checked={i === 0} aria-labelledby={id} aria-describedby={`${id}-is`} />
+            <b id={id}>{of.title}</b>
+            <span id={`${id}-is`}>{of.text}</span>
+          </label>
+        ))
+      }
+      {
+        SHOWN.map(({ of, picture, near }, i) => (
+          <div class="shot" data-shot={i} style={`--nth:${i * 2 + 1};${near}`}>
+            <Image src={picture.files[lang]} alt={of.shot} widths={[640, 1240, 1860, 2480]} sizes="(max-width: 800px) 210vw, (max-width: 1280px) calc(100vw - 32px), 1200px" />
+          </div>
+        ))
+      }
+    </fieldset>
+    <p class="provenance">{m.selfTest}</p>
+
+    <dl>
+      {
+        m.traffic.also.map(([name, text]) => (
+          <div>
+            <dt>{name}</dt>
+            <dd>{text}</dd>
+          </div>
+        ))
+      }
+    </dl>
+    <p class="all"><a href={pathIn(lang, '/docs/reference/network-window/')}>{m.docs}</a></p>
+  </div>
+</section>
+
+<style>
+  .traffic {
+    --focus: var(--by-you);
+    padding-block: var(--section);
+    background: var(--night);
+    color: var(--term-ink);
+  }
+  h2 {
+    margin-bottom: var(--s-6);
+    color: #fff;
+    font-size: clamp(2.125rem, 1.3rem + 3.3vw, 4rem);
+    line-height: 1;
+  }
+  fieldset {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--s-6);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  /* each is a mark on the line over the picture: the chosen one is the long way lit */
+  label {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: var(--s-2);
+    padding-block: var(--s-4) var(--s-5);
+    border-top: 4px solid var(--term-edge);
+    cursor: pointer;
+    transition: border-color var(--d-2) var(--ease);
+  }
+  label:hover {
+    border-color: var(--term-dim);
+  }
+  label:has(:checked) {
+    border-color: var(--by-you);
+  }
+  label:has(:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 4px;
+  }
+  input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  b {
+    color: #fff;
+    font: 800 var(--t-h3) / 1.2 var(--f-display);
+    letter-spacing: -0.01em;
+  }
+  label span {
+    font-size: 0.9375rem;
+    line-height: 1.55;
+  }
+  .shot {
+    grid-column: 1 / -1;
+    display: none;
+  }
+  .shot :global(img) {
+    width: 100%;
+    height: auto;
+  }
+  fieldset:has([value='0']:checked) [data-shot='0'],
+  fieldset:has([value='1']:checked) [data-shot='1'],
+  fieldset:has([value='2']:checked) [data-shot='2'] {
+    display: block;
+  }
+  .provenance {
+    margin-top: var(--s-4);
+    color: var(--term-dim);
+  }
+  /* the rest of it, in two columns of a name and what it does */
+  dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--s-8);
+    margin: var(--s-8) 0 0;
+  }
+  dl div {
+    display: grid;
+    grid-template-columns: 11rem minmax(0, 1fr);
+    gap: var(--s-1) var(--s-5);
+    padding-block: var(--s-4);
+    border-top: 1px solid var(--term-edge);
+  }
+  dt {
+    color: #fff;
+    font-weight: 700;
+  }
+  dd {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.55;
+  }
+  .all {
+    margin-top: var(--s-5);
+  }
+  .all a {
+    color: var(--term-call);
+  }
+  @media (max-width: 1100px) {
+    dl div {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  /* each picture then comes under its own words */
+  @media (max-width: 800px) {
+    fieldset,
+    dl {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    label,
+    .shot {
+      order: var(--nth);
+    }
+    .shot {
+      margin-bottom: var(--s-6);
+    }
+  }
+  @media (max-width: 640px) {
+    .shot {
+      aspect-ratio: var(--near);
+      overflow: hidden;
+      border-radius: var(--r-1);
+    }
+    .shot :global(img) {
+      width: 217%;
+      max-width: none;
+      translate: var(--nx) var(--ny);
+    }
+  }
+</style>

@@ -7,7 +7,7 @@ export const tr: MacWords = {
   description:
     'Her simulator, emulator ve telefon tek pencerede canlı, performansı ve ağı yanında; bir yapay zekâ ajanı kullanırken. Homebrew ya da .dmg ile kurulur.',
   heading: 'Her simulator ve telefon tek Mac penceresinde',
-  sub: 'Bir ajan cihazı kullanırken siz de dokunun. Uygulamanızın çalışırken ne kadar kaynak harcadığını ve yaptığı her isteği görün.',
+  sub: 'Bir ajan cihazı kullanırken siz de dokunun. Altındaki zaman çizgisi olan biteni tutar: her dokunuş, istek ve log satırı, yanında uygulamanın CPU’su ve belleği.',
   get: 'Edinin',
   brew: 'Ya da Homebrew ile:',
   dmg: 'Dosyayı açıp uygulamayı Applications’a sürükleyin.',
@@ -15,6 +15,33 @@ export const tr: MacWords = {
   needs: 'Apple silicon ve macOS 13.5 ya da üzeri gerekir. Node uygulamayla birlikte gelir.',
   clients:
     'Cihazlarınızı bir yapay zekâ uygulaması da kullansın isterseniz kenar çubuğunda Yapay Zekâ İstemcileri’ni açın, kullandığınızı ekleyin ve onu yeniden başlatın.',
+  line: {
+    name: 'Zaman çizgisi ve olaylarıyla bir cihaz, çizim',
+    past: 'Geçmiş ekran: {time}',
+    open: 'Şeritleri göster',
+    events: 'Olaylar',
+    chips: ['Hepsi', 'Sorunlar'],
+    lanes: ['Ajan', 'Siz', 'Ağ', 'Log', 'CPU', 'Bellek'],
+    none: 'yanıt yok',
+    source: 'Örnek veriyle bir çizim: istekler depomuzdaki örnek yakalamadan, gerisi uydurma.',
+  },
+  moment: {
+    title: 'Bir ana tıklayın, ekran o ana dönsün.',
+    rows: [
+      [
+        'Tıklama',
+        'Ekranın o anki hâlini görün',
+        'Cihaz geçmiş ekranını gösterir. Bir dokunuş ya da tuş onu canlıya döndürür.',
+      ],
+      [
+        '⌥⌘L',
+        'Çizgiyi şeritlere açın',
+        'Siz ve ajan, ağ, log’lar, CPU ve bellek alt alta. Bıraktığınız yükseklikte kalır.',
+      ],
+      ['← →', 'Olaydan olaya gidin', 'Shift’i basılı tutarsanız sorundan soruna.'],
+    ],
+    kept: 'Geçmiş ekranlar bellekte durur. Diske hiç yazılmaz, hiçbir ajana verilmez, pencereyi kapattığınızda da gider.',
+  },
   hub: 'Hub karanlık görünümünde: bir yapay zekâ istemcisi kaydırırken alışveriş örneğinin listesinde canlı bir iPhone 17 Pro simulator’ı, araç çubuğunda Yapay zekâ yönetiyor; Performans paneli görüntüyü saniyede 73 karede, CPU’yu %44’te, belleği 61 MB’ta okuyor.',
   hubSource: 'appdyno 1.7.0 ile, canlı bir simulator’da, 2026-12-27’de alındı.',
   tour: {
@@ -35,6 +62,37 @@ export const tr: MacWords = {
         'Uygulama ne yapıyor',
         'Kare hızı, CPU ve bellek anında. Ağ, log’lar ve uygulamanın verisi bir sekme ötede.',
       ],
+    ],
+  },
+  traffic: {
+    title: 'Trafiği okuyun, sonra değiştirin.',
+    ask: 'Ağ penceresinde neye bakacağınızı seçin',
+    also: [
+      [
+        'Koşullar',
+        'Adres, host, yol, yöntem, durum, tür, süre, boyut, bir başlık, gövde ya da bir JSON değeri. Hepsi birden ya da herhangi biri; bir adla saklanır.',
+      ],
+      [
+        'Yoğun saniyeler',
+        'Listenin üstündeki çizgi ne zaman kaç istek çıktığını gösterir, sorunlular kırmızıdır. Üstünde bir aralık çizin, liste ona uysun.',
+      ],
+      ['Kendi sütunlarınız', 'Her isteğin yanında bir başlık ya da bir JSON değeri.'],
+      ['Renk ve not', 'Sonra döneceğiniz istek için. Kaydettiğiniz HAR ikisini de saklar.'],
+      ['cURL’den yeni istek', 'Komutu yapıştırın, değiştirin, gönderin.'],
+      ['Kod olarak kopyalama', 'cURL, fetch, URLSession, Kotlin ya da Python.'],
+      [
+        'Okunur gövdeler',
+        'JSON ağaç olarak, XML ve HTML düzenli, kalan her şey bayt bayt. Bir değeri JSON yoluyla bulun.',
+      ],
+      [
+        'Çerezler ve token’lar',
+        'Değerlerin görünmesine izin verdiğiniz yerde çerezler tablo olarak, token parçalarıyla.',
+      ],
+      [
+        'Üst üste birkaç kez gönderme',
+        'Yanıtların nerede ayrıldığı ve her birinin ne kadar sürdüğü.',
+      ],
+      ['OpenAPI dosyası', 'Seçtiğiniz endpoint’lerden yazılır.'],
     ],
   },
   network: {

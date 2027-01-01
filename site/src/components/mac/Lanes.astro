@@ -1,0 +1,218 @@
+---
+import { span } from '../../capture.ts';
+import type { MacWords } from '../../i18n/mac/index.ts';
+import { CURVES, EVENTS, NOW, type Event } from './sample.ts';
+
+interface Props {
+  m: MacWords;
+}
+const { line } = Astro.props.m;
+const part = (t: number) => `${((t / span) * 100).toFixed(2)}%`;
+const KINDS = ['agent', 'you', 'asked', 'logged'] as const;
+const curve = (points: readonly number[]) => points.map((y, i) => `${((i / (points.length - 1)) * 100).toFixed(1)},${y}`).join(' ');
+/** The rows of the network's lane: each request in the first that is free as it goes out. */
+const free: number[] = [];
+const rowOf = ({ t, ms }: Event) => {
+  const found = free.findIndex((until) => until <= t);
+  const row = found < 0 ? free.length : found;
+  free[row] = t + Math.max(ms, 120);
+  return row;
+};
+---
+
+{/* The timeline at the drawn device's foot: one line with every event on it, which a checkbox opens into a lane for each kind. */}
+<div class="line">
+  <label class="open">
+    <input type="checkbox" />
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 12.5 5-5 5 5"></path></svg>
+    <span>{line.open}</span>
+    <kbd aria-hidden="true">⌥⌘L</kbd>
+  </label>
+  <div class="lanes" aria-hidden="true">
+    {
+      KINDS.map((kind, i) => (
+        <>
+          <span class="of" style={`--n:${i + 1}`}>
+            {line.lanes[i]}
+          </span>
+          <div class="lane" style={`--n:${i + 1}`} data-kind={kind}>
+            {EVENTS.filter((event) => event.kind === kind).map((event) => (
+              <i style={`--t:${part(event.t)};--d:${part(event.ms)};--row:${kind === 'asked' ? rowOf(event) : 1}`} data-bad={event.bad || undefined} />
+            ))}
+          </div>
+        </>
+      ))
+    }
+    {
+      [CURVES.cpu, CURVES.memory].map((points, i) => (
+        <>
+          <span class="of more" style={`--n:${i + 5}`}>
+            {line.lanes[i + 4]}
+          </span>
+          <div class="lane more" style={`--n:${i + 5}`}>
+            <svg viewBox="0 0 100 20" preserveAspectRatio="none">
+              <polyline points={`0,20 ${curve(points)} 100,20`} />
+            </svg>
+          </div>
+        </>
+      ))
+    }
+    <span class="now" style={`--now:${NOW / span}`}></span>
+  </div>
+</div>
+
+<style>
+  .line {
+    grid-column: 1 / -1;
+    position: relative;
+    display: grid;
+    gap: var(--s-2);
+    padding: var(--s-2) var(--s-4) var(--s-4);
+    border-top: 1px solid var(--term-edge);
+    background: var(--night);
+  }
+  .open {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    gap: var(--s-2);
+    min-height: 44px;
+    padding-inline: var(--s-2) var(--s-3);
+    border-radius: var(--r-1);
+    color: #fff;
+    font-size: var(--t-small);
+    font-weight: 600;
+  }
+  .open:hover {
+    background: var(--term-raised);
+  }
+  .open svg {
+    width: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: rotate var(--d-2) var(--ease);
+  }
+  .open:has(:checked) svg {
+    rotate: 180deg;
+  }
+  kbd {
+    color: var(--term-dim);
+    font: 500 var(--t-micro) / 1 var(--f-ui);
+    letter-spacing: 0.1em;
+  }
+  /* one line that holds every lane, each then on a row of its own */
+  .lanes {
+    --of: 0px;
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--of) minmax(0, 1fr);
+    grid-auto-rows: 26px;
+    row-gap: 3px;
+    margin-inline: var(--s-2);
+    font-size: var(--t-micro);
+  }
+  .of {
+    grid-area: var(--n) / 1;
+    display: none;
+    align-items: center;
+    color: var(--term-dim);
+  }
+  .lane {
+    grid-area: 1 / 2;
+    position: relative;
+    border-radius: 5px;
+  }
+  .lane:first-of-type {
+    background: #262c5c;
+  }
+  .lane.more {
+    display: none;
+  }
+  /* in the one line each event is a mark where it began; in its lane it is as long as it took */
+  .lane i {
+    position: absolute;
+    top: 6px;
+    left: min(var(--t), 100% - 6px);
+    width: 6px;
+    height: 14px;
+    border-radius: 2px;
+    background: var(--mark);
+  }
+  .lane i[data-bad] {
+    z-index: 1;
+  }
+  .line:has(.open :checked) .lane i {
+    top: calc(3px + 7px * var(--row));
+    width: max(6px, var(--d));
+    height: 6px;
+  }
+  .lane svg {
+    width: 100%;
+    height: 100%;
+    fill: color-mix(in srgb, var(--by-agent) 26%, transparent);
+    stroke: var(--by-agent);
+    stroke-width: 1.5px;
+  }
+  .lane svg polyline {
+    vector-effect: non-scaling-stroke;
+  }
+  .now {
+    position: absolute;
+    inset-block: -4px;
+    left: calc(var(--of) + (100% - var(--of)) * var(--now));
+    width: 2px;
+    background: #fff;
+  }
+  .now::before {
+    content: '';
+    position: absolute;
+    top: -5px;
+    left: -6px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #fff;
+  }
+  .line:has(.open :checked) .lanes {
+    --of: 76px;
+  }
+  .line:has(.open :checked) .lane {
+    grid-area: var(--n) / 2;
+    background: #262c5c;
+  }
+  .line:has(.open :checked) .lane.more {
+    display: block;
+    animation: opens var(--d-3) var(--ease);
+  }
+  .line:has(.open :checked) .of {
+    display: flex;
+  }
+  @keyframes opens {
+    from {
+      opacity: 0;
+    }
+  }
+  label {
+    position: relative;
+    cursor: pointer;
+  }
+  input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .open:has(:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+  }
+  @media (max-width: 900px) {
+    .line:has(.open :checked) .lanes {
+      --of: 62px;
+    }
+  }
+</style>

@@ -1,0 +1,203 @@
+---
+import { Image } from 'astro:assets';
+import type { MacWords } from '../../i18n/mac/index.ts';
+import type { Lang } from '../../site.ts';
+import { RECORDINGS } from './pictures.ts';
+
+interface Props {
+  lang: Lang;
+  m: MacWords;
+}
+const { lang, m } = Astro.props;
+const { files, parts } = RECORDINGS.hub;
+// where each part of the window stands, for the light the tour puts on it
+const places = parts.map(([x, y, w, h], i) => `--x${i + 1}:${x};--y${i + 1}:${y};--w${i + 1}:${w};--h${i + 1}:${h}`).join(';');
+---
+
+{/* The parts of the window by name, each opening on what it is, and the window with a light on the one chosen: radio buttons, so it needs no script. */}
+<section class="tour" aria-labelledby="tour">
+  <div class="wrap">
+    <h2 id="tour">{m.tour.title}</h2>
+    <div class="both" style={places}>
+      <fieldset>
+        <legend class="said">{m.tour.ask}</legend>
+        {
+          [m.tour.whole, ...m.tour.parts].map(([name, text], i) => (
+            <div>
+              <label>
+                <input type="radio" name="part" value={i} checked={i === 0} aria-describedby={`part-${i}`} />
+                {name}
+              </label>
+              <p id={`part-${i}`}>{text}</p>
+            </div>
+          ))
+        }
+      </fieldset>
+      <figure>
+        <div class="frame">
+          <div class="zoom">
+            <Image src={files[lang]} alt={m.hub} widths={[828, 1240]} sizes="(max-width: 640px) 180vw, (max-width: 1000px) calc(100vw - 32px), 860px" />
+            <span class="light" aria-hidden="true"></span>
+          </div>
+        </div>
+        <figcaption class="provenance">{m.hubSource}</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<style>
+  .tour {
+    padding-block: var(--section);
+    background: var(--sunken);
+  }
+  h2 {
+    margin-bottom: var(--s-6);
+  }
+  /* --x to --h are where the chosen part stands, in hundredths of the window; --z is how near a visitor stands to it */
+  .both {
+    --z: 1;
+    --cx: calc((var(--x) + var(--w) / 2) * 1%);
+    --cy: calc((var(--y) + var(--h) / 2) * 1%);
+    display: grid;
+    grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+    gap: var(--s-5) var(--s-7);
+    align-items: start;
+  }
+  .both:has(input[value='1']:checked) {
+    --x: var(--x1);
+    --y: var(--y1);
+    --w: var(--w1);
+    --h: var(--h1);
+  }
+  .both:has(input[value='2']:checked) {
+    --x: var(--x2);
+    --y: var(--y2);
+    --w: var(--w2);
+    --h: var(--h2);
+  }
+  .both:has(input[value='3']:checked) {
+    --x: var(--x3);
+    --y: var(--y3);
+    --w: var(--w3);
+    --h: var(--h3);
+  }
+  .both:has(input[value='4']:checked) {
+    --x: var(--x4);
+    --y: var(--y4);
+    --w: var(--w4);
+    --h: var(--h4);
+  }
+  fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  fieldset div {
+    border-top: 1px solid var(--line-strong);
+  }
+  fieldset div:last-child {
+    border-bottom: 1px solid var(--line-strong);
+  }
+  label {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 52px;
+    color: var(--ink-2);
+    font: 800 var(--t-h3) / 1.2 var(--f-display);
+    letter-spacing: -0.01em;
+    cursor: pointer;
+  }
+  label:hover,
+  label:has(:checked) {
+    color: var(--ink);
+  }
+  label:has(:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  /* the label is the button: the radio in it is there for the keys and a screen reader */
+  input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  fieldset p {
+    display: none;
+    padding-bottom: var(--s-4);
+    color: var(--ink-2);
+  }
+  label:has(:checked) + p {
+    display: block;
+  }
+  figure {
+    margin: 0;
+  }
+  figcaption {
+    margin-top: var(--s-3);
+  }
+  .frame {
+    overflow: hidden;
+    border-radius: clamp(8px, 1.9vw, 24px);
+    box-shadow: 0 36px 60px -34px rgb(10 12 30 / 75%);
+  }
+  .zoom {
+    position: relative;
+    transform-origin: 0 0;
+    transition: transform var(--d-3) var(--ease);
+  }
+  .zoom :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .light {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0;
+    height: 0;
+    border-radius: 14px;
+    opacity: 0;
+    box-shadow:
+      inset 0 0 0 2px #ffcc3f,
+      0 0 0 2000px rgb(8 10 28 / 68%);
+    transition:
+      left var(--d-3) var(--ease),
+      top var(--d-3) var(--ease),
+      width var(--d-3) var(--ease),
+      height var(--d-3) var(--ease),
+      opacity var(--d-2) var(--ease);
+  }
+  .both:not(:has(input[value='0']:checked)) .light {
+    left: calc(var(--x) * 1%);
+    top: calc(var(--y) * 1%);
+    width: calc(var(--w) * 1%);
+    height: calc(var(--h) * 1%);
+    opacity: 1;
+  }
+  @media (max-width: 1000px) {
+    .both {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    figure {
+      order: -1;
+    }
+  }
+  /* on a phone the window is too small to read, so the chosen part comes near */
+  @media (max-width: 640px) {
+    .both:not(:has(input[value='0']:checked)) {
+      --z: 2;
+    }
+    .both:not(:has(input[value='0']:checked)) .zoom {
+      transform: translate(
+          clamp(100% * (1 - var(--z)), 50% - var(--cx) * var(--z), 0%),
+          clamp(100% * (1 - var(--z)), 50% - var(--cy) * var(--z), 0%)
+        )
+        scale(var(--z));
+    }
+  }
+</style>

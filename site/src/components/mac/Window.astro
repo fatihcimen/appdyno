@@ -1,0 +1,318 @@
+---
+import type { MacWords } from '../../i18n/mac/index.ts';
+import type { HomeWords } from '../../i18n/home/index.ts';
+import { clockOf } from '../clock/run.ts';
+import { msIn } from '../shop/price.ts';
+import Lanes from './Lanes.astro';
+import { EVENTS, NOW, type Event } from './sample.ts';
+
+interface Props {
+  lang: string;
+  m: MacWords;
+  /** The clock's words on the home page, for what a step is called. */
+  clock: HomeWords['clock'];
+}
+const { lang, m, clock } = Astro.props;
+const { line } = m;
+const nameOf = ({ kind, name }: Event) =>
+  kind === 'agent' || kind === 'you' ? `${clock.who[kind]}: ${clock.tapped.replace('{name}', name)}` : name;
+/** The one the moment is on: what failed as the answer came. */
+const here = EVENTS.findLastIndex((event) => event.t <= NOW);
+---
+
+{/* A device with its timeline and its events, drawn: the line opens into lanes by a checkbox and the list narrows by radio buttons, so it needs no script. */}
+<div class="window" role="group" aria-label={line.name}>
+  <div class="device">
+    <p class="name"><b>iPhone 17 Pro</b> <span>iOS 27.2</span> <span class="past">{line.past.replace('{time}', clockOf(NOW))}</span></p>
+    <div class="phone" lang="en" aria-hidden="true">
+      <span class="island"></span>
+      <p class="title">Checkout</p>
+      <p class="card"><span>Coffee beans</span><span>$14.50</span></p>
+      <p class="alert"><b>Payment failed</b><span>Your card was not charged.</span><i>Try Again</i></p>
+    </div>
+  </div>
+
+  <div class="events">
+    <fieldset>
+      <legend>{line.events}</legend>
+      <span class="chips">
+        {
+          line.chips.map((name, i) => (
+            <label>
+              <input type="radio" name="events" value={i} checked={i === 0} />
+              <span>{name}</span>
+            </label>
+          ))
+        }
+      </span>
+    </fieldset>
+    {/* laid from its foot, so it opens where the moment is */}
+    <div class="list" role="region" tabindex="0" aria-label={line.events}><ol>
+      {
+        EVENTS.map((event, i) => (
+          <li data-kind={event.kind} data-bad={event.bad || undefined} data-here={i === here || undefined}>
+            <time>{clockOf(event.t)}</time>
+            <span class="what">{nameOf(event)}</span>
+            {event.kind === 'asked' && <span class="came">{event.came ? `${event.came} · ${msIn(event.ms, lang)}` : line.none}</span>}
+          </li>
+        ))
+      }
+    </ol></div>
+  </div>
+
+  <Lanes m={m} />
+</div>
+
+<style>
+  .window {
+    --focus: var(--by-you);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 27rem);
+    overflow: hidden;
+    border: 1px solid var(--term-edge);
+    border-radius: 20px;
+    background: var(--term);
+    color: var(--term-ink);
+    box-shadow: 0 40px 70px -36px rgb(10 12 30 / 80%);
+  }
+  .device {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    justify-items: center;
+    gap: var(--s-4);
+    overflow: hidden;
+    height: 430px;
+  }
+  .name {
+    width: 100%;
+    padding: var(--s-4) var(--s-5) 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--s-1) var(--s-3);
+    font-size: var(--t-small);
+    color: var(--term-dim);
+  }
+  .name b {
+    color: #fff;
+    font-size: var(--t-body);
+  }
+  .past {
+    margin-left: auto;
+    color: var(--by-you);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  /* the screen as it was: its foot runs on behind the line */
+  .phone {
+    position: relative;
+    display: grid;
+    grid-template-rows: auto auto 1fr;
+    gap: var(--s-3);
+    width: 264px;
+    height: 500px;
+    padding: 46px 14px 0;
+    border: 9px solid #05060d;
+    border-radius: 44px;
+    outline: 2px solid var(--by-you);
+    background: linear-gradient(rgb(20 22 40 / 28%) 0 0), var(--app);
+    color: var(--app-ink);
+  }
+  .island {
+    position: absolute;
+    top: 9px;
+    left: 50%;
+    width: 74px;
+    height: 21px;
+    border-radius: 11px;
+    background: #05060d;
+    translate: -50% 0;
+  }
+  .title {
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+  .card {
+    display: flex;
+    justify-content: space-between;
+    align-self: start;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgb(255 255 255 / 55%);
+    font-size: var(--t-small);
+  }
+  .alert {
+    display: grid;
+    align-self: start;
+    justify-items: center;
+    gap: 4px;
+    margin: 28px 14px 0;
+    padding-top: 16px;
+    border-radius: 14px;
+    background: var(--app-card);
+    font-size: var(--t-small);
+    text-align: center;
+  }
+  .alert i {
+    width: 100%;
+    margin-top: 10px;
+    padding-block: 10px;
+    border-top: 1px solid var(--app-line);
+    color: var(--app-tint);
+    font-style: normal;
+    font-weight: 600;
+  }
+
+  .events {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-width: 0;
+    height: 430px;
+    border-left: 1px solid var(--term-line);
+  }
+  fieldset {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-width: 0;
+    margin: 0;
+    padding: var(--s-3) var(--s-4);
+    border: 0;
+    border-bottom: 1px solid var(--term-line);
+  }
+  legend {
+    float: left;
+    padding: 0;
+    color: #fff;
+    font-weight: 700;
+  }
+  .chips {
+    display: flex;
+    gap: var(--s-1);
+  }
+  label {
+    position: relative;
+    cursor: pointer;
+  }
+  input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .chips label span {
+    display: grid;
+    align-items: center;
+    min-height: 32px;
+    padding-inline: var(--s-3);
+    border-radius: var(--r-1);
+    font-size: var(--t-small);
+  }
+  .chips label:hover span {
+    background: var(--term-raised);
+  }
+  .chips input:checked + span {
+    background: var(--term-raised);
+    color: #fff;
+    font-weight: 700;
+  }
+  .chips input:focus-visible + span {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+  }
+  .list {
+    display: flex;
+    flex-direction: column-reverse;
+    overflow-y: auto;
+  }
+  .list:focus-visible {
+    outline-offset: -3px;
+  }
+  ol {
+    margin: 0 0 auto;
+    padding: var(--s-2) 0;
+    list-style: none;
+    font: 400 var(--t-micro) / 1.35 var(--f-mono);
+  }
+  li {
+    display: grid;
+    grid-template-columns: auto 8px minmax(0, 1fr) auto;
+    gap: var(--s-3);
+    align-items: center;
+    padding: 6px var(--s-4);
+  }
+  li::before {
+    content: '';
+    grid-column: 2;
+    grid-row: 1;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    background: var(--mark);
+  }
+  time {
+    grid-column: 1;
+    grid-row: 1;
+    color: var(--term-dim);
+  }
+  .what {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .came {
+    color: var(--term-dim);
+  }
+  li[data-bad],
+  li[data-bad] .came {
+    color: var(--broke);
+  }
+  li[data-here] {
+    background: var(--term-raised);
+    box-shadow: inset 2px 0 0 var(--by-you);
+  }
+  .window:has(.chips [value='1']:checked) li:not([data-bad]) {
+    display: none;
+  }
+  .window:has(.chips [value='1']:checked) :global(.lane i:not([data-bad])) {
+    opacity: 0.25;
+  }
+
+  .window :global([data-kind='agent']) {
+    --mark: var(--by-agent);
+  }
+  .window :global([data-kind='you']) {
+    --mark: var(--by-you);
+  }
+  .window :global([data-kind='asked']) {
+    --mark: var(--asked);
+  }
+  .window :global([data-kind='logged']) {
+    --mark: var(--logged);
+  }
+  .window :global([data-bad]) {
+    --mark: var(--broke);
+  }
+
+  @media (max-width: 900px) {
+    .window {
+      grid-template-columns: minmax(0, 1fr);
+      border-radius: var(--r-3);
+    }
+    .device {
+      height: 388px;
+    }
+    .phone {
+      width: 244px;
+    }
+    .events {
+      order: 1;
+    }
+    .events {
+      height: 300px;
+      border: 0;
+      border-top: 1px solid var(--term-line);
+    }
+  }
+</style>
