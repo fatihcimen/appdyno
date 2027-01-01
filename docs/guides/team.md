@@ -27,7 +27,7 @@ It ends with the `git add` line for the files it wrote: run that line, and commi
 
 Claude Desktop, Zed, Antigravity, Devin Desktop and Cline are left to each person: [`npx -y appdyno install`](clients.md#add-appdyno-to-your-client).
 
-- **To move everyone to a newer version,** run the same command with it, and commit. Flags and variables your team set in the entry stay.
+- **To move everyone to a newer version,** run the same command with it, and commit. Flags and variables your team set in the entry stay. An entry that runs another copy or a server elsewhere is left as it is, and the command says what to change.
 - **To take it out,** add `--remove`.
 - **Someone who has appdyno for themselves too** keeps both. Claude Code uses the project's entry. VS Code starts both servers and lists each tool once.
 

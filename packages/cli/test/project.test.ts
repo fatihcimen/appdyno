@@ -112,6 +112,62 @@ describe('install --project', () => {
     expect((await run()).out).toContain('already right in .mcp.json');
   });
 
+  it('keeps the limits of an entry that runs the command itself, and runs the version by npx in its place', async () => {
+    const limits = ['--locked', '--allow-apps', 'com.example.shop'];
+    const own = { command: 'appdyno', args: ['mcp', ...limits], env: { APPDYNO_POOL: 'ci' } };
+    const { run, entry } = repository({
+      '.mcp.json': JSON.stringify({ mcpServers: { appdyno: own } }),
+    });
+    const { code, out } = await run();
+    expect(code).toBe(0);
+    expect(out).toContain('its entry replaced in .mcp.json');
+    expect(entry(must(BOTH[0], 'the first'))).toEqual({
+      ...own,
+      command: 'npx',
+      args: ['-y', 'appdyno@1.8.0', 'mcp', ...limits],
+    });
+  });
+
+  it('does so in the shape of each client, one that lists the command and its words together too', async () => {
+    const together = SHARED.filter((c) =>
+      Array.isArray(c.entry({ command: 'x', args: [] }).command),
+    );
+    expect(together).toHaveLength(1);
+    const client = must(together[0], 'the one that does');
+    for (const was of [['appdyno'], ['npx', '-y', 'appdyno@1.7.1']]) {
+      const own = {
+        ...client.entry({ command: 'x', args: [] }),
+        command: [...was, 'mcp', '--locked'],
+      };
+      const text = EDIT[client.format].write('{}', client.key, SERVER, own);
+      const { run, entry } = repository({ [fileOf(client)]: text });
+      expect((await run()).code).toBe(0);
+      expect(entry(client)).toEqual({
+        ...own,
+        command: ['npx', '-y', 'appdyno@1.8.0', 'mcp', '--locked'],
+      });
+    }
+  });
+
+  it.each([
+    [
+      'a copy in the repository',
+      { command: 'node', args: ['node_modules/appdyno/dist/appdyno.js', 'mcp', '--locked'] },
+    ],
+    ['a server elsewhere', { type: 'http', url: 'https://mac.example.com/mcp' }],
+  ])('leaves an entry of %s as the team wrote it, and says what to change', async (_, own) => {
+    const before = JSON.stringify({ mcpServers: { appdyno: own } });
+    const { root, run } = repository({ '.mcp.json': before });
+    const { code, out, err } = await run();
+    expect(code).toBe(1);
+    expect(readFileSync(join(root, '.mcp.json'), 'utf8')).toBe(before);
+    expect(err).toContain('.mcp.json is left as it is');
+    expect(err).toContain('npx -y appdyno@1.8.0 mcp');
+    expect(out).not.toContain('Commit that');
+    // it is this server's all the same, for one who wants it out
+    expect((await run({ remove: true })).out).toContain('removed from .mcp.json');
+  });
+
   it('takes the entry out again, and begins no file to do it', async () => {
     const { root, run } = repository();
     await run();

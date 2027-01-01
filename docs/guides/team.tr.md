@@ -27,7 +27,7 @@ Sonunda, yazdığı dosyalar için `git add` satırını verir: o satırı çal�
 
 Claude Desktop, Zed, Antigravity, Devin Desktop ve Cline herkesin kendisine kalır: [`npx -y appdyno install`](clients.tr.md#appdynoyu-istemcinize-eklemek).
 
-- **Herkesi yeni bir sürüme geçirmek için** aynı komutu o sürümle çalıştırıp commit edin. Ekibinizin girdiye yazdığı seçenekler ve değişkenler kalır.
+- **Herkesi yeni bir sürüme geçirmek için** aynı komutu o sürümle çalıştırıp commit edin. Ekibinizin girdiye yazdığı seçenekler ve değişkenler kalır. Başka bir kopyayı ya da başka yerdeki bir sunucuyu çalıştıran girdi olduğu gibi kalır, komut neyi değiştireceğinizi söyler.
 - **Çıkarmak için** `--remove` ekleyin.
 - **appdyno'yu kendisi için de eklemiş olan** ikisini de tutar. Claude Code projenin girdisini kullanır. VS Code iki sunucuyu da başlatır ve her aracı bir kez listeler.
 

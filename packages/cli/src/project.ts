@@ -33,14 +33,23 @@ function projectRoot(cwd: string, home: string) {
   return { root: cwd, git: false };
 }
 
-/** An entry with its version moved on, and all a team set in it kept; none where it runs something else. */
-function moved(have: unknown, version: string) {
-  const ours = (x: unknown) => typeof x === 'string' && /^appdyno(@.+)?$/.test(x);
+/**
+ * An entry with its version moved on, and all a team set in it kept: its flags are what holds an agent back for all of
+ * them. One that runs the command itself runs the package in its place. None where it runs something else, as a copy
+ * in the repository or a server elsewhere.
+ */
+function moved(have: unknown, server: Stdio) {
   const entry = (have ?? {}) as Record<string, unknown>;
-  const key = ['args', 'command'].find((k) => Array.isArray(entry[k]) && entry[k].some(ours));
-  if (!key) return undefined;
-  const words = entry[key] as unknown[];
-  return { ...entry, [key]: words.map((w) => (ours(w) ? `${SERVER}@${version}` : w)) };
+  const [first, ...rest] = [entry.command, entry.args ?? []].flat();
+  const ours = (x: unknown) => typeof x === 'string' && /^appdyno(@.+)?$/.test(x);
+  const npm = server.args.slice(0, server.args.findIndex(ours) + 1);
+  const words = ours(first)
+    ? [server.command, ...npm, ...rest]
+    : rest.some(ours) && [first, ...rest.map((w) => (ours(w) ? npm.at(-1) : w))];
+  if (!words) return undefined;
+  return Array.isArray(entry.command)
+    ? { ...entry, command: words }
+    : { ...entry, command: words[0], args: words.slice(1) };
 }
 
 /** Each file, as one client whose entry holds what all that read it need. */
@@ -74,8 +83,10 @@ function planOf(client: Shared, o: ProjectOptions): Outcome {
   if (o.remove) return outcomeFor(client, file, { remove: true });
   const plan = outcomeFor(client, file, { server });
   if (plan.did !== 'replaced') return plan;
-  const back = moved(EDIT[format].read(textOf(file), key, SERVER), o.version);
-  if (!back) return plan;
+  const back = moved(EDIT[format].read(textOf(file), key, SERVER), server);
+  const line = [server.command, ...server.args].join(' ');
+  const why = `its ${SERVER} entry is your own, and runs something else. To move it to this version by hand, have it run ${line}, with the flags it has now`;
+  if (!back) return { ...plan, did: 'refused', after: plan.before, why };
   if (isDeepStrictEqual(back, plan.had)) return { ...plan, did: 'right', after: plan.before };
   return outcomeFor(client, file, { back });
 }
