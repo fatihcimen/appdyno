@@ -1,6 +1,13 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { loadavg, tmpdir } from 'node:os';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { homedir, loadavg, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
@@ -14,6 +21,7 @@ import {
   type ViewerMessage,
   type ViewerOrder,
 } from '../packages/core/src/index.js';
+import { Adb, androidProvider } from '../packages/driver-android/src/index.js';
 import { simulatorProvider } from '../packages/driver-apple/src/index.js';
 import { DEFAULT_POLICY, ServerContext } from '../packages/ops/src/index.js';
 import { runHub, runMirrors } from '../packages/hub/src/index.js';
@@ -27,18 +35,22 @@ import { untilWithin } from './until.js';
  * Mac's load as it was taken beside it; one taken over a load of 8 is taken again. APPDYNO_PICTURES_PART names what is
  * taken, comma between: `hub` (the shop's checkout crashed under an AI client, and the window shows the screen as it was
  * at the tap that did it, over the timeline's lanes), `checkout` (the frames of the same checkout, and its calls with
- * their times) and `windows` (the window in its light look with the fixture's push on the home screen, then in its dark
+ * their times), `app` (the same film of a real app on an emulator of ours, APPDYNO_PICTURES_EMULATOR, with its debug
+ * build installed anew) and `windows` (the window in its light look with the fixture's push on the home screen, then in its dark
  * look with the push filled in its Send panel).
  * APPDYNO_HUB_LANGUAGE says the language. scripts/readme-pictures.mjs runs it and cuts what it takes.
  */
 const folder = process.env.APPDYNO_PICTURES ?? '';
 const udid = process.env.APPDYNO_PICTURES_SIM ?? '';
 const parts = new Set((process.env.APPDYNO_PICTURES_PART ?? '').split(','));
+/** What the hub shows: our simulator, or our emulator for the film of a real app. */
+const shown = parts.has('app') ? (process.env.APPDYNO_PICTURES_EMULATOR ?? '') : udid;
 const language = process.env.APPDYNO_HUB_LANGUAGE ?? 'en';
 const languageArgs = language === 'en' ? [] : ['-AppleLanguages', `(${language})`];
 const main = join(import.meta.dirname, '../packages/appdyno/dist/main.js');
 const FIXTURE = 'dev.appdyno.fixture';
 const SHOP = 'dev.appdyno.shop';
+const WIKIPEDIA = 'org.wikipedia';
 /** The 1-minute load a picture may be taken under: over it, the Mac's work shows in the readings. */
 const LOAD = 8;
 /** The load the hub's checkout begins under: a calm Mac, whose own work is not in the timeline's readings. */
@@ -64,6 +76,18 @@ async function underLoad(limit = LOAD, ms = 10 * 60_000) {
   return loadavg()[0] ?? 0;
 }
 
+/** A window opened this soon after a crash has it on its timeline. */
+const CRASH_MS = 5 * 60_000 + 5_000;
+
+/** Waits until the shop's last crash, of the run before this one, is too old for a window that opens now to show it. */
+async function pastCrashes() {
+  const reports = join(homedir(), 'Library/Logs/DiagnosticReports');
+  const last = readdirSync(reports)
+    .filter((f) => /^Shop-.*\.ips$/.test(f))
+    .map((f) => statSync(join(reports, f)).mtimeMs);
+  await quiet(Math.max(0, ...last.map((at) => at + CRASH_MS - Date.now())));
+}
+
 type Called = {
   name: string;
   args: Record<string, unknown>;
@@ -73,13 +97,13 @@ type Called = {
   text: string;
 };
 
-/** An MCP client that gives no name, through a server of its own on our simulator alone, keeping state in `state`. */
-async function agentIn(state: string) {
+/** An MCP client that gives no name, through a server of its own on our device alone, keeping state in `state`. */
+async function agentIn(state: string, serial = udid) {
   const client = new Client({ name: '', version: '1' });
   await client.connect(
     new StdioClientTransport({
       command: process.execPath,
-      args: [main, 'mcp', '--device', udid, '--allow-devices', `^${udid}$`],
+      args: [main, 'mcp', '--device', serial, '--allow-devices', `^${serial}$`],
       env: { ...(process.env as Record<string, string>), APPDYNO_STATE_DIR: state },
     }),
   );
@@ -96,6 +120,38 @@ async function agentIn(state: string) {
   return { client, call, calls };
 }
 type Agent = Awaited<ReturnType<typeof agentIn>>;
+
+/** An agent's steps that must come through, each followed by a moment to see it. */
+function stepsOf(agent: Agent) {
+  const go = async (name: string, args: Record<string, unknown> = {}) => {
+    const said = await agent.call(name, args);
+    expect(said.error, `${name}: ${said.text}`).toBe(false);
+    await quiet(1_200);
+  };
+  return { go, tap: (selector: Record<string, unknown>) => go('tap_screen', { selector }) };
+}
+
+/**
+ * What a fresh install of the real app shows once, gone through by a client of its own before the hub opens, whose
+ * steps and log are not the film's: its first pages, the offer of its widget, and an article's first tip.
+ */
+async function pastFirstPages() {
+  const agent = await agentIn(mkdtempSync(join(tmpdir(), 'appdyno-readme-first-')), shown);
+  const { go, tap } = stepsOf(agent);
+  await go('launch_app', { app: WIKIPEDIA, restart: true });
+  for (let page = 0; page < 3; page++) await tap({ text: 'Forward' });
+  await tap({ text: 'Skip' });
+  await tap({ id: 'nav_tab_search' });
+  await agent.call('tap_screen', { selector: { text: 'Close' } });
+  await tap({ id: 'search_text_view' });
+  await go('type_text', { text: 'Ankara', selector: { id: 'search_src_text' } });
+  await tap({ id: 'search_list0' });
+  // around the new year the first article comes under the app's look back on the old one
+  await agent.call('tap_screen', { selector: { text: 'Close' } });
+  await tap({ text: 'Got it' });
+  await agent.client.close();
+  execFileSync('adb', ['-s', shown, 'logcat', '-c']);
+}
 
 /** A viewer that keeps what it was told and what it said, for a test to wait on. */
 function viewer(args: string[], binary: string) {
@@ -142,7 +198,7 @@ async function picture(
   }
 }
 
-describe.runIf(folder && udid && (parts.has('hub') || parts.has('checkout')))(
+describe.runIf(folder && shown && ['hub', 'checkout', 'app'].some((part) => parts.has(part)))(
   'the hub at work, as the README shows it',
   () => {
     let v: Viewer;
@@ -153,7 +209,7 @@ describe.runIf(folder && udid && (parts.has('hub') || parts.has('checkout')))(
     /** The Inspector on the stage, by the tab a person clicks. */
     const tab = async (clickOn: string) => {
       const from = v.told.length;
-      poke({ stage: udid, clickOn });
+      poke({ stage: shown, clickOn });
       await until(`a click on ${clickOn}`, () =>
         v.told.slice(from).some((m) => m.op === 'clicked'),
       );
@@ -162,7 +218,7 @@ describe.runIf(folder && udid && (parts.has('hub') || parts.has('checkout')))(
     /** The timeline after an act on it, or as it stands. */
     const line = async (act = 'read') => {
       const from = v.told.length;
-      poke({ stage: udid, timeline: act });
+      poke({ stage: shown, timeline: act });
       const said = () =>
         v.told.slice(from).flatMap((m) => (m.op === 'clicked' && m.line ? [m.line] : []))[0];
       await until(`the timeline's ${act}`, () => said() !== undefined);
@@ -189,12 +245,15 @@ describe.runIf(folder && udid && (parts.has('hub') || parts.has('checkout')))(
 
     beforeAll(async () => {
       mkdirSync(folder, { recursive: true });
+      if (parts.has('app')) await pastFirstPages();
+      else await pastCrashes();
       // the hub and the client share a state folder of their own: the client's calls are what the hub shows it doing
       const state = mkdtempSync(join(tmpdir(), 'appdyno-readme-hub-'));
       process.env.APPDYNO_STATE_DIR = state;
-      // the list names our simulator alone, and nothing of any other device on this Mac
-      const policy = { ...DEFAULT_POLICY, devices: new RegExp(`^${udid}$`) };
-      ctx = new ServerContext(policy, [simulatorProvider()], {});
+      // the list names our device alone, and nothing of any other on this Mac
+      const policy = { ...DEFAULT_POLICY, devices: new RegExp(`^${shown}$`) };
+      const provider = parts.has('app') ? androidProvider(new Adb()) : simulatorProvider();
+      ctx = new ServerContext(policy, [provider], {});
       const binary = await viewerTestBinary();
       done = runHub(ctx, {
         focus: false,
@@ -205,15 +264,15 @@ describe.runIf(folder && udid && (parts.has('hub') || parts.has('checkout')))(
           return v.link;
         },
       });
-      agent = await agentIn(state);
+      agent = await agentIn(state, shown);
       await until(
         'the list',
         () => (v as Viewer | undefined)?.sent.some((m) => Array.isArray(m.devices)) === true,
       );
-      poke({ id: udid });
+      poke({ id: shown });
       await until('the device live', () => v.told.some((m) => m.op === 'first'), LIVE_MS);
       await tab('tabEvents');
-    }, FIRST_MS);
+    }, FIRST_MS + CRASH_MS);
 
     afterAll(async () => {
       // oxlint-disable-next-line typescript/no-unnecessary-condition -- unset where beforeAll failed
@@ -250,43 +309,69 @@ describe.runIf(folder && udid && (parts.has('hub') || parts.has('checkout')))(
       FIRST_MS + 40 * 60_000,
     );
 
+    /** The hub filmed into `name` while `act` goes on, each call with its time, from a moment before to one after. */
+    const filmed = async (name: string, act: () => Promise<void>) => {
+      const film = join(folder, name);
+      mkdirSync(film, { recursive: true });
+      await underLoad();
+      agent.calls.length = 0;
+      const frames: { file: string; at: number }[] = [];
+      const filming = new AbortController();
+      const camera = (async () => {
+        for (let n = 0; !filming.signal.aborted; n++) {
+          const at = Date.now();
+          const file = join(film, `f${String(n).padStart(5, '0')}.png`);
+          const from = v.told.length;
+          v.link.send({ op: 'snapshot', file });
+          await until('a frame', () => v.told.slice(from).some((m) => m.op === 'snapped'));
+          frames.push({ file, at });
+          await quiet(1000 / FPS - (Date.now() - at));
+        }
+      })();
+      const started = Date.now();
+      const loads = [loadavg()[0] ?? 0];
+      await quiet(2_000);
+      await act();
+      await quiet(6_000);
+      filming.abort();
+      await camera;
+      loads.push(loadavg()[0] ?? 0);
+      const run = { started, ended: Date.now(), loads, frames, calls: agent.calls };
+      writeFileSync(join(film, 'run.json'), JSON.stringify(run, null, 1));
+      // the load the film was made under, the first and the last: over LOAD, it is made again
+      expect(Math.max(...loads)).toBeLessThanOrEqual(LOAD);
+    };
+
     it.runIf(parts.has('checkout'))(
       "is filmed as the client takes the shop's checkout to its crash, each call with its time",
       async () => {
-        const film = join(folder, 'checkout');
-        mkdirSync(film, { recursive: true });
         // a known start, before the film begins: the shop anew, its cart empty
         await agent.call('launch_app', { app: SHOP, restart: true });
         await quiet(4_000);
-        await underLoad();
-        agent.calls.length = 0;
-        const frames: { file: string; at: number }[] = [];
-        const filming = new AbortController();
-        const camera = (async () => {
-          for (let n = 0; !filming.signal.aborted; n++) {
-            const at = Date.now();
-            const file = join(film, `f${String(n).padStart(5, '0')}.png`);
-            const from = v.told.length;
-            v.link.send({ op: 'snapshot', file });
-            await until('a frame', () => v.told.slice(from).some((m) => m.op === 'snapped'));
-            frames.push({ file, at });
-            await quiet(1000 / FPS - (Date.now() - at));
-          }
-        })();
-        const started = Date.now();
-        const loads = [loadavg()[0] ?? 0];
-        await quiet(2_000);
-        await checkout();
-        await quiet(6_000);
-        filming.abort();
-        await camera;
-        loads.push(loadavg()[0] ?? 0);
-        const run = { started, ended: Date.now(), loads, frames, calls: agent.calls };
-        writeFileSync(join(film, 'run.json'), JSON.stringify(run, null, 1));
-        // the load the film was made under, the first and the last: over LOAD, it is made again
-        expect(Math.max(...loads)).toBeLessThanOrEqual(LOAD);
+        await filmed('checkout', checkout);
       },
       FIRST_MS + 300_000,
+    );
+
+    it.runIf(parts.has('app'))(
+      'is filmed as the client goes through a real app: a search, an article, a link in it, and what it cost',
+      async () => {
+        const { go, tap } = stepsOf(agent);
+        await go('launch_app', { app: WIKIPEDIA, restart: true });
+        if (!(await line()).open) await line('toggle');
+        await quiet(6_000);
+        await filmed('app', async () => {
+          await go('read_screen');
+          await tap({ id: 'nav_tab_search' });
+          await tap({ id: 'search_text_view' });
+          await go('type_text', { text: 'Istanbul', selector: { id: 'search_src_text' } });
+          await tap({ id: 'search_list0' });
+          await tap({ text: 'Constantinople' });
+          await tap({ text: 'Read article' });
+          await go('measure_performance', { metric: 'snapshot' });
+        });
+      },
+      FIRST_MS + 600_000,
     );
   },
 );
@@ -346,6 +431,13 @@ describe.runIf(folder && udid && parts.has('windows'))(
       await until('the window live', () => liveMirror(udid)?.status.state === 'live', LIVE_MS);
       if (!v) throw new Error('no viewer');
       const shown = v;
+      // as a window opens the first time: the line alone under the device, which has the room
+      const lanes = () =>
+        shown.told
+          .flatMap((m) => (m.op === 'paneWatch' && m.pane === 'timeline' ? [m.level] : []))
+          .at(-1) === 'lanes';
+      if (lanes()) shown.link.send({ op: 'poke', clickOn: 'timelineOpen' });
+      await until('the line alone', () => !lanes());
       // its capsule says the picture's rate once the picture has moved a few seconds
       await quiet(6_000);
       return {
@@ -395,6 +487,8 @@ describe.runIf(folder && udid && parts.has('windows'))(
         30_000,
       ).catch(() => undefined);
       await agent.client.close();
+      // and its calls stand on the timeline of a window that shares its state
+      process.env.APPDYNO_STATE_DIR = mkdtempSync(join(tmpdir(), 'appdyno-readme-window-'));
     }, FIRST_MS + 120_000);
 
     afterAll(async () => {

@@ -6,12 +6,16 @@
 //   build     the iOS runner and fixture (ios/.derived) and the shop example (<folder>/shop-build)
 //   device    an iPhone 17 Pro simulator of its own, named "iPhone 17 Pro" as the hub's sidebar shows it, booted with
 //             no window, its clock at 9:41, the fixture and the shop installed; its id kept in <folder>/udid
-//   hub       device-tests/readme-pictures.test.ts in English and Turkish: an AI client scrolls the shop's list in
-//             the hub, the Performance pane reading it (docs/images/hub.webp)
+//   hub       device-tests/readme-pictures.test.ts in English and Turkish: an AI client's checkout has crashed the
+//             shop in the hub, which shows the screen at the tap that did it (docs/images/hub.webp). Take the second
+//             language 5 minutes after the first, or its window lists that one's crash too
 //   windows   the same: a device's own window, light with the fixture's push on the home screen (window.webp), dark
 //             with the push filled in its Send panel (window-push.webp)
 //   checkout  the same: the shop's checkout to its crash, filmed in the hub (docs/images/checkout.webp)
-//   cut       each picture cut into docs/images, the film made with a strip of its calls drawn under it
+//   app       the same of a real app, Wikipedia's, on the emulator APPDYNO_PICTURES_EMULATOR names, by its serial, from
+//             the package APPDYNO_PICTURES_APK names, installed anew (docs/images/wikipedia.webp): only where both are
+//             given
+//   cut       each picture cut into docs/images, each film made with a strip of its calls drawn under it
 //   site      the site's pictures of the Network window (site/src/components/mac/pictures.ts), from the viewer's own
 //             sweep: from APPDYNO_SWEEP_LOOK where it names one already made, else made into <folder>/sweep
 //   social    the repository's card and the site's share cards, drawn from the new hub picture
@@ -36,7 +40,18 @@ import { render } from './build-icons.mjs';
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..');
 const [folder = '', ...asked] = process.argv.slice(2);
-const STEPS = ['build', 'device', 'hub', 'windows', 'checkout', 'cut', 'site', 'social', 'delete'];
+const STEPS = [
+  'build',
+  'device',
+  'hub',
+  'windows',
+  'checkout',
+  'app',
+  'cut',
+  'site',
+  'social',
+  'delete',
+];
 if (!folder || asked.some((s) => !STEPS.includes(s))) {
   console.error(`usage: readme-pictures.mjs <folder> [${STEPS.join('|')}…]`);
   process.exit(2);
@@ -96,6 +111,28 @@ function suite(part, lang) {
       },
     },
   );
+}
+
+function realApp() {
+  const { APPDYNO_PICTURES_EMULATOR: serial = '', APPDYNO_PICTURES_APK: apk = '' } = process.env;
+  if (!serial || !apk) {
+    console.log('no emulator and package named: its film stays as it is');
+    return;
+  }
+  const adb = (/** @type {string[]} */ ...args) => run('adb', ['-s', serial, ...args]);
+  // not there where it was never installed, which says so and is no fault
+  spawnSync('adb', ['-s', serial, 'uninstall', 'org.wikipedia'], { stdio: 'ignore' });
+  adb('install', apk);
+  // the clock and the signs of every picture here
+  const demo = (/** @type {string[]} */ ...extras) =>
+    adb('shell', 'am', 'broadcast', '-a', 'com.android.systemui.demo', '-e', 'command', ...extras);
+  adb('shell', 'settings', 'put', 'global', 'sysui_demo_allowed', '1');
+  demo('enter');
+  demo('clock', '-e', 'hhmm', '0941');
+  demo('network', '-e', 'wifi', 'show', '-e', 'level', '4', '-e', 'fully', 'true');
+  demo('battery', '-e', 'level', '100', '-e', 'plugged', 'false');
+  demo('notifications', '-e', 'visible', 'false');
+  suite('app', 'en');
 }
 
 function build() {
@@ -260,9 +297,13 @@ function strip(calls, at) {
     .join('');
 }
 
-/** The hub's frames over a strip drawn of the calls really made, on the clock they were made on, into one animated file. */
-function film() {
-  const dir = join(folder, 'checkout');
+/**
+ * The hub's frames over a strip drawn of the calls really made, on the clock they were made on, into one animated file.
+ * @param {string} name
+ * @param {string} webp
+ */
+function film(name, webp) {
+  const dir = join(folder, name);
   /** @type {unknown} */
   const read = JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8'));
   const { frames, calls } =
@@ -287,7 +328,7 @@ function film() {
     const next = frames[i + 1];
     args.push('-d', String(next ? next.at - f.at : 1_500), png);
   });
-  run('img2webp', [...args, '-o', join(images, 'checkout.webp')]);
+  run('img2webp', [...args, '-o', join(images, webp)]);
   const recorded = calls.map((c) => ({
     tool: c.name,
     args: Object.keys(c.args).length ? JSON.stringify(c.args) : '',
@@ -295,7 +336,7 @@ function film() {
   }));
   const died = calls.find((c) => c.error);
   console.log(
-    'site/src/shop.ts RECORDED:',
+    name === 'checkout' ? 'site/src/shop.ts RECORDED:' : `${name}:`,
     JSON.stringify({ calls: recorded, died: died && said(died) }, null, 2),
   );
 }
@@ -311,7 +352,8 @@ function cut() {
       halved(window, join(images, ofLang('window', lang)), sizeOf(window).w / 2);
     if (taken(`window-push-${lang}-send.png`)) windowAndPanel(lang);
   }
-  if (taken('checkout/run.json')) film();
+  if (taken('checkout/run.json')) film('checkout', 'checkout.webp');
+  if (taken('app/run.json')) film('app', 'wikipedia.webp');
 }
 
 /** Each of pictures.ts's, cut from the sweep's picture of its surface as `crop` says. */
@@ -380,6 +422,7 @@ const DO = {
   hub: () => LANGS.forEach((lang) => suite('hub', lang)),
   windows: () => LANGS.forEach((lang) => suite('windows', lang)),
   checkout: () => suite('checkout', 'en'),
+  app: realApp,
   cut,
   site,
   social,
