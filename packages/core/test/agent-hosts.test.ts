@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DeviceError } from '@appdyno/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { noting } from '../src/call.js';
+import { cancelled, noting } from '../src/call.js';
 import { must } from '../src/must.js';
 import { agentEnded, agentMet, sharedAgent } from '../src/agent-hosts.js';
 import { startOf, thisOwner, type Owner } from '../src/owner.js';
@@ -102,6 +102,13 @@ describe('an agent found on a device', () => {
     anotherHost();
     const gone = () => Promise.reject(new DeviceError('AGENT_UNAVAILABLE', 'nothing listens'));
     expect(await sharedAgent(SERIAL, { sha256: OTHER_BUILD }, THIS_BUILD, gone)).toBeUndefined();
+  });
+
+  it('is not taken as gone where the call that greets it was stopped', async () => {
+    const stopped = () => Promise.reject(cancelled('hello'));
+    await expect(
+      sharedAgent(SERIAL, { sha256: THIS_BUILD }, THIS_BUILD, stopped),
+    ).rejects.toMatchObject({ code: 'CANCELLED' });
   });
 
   it('is left to a live host when this one cannot speak to it, and says who that is', async () => {

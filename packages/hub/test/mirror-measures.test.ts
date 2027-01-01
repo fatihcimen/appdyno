@@ -109,6 +109,26 @@ describe('what a window measures', () => {
     expect(liveMirror(device.serial)?.status.state).toBe('live');
   });
 
+  it('lets its window go outside the call that a Stop ended, whose end would reach the picture too', async () => {
+    const device = new FakeDevice();
+    const stop = new AbortController();
+    const stream = windowOf(device.serial);
+    const resume = stream.resume.bind(stream);
+    let within: AbortSignal | undefined | 'not resumed' = 'not resumed';
+    stream.resume = () => {
+      within = callSignal();
+      resume();
+    };
+    device.open = () => {
+      stop.abort();
+      return Promise.reject(new Error('stopped'));
+    };
+    await expect(
+      stoppable(stop.signal, () => measuresOn(device, stream).launch('dev.app', () => undefined)),
+    ).rejects.toThrow();
+    expect(within).toBeUndefined();
+  });
+
   it(
     "makes a goal's measures in one hold of the device, and says which run it is at",
     fakeTimed(async () => {

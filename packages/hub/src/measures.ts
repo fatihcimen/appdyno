@@ -245,7 +245,8 @@ export function windowMeasures(
       const signal = callSignal();
       return await inCall({ progress: say, ...(signal && { signal }) }, work);
     } finally {
-      stream?.().resume();
+      // in no call: the picture goes on after this one, whose Stop would end each connect it makes from here on
+      await inCall({}, () => Promise.resolve(stream?.().resume()));
       release(serial);
     }
   };
