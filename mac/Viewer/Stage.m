@@ -97,7 +97,7 @@
 
 - (void)handle:(NSString *)op message:(NSDictionary *)m {
   // what happened on the device is the timeline's too, whoever else shows it
-  if (_window && [@[@"activity", @"timeline", @"network", @"logs", @"crashes", @"apps", @"perf"] containsObject:op]) [_window.timeline take:op message:m];
+  if (_window && [@[@"activity", @"timeline", @"network", @"logs", @"crashes", @"apps", @"perf", @"results"] containsObject:op]) [_window.timeline take:op message:m];
   if ([op isEqual:@"attach"]) return [self attach:m];
   if ([op isEqual:@"detach"]) {
     // a tick kept for a source to come was the stream's that ends here

@@ -67,11 +67,15 @@ struct TimelineReading {
   /// How far this Mac's log runs behind the clock a touch is timed by, and then some: 34 ms were measured. It times a
   /// crash the system wrote no report of, which then stood before the touch that made it.
   private static let logBehindMs = 100.0
+  /// A pause as long as this ends what a person follows: what is done after it is another thing.
+  private static let pauseMs = 60_000.0
   /// A log that says one thing again and again is one mark for as long as it goes on.
   private static let againMs = 1000.0
 
   private(set) var events: [TimelineEvent] = []
   private(set) var readings: [TimelineReading] = []
+  /// What was in front and is no app of a person's, as the home screen.
+  private var others: Set<String> = []
   /// A capture of the network runs.
   private(set) var captures = false
   /// When anything was first told of the device.
@@ -87,15 +91,16 @@ struct TimelineReading {
   init() { parser.formatOptions = [.withInternetDateTime, .withFractionalSeconds] }
 
   var problems: Int { events.count(where: \.isProblem) }
-  /// Since when what stands here is what a person follows: the first step or request, or when it was first looked at.
-  /// What a log kept from before is there to go back to.
-  var followedSince: Double? { [began, events.first { $0.lane != .logs }?.at].compactMap { $0 }.min() }
+  /// Since when what stands here is what a person follows: the first of the steps and requests that go on now, or when
+  /// it was first looked at. What came before them, and what a log kept, is there to go back to.
+  private(set) var followedSince: Double?
 
   /// What the parent told; whether anything here changed by it.
   func take(_ name: String, _ message: [AnyHashable: Any], now: Double) -> Bool {
     let told = Told(message)
     oldest = now - Self.longestMs
     began = began ?? now
+    defer { follow() }
     switch name {
     case "activity": return put(told.list("calls").map { call(Told($0)) })
     case "timeline":
@@ -105,6 +110,7 @@ struct TimelineReading {
     case "crashes": return put(told.list("reports").compactMap { crash(Told($0), of: told.words("app")) })
     case "apps": names = appNames(message)
     case "perf": return read(told["sample"].all, now: now)
+    case "results": return told.words("notYours").map { others.insert($0).inserted } ?? false
     default: break
     }
     return false
@@ -226,6 +232,15 @@ struct TimelineReading {
     return hasChanged
   }
 
+  private func follow() {
+    var since: Double?
+    for event in events.reversed() where event.lane != .logs {
+      if let since, event.end < since - Self.pauseMs { break }
+      since = min(since ?? event.at, event.at)
+    }
+    followedSince = since ?? began
+  }
+
   private func settle() {
     let isSorted = zip(events, events.dropFirst()).allSatisfy { $0.at <= $1.at }
     let over = events.count - Self.most
@@ -258,9 +273,13 @@ struct TimelineReading {
     return nil
   }
 
-  /// The readings of a stretch, each line of them one app's with no gap in it.
+  private func isTheirs(_ reading: TimelineReading) -> Bool { reading.app.map { !others.contains($0) } ?? true }
+
+  /// The readings of a stretch, each line of them one app's with no gap in it. The home screen's stand there only where
+  /// no app of a person's was read, as its memory is many times an app's.
   func lines(from first: Double, to last: Double) -> [[TimelineReading]] {
-    readings.filter { $0.at >= first && $0.at <= last }.reduce(into: []) { lines, reading in
+    let all = readings.filter { $0.at >= first && $0.at <= last }, theirs = all.filter(isTheirs)
+    return (theirs.isEmpty ? all : theirs).reduce(into: []) { lines, reading in
       if let was = lines.last?.last, was.app == reading.app, reading.at - was.at <= 5000 {
         lines[lines.count - 1].append(reading)
       } else {
@@ -271,7 +290,8 @@ struct TimelineReading {
 
   /// The reading that stood at a moment, where one was made close by.
   func reading(at moment: Double) -> TimelineReading? {
-    readings.last { $0.at <= moment }.flatMap { moment - $0.at < 5000 ? $0 : nil }
+    guard let last = readings.last(where: { $0.at <= moment }), moment - last.at < 5000 else { return nil }
+    return isTheirs(last) || !readings.contains(where: isTheirs) ? last : nil
   }
 }
 

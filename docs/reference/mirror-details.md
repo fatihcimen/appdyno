@@ -126,9 +126,10 @@ What stands between a device and its picture is said in words with a next step. 
 
 The line at the stage's foot is 22 points high and stands in the 24 the device leaves under it. Opened, it is a card 196 points high at first, 150 to 360 by its upper edge, and the device gives it the room; whether it stands open and how high are kept for every window. An agent's strip and a design's bar stand over it.
 
-- It holds the last 4,000 things of a session, an hour back at most. At first it shows what you follow, from half a minute to three minutes of it: a pinch or ⌘ and a scroll shows from 10 s to an hour. What the log and the crash reports kept from before the window opened stands on it up to five minutes back.
+- It holds the last 4,000 things of a session, an hour back at most. At first it shows what goes on now, from the first step after a pause of a minute, in half a minute to three: a pinch or ⌘ and a scroll shows from 10 s to an hour. What the log and the crash reports kept from before the window opened stands on it up to five minutes back.
 - A thing told again is one mark still: an act of a person's as it goes on, a request once it is answered, a line the log repeats within a second.
 - A problem is a step that failed, a request that did, by the rule of the Network list, or a crash. An error in the log is none by itself. Lines the system's own libraries write in the app's process are left off it, as they come by the dozen: the Logs pane has them.
+- CPU and memory are a line for each app that was in front. The home screen's are drawn only where no app of yours was read, as its memory is many times an app's.
 - A crash is marked by the app's name once its report is written, a few seconds after in most cases and up to a minute: where it ended under an agent's step or a touch of yours, and by itself while the lanes stand open. An app you close leaves no mark.
 - A request chosen stands at the moment it was answered, and a step at the moment it began: the screen shown is the one it was aimed at.
 - A screen is kept half a second after the picture changes, so a still screen costs nothing, at 1,200 pixels on its long side. Together they take 48 MB at most, and the oldest go first. The phone's own recording and the window's are not touched by it.

@@ -126,9 +126,10 @@ Bir cihazla görüntüsü arasında duran şey, sonraki adımıyla birlikte söz
 
 Alttaki çizgi 22 nokta yüksekliğindedir ve cihazın altında bıraktığı 24 noktada durur. Açılınca önce 196 nokta yüksekliğinde bir karttır, üst kenarından 150 ile 360 arasında ayarlanır ve yerini cihazdan alır; açık olup olmadığı ve yüksekliği her pencere için saklanır. Ajanın şeridi ve tasarım çubuğu onun üstünde durur.
 
-- Bir oturumun son 4.000 olayını tutar, en çok bir saat geriye gider. Önce izlediğinizi, yarım dakika ile üç dakika arasında gösterir: kıstırmak ya da ⌘ ile kaydırmak 10 s ile bir saat arasını gösterir. Logun ve çökme raporlarının pencere açılmadan önceden tuttukları, en çok beş dakika geriye kadar çizgide durur.
+- Bir oturumun son 4.000 olayını tutar, en çok bir saat geriye gider. Önce şu an olanları, bir dakikalık aradan sonraki ilk adımdan başlayarak yarım dakika ile üç dakika arasında gösterir: kıstırmak ya da ⌘ ile kaydırmak 10 s ile bir saat arasını gösterir. Logun ve çökme raporlarının pencere açılmadan önceden tuttukları, en çok beş dakika geriye kadar çizgide durur.
 - Yeniden bildirilen bir şey yine tek işarettir: kişinin süren bir hareketi, yanıtlanan bir istek, logun bir saniye içinde yinelediği bir satır.
 - Sorun, başarısız bir adım, Ağ listesinin kuralıyla başarısız bir istek ya da bir çökmedir. Logdaki bir hata tek başına sorun sayılmaz. Sistemin kendi kitaplıklarının uygulamanın sürecinde yazdığı satırlar, düzinelerle geldikleri için çizgiye girmez: onlar Loglar panelindedir.
+- İşlemci ve bellek, öne gelen her uygulama için ayrı bir çizgidir. Ana ekranınki yalnızca sizin hiçbir uygulamanız okunmadıysa çizilir, çünkü belleği bir uygulamanınkinin kat kat üstündedir.
 - Bir çökme, raporu yazılınca uygulamanın adıyla işaretlenir; çoğu birkaç saniyede, en geç bir dakikada gelir: uygulama bir ajanın adımıyla ya da sizin dokunuşunuzla bittiyse, şeritler açıkken de kendiliğinden bittiyse. Kapattığınız bir uygulama işaret bırakmaz.
 - Seçilen bir istek yanıtlandığı anda, bir adım başladığı anda durur: gösterilen ekran, adımın hedef aldığı ekrandır.
 - Ekran, görüntü değiştikten yarım saniye sonra saklanır; duran bir ekran hiçbir şeye mal olmaz. Uzun kenarı 1.200 pikseldir. Hepsi birlikte en çok 48 MB tutar, önce en eskileri gider. Telefonun kendi kaydına da pencereninkine de dokunmaz.

@@ -6,6 +6,8 @@ const SYSTEM_ALONE = /^(?:EXC_[^,]*|APP CRASH\([A-Z ]+\))$/;
 /** What was thrown, or the signal of a native crash, as a stack's first line has it. */
 const THROWN = /^(?:[\w.$]+(?:Exception|Error)\b|signal \d).*/;
 const SAYS_WHY = /fatal error|uncaught exception/i;
+/** Where Swift stopped, which its log has before what went wrong. */
+const WHERE_FIRST = /^(\S+\.swift:\d+): (.+)$/;
 /** How many lines are read for it, and how near the crash one is of it. */
 const WHY_LINES = 60;
 const NEAR_MS = 2_000;
@@ -36,5 +38,6 @@ export async function crashWhy(
   const near = lines.filter((_, i) => Math.abs((marks?.[i]?.at ?? at) - at) <= NEAR_MS);
   // the library or the tag it was written under says nothing of why
   const said = near.map((l) => shapedLine(l).text.replace(/^(?:\(\S+\)|AndroidRuntime:)\s+/, ''));
-  return said.findLast((l) => SAYS_WHY.test(l) || THROWN.test(l)) ?? reason;
+  const why = said.findLast((l) => SAYS_WHY.test(l) || THROWN.test(l)) ?? reason;
+  return why.replace(WHERE_FIRST, '$2 ($1)');
 }

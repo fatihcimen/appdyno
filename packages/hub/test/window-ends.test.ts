@@ -191,7 +191,7 @@ describe("an app's end on a window's timeline", () => {
     t.timeline.heard(died);
     await vi.advanceTimersByTimeAsync(5_000);
     expect(t.crashes()).toEqual([
-      { ...SHOP_CRASHED, reason: 'Shop/Cart.swift:12: Fatal error: token=••• out of range' },
+      { ...SHOP_CRASHED, reason: 'Fatal error: token=••• out of range (Shop/Cart.swift:12)' },
     ]);
     expect(logs).toHaveBeenCalledOnce();
   });

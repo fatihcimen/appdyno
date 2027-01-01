@@ -248,6 +248,30 @@ static void checkPast(MVStage *stage, MVWindow *window, NSMutableArray<NSDiction
 }
 
 /// A device begun to be watched twenty seconds ago, whose log goes back minutes: the steps have the lanes to themselves.
+/// Open for long, it holds what goes on now, and nothing of a step made long before.
+static void checkFollowed(void) {
+  MVStage *stage = [[MVStage alloc] initNamed:@"timeline followed" room:nil windowless:NO];
+  MVTimeline *line = windowOn(stage).timeline;
+  __block double now = kNow - 540000;
+  line.clock = ^{
+    return now;
+  };
+  void (^tapped)(double) = ^(double ago) {
+    [stage handle:@"timeline"
+          message:@{@"mine": @[@{@"id": @(ago),
+                                 @"at": @(kNow - ago),
+                                 @"ms": @50,
+                                 @"said": @"You tapped"}]}];
+  };
+  tapped(400000);
+  now = kNow - 300000;
+  MVCheck(@"timeline: it stays as it was while nothing more is done", fabs(line.span - 105000) < 1, [NSString stringWithFormat:@"%.0f ms", line.span]);
+  for (NSNumber *ago in @[@46000, @20000, @1000]) tapped(ago.doubleValue);
+  now = kNow;
+  MVCheck(@"timeline: open for long, it holds what goes on now", fabs(line.span - 48300) < 1, [NSString stringWithFormat:@"%.0f ms", line.span]);
+  [((MVWindow *)[stage valueForKey:@"_window"]).nsWindow orderOut:nil];
+}
+
 static void checkSpan(void) {
   MVStage *stage = [[MVStage alloc] initNamed:@"timeline span" room:nil windowless:NO];
   MVTimeline *line = windowOn(stage).timeline;
@@ -267,7 +291,7 @@ static void checkSpan(void) {
   now = kNow;
   MVCheck(@"timeline: it holds what a person watched, not what the log kept from before", line.events == 4 && line.span == 30000, [NSString stringWithFormat:@"%lu in %.0f ms", (unsigned long)line.events, line.span]);
   now = kNow + 100000;
-  MVCheck(@"timeline: and more of it as they go on", fabs(line.span - 126000) < 1, [NSString stringWithFormat:@"%.0f ms", line.span]);
+  MVCheck(@"timeline: and more of it as they go on", fabs(line.span - 123900) < 1, [NSString stringWithFormat:@"%.0f ms", line.span]);
   // steps an agent made before the window opened are part of it
   [stage handle:@"activity"
         message:@{@"calls": @[@{@"at": @(kNow - 50000),
@@ -293,11 +317,16 @@ static void checkSpan(void) {
                                                                            @"memoryMb": second.intValue < 2 ? @60 : @400,
                                                                            @"app": second.intValue < 2 ? @"dev.shop" : @"home"}}];
   MVCheck(@"timeline: an app's figures are a line of their own", line.readingLines == 2, [NSString stringWithFormat:@"%lu", (unsigned long)line.readingLines]);
+  // the home screen's memory is many times an app's, which stood flat at the foot of the lane under it
+  [stage handle:@"results" message:@{@"results": @[],
+                                     @"notYours": @"home"}];
+  MVCheck(@"timeline: and the home screen's are not drawn over an app's", line.readingLines == 1, [NSString stringWithFormat:@"%lu", (unsigned long)line.readingLines]);
   [((MVWindow *)[stage valueForKey:@"_window"]).nsWindow orderOut:nil];
 }
 
 void MVCheckTimeline(void) {
   checkSpan();
+  checkFollowed();
   for (NSNumber *turkish in @[@NO, @YES]) {
     MVTestTurkish(turkish.boolValue);
     NSString *in = turkish.boolValue ? @", in Turkish" : @"";
