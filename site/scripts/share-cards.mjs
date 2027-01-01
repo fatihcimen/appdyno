@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Pictures the card a share of each part of the site shows, in each language, into public/share/: the shop's front as
- * the home page has it, with the part's title and words from src/i18n. It is taken from the built site, so build
+ * Pictures the card a share of each part of the site shows, in each language, into public/share/: the phone on its
+ * clock as the home page has it, with the part's title and words from src/i18n. It is taken from the built site, so build
  * first, and again after it. Needs Chrome, or the browser of its kind that CHROME_PATH names.
  *
  *   pnpm --filter @appdyno/site build && pnpm --filter @appdyno/site share
@@ -27,21 +27,22 @@ const dist = join(site, 'dist');
  */
 const sharp = createRequire(createRequire(import.meta.url).resolve('astro/package.json'))('sharp');
 
-/** Only the shop's front, at the size of the card: the logo over the title, and the counter along the whole foot. */
+/** Only the phone on its clock, at the size of the card: the logo over the title, and the lanes along the whole foot. */
 const LOOK = `<style>
-  :root { color-scheme: light !important; }
-  body > :not(main), main > :not(.hero), .hero .get, .hero .model, .hero .spare { display: none !important; }
+  :root { color-scheme: light !important; --gutter: 56px !important; --page: 1280px !important; }
+  body > :not(main), main > :not(.hero), .hero .get, .hero .paper, .hero .source, .hero .line .bar { display: none !important; }
   body { margin: 0; overflow: hidden; }
-  .hero { height: ${SHARE.height}px; --edge: 64px !important; }
-  .hero .grid {
-    height: 100%; box-sizing: border-box; max-width: none !important; padding: 0 0 0 64px !important;
-    grid-template: 'copy stage' 100% / 560px 1fr !important; column-gap: 0 !important;
+  .hero {
+    --w: 312px !important; --h: 384px !important;
+    height: ${SHARE.height}px; box-sizing: border-box; column-gap: 0 !important;
+    grid-template: 'copy stage' 1fr 'foot foot' auto / 1fr 452px !important;
   }
-  .hero .copy { align-content: center !important; gap: 24px !important; padding: 0 0 48px !important; }
-  .hero .copy .logo { width: 236px; height: auto; margin-bottom: 12px; }
-  .hero h1 { font-size: 84px !important; line-height: 0.98; }
-  .hero .sub { font-size: 31px !important; line-height: 1.32 !important; max-width: 530px !important; }
-  .hero .stage { zoom: 1.03; align-self: end; margin-right: -36px; }
+  .hero .copy { align-content: center !important; gap: 20px !important; padding: 0 20px 0 56px !important; }
+  .hero .copy .logo { width: 220px; height: auto; margin-bottom: 8px; }
+  .hero h1 { font-size: 76px !important; line-height: 0.98; }
+  .hero .sub { font-size: 29px !important; line-height: 1.32 !important; max-width: 640px !important; }
+  .hero .stage { width: 388px; }
+  .hero .line { padding-block: 18px 12px !important; }
 </style>`;
 
 /** @param {string} html @param {RegExp} what @param {string} by */
