@@ -9,6 +9,7 @@
 #import "SelfTestNetworkRules.h"
 #import "SelfTestParts.h"
 #import "SelfTestTestsPage.h"
+#import "SelfTestWalk.h"
 #import "Words.h"
 
 static int gFailed;
@@ -141,6 +142,7 @@ int MVSelfTest(NSString *fixtures) {
   group(^{ MVCheckHubOpen(); });
   group(^{ MVCheckHarWindow(); });
   group(^{ MVCheckKeys(); });
+  group(^{ MVCheckWalkActs(); });
   group(^{ MVCheckMenuWalk(); });
   group(^{ MVCheckBar(); });
   group(^{ MVCheckPlaceDevice(); });

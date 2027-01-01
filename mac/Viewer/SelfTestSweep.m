@@ -13,6 +13,7 @@
 #import "SelfTestSend.h"
 #import "SelfTestSweepRules.h"
 #import "SelfTestTestsPage.h"
+#import "SelfTestWalk.h"
 #import "SendPanel.h"
 #import "ViewsPane.h"
 #import "WindowParts.h"
@@ -66,6 +67,7 @@ static void look(NSWindow *window, NSString *surface) {
     MVSweepUnheard(root, of(gUnnamed, surface));
     MVSweepTurning(root, surface, gTurning);
   }
+  MVWalkLook(window, surface, gVariant);
   MVRulesLook(roots, surface, gEnglish);
   for (NSString *one in cut) [of(gCut, surface) addObject:[NSString stringWithFormat:@"%@ (%@)", one, gVariant]];
   MVSweepPicture(window, surface, gVariant, roots);
@@ -387,6 +389,7 @@ void MVCheckSweep(NSString *_Nullable fixtures) {
   MVCheckUnheardRule();
   gTurning = [NSMutableOrderedSet orderedSet];
   MVRulesBegin();
+  MVWalkBegin();
   BOOL pictures = getenv("APPDYNO_SWEEP_LOOK") != NULL;
   NSAppearance *was = NSApp.appearance;
   // a look changes no word and no label: dark and more contrast are drawn only where pictures are asked for, and the
@@ -440,6 +443,7 @@ void MVCheckSweep(NSString *_Nullable fixtures) {
     MVStillCheck();
   } else {
     MVRulesCheck();
+    MVWalkCheck();
     MVCheckTitleRuns();
   }
 }
