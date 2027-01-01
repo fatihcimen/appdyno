@@ -395,11 +395,7 @@ async function afterChange(
     launched,
     ran,
     // the screen listed has the last word: a turn slower than the wait for it shows there
-    notes: [
-      ...(ready?.met(screen) ? [] : notes),
-      ...(screen.list.length === 0 ? content.notes : []),
-      ...waited,
-    ],
+    notes: [...(ready?.met(screen) ? [] : notes), ...content.notYet(screen), ...waited],
     seen,
     apart,
   });

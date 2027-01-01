@@ -4,6 +4,8 @@ import { DEFAULT_POLICY, ServerContext } from '../src/index.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { SCREENS } from '@appdyno/testing/fake-screens.js';
 import { linkedClient } from '@appdyno/testing/calls.js';
+import { fakeTimed } from '@appdyno/testing/fake-time.js';
+import { OPENING_MS } from '../src/noticed.js';
 
 type Result = { isError?: boolean; content: { text?: string }[] };
 
@@ -41,6 +43,12 @@ async function connect(
     return { error: r.isError === true, text: r.content.map((c) => c.text ?? '').join('\n') };
   };
   return { call, device, s };
+}
+
+/** Has a launch on `device` show `screen`. */
+function opensOn(device: FakeDevice, screen: string) {
+  const launch = device.launch.bind(device);
+  device.launch = (...args) => launch(...args).then(() => void (device.screen = screen));
 }
 
 SCREENS.blind = [{ c: 'android.view.View', b: [0, 0, 1080, 2400] }];
@@ -168,4 +176,37 @@ describe('a screen with words in its tree', () => {
     expect(reads).toBe(0);
     expect(device.calls.some((c) => c.name === 'screenshot')).toBe(false);
   });
+
+  it(
+    'waits at a launch for the words of the app itself, where a logo is all its picture says',
+    fakeTimed(async () => {
+      let pictures = 0;
+      const { call, device } = await connect('blind', () => {
+        pictures++;
+        return Promise.resolve([word('logo')]);
+      });
+      opensOn(device, 'blind');
+      setTimeout(() => (device.screen = 'home'), 2_500);
+      const r = await call('launch_app', { app: 'dev.app' });
+      expect(r.text).toContain('"Ana sayfa"');
+      expect(r.text).not.toContain('read from the picture');
+      // the picture is not read again for each look of the wait
+      expect(pictures).toBeLessThanOrEqual(3);
+    }),
+  );
+
+  it(
+    'waits so once for an app that draws itself, and not at its next launch',
+    fakeTimed(async () => {
+      const { call, device } = await connect('blind', () => Promise.resolve([word('Start Game')]));
+      opensOn(device, 'blind');
+      const launched = async () => {
+        const from = Date.now();
+        expect((await call('launch_app', { app: 'dev.app' })).text).toContain('from the picture');
+        return Date.now() - from;
+      };
+      expect(await launched()).toBeGreaterThanOrEqual(OPENING_MS);
+      expect(await launched()).toBeLessThan(OPENING_MS);
+    }),
+  );
 });

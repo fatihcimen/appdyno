@@ -1,4 +1,5 @@
 # Değişiklik günlüğü
+- `launch_app` uygulamanın logosuyla değil, ilk sayfasıyla yanıt veriyor: ekranda henüz dokunulacak bir şey yoksa ardından gelen sayfayı en çok 5 s bekliyor, gelmezse uygulamanın hâlâ açılıyor olabileceğini söylüyor.
 
 [English](CHANGELOG.md)
 

@@ -1,4 +1,5 @@
 # Changelog
+- `launch_app` answers with the app's first page, not its logo: where nothing on the screen takes a touch yet, it waits up to 5 s for the page after it, and else says that the app may still be opening.
 
 [Türkçe](CHANGELOG.tr.md)
 

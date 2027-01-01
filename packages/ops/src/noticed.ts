@@ -4,6 +4,7 @@ import {
   onLine,
   personNeeded,
   PICTURE_TEXT,
+  waitUntil,
   WEB_PAGE_MS,
   type Screen,
   type ScreenElement,
@@ -141,16 +142,63 @@ export const FIRST_CONTENT_MS = 3_000;
 /** What a launch's answer says where its screen still lists nothing. */
 export const NOTHING_LISTED = `the screen lists nothing after ${FIRST_CONTENT_MS / 1_000} s: its content may be still to come, or the app draws it itself, as a game or a canvas does; read_screen again, or take_screenshot`;
 
+/** How long a launch that shows an opening page is watched for the app's own: on two phones it came within 3.4 s. */
+export const OPENING_MS = 5_000;
+
+/** What a launch's answer says where that page still stands. */
+export const STILL_OPENING = `nothing here takes a touch yet, ${OPENING_MS / 1_000} s on: the app may still be opening; read_screen again`;
+
+/** An opening page has a name, a line of its owner or a "Loading": no more than this. */
+const OPENING_LINES = 3;
+
+/** Words of the picture alone, as of a logo: a tree that lists none has nothing to touch either. */
+const drawn = (x: Screen) => x.elements.some((e) => e.type === PICTURE_TEXT);
+
+/** A screen that is the app's opening page and not yet one of its own: few words, and nothing that takes a touch. */
+const opening = (x: Screen) =>
+  drawn(x) ||
+  (x.list.length <= OPENING_LINES && !x.list.some((e) => e.flags.includes('clickable')));
+
+/** What a launch's answer says of a screen that is not the app's own yet, once its watch is over. */
+const notYet = (x: Screen) =>
+  x.list.length === 0
+    ? [hintSaid(NOTHING_LISTED)]
+    : opening(x) && !drawn(x)
+      ? [hintSaid(STILL_OPENING)]
+      : [];
+
+/** The apps a session waited for in vain that draw themselves, as a game: their next launch is not watched again. */
+const drawThemselves = new WeakMap<Session, Set<string | undefined>>();
+
+/** Watches the tree alone for the app's own page, as each look at a picture's words takes the picture and its reading. */
+async function wordsCame(s: Session, app: string | undefined) {
+  const known = drawThemselves.get(s) ?? new Set();
+  drawThemselves.set(s, known);
+  if (known.has(app)) return false;
+  const read = () => s.device.tree().then((t) => s.screenOf(t));
+  const came = await waitUntil(
+    { read: () => read().catch(() => undefined) },
+    (x) => x.list.some((e) => e.label) && !opening(x),
+    OPENING_MS,
+  );
+  if (!came.met) known.add(app);
+  return came.met;
+}
+
 /**
  * What a launch shows first, where its screen held still with nothing listed, as a React Native app's while its code
- * loads: watched for FIRST_CONTENT_MS, and settled again once something came, else said.
+ * loads, or with the app's opening page: watched for FIRST_CONTENT_MS or OPENING_MS, and settled again once more came.
  */
 export async function firstContent(s: Session, now: { screen: Screen; settled: boolean }) {
-  if (now.screen.list.length > 0) return { ...now, notes: [] };
-  const came = await s.until((x) => x.list.length > 0, FIRST_CONTENT_MS);
-  if (!came.met)
-    return { ...now, screen: came.screen ?? now.screen, notes: [hintSaid(NOTHING_LISTED)] };
-  return { ...(await s.settle(SETTLE_DEFAULT.quietMs, SETTLE_DEFAULT.maxMs)), notes: [] };
+  const settled = () => s.settle(SETTLE_DEFAULT.quietMs, SETTLE_DEFAULT.maxMs);
+  if (!opening(now.screen)) return now;
+  if (drawn(now.screen)) return (await wordsCame(s, now.screen.foreground)) ? settled() : now;
+  const empty = now.screen.list.length === 0;
+  const came = await s.until(
+    (x) => !opening(x) || (empty && x.list.length > 0),
+    empty ? FIRST_CONTENT_MS : OPENING_MS,
+  );
+  return came.met ? settled() : { ...now, screen: came.screen ?? now.screen };
 }
 
 /** The app whose empty web view was last waited for in vain, as a game's that draws its own page. */
@@ -217,13 +265,13 @@ export async function cameTo(
 ) {
   // from when the change was done, as a touch's own settle watches from the touch
   const page = await pageCame(s, prior, read, since + WEB_PAGE_MS);
-  const first = launched ? await firstContent(s, page) : { ...page, notes: [] };
+  const first = launched ? await firstContent(s, page) : page;
   // a first-run sheet may come once its first screen held still
   const late =
     fresh && s.device.platformScreen.lateAfterLaunch
       ? await lateContent(s, first.screen, first.settled)
       : first;
-  return { ...late, notes: first.notes };
+  return { ...late, notYet: launched ? notYet : () => [] };
 }
 
 /** How long an actionable tap that changed nothing is watched for a late reaction, as an iOS device watches itself. */
