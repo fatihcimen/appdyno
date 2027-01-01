@@ -17,10 +17,10 @@ export const en = {
   line: {
     name: 'A device with its timeline and its events, drawn',
     past: 'Past screen: {time}',
-    open: 'Show lanes',
+    open: 'Show Timeline',
     events: 'Events',
     chips: ['All', 'Problems'],
-    lanes: ['Agent', 'You', 'Network', 'Log', 'CPU', 'Memory'],
+    lanes: ['Steps', 'Network', 'Logs', 'CPU', 'Memory'],
     none: 'no answer',
     source:
       'A drawing with sample data: the requests are those of the sample capture in our repository, the rest is made up.',
@@ -34,9 +34,9 @@ export const en = {
         'The device shows its past screen. A touch or a key brings it back to live.',
       ],
       [
-        '⌥⌘L',
+        '⇧⌘Y',
         'Open the line into lanes',
-        'You and the agent, network, logs, CPU and memory, one under the other. It stays as tall as you leave it.',
+        'What you and the agent did, the network, the logs, CPU and memory, one under the other. It stays as tall as you leave it, and folds away when you need the room.',
       ],
       ['← →', 'Go from event to event', 'Hold Shift to go from problem to problem.'],
     ],

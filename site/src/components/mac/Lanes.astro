@@ -8,7 +8,8 @@ interface Props {
 }
 const { line } = Astro.props.m;
 const part = (t: number) => `${((t / span) * 100).toFixed(2)}%`;
-const KINDS = ['agent', 'you', 'asked', 'logged'] as const;
+/** The lanes that hold events, under the curves: what was done by either of the two, what was asked, what was logged. */
+const LANES: readonly Event['kind'][][] = [['agent', 'you'], ['asked'], ['logged']];
 const curve = (points: readonly number[]) => points.map((y, i) => `${((i / (points.length - 1)) * 100).toFixed(1)},${y}`).join(' ');
 /** The rows of the network's lane: each request in the first that is free as it goes out. */
 const free: number[] = [];
@@ -30,14 +31,14 @@ const rowOf = ({ t, ms }: Event) => {
   </label>
   <div class="lanes" aria-hidden="true">
     {
-      KINDS.map((kind, i) => (
+      LANES.map((kinds, i) => (
         <>
           <span class="of" style={`--n:${i + 1}`}>
             {line.lanes[i]}
           </span>
-          <div class="lane" style={`--n:${i + 1}`} data-kind={kind}>
-            {EVENTS.filter((event) => event.kind === kind).map((event) => (
-              <i style={`--t:${part(event.t)};--d:${part(event.ms)};--row:${kind === 'asked' ? rowOf(event) : 1}`} data-bad={event.bad || undefined} />
+          <div class="lane" style={`--n:${i + 1}`}>
+            {EVENTS.filter((event) => kinds.includes(event.kind)).map((event) => (
+              <i data-kind={event.kind} style={`--t:${part(event.t)};--d:${part(event.ms)};--row:${event.kind === 'asked' ? rowOf(event) : 1}`} data-bad={event.bad || undefined} />
             ))}
           </div>
         </>
@@ -46,10 +47,10 @@ const rowOf = ({ t, ms }: Event) => {
     {
       [CURVES.cpu, CURVES.memory].map((points, i) => (
         <>
-          <span class="of more" style={`--n:${i + 5}`}>
-            {line.lanes[i + 4]}
+          <span class="of more" style={`--n:${i + LANES.length + 1}`}>
+            {line.lanes[i + LANES.length]}
           </span>
-          <div class="lane more" style={`--n:${i + 5}`}>
+          <div class="lane more" style={`--n:${i + LANES.length + 1}`}>
             <svg viewBox="0 0 100 20" preserveAspectRatio="none">
               <polyline points={`0,20 ${curve(points)} 100,20`} />
             </svg>
