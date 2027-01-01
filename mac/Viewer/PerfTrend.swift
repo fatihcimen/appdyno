@@ -139,7 +139,9 @@ private let reasons = [
     let moved = isRate ? seen.filter { $0 > 0 } : seen
     if moved.isEmpty { return MVWord("Last minute: still") }
     let mean = moved.reduce(0, +) / Double(moved.count)
-    let figures = [figure(low), figure(high), MVReadingWords((mean * 10).rounded() / 10, unit)]
+    let average = MVReadingWords((mean * 10).rounded() / 10, unit)
+    if figure(low) == figure(high) { return MVFormat("Last minute: steady at %@", [average]) }
+    let figures = [figure(low), figure(high), average]
     return moved.count < seen.count
       ? MVFormat("Last minute: %@–%@, average %@ while something moved", figures)
       : MVFormat("Last minute: %@–%@, average %@", figures)

@@ -237,6 +237,9 @@ static void checkJudged(void) {
   MVTrend *cpu = trendOf(pane, @"cpuPercent"), *frames = trendOf(pane, @"fps");
   NSString *said = [NSString stringWithFormat:@"%@ %@ / %@ %@", cpu.state.stringValue, cpu.minute.stringValue, frames.state.stringValue, frames.minute.stringValue];
   MVCheck(@"performance: a card says how its reading stands, and its minute's low, high and average", !cpu.judged.hidden && [cpu.state.stringValue isEqual:@"Watch"] && [cpu.minute.stringValue isEqual:[NSString stringWithFormat:@"Last minute: 85–95, average %@", MVReadingWords(90, @"%")]] && [frames.state.stringValue isEqual:@"Good"] && [frames.minute.stringValue isEqual:@"Last minute: 58–60, average 59 fps"], said);
+  for (NSNumber *mb in @[@56.98, @57.02]) [pane show:sample(@"dev.app", @{@"memoryMb": mb})];
+  MVTrend *memory = trendOf(pane, @"memoryMb");
+  MVCheck(@"performance: a minute that did not move is one number, not a range from it to itself", [memory.minute.stringValue isEqual:@"Last minute: steady at 57 MB"], memory.minute.stringValue);
   // a still second draws no frame: the average is of the seconds that moved, and says so
   for (NSNumber *fps in @[@0, @0, @20]) [pane show:sample(@"dev.app", @{@"fps": fps,
                                                                         @"framesDrawn": fps,

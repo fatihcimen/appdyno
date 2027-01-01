@@ -13,6 +13,7 @@ const MVWordRow MVWordTablePerf[] = {
     {"Last minute: %@–%@, average %@ while something moved", "Son dakika: %1$@–%2$@, bir şey hareket ederken ortalama %3$@"},
     {"Last minute: %@–%@, average %@", "Son dakika: %1$@–%2$@, ortalama %3$@"},
     {"Last minute: still", "Son dakika: hareketsiz"},
+    {"Last minute: steady at %@", "Son dakika: değişmedi, %@"},
     // whose readings they are
     {"No app of yours is in front", "Önde sizin bir uygulamanız yok"},
     {"Open one of your apps", "Uygulamalarınızdan birini açın"},

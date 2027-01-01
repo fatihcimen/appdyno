@@ -204,6 +204,7 @@ appdyno 1.8.0'da ajanınız size sormadan çalışır: her adımını görür, i
 - Yalnızca bir kaydın kullandığı cihaz Mac uygulamasında **Kayda alınıyor** diyor, **Kaydı Durdur** da kaydı bitiriyor. Daha önce kendi penceresinde olduğunu söylüyordu, oysa gidilecek bir pencere yoktu.
 - Hiç değişmeyen bir ekranın videosu bunu söylüyor: içinde tek kare var.
 - `measure_performance snapshot` iPhone'da CPU'yu ve belleği tek kayıttan okuyor. Daha önce art arda iki kayıt alıyor, ikisini de bekliyordu. Telefonun söylemediğini de artık yazmıyor; "load ?" diyordu.
+- Bir dakika boyunca aynı kalan değer Mac uygulamasında bunu söylüyor: **değişmedi, 57 MB**. Daha önce "57–57, ortalama 57 MB" yazıyordu.
 - `swipe_screen` bir listenin başında olduğunu ve aşağıdakileri hangi yönün gösterdiğini söylüyor. `direction` parmağın yönü olduğundan, orada bir satırı `down` ile arayana listenin bittiği söyleniyordu.
 - Donan bir emülatörün yanıt vermediği, son görüntüsünün üzerinde 25 sn içinde söyleniyor; yanıt verir vermez görüntü kendiliğinden geri geliyor. Hiçbir şeyin kımıldamadığı bir ekran da aynı göründüğünden, penceresi o görüntüyü canlı göstermeyi sürdürüyordu.
 - Hiçbir uygulama seçilmemişken ve en son başlatılan uygulama bir başkasının, örneğin sistemin bir sorusunun arkasındayken bir web sayfası açan `open_link`, artık uygulamanın çökmüş olabileceği uyarısını vermiyor.
