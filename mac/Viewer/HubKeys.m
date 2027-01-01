@@ -4,15 +4,26 @@
 #import "HubParts.h"
 #import "Peers.h"
 
-@implementation MVHub (Keys)
+@interface MVHub (KeyParts) <MVKeyParts>
+@end
 
-/// The keyboard goes through the sidebar, then the device's screen, its Inspector and what else the room shows; with no
-/// device there, through the sidebar and the page shown.
+@implementation MVHub (KeyParts)
+
+/// The keyboard goes through the sidebar, then the toolbar, the device's screen, its Inspector and what else the room
+/// shows; with no device there, through the sidebar, the toolbar and the page shown.
 - (NSArray<NSView *> *)keyParts {
   MVWindow *holder = [self holder];
   NSView *sidebar = _sidebarItem.viewController.view;
-  return holder ? @[sidebar, holder.screenView, holder.inspector.tabs, holder.inspector, _room] : @[sidebar, _room];
+  // the Inspector's tabs stand over it, in what holds the two
+  NSArray<NSView *> *room = holder ? @[holder.screenView, holder.inspector.tabs, holder.inspector, _room] : @[_room];
+  // the toolbar stands over the room, beside the sidebar
+  NSView *bar = MVKeyBar(_window);
+  return [(bar ? @[sidebar, bar] : @[sidebar]) arrayByAddingObjectsFromArray:room];
 }
+
+@end
+
+@implementation MVHub (Keys)
 
 /// Edit › Search Devices.
 - (void)searchDevices:(id)sender {

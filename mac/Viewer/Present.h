@@ -17,10 +17,15 @@ NS_ASSUME_NONNULL_BEGIN
 NSRect MVKeptOffFrame(NSRect frame);
 
 /// A window's delegate that names its window's parts in the order the keyboard goes through them: Tab and ⌃Tab go
-/// through each in turn, each part from its top left, where AppKit would guess.
+/// through each in turn, each part from its top left. With none named, its toolbar and then all it holds.
 @protocol MVKeyParts <NSObject>
 - (NSArray<NSView *> *)keyParts;
 @end
+
+/// The part of a window its toolbar stands in, as KeyLoop.swift goes through it.
+NSView *_Nullable MVKeyBar(NSWindow *window);
+/// The keyboard on to the next stop from `from`, or back to the one before, in sight: NO where the window has none.
+BOOL MVKeyStep(NSWindow *window, NSView *_Nullable from, BOOL back);
 
 @interface MVOffscreenWindow : NSWindow <MVKeptBehind>
 /// Use the same minimum in a window and in Split View.

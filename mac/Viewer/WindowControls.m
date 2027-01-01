@@ -24,6 +24,21 @@ static NSMutableArray<MVToolbar *> *keptIn(NSView *room) {
   return bars;
 }
 
+@interface MVWindow (KeyParts) <MVKeyParts>
+@end
+
+@implementation MVWindow (KeyParts)
+
+/// The keyboard goes through the toolbar, the device's screen, then its Inspector, then what else the window shows.
+- (NSArray<NSView *> *)keyParts {
+  // the Inspector's tabs stand over it, in what holds the two
+  NSArray<NSView *> *parts = @[_view, _inspector.tabs, _inspector, _window.contentView];
+  NSView *bar = MVKeyBar(_window);
+  return bar ? [@[bar] arrayByAddingObjectsFromArray:parts] : parts;
+}
+
+@end
+
 @implementation MVWindow (Controls)
 
 /// How a device is: a colour around it, and the capsule over it in words. The window's title stays for the Window menu and
@@ -59,11 +74,6 @@ static NSMutableArray<MVToolbar *> *keptIn(NSView *room) {
   [_bar setName:_line.name ?: @"" about:[_line.about isEqual:_line.name] ? nil : _line.about];
   [_bar.capsule show:_line];
   [self fitBar];
-}
-
-/// The keyboard goes through the device's screen, then its Inspector, then what else the window shows.
-- (NSArray<NSView *> *)keyParts {
-  return @[_view, _inspector.tabs, _inspector, _window.contentView];
 }
 
 /// The app's other windows list this one by its title, and may ask it forward: the one thing they may ask of it.

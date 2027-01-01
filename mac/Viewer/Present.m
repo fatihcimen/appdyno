@@ -3,43 +3,13 @@
 #import "Present.h"
 #import "Place.h"
 #import "Words.h"
+#import <Carbon/Carbon.h>
 
 /// The window kept behind that last came to pose as key, while it does.
 static __weak NSWindow *gPosing;
 
 NSWindow *_Nullable MVKeyWindow(void) {
   return NSApp.keyWindow ?: gPosing;
-}
-
-/// The views under `view` a key may stop at, but those already taken: a table is one stop, as its rows are the arrows'.
-static void stopsIn(NSView *view, NSMutableArray<NSView *> *stops, NSMutableSet<NSView *> *taken) {
-  if (view.hidden || [taken containsObject:view]) return;
-  [taken addObject:view];
-  // a scroll view is no stop of its own: linked beside the view it shows, it left no way back past the two
-  BOOL scrolls = [view isKindOfClass:NSScrollView.class] && ((NSScrollView *)view).documentView.acceptsFirstResponder;
-  if (!scrolls && (view.acceptsFirstResponder || [view isKindOfClass:NSControl.class])) [stops addObject:view];
-  if ([view isKindOfClass:NSTableView.class]) return;
-  for (NSView *sub in view.subviews) stopsIn(sub, stops, taken);
-}
-
-/// The key view loop through `parts` in turn, each part's stops in rows from the top, each row from the left: a row's
-/// controls share a middle, whatever their heights. AppKit skips a stop that cannot take the keyboard now, as a button is
-/// without Full Keyboard Access.
-static void loopKeys(NSArray<NSView *> *parts) {
-  NSMutableArray<NSView *> *all = [NSMutableArray array];
-  NSMutableSet<NSView *> *taken = [NSMutableSet set];
-  for (NSView *part in parts) {
-    NSMutableArray<NSView *> *stops = [NSMutableArray array];
-    stopsIn(part, stops, taken);
-    [stops sortUsingComparator:^NSComparisonResult(NSView *a, NSView *b) {
-      NSRect one = [a convertRect:a.bounds toView:nil], two = [b convertRect:b.bounds toView:nil];
-      double rowOne = round(NSMidY(one) / 4), rowTwo = round(NSMidY(two) / 4);
-      if (rowOne != rowTwo) return rowOne > rowTwo ? NSOrderedAscending : NSOrderedDescending;
-      return [@(NSMinX(one)) compare:@(NSMinX(two))];
-    }];
-    [all addObjectsFromArray:stops];
-  }
-  for (NSUInteger i = 0; i < all.count; i++) all[i].nextKeyView = all[(i + 1) % all.count];
 }
 
 /// What an undo or a redo takes back, named in the window's words.
@@ -60,25 +30,17 @@ static NSString *undoTitle(BOOL undo, NSUndoManager *deeds) {
   self.maxFullScreenContentSize = NSMakeSize(100000, 100000);
 }
 
-// the loop is laid again at each key, as a pane changes its parts
-- (void)loopKeys {
-  if ([self.delegate respondsToSelector:@selector(keyParts)]) loopKeys([(id<MVKeyParts>)self.delegate keyParts]);
-}
 - (void)selectNextKeyView:(nullable id)sender {
-  [self loopKeys];
-  [super selectNextKeyView:sender];
+  if (!MVKeyStep(self, ([self.firstResponder isKindOfClass:NSView.class] ? (NSView *)self.firstResponder : nil), NO)) [super selectNextKeyView:sender];
 }
 - (void)selectPreviousKeyView:(nullable id)sender {
-  [self loopKeys];
-  [super selectPreviousKeyView:sender];
+  if (!MVKeyStep(self, ([self.firstResponder isKindOfClass:NSView.class] ? (NSView *)self.firstResponder : nil), YES)) [super selectPreviousKeyView:sender];
 }
 - (void)selectKeyViewFollowingView:(NSView *)view {
-  [self loopKeys];
-  [super selectKeyViewFollowingView:view];
+  if (!MVKeyStep(self, view, NO)) [super selectKeyViewFollowingView:view];
 }
 - (void)selectKeyViewPrecedingView:(NSView *)view {
-  [self loopKeys];
-  [super selectKeyViewPrecedingView:view];
+  if (!MVKeyStep(self, view, YES)) [super selectKeyViewPrecedingView:view];
 }
 - (void)setPoses:(BOOL)poses {
   _poses = poses;
@@ -97,6 +59,10 @@ static NSString *undoTitle(BOOL undo, NSUndoManager *deeds) {
 
 - (void)sendEvent:(NSEvent *)event {
   if (event.type == NSEventTypeLeftMouseDown || event.type == NSEventTypeRightMouseDown || event.type == NSEventTypeOtherMouseDown) self.personHere = YES;
+  // a list takes Tab itself where the Mac's Keyboard Navigation is on, into its rows by a way of AppKit's own
+  BOOL tab = event.type == NSEventTypeKeyDown && event.keyCode == kVK_Tab && !(event.modifierFlags & (NSEventModifierFlagCommand | NSEventModifierFlagOption));
+  NSTableView *list = tab && [self.firstResponder isKindOfClass:NSTableView.class] ? (NSTableView *)self.firstResponder : nil;
+  if (list && MVKeyStep(self, list, (event.modifierFlags & NSEventModifierFlagShift) != 0)) return;
   [super sendEvent:event];
 }
 
