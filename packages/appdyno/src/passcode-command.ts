@@ -1,6 +1,5 @@
 import { createInterface } from 'node:readline/promises';
 import { Writable } from 'node:stream';
-import { parseArgs } from 'node:util';
 import { kindOf, type DeviceProvider } from '@appdyno/core';
 import {
   DEFAULT_POLICY,
@@ -9,6 +8,7 @@ import {
   passcodeStatuses,
   savePasscode,
 } from '@appdyno/ops';
+import { parseArgs } from './args.js';
 import { COMMANDS, usage } from './usage.js';
 
 export type Use = {

@@ -19,3 +19,4 @@ export { commandIn, DOCK_PATH, forTheDock, personPath, personPathSoon } from './
 export { verifyRelease, type Run } from './release.js';
 export { update } from './update.js';
 export * from './commands.js';
+export { nearest, noFlag } from './nearest.js';

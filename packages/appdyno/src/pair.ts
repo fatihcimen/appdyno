@@ -1,7 +1,7 @@
-import { parseArgs } from 'node:util';
 import { Adb, overNetwork } from '@appdyno/driver-android';
 import { assertPhoneUdid, forgetPhone, pairPhone } from '@appdyno/driver-apple';
 import { hostMust, pause } from '@appdyno/core';
+import { parseArgs } from './args.js';
 import { COMMANDS, usage } from './usage.js';
 
 /** How long adb takes to connect by itself to a phone it has just paired with, as it finds it on the network. */

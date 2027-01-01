@@ -2,7 +2,6 @@ import { randomBytes } from 'node:crypto';
 import { isIP } from 'node:net';
 import { homedir } from 'node:os';
 import { delimiter, isAbsolute, join, parse } from 'node:path';
-import { parseArgs } from 'node:util';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { goalPrompts } from '@appdyno/hub';
 import { createServer, listenOn, serveHttp } from '@appdyno/mcp';
@@ -23,6 +22,7 @@ import {
   type Policy,
   type ServerContext,
 } from '@appdyno/ops';
+import { parseArgs } from './args.js';
 import { endWithClient, handOff, putBack, putBackAfter, PUT_BACK_AFTER } from './lifetime.js';
 import { COMMANDS } from './usage.js';
 

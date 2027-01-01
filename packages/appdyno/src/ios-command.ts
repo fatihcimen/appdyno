@@ -1,4 +1,3 @@
-import { parseArgs } from 'node:util';
 import { hostMust } from '@appdyno/core';
 import {
   buildCheckoutAgain,
@@ -12,6 +11,7 @@ import {
   xcodeTeams,
   type XcodeTeam,
 } from '@appdyno/driver-apple';
+import { parseArgs } from './args.js';
 import { COMMANDS, usage } from './usage.js';
 
 type Say = (line: string) => void;

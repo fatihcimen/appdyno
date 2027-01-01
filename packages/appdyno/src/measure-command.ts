@@ -1,7 +1,6 @@
 import { spawn } from 'node:child_process';
 import { constants } from 'node:os';
 import { join, resolve } from 'node:path';
-import { parseArgs } from 'node:util';
 import { HostBusy, MEASURE_PID, measureAlone } from '@appdyno/core';
 import { MARKS, startMeasure, type Marks, type ReadLine, type ServerContext } from '@appdyno/ops';
 import {
@@ -12,6 +11,7 @@ import {
   unmeasuredExit,
   type InconclusiveAs,
 } from '@appdyno/perf';
+import { parseArgs } from './args.js';
 import { COMMANDS, usage } from './usage.js';
 
 /** What the command line's context takes of `measure`'s flags. */

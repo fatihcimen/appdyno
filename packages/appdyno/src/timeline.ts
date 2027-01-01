@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
-import { parseArgs } from 'node:util';
 import { must } from '@appdyno/core';
 import { opsFor, type Op, type ServerContext } from '@appdyno/ops';
+import { parseArgs } from './args.js';
 import { COMMANDS, usage } from './usage.js';
 
 type Ops = Record<string, Op>;

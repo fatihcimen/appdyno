@@ -1,4 +1,3 @@
-import { parseArgs } from 'node:util';
 import { takeFlag } from '@appdyno/cli';
 import { hostMust, leanTurns, leanWords } from '@appdyno/core';
 import {
@@ -9,6 +8,7 @@ import {
   type LeanChange,
   type Simulator,
 } from '@appdyno/driver-apple';
+import { parseArgs } from './args.js';
 import { changeAsked, featureLines, leanAsked, sayDevice } from './features-said.js';
 import { COMMANDS, usage } from './usage.js';
 

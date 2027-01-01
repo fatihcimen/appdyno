@@ -1,7 +1,7 @@
-import { parseArgs } from 'node:util';
 import { cliSessionFile } from '@appdyno/cli';
 import { goalText, PATH_IDS } from '@appdyno/hub';
 import type { ServerContext } from '@appdyno/ops';
+import { parseArgs } from './args.js';
 import { COMMANDS, usage } from './usage.js';
 
 /**

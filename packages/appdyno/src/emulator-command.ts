@@ -1,4 +1,3 @@
-import { parseArgs } from 'node:util';
 import { leanWords } from '@appdyno/core';
 import {
   Adb,
@@ -8,6 +7,7 @@ import {
   setAvdLean,
   setEmulatorFeatures,
 } from '@appdyno/driver-android';
+import { parseArgs } from './args.js';
 import { changeAsked, featureLines, leanAsked, sayDevice } from './features-said.js';
 import { COMMANDS, usage } from './usage.js';
 

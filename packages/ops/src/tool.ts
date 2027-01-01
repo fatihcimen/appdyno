@@ -1,4 +1,4 @@
-import { cancelled, inOp, noting } from '@appdyno/core';
+import { asArgs, cancelled, inOp, noting } from '@appdyno/core';
 import { DeviceError, ERROR_TRAITS, type ErrorCode } from '@appdyno/protocol';
 import { z } from 'zod';
 import type { Step } from './step-schemas.js';
@@ -281,9 +281,14 @@ const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v =
 /**
  * Where words put beside a target go, by the schema's own selector: `text` beside a tap's target, or in a drag's `to`, is
  * its selector's, and a drag's `from` is the target at its top, as `to` is its end. The call as it would be taken, or
- * undefined where no selector takes any of them.
+ * undefined where no selector takes any of them; by its flags where the caller writes a name with one.
  */
-export function inSelector(schema: z.ZodObject, args: unknown, issues: z.core.$ZodIssue[]) {
+export function inSelector(
+  schema: z.ZodObject,
+  args: unknown,
+  issues: z.core.$ZodIssue[],
+  flag = '',
+) {
   if (!isRecord(args)) return undefined;
   const call = structuredClone(args);
   let moved = false;
@@ -318,7 +323,10 @@ export function inSelector(schema: z.ZodObject, args: unknown, issues: z.core.$Z
       }
     }
   }
-  return moved ? `a target goes in selector: ${JSON.stringify(call)}` : undefined;
+  if (!moved) return undefined;
+  return flag
+    ? `a target goes in a selector: ${asArgs(call)}`
+    : `a target goes in selector: ${JSON.stringify(call)}`;
 }
 
 /**
@@ -348,7 +356,7 @@ export function argumentsFor(
       })
       .join('; '),
     'INVALID_ARGUMENT',
-    inSelector(op.input, args, issues) ?? argumentsHint(issues, asked.tool, asked.args, flag),
+    inSelector(op.input, args, issues, flag) ?? argumentsHint(issues, asked.tool, asked.args, flag),
     false,
   );
 }

@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
-import { parseArgs } from 'node:util';
 import type { ServerContext } from '@appdyno/ops';
 import { isSampleCount, writeComment } from '@appdyno/perf';
+import { parseArgs } from './args.js';
 import { COMMANDS, usage } from './usage.js';
 
 type Opens = (values: { measurements?: string; 'min-samples'?: string }) => ServerContext;

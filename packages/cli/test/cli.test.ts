@@ -257,6 +257,9 @@ describe('commands from the operations', () => {
     const calls = () => device.calls.length;
     for (const [argv, why] of [
       [['--nope', '1'], /no --nope here; flags: --ref --x --y --selector --count --hold-ms --read/],
+      [['--selecter', '{}'], /no --selecter here\. Did you mean --selector\?$/],
+      [['--devcie', 'S'], /no --devcie here\. Did you mean --device\?$/],
+      [['--hold', '800'], /no --hold here\. Did you mean --hold-ms\?$/],
       [['--x'], /--x needs a value/],
       [['--x', 'left'], /--x: /],
       [['--read', 'some'], /--read: /],
@@ -271,18 +274,18 @@ describe('commands from the operations', () => {
     }
   });
 
-  it("says where a selector's words go, as the MCP answer does, and what to do about any words it refuses", async () => {
+  it("says where a selector's words go, by the flag that takes them, and what to do about any words it refuses", async () => {
     const before = device.calls.length;
     const r = await run('tap-screen', '--text', 'OK', '--read', 'none');
     expect(r.code).toBe(2);
     expect(r.err).toEqual([
       'tap-screen: Unrecognized key: "text"',
-      '  a target goes in selector: {"read":"none","selector":{"text":"OK"}}',
+      `  a target goes in a selector: --read none --selector '{"text":"OK"}'`,
     ]);
     expect(
       (await run('tap-screen', '--count', '2', '--index', '1', '--selector', '{"text":"A"}'))
         .err[1],
-    ).toBe('  a target goes in selector: {"count":2,"selector":{"text":"A","index":1}}');
+    ).toBe(`  a target goes in a selector: --count 2 --selector '{"text":"A","index":1}'`);
     expect((await run('tap-screen', '--x', 'left')).err[1]).toBe(
       '  --x: with y, in tap units; change that and call again: nothing was done',
     );

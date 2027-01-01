@@ -1,10 +1,10 @@
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { createInterface } from 'node:readline/promises';
-import { parseArgs } from 'node:util';
 import { pushCredentials } from '@appdyno/core';
 import { keepFcmKey } from '@appdyno/driver-android';
 import { keepApnsKey } from '@appdyno/driver-apple';
+import { parseArgs } from './args.js';
 import { COMMANDS, usage } from './usage.js';
 
 const NAMES = { apns: 'APNs', fcm: 'FCM' } as const;

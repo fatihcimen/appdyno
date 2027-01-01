@@ -1,6 +1,5 @@
 import { homedir } from 'node:os';
 import { createInterface } from 'node:readline/promises';
-import { parseArgs } from 'node:util';
 import {
   appCommand,
   download,
@@ -23,6 +22,7 @@ import {
 } from '@appdyno/driver-android';
 import { iosSerial } from '@appdyno/driver-apple';
 import { checkLine, handBack, handoffFolder, offeredBy, offeredLines } from '@appdyno/ops';
+import { parseArgs } from './args.js';
 import { checkClients } from './client-check.js';
 import { menuDevices } from './menu-list.js';
 import { COMMANDS, usage } from './usage.js';

@@ -27,7 +27,7 @@ describe('appdyno test, given wrong words', () => {
     ]) {
       const { code, said } = await run(...words);
       expect(code, words.join(' ')).toBe(2);
-      expect(said, words.join(' ')).toContain("'--nope'");
+      expect(said, words.join(' ')).toContain('no --nope here');
       expect(said, words.join(' ')).toContain('usage: appdyno test');
     }
   });

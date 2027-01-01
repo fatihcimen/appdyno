@@ -1,4 +1,3 @@
-import { parseArgs } from 'node:util';
 import { askOnTerminal } from '@appdyno/cli';
 import { PLATFORMS, type Platform } from '@appdyno/protocol';
 import {
@@ -11,6 +10,7 @@ import {
   type ServerContext,
   type Wanted,
 } from '@appdyno/ops';
+import { parseArgs } from './args.js';
 import { COMMANDS, usage } from './usage.js';
 
 /** `pool up`'s counts, each `--from` taken by the platform named before it. Undefined where the words make no sense. */

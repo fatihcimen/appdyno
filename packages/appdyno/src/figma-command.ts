@@ -1,5 +1,6 @@
-import { parseArgs, type ParseArgsConfig } from 'node:util';
+import type { ParseArgsConfig } from 'node:util';
 import { figmaStatus, figmaToken, forgetFigmaFrames } from '@appdyno/core';
+import { parseArgs } from './args.js';
 import { terminalUse, type Use } from './passcode-command.js';
 import { COMMANDS, usage } from './usage.js';
 

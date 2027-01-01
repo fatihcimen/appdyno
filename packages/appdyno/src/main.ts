@@ -5,7 +5,6 @@ import { realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseArgs } from 'node:util';
 import {
   askOnTerminal,
   clientApp,
@@ -33,6 +32,7 @@ import {
   survey,
 } from '@appdyno/ops';
 import { hubPool, runHub, runMirrors } from '@appdyno/hub';
+import { parseArgs } from './args.js';
 import { endWithHub, holdName, PUT_BACK_AFTER, startedBy } from './lifetime.js';
 import { alertOf } from './alert.js';
 import { commentCommand } from './comment-command.js';

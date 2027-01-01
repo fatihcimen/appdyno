@@ -1,8 +1,8 @@
-import { parseArgs } from 'node:util';
 import { commandsFor } from '@appdyno/cli';
 import { kindOf, must, type ListedDevice } from '@appdyno/core';
 import { iosSerial, isWatch } from '@appdyno/driver-apple';
 import { deviceNamed, opsFor, type ServerContext } from '@appdyno/ops';
+import { parseArgs } from './args.js';
 import { sampleFor, type SampleKind } from './sample.js';
 import { COMMANDS } from './usage.js';
 
@@ -139,6 +139,9 @@ export async function demoCommand(
     out(promptFor(ready.length > 1 ? name : undefined));
     out('');
     out(`${self()} install adds appdyno to the AI clients on this Mac, where it is not there yet`);
+    out(
+      `to take the shop off again: ${self()} manage-app uninstall --app ${APP} --device ${device.serial}`,
+    );
     return 0;
   } finally {
     ctx.close();

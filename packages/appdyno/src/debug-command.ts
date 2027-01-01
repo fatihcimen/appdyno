@@ -1,9 +1,9 @@
 import { spawn } from 'node:child_process';
-import { parseArgs } from 'node:util';
 import type { DeviceProvider } from '@appdyno/core';
 import { holdDebugger } from '@appdyno/ops';
 import { DeviceError, ERROR_CODES } from '@appdyno/protocol';
 import { z } from 'zod';
+import { parseArgs } from './args.js';
 import { COMMANDS } from './usage.js';
 
 /** What a debug action takes as its one plain word, as a person types it. */

@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { parseArgs } from 'node:util';
 import {
   commentRun,
   DEFAULT_POLICY,
@@ -28,6 +27,7 @@ import {
   type ServerContext,
 } from '@appdyno/ops';
 import { isInconclusiveAs, isSampleCount, REMEASURE } from '@appdyno/perf';
+import { parseArgs } from './args.js';
 import { putBack } from './lifetime.js';
 import { COMMANDS, usage } from './usage.js';
 

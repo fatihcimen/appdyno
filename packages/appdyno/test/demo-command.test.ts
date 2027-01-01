@@ -113,6 +113,9 @@ describe('appdyno demo', () => {
     expect(out.split('\n')).toContain(ASK);
     expect(out).toContain('the sample shop is open on iPhone 17');
     expect(out).toContain('appdyno install');
+    expect(out).toMatch(
+      new RegExp(`appdyno manage-app uninstall --app dev.appdyno.shop --device ${SIM.serial}$`),
+    );
     expect([...out.matchAll(PROMPT)].map((m) => m[1])).toEqual([ASK]);
   });
 

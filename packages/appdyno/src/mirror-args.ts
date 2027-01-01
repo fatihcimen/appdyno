@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
-import { parseArgs } from 'node:util';
 import { hostMust } from '@appdyno/core';
+import { parseArgs } from './args.js';
 import { STOP_MS } from './lifetime.js';
 import { COMMANDS, usage } from './usage.js';
 

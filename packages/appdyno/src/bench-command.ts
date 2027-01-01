@@ -1,9 +1,9 @@
 import { writeFile } from 'node:fs/promises';
 import { loadavg } from 'node:os';
-import { parseArgs } from 'node:util';
 import { HostBusy, measureAlone, must } from '@appdyno/core';
 import { iosSerial } from '@appdyno/driver-apple';
 import { OWN_WAIT_MS } from '@appdyno/ops';
+import { parseArgs } from './args.js';
 import { appdynoDriver, benchmark, table, type BenchResult } from './bench.js';
 import { COMMANDS } from './usage.js';
 

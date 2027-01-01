@@ -6,6 +6,7 @@ import { createInterface } from 'node:readline/promises';
 import { dashed, deviceStateFile, must } from '@appdyno/core';
 import { argumentsFor, DATA_LOSS, hintSaid, inCall, ToolError, type Op } from '@appdyno/ops';
 import { z } from 'zod';
+import { noFlag } from './nearest.js';
 
 /** `ask`: a person at a terminal, to say yes to what loses data; none where nobody is there to answer. */
 export type Io = {
@@ -168,12 +169,7 @@ function parse(op: Op, argv: string[]) {
       continue;
     }
     if (flag !== 'json' && flag !== 'out' && !known)
-      throw new ToolError(
-        `no --${flag} here; flags: ${Object.keys(properties)
-          .map((k) => `--${dashed(k)}`)
-          .join(' ')}`,
-        'INVALID_ARGUMENT',
-      );
+      throw new ToolError(noFlag(word, Object.keys(properties).map(dashed)), 'INVALID_ARGUMENT');
     const value = argv[++i];
     if (value === undefined) throw new ToolError(`--${flag} needs a value`, 'INVALID_ARGUMENT');
     if (flag === 'json') Object.assign(args, json(flag, value));
