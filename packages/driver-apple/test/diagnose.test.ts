@@ -19,7 +19,8 @@ import {
   simulatorCrashes as crashesOf,
 } from '../src/crashes.js';
 import type { Devicectl } from '../src/devicectl.js';
-import { entriesOf, logShowArgs, placeLines } from '../src/logs.js';
+import type { Simctl } from '../src/simctl.js';
+import { entriesOf, logShowArgs, placeLines, simulatorLogs } from '../src/logs.js';
 
 const UDID = '8BC57F11-901C-4DF6-A2B9-2A3B7DE1B79D';
 const OTHER = '11111111-2222-3333-4444-555555555555';
@@ -443,6 +444,24 @@ describe('simulator log', () => {
     const args = logShowArgs(UDID, app, { app: 'a.b', level: 'error', maxLines: 10 });
     expect(args).toContain('--last');
     expect(args.at(-1)).toContain('messageType == fault');
+  });
+
+  it("marks the lines of Apple's libraries, but in an app of Apple's own", async () => {
+    const printed = [
+      'Timestamp               Ty Process[PID:TID]',
+      '2027-01-01 09:49:16.516 E  Shop[48760:5f53014] [com.apple.network:connection] Client called a dead one',
+      '2027-01-01 09:49:16.517 E  Shop[48760:5f53014] (CFNetwork) [com.apple.CFNetwork:Default] load failed',
+      '2027-01-01 09:49:16.518 E  Shop[48760:5f53014] [dev.app:cart] no total',
+      '2027-01-01 09:49:16.519 Df Shop[48760:5f53014] (Foundation) printed',
+    ].join('\n');
+    const simctl = {
+      appContainer: () => Promise.resolve('/x/Shop.app\n'),
+      exec: () => Promise.resolve(printed),
+    } as unknown as Simctl;
+    const read = (app: string) =>
+      simulatorLogs(simctl, UDID, { app, level: 'info', maxLines: 10 }).then((r) => r.system);
+    expect(await read('dev.app')).toEqual([true, true, false, false]);
+    expect(await read('com.apple.Maps')).toBeUndefined();
   });
 
   it('gives a message of several lines as one, and none cut from its start', () => {

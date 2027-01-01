@@ -213,6 +213,22 @@ describe('logs', () => {
     ]);
   });
 
+  it("marks what the system's libraries wrote in the app's process, and none of the app's own", async () => {
+    const own = ['OkHttp: 500', 'AndroidRuntime: FATAL EXCEPTION: main', 'System.err: closed'];
+    // with no tag of its own, a library's line has the process's name, its last 15 characters
+    const system = [
+      'appdyno.fixture: Invalid resource ID 0x00000000.',
+      'ViewRootImplStubImpl: could not find all log switches',
+      'FramePredict: registerContentObserver fail',
+    ];
+    const r = await androidLogs(
+      printed([...system, ...own].map((l) => `11-14 22:59:50.001  4242  4242 E ${l}`)),
+      'R1',
+      { ...query, since: 1 },
+    );
+    expect(r.system).toEqual([true, true, true, false, false, false]);
+  });
+
   it('places a message of several lines once, by its first', async () => {
     const epoch = STACK.map((l) => l.replace('11-14 22:59:52.313', '1794685192.313'));
     const r = await androidLogs(printed(epoch), 'R1', { ...query, since: 1, timed: true });

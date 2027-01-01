@@ -145,6 +145,16 @@ describe("an iPhone's app log, followed from its launch", () => {
 });
 
 describe("reading an iPhone's app log", () => {
+  it("marks the lines of the system's libraries, but in an app of the system's own", async () => {
+    const p = phone({ pids: [7] });
+    await p.logs.launch(APP);
+    p.last().line({ level: 'error', message: 'closed', subsystem: 'com.apple.network' });
+    p.last().line({ level: 'error', message: 'no total', subsystem: 'dev.app' });
+    p.last().line({ level: 'error', message: 'printed' });
+    p.last().line({ level: 'fault', message: 'no such font', sender: 'libGSFont.dylib' });
+    expect((await read(p.logs)).system).toEqual([true, false, false, true]);
+  });
+
   it('runs a stopped app though its follow never comes back, as with a phone gone off its cable', async () => {
     vi.useFakeTimers();
     try {

@@ -36,6 +36,8 @@ What every line repeats, as the day and the process, is said once under the firs
 
 `limit` counts the lines shown, so these 84 are one, and keeps those that came last. A message of several lines is kept whole, so `limit` never cuts one.
 
+Where not every line fits, the app's own stay and those of the system's libraries go first, such as an iPhone's network library or an Android phone's graphics. The first line counts both: `3 older lines and 11 lines of the system's libraries left out`. `contains` and a higher `limit` bring them back.
+
 ### Filtering: `contains` and `since`
 
 `contains` keeps the lines with its words, whatever their case. `since` is a time, or how long ago: `30s`, `5m`, `2h`.

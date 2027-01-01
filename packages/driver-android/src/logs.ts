@@ -63,6 +63,19 @@ export function messagesOf(lines: string[]) {
   return out;
 }
 
+/** Tags the system's own libraries and a phone maker's write under in every app's process, whatever it does. */
+const LIBRARIES =
+  /^(?:ViewRootImpl\w*|Miui\w*|Zygote|ashmem|FramePredict|DynamicRefreshRate.*|LB|QT|lib[A-Z]\w+|EGL_\w+|OpenGLRenderer|HWUI|Adreno\S*|\w*[Gg]ralloc\w*|B(?:uffer|LASTBuffer)Queue\w*|SurfaceControl|nativeloader|ziparchive)$/;
+
+/** The process's name as the system keeps it, its last 15 characters: a line written with no tag of its own has it. */
+const COMM_CHARS = 15;
+
+/** Whether a line is one of the system's libraries, by its tag: the app's own have a tag the app chose. */
+function ofLibrary(line: string, app: string) {
+  const tag = /^\s*\S+(?: \S+)?\s+\d+\s+\d+ [VDIWEFA] (.*?)\s*: /.exec(line)?.[1];
+  return tag !== undefined && (tag === app.slice(-COMM_CHARS) || LIBRARIES.test(tag));
+}
+
 export async function androidLogs(adb: Adb, serial: string, q: LogsQuery): Promise<LogsAnswer> {
   const live = q.pid ?? (await adb.exec(serial, `pidof ${shq(q.app)}`)).trim().split(/\s+/)[0];
   // a phone ends a crashed process at once, where an emulator's dialog holds it, and may start the app anew: what it
@@ -94,7 +107,8 @@ export async function androidLogs(adb: Adb, serial: string, q: LogsQuery): Promi
   // the newest as many as asked, of more read: a message the count began inside is among those left out. shortcut: one
   // of more than PAST lines, that the count began inside, is given from where the count began
   const lines = q.since ? messages : messages.slice(-q.maxLines);
-  if (!q.timed) return { lines, source, ...(note && { note }) };
+  const system = lines.map((l) => ofLibrary(l, q.app));
+  if (!q.timed) return { lines, system, source, ...(note && { note }) };
   return { ...placedLines(lines), source, ...(note && { note }) };
 }
 

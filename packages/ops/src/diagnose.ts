@@ -73,12 +73,14 @@ export function boundLines(lines: string[], maxLines: number, maxChars = MAX_LOG
 
 /**
  * The newest of a log's lines that fit, each that repeats shown once and counted as one: by when it last came, so that
- * one written all along is not taken for an old one, and in the order they first came. `repeats`: the lines of the log
- * they stand for beyond themselves.
+ * one written all along is not taken for an old one, and in the order they first came. Where not all fit, the app's own
+ * go before those of the system's libraries: an iPhone's network library alone wrote eight errors a second in a shop that
+ * had logged one. `repeats`: the lines of the log they stand for beyond themselves; `dropped`, how many were left out,
+ * and how many of those the libraries wrote.
  */
-function newestLines(lines: string[], maxLines: number) {
-  const all = foldRepeats(lines).map((l, first) => ({ ...l, first }));
-  const byLast = all.toSorted((a, b) => a.last - b.last);
+function newestLines(lines: string[], system: boolean[] | undefined, maxLines: number) {
+  const all = foldRepeats(lines).map((l, first) => ({ ...l, first, own: !system?.[l.last] }));
+  const byLast = all.toSorted((a, b) => Number(a.own) - Number(b.own) || a.last - b.last);
   const { kept, dropped } = boundLines(
     byLast.map((l) => l.text),
     maxLines,
@@ -91,7 +93,18 @@ function newestLines(lines: string[], maxLines: number) {
     shown: shown.map((l) => l.text),
     repeats: shown.reduce((n, l) => n + l.times - 1, 0),
     dropped,
+    ofSystem: byLast.slice(0, dropped).filter((l) => !l.own).length,
   };
+}
+
+/** What a log's head says was left out of it: the app's own by their age, and the lines of the system's libraries. */
+function leftOut(dropped: number, ofSystem: number) {
+  const lines = (n: number, what = '') => `${n} ${what}line${n === 1 ? '' : 's'}`;
+  const parts = [
+    ...(dropped > ofSystem ? [lines(dropped - ofSystem, 'older ')] : []),
+    ...(ofSystem ? [`${lines(ofSystem)} of the system's libraries`] : []),
+  ];
+  return parts.length ? [`${parts.join(' and ')} left out`] : [];
 }
 
 /** A log's answer: how many lines of what, what each of them repeats said once, and the lines. */
@@ -102,15 +115,17 @@ function logReply(
   const { source } = read;
   const want = o.contains?.toLowerCase();
   const note = logNotes(read);
-  const { shown, repeats, dropped } = newestLines(
-    want ? read.lines.filter((l) => l.toLowerCase().includes(want)) : read.lines,
+  const asked = (_: unknown, i: number) => !want || !!read.lines[i]?.toLowerCase().includes(want);
+  const { shown, repeats, dropped, ofSystem } = newestLines(
+    read.lines.filter(asked),
+    read.system?.filter(asked),
     o.maxLines,
   );
   // after the choice of lines, which is made on them whole: the same lines, each said shorter
   const { lines, shared } = sharedHead(shown);
   const aside = [
     ...(repeats ? [`${repeats} repeat${repeats === 1 ? '' : 's'} counted in them`] : []),
-    ...(dropped ? [`${dropped} older line${dropped === 1 ? '' : 's'} left out`] : []),
+    ...leftOut(dropped, ofSystem),
   ];
   const head = [
     `${shown.length} line${shown.length === 1 ? '' : 's'}${want ? ` with ${JSON.stringify(o.contains)}` : ''} of ${o.pkg} from ${source}${o.from !== undefined ? ` since ${new Date(o.from).toISOString()}` : ''}${aside.length ? ` (${aside.join(', ')})` : ''}`,

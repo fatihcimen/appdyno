@@ -157,6 +157,36 @@ describe('logs', () => {
     expect(device.logAsked?.maxLines).toBeGreaterThan(1_000);
   });
 
+  it("keeps the app's own lines where not all fit, before those the system's libraries write in its process", async () => {
+    const device = new FakeDevice();
+    const at = (s: number, words: string) =>
+      `12-31 12:00:${String(s).padStart(2, '0')}.000  4242  4242 E ${words}`;
+    device.logLines = [
+      at(1, 'Cart: no such item'),
+      at(2, 'Gfx: no switch'),
+      at(3, 'Cart: total is off'),
+      at(4, 'Gfx: no file'),
+      at(5, 'Gfx: no node'),
+    ];
+    device.logSystem = [false, true, false, true, true];
+    const { call } = await connect(device);
+    const three = await call('read_logs', { limit: 3 });
+    expect(three.text.split('\n')).toEqual([
+      "3 lines of dev.app from fake log (2 lines of the system's libraries left out)",
+      'every line: 12-31, pid 4242, left out below',
+      '12:00:01.000 4242 E Cart: no such item',
+      '12:00:03.000 4242 E Cart: total is off',
+      '12:00:05.000 4242 E Gfx: no node',
+    ]);
+    expect(three.structuredContent).toMatchObject({ lines: 3, dropped: 2 });
+    // the app's own past the limit go as before, by age, and both are said
+    expect((await call('read_logs', { limit: 1 })).text.split('\n')[0]).toBe(
+      "1 line of dev.app from fake log (1 older line and 3 lines of the system's libraries left out)",
+    );
+    // and one asked for by its words is found whoever wrote it
+    expect((await call('read_logs', { contains: 'no file' })).text).toContain('Gfx: no file');
+  });
+
   it('takes a time as long ago, 30s, 5m or 2h, for logs and crashes alike', async () => {
     const device = new FakeDevice();
     const { call } = await connect(device);

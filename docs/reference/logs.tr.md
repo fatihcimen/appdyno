@@ -36,6 +36,8 @@ Gün ve süreç gibi her satırın yinelediği, ilk satırın altında bir kez s
 
 `limit` gösterilen satırları sayar; bu yüzden bu 84 satır tek satırdır ve en son gelenler tutulur. Birkaç satırlık bir mesaj bütün tutulur; `limit` hiçbirini ortasından kesmez.
 
+Satırların hepsi sığmıyorsa uygulamanın kendi satırları kalır, önce bir iPhone'un ağ kütüphanesi ya da bir Android telefonun grafikleri gibi sistem kütüphanelerinin satırları çıkar. İlk satır ikisini de sayar: `3 older lines and 11 lines of the system's libraries left out`. `contains` ve daha büyük bir `limit` onları geri getirir.
+
 ### Süzme: `contains` ve `since`
 
 `contains`, büyük küçük harfe bakmadan sözcüklerini içeren satırları tutar. `since` bir zaman ya da ne kadar önce olduğudur: `30s`, `5m`, `2h`.

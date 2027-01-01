@@ -30,6 +30,8 @@ export type LogsAnswer = {
   fine?: boolean;
   /** Asked with `timed`, one for each of `lines`. */
   marks?: LogMark[];
+  /** One for each of `lines`: whether a library of the system's wrote it, in the app's own process. */
+  system?: boolean[];
 };
 
 /** How long after the last read at debug such lines are followed still: an agent reads, acts and reads again. */

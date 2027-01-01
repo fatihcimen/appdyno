@@ -11,7 +11,7 @@ import {
 } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { appProcesses, launched, type Devicectl } from './devicectl.js';
-import { localTime, PHONE_LOGS_NOTE, STAMP_CHARS } from './logs.js';
+import { APPLE, localTime, PHONE_LOGS_NOTE, STAMP_CHARS } from './logs.js';
 import { loadPhoneStream } from './mirror-phone.js';
 import type { PhoneLogLine, PhoneStreamModule } from './phone-stream-port.js';
 
@@ -74,7 +74,14 @@ export function phoneLine(l: PhoneLogLine) {
   return `${stamp(l.at)} ${LETTER[l.level]} ${where} ${l.message}`;
 }
 
-type Kept = { at: number; pid: number; rank: number; apple: boolean; text: string };
+type Kept = {
+  at: number;
+  pid: number;
+  rank: number;
+  apple: boolean;
+  library: boolean;
+  text: string;
+};
 
 type Followed = {
   pid: number;
@@ -196,9 +203,11 @@ export class PhoneLogs {
           ? `the log is kept from ${clock(from)}: earlier lines were not seen`
           : undefined;
     const pid = q.pid ?? log?.followed?.pid;
+    const system = shown.map((k) => k.apple || k.library);
     return {
       // a timed line's time is in its mark, as a simulator's is
       lines: shown.map((k) => (q.timed ? k.text.slice(STAMP_CHARS) : k.text)),
+      ...(!q.app.startsWith(APPLE) && system.includes(true) && { system }),
       source: pid ? `${LOG_RELAY} pid ${pid}` : LOG_RELAY,
       ...(note && { note }),
       ...(running && lowest <= 1 && { fine: log?.followed?.all === true }),
@@ -349,7 +358,9 @@ export class PhoneLogs {
       at: Math.floor(l.at),
       pid: l.pid,
       rank: RANK[l.level],
-      apple: l.subsystem?.startsWith('com.apple.') ?? false,
+      apple: l.subsystem?.startsWith(APPLE) ?? false,
+      // the system's font library names no subsystem, and writes eight faults as an app adds its fonts
+      library: !l.subsystem && /^lib.+\.dylib$/.test(l.sender),
       text: phoneLine(l),
     });
   }
@@ -359,7 +370,7 @@ export class PhoneLogs {
     if (!followed.mark) return;
     const text = `${stamp(at)} -- ${followed.mark}`;
     delete followed.mark;
-    this.keep(log, { at, pid: followed.pid, rank: MARK, apple: false, text });
+    this.keep(log, { at, pid: followed.pid, rank: MARK, apple: false, library: false, text });
   }
 
   private keep(log: AppLog, k: Kept) {

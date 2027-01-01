@@ -55,6 +55,12 @@ export function logShowArgs(udid: string, appPath: string, q: LogsQuery): string
   ];
 }
 
+/** What the system's own apps, and its libraries' subsystems, are named by. */
+export const APPLE = 'com.apple.';
+
+/** A line whose subsystem is Apple's: `… E  App[1:2] (CFNetwork) [com.apple.CFNetwork:Default] …`. */
+const BY_APPLE = /^\S+ \S+ \w+ +\S+\[\d+:\w+\] (?:\([^)]*\) )?\[com\.apple\./;
+
 /** `2026-11-05 04:46:59.959 Df …`, in this Mac's time zone, which is a simulator's. */
 const STAMPED = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d):(\d\d)\.(\d{3}) (\w+)\s/;
 export const STAMP_CHARS = '2026-11-05 04:46:59.959 '.length;
@@ -110,7 +116,12 @@ export async function simulatorLogs(
     .split('\n')
     .filter((l) => l && !/^(Timestamp\s|Filtering the log data|Skipping info)/.test(l));
   const source = 'simctl spawn log show';
-  if (!q.timed) return { lines: entriesOf(lines), source };
+  if (!q.timed) {
+    const entries = entriesOf(lines);
+    // in an app of Apple's own such a line may be the app's
+    const system = !q.app.startsWith(APPLE) && { system: entries.map((l) => BY_APPLE.test(l)) };
+    return { lines: entries, ...system, source };
+  }
   const placed = placeLines(lines);
   return { lines: placed.map((p) => p.line), marks: placed.map((p) => p.mark), source };
 }

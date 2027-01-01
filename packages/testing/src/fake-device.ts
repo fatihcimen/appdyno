@@ -258,6 +258,8 @@ export class FakeDevice extends DeviceActions implements Device {
   }
   /** What a read of the log finds, and what it was asked. */
   logLines: string[] = [];
+  /** Which of them the system's libraries wrote. */
+  logSystem: boolean[] | undefined;
   logNote: string | undefined;
   /** Whether its info and debug lines are followed, where they slow the app. */
   logFine: boolean | undefined;
@@ -266,6 +268,7 @@ export class FakeDevice extends DeviceActions implements Device {
     this.logAsked = q;
     return Promise.resolve({
       lines: this.logLines,
+      ...(this.logSystem && { system: this.logSystem }),
       source: 'fake log',
       ...(this.logNote && { note: this.logNote }),
       ...(this.logFine !== undefined && { fine: this.logFine }),
