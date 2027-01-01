@@ -195,6 +195,26 @@ function holders(list: ScreenElement[]): Set<ScreenElement> {
   );
 }
 
+/** An element with an id and no words, that says of itself neither what it is nor that it takes a touch. */
+const nameless = (e: ScreenElement) =>
+  e.role === 'other' && !e.label && !!e.id && e.flags.length === 0 && !e.loading;
+
+/** The boxes round one icon, as a React Native app's three: one touch for all, said by the one that holds the others. */
+function wrapped(list: ScreenElement[]): ScreenElement[] {
+  const parts = list.filter(nameless);
+  return parts.filter((e, i) =>
+    parts.some(
+      (o, k) =>
+        o !== e &&
+        o.x === e.x &&
+        o.y === e.y &&
+        within(e.rect, o.rect) &&
+        // of two of one box the first, which holds the other
+        (k < i || !within(o.rect, e.rect)),
+    ),
+  );
+}
+
 const alike = (a: ScreenElement, b: ScreenElement) =>
   !!b.label &&
   a.role === b.role &&
@@ -221,7 +241,8 @@ export function renderFolded(
     const first = list.find((e) => p.members.includes(e.ref));
     if (first) lead.set(first, p);
   }
-  const inside = insideRows(list.filter((e) => !said.has(e.ref)));
+  const unsaid = list.filter((e) => !said.has(e.ref));
+  const inside = new Set([...insideRows(unsaid), ...wrapped(unsaid)]);
   // placeholders a screen draws while its words load are said as how many they are
   const loading = list.filter((e) => e.loading).length;
   const listed = list.filter(
@@ -257,9 +278,17 @@ export function renderFolded(
       : []),
   ];
   const byRef = new Map(list.map((e) => [e.ref, e] as const));
+  const sameId = (e: ScreenElement) => rows.filter((o) => nameless(o) && o.id === e.id);
   for (let i = 0, end: number; i < rows.length; i = end) {
     const first = must(rows[i], 'a row');
     end = i + 1;
+    const repeated = nameless(first) ? sameId(first) : [];
+    if (repeated.length >= MIN_RUN) {
+      const places = repeated.map((e) => `${e.ref} ${e.x},${e.y}`);
+      if (repeated[0] === first)
+        lines.push(`other "" id=${asName(clean(first.id ?? ''))}: ${places.join('; ')}`);
+      continue;
+    }
     const p = lead.get(first);
     if (p) {
       lines.push(paragraphLine(p, byRef, clean));

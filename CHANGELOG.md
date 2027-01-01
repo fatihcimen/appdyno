@@ -2,6 +2,7 @@
 - `launch_app` answers with the app's first page, not its logo: where nothing on the screen takes a touch yet, it waits up to 5 s for the page after it, and else says that the app may still be opening.
 - An Android app that is turned off on the device is said to be so, with where a person turns it on. The answer called it broken and told you to install it again.
 - A selector with a key it does not take is answered with the keys it takes.
+- Parts of a screen with an id and no words, three or more under one id, are listed in one line, each with its ref and its place.
 
 [Türkçe](CHANGELOG.tr.md)
 

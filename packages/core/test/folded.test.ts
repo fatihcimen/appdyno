@@ -466,6 +466,51 @@ describe('what only holds what is listed', () => {
   });
 });
 
+describe('parts with an id and no words', () => {
+  const part = (ref: string, id: string, x: number, y: number, size = 20, flags = {}) =>
+    element(ref, 'other', '', y, {
+      id,
+      x,
+      rect: { x: x - size / 2, y: y - size / 2, width: size, height: size },
+      ...flags,
+    });
+
+  it('says one of several boxes round one icon, the one that holds the others', () => {
+    const list = [
+      part('@container', 'container', 28, 661, 40),
+      part('@wrapper', 'icon-wrapper', 28, 661, 24),
+      part('@icon', 'icon', 28, 661, 24),
+      // another thing in the same place by its middle alone is its own
+      part('@off', 'badge', 34, 661, 10),
+    ];
+    expect(renderFolded(list).split('\n')).toEqual([
+      '4 elements: ref role "label" x,y flags; 2 folded in, by selector',
+      '@container other "" id=container 28,661',
+      '@off other "" id=badge 34,661',
+    ]);
+  });
+
+  it('says those of one id in one line, where the first stands, each with its ref and its place', () => {
+    const list = [
+      part('@d1', 'divider', 51, 119),
+      element('@all', 'text', 'All', 118),
+      part('@d2', 'divider', 117, 119, 20, { refContext: 'All' }),
+      part('@d3', 'divider', 208, 119),
+      part('@one', 'chart', 200, 400),
+      part('@pair1', 'mark', 200, 500),
+      part('@pair2', 'mark', 200, 600),
+    ];
+    expect(renderFolded(list).split('\n')).toEqual([
+      '7 elements: ref role "label" x,y flags',
+      'other "" id=divider: @d1 51,119; @d2 117,119; @d3 208,119',
+      '@all text "All" 200,118',
+      '@one other "" id=chart 200,400',
+      '@pair1 other "" id=mark 200,500',
+      '@pair2 other "" id=mark 200,600',
+    ]);
+  });
+});
+
 describe('another page in a web view', () => {
   const web = (ref: string, label: string, rect: ScreenElement['rect']) =>
     element(ref, 'text', label, rect.y + rect.height / 2, { rect, flags: ['web'] });

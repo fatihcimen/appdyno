@@ -2,6 +2,7 @@
 - `launch_app` uygulamanın logosuyla değil, ilk sayfasıyla yanıt veriyor: ekranda henüz dokunulacak bir şey yoksa ardından gelen sayfayı en çok 5 s bekliyor, gelmezse uygulamanın hâlâ açılıyor olabileceğini söylüyor.
 - Cihazda kapatılmış bir Android uygulamasının kapalı olduğu ve bir insanın onu nereden açacağı söyleniyor. Yanıt ona bozuk diyor, yeniden yüklemenizi istiyordu.
 - Almadığı bir anahtar verilen seçiciye, alabildiği anahtarlar söyleniyor.
+- Bir ekranda kimliği olup sözcüğü olmayan, aynı kimlikteki üç ya da daha çok parça, her biri ref'i ve yeriyle, tek satırda listeleniyor.
 
 [English](CHANGELOG.md)
 
