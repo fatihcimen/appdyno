@@ -1,5 +1,5 @@
 import { closeSync, mkdirSync, openSync, readdirSync, rmSync, ftruncateSync } from 'node:fs';
-import http2, { type ClientHttp2Session } from 'node:http2';
+import http2, { type ClientHttp2Session, type ClientHttp2Stream } from 'node:http2';
 import { basename, dirname, join } from 'node:path';
 import {
   deviceStateFile,
@@ -15,11 +15,16 @@ import { emulatorRuns } from './emulator-runs.js';
 import { GrpcMessages, grpcFrame, imageInfo, imageRequest } from './grpc-image.js';
 import type { AndroidMirror } from './mirror.js';
 
-const STREAM_PATH = '/android.emulation.control.EmulatorController/streamScreenshot';
+const CONTROLLER = '/android.emulation.control.EmulatorController';
 /** The default of 64 KB cost a factor of 4 on a stream with the pixels in it; messages here are small. */
 const WINDOW_BYTES = 1 << 30;
 const CONNECT_MS = 8_000;
 const TURNS_POLL_MS = 500;
+/**
+ * How often an emulator whose picture is looked at is asked whether it still answers, and how long one answer may take:
+ * a still screen sends nothing, and an emulator that hangs sends the same. As long in all as a phone's stream may be silent.
+ */
+const ANSWERS = { everyMs: 5_000, silentMs: 20_000 };
 
 export type GrpcEndpoint = { port: number; token?: string };
 
@@ -56,6 +61,7 @@ export class EmulatorMirror implements Mirror {
     private readonly serial: string,
     private readonly phone: AndroidMirror,
     private readonly endpoint: () => GrpcEndpoint | undefined = () => findGrpc(serial),
+    private readonly answers = ANSWERS,
   ) {}
 
   check = () => this.phone.check();
@@ -172,14 +178,19 @@ export class EmulatorMirror implements Mirror {
     client.on('connect', () => {
       if (!client.destroyed) client.setLocalWindowSize(WINDOW_BYTES);
     });
-    const stream = client.request({
-      ':method': 'POST',
-      ':path': STREAM_PATH,
-      'content-type': 'application/grpc',
-      te: 'trailers',
-      ...(grpc.token && { authorization: `Bearer ${grpc.token}` }),
-    });
-    stream.end(grpcFrame(imageRequest(file, w, h)));
+    const ask = (method: string, request: Buffer) => {
+      const asked = client.request({
+        ':method': 'POST',
+        ':path': `${CONTROLLER}/${method}`,
+        'content-type': 'application/grpc',
+        te: 'trailers',
+        ...(grpc.token && { authorization: `Bearer ${grpc.token}` }),
+      });
+      asked.end(grpcFrame(request));
+      return asked;
+    };
+    const stream = ask('streamScreenshot', imageRequest(file, w, h));
+    this.endOnceSilent(client, () => ask('getStatus', Buffer.alloc(0)));
     const messages = new GrpcMessages();
     // the picture is the viewer's before the emulator's first answer, which comes with its first image. A refusal, or
     // no answer, ends it and has the session open it again at once, to the guest's picture with the reason: said as it
@@ -261,6 +272,30 @@ export class EmulatorMirror implements Mirror {
     stream.on('error', ended);
     client.on('close', ended);
     return { kind: 'pixels', file, w, h };
+  }
+
+  /** Ends the picture once the emulator leaves a question unanswered: the session says so, and looks for it again. */
+  private endOnceSilent(client: ClientHttp2Session, ask: () => ClientHttp2Stream) {
+    let waits: NodeJS.Timeout | undefined;
+    const answered = () => {
+      clearTimeout(waits);
+      waits = undefined;
+    };
+    const timer = setInterval(() => {
+      if (this.hidden || waits || client.destroyed) return;
+      waits = setTimeout(() => client.destroy(), this.answers.silentMs);
+      const asked = ask();
+      // a refusal is an answer too, as an older emulator's that has no such question
+      asked.once('response', answered);
+      asked.once('close', answered);
+      asked.on('error', () => undefined);
+      asked.resume();
+    }, this.answers.everyMs);
+    timer.unref();
+    client.once('close', () => {
+      clearInterval(timer);
+      answered();
+    });
   }
 
   private endPixels() {

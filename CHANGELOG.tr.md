@@ -196,6 +196,7 @@ appdyno 1.8.0'da ajanınız size sormadan çalışır: her adımını görür, i
 - Aranan metin kendi adı olan bir alanda yazılıysa, denetim onu hangi alanın içerdiğini söylüyor. Önceden yalnızca metnin ekranda olmadığını söylüyordu.
 - `--device`, `use_device` gibi cihazı adıyla da alıyor: `appdyno read-screen --device "iPhone 17 Pro"`. Ad, seri numarası gibi aranıyor ve bulunamıyordu.
 - Android'de `inspect_app` `web_pages`, arkadaki uygulamaların web görünümünü Android dondurduğunda yaklaşık bir saniyede yanıt veriyor; çoğu cihazda Google'ın kendi uygulamaları böyledir. Her biri 5 sn bekleniyordu.
+- Donan bir emülatörün yanıt vermediği, son görüntüsünün üzerinde 25 sn içinde söyleniyor; yanıt verir vermez görüntü kendiliğinden geri geliyor. Hiçbir şeyin kımıldamadığı bir ekran da aynı göründüğünden, penceresi o görüntüyü canlı göstermeyi sürdürüyordu.
 - Hiçbir uygulama seçilmemişken ve en son başlatılan uygulama bir başkasının, örneğin sistemin bir sorusunun arkasındayken bir web sayfası açan `open_link`, artık uygulamanın çökmüş olabileceği uyarısını vermiyor.
 
 ## 1.7.1 - 2026-12-31

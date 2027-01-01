@@ -385,6 +385,37 @@ describe('an emulator mirror', () => {
     expect(seen).toEqual([]);
   });
 
+  it('ends the picture of an emulator that hangs, which a still screen looks the same as', async () => {
+    // the stream says nothing while the screen is still, so the window showed the last frame as live for as long
+    let hangs = false;
+    const emulator = await fakeEmulator((s) => {
+      if (!hangs) s.respond({ ':status': 200, 'content-type': 'application/grpc' });
+    });
+    close = emulator.close;
+    const states: string[] = [];
+    const mirror = new EmulatorMirror('emulator-5720', phone(), () => ({ port: emulator.port }), {
+      everyMs: 20,
+      silentMs: 200,
+    });
+    mirror.watch((s) => states.push(s));
+    await mirror.open({ quality: 'auto' }, signal, () => undefined);
+    const asked = () => emulator.asked.filter((h) => h[':path']?.endsWith('/getStatus')).length;
+    await until(() => asked() > 15);
+    // longer than it may be silent, and it answered each
+    expect(states).toEqual([]);
+    // out of sight nobody looks at it, and it is asked nothing
+    mirror.inSight(false);
+    await new Promise((r) => setTimeout(r, 40));
+    const before = asked();
+    await new Promise((r) => setTimeout(r, 100));
+    expect(asked()).toBe(before);
+    mirror.inSight(true);
+    hangs = true;
+    await until(() => states.length > 0);
+    expect([...new Set(states)]).toEqual(['emulator-off']);
+    await mirror.close();
+  });
+
   it('two opens at once leave one stream, the later one: the emulator reads each frame once a stream', async () => {
     const streams: http2.ServerHttp2Stream[] = [];
     const emulator = await fakeEmulator((s) => {
