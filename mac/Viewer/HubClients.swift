@@ -8,6 +8,7 @@ private let listSeconds = 2.0
 /// So many clients to add are added at one press; one is at its own.
 private let many = 2
 private let lookingWide = 480.0
+private let install = "Install one of those under Not on This Mac and open it once. It comes up here."
 
 @objc @implementation extension MVClientsPane {
   var onDoctor: (([[AnyHashable: Any]]) -> Void)?
@@ -19,6 +20,8 @@ private let lookingWide = 480.0
   @nonobjc private final let here = MVPageRows([], clientWords)
   @nonobjc private final let browser = MVPageRows([], clientWords)
   @nonobjc private final let none = MVParagraph("No AI client found on this Mac.", .body)
+  /// What to do with none: where there is a list to take one from.
+  @nonobjc private final let installs = MVParagraph(install, .callout)
   @nonobjc private final let wait = MVNewWait(.body, lookingWide)
   @nonobjc private final let awayNames = MVParagraph("", .body)
   @nonobjc private final let awayFold = MVRowButton(fold: "foldAway", title: "Not on This Mac", says: "")
@@ -26,7 +29,7 @@ private let lookingWide = 480.0
   private lazy final var addAll = MVPlaceButton("Add to All", "addAll", self, #selector(allPressed))
   private lazy final var card = MVCard(here, 4)
   private lazy final var clients = MVPlaceColumn(
-    [MVPlaceRow(MVText("On This Mac", .title), [addAll]), wait, none, card], 8)
+    [MVPlaceRow(MVText("On This Mac", .title), [addAll]), wait, none, installs, card], 8)
   private lazy final var away = awayFold.over(
     MVPlaceColumn([awayNames, MVParagraph("Open one once, and it comes up above.", .callout)], 4))
   private lazy final var others = MVFormBox([away, browserFold.over(MVPlaceColumn([browser, server.view], 16))])
@@ -52,7 +55,7 @@ private let lookingWide = 480.0
     wait.words = MVWord("Looking for AI clients on this Mac…")
     // a client's name is its own
     MVHoldContent(awayNames)
-    for part in [none, card, others, addAll] { part.isHidden = true }
+    for part in [none, installs, card, others, addAll] { part.isHidden = true }
     upper.addArrangedSubview(clients)
     let head = MVPageHead("AI Clients", "Connect an AI app, and it can see and drive your devices.")
     let column = MVPlaceColumn([head, upper, lower, others], MVPageApart)
@@ -107,13 +110,15 @@ private let lookingWide = 480.0
     draw()
   }
 
-  /// The requests lead once a client is connected to paste them into. Kept while the page shows: a client that connects
+  /// The requests lead once a client is connected to paste them into, and none waits for a person: one whose entry is
+  /// old or cannot be written was under the fold of a small window. Kept while the page shows: a client that connects
   /// under a person's eyes moves nothing.
   private final func order() {
     guard let rows, !isOrdered else { return }
     isOrdered = true
     let isConnected = rows.contains { $0.state == "connected" }
-    let parts = isConnected ? [prompts.view, clients] : [clients, prompts.view]
+    let waits = rows.contains { !$0.isBrowser && $0.needsPerson }
+    let parts = isConnected && !waits ? [prompts.view, clients] : [clients, prompts.view]
     for (place, part) in zip([upper, lower], parts) where part.superview !== place { place.addArrangedSubview(part) }
   }
 
@@ -223,6 +228,7 @@ private let lookingWide = 480.0
     wait.isHidden = true
     card.isHidden = shown.isEmpty
     none.isHidden = !shown.isEmpty
+    installs.isHidden = !shown.isEmpty || away.isEmpty
     self.away.isHidden = away.isEmpty
     others.isHidden = false
     addAll.isHidden = rows.filter { $0.state == "open" }.count < many

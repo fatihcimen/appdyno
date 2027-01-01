@@ -41,6 +41,8 @@ extension Told {
   var isStale: Bool { told.flag("stale") == true }
   var hasUndo: Bool { told.flag("undo") == true }
   var isAdded: Bool { state == "connected" || state == "added" }
+  /// It does not work, or not as it will, till a person does something to it. One added and never used is no fault.
+  var needsPerson: Bool { isStale || state == "refused" }
   /// Someone has it: it is on this Mac, or it called from a browser.
   var isHad: Bool { isBrowser ? state == "connected" : state != "absent" }
 

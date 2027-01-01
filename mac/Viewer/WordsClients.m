@@ -8,6 +8,7 @@ const MVWordRow MVWordTableClients[] = {
     {"On This Mac", "Bu Mac'te"},
     {"Not on This Mac", "Bu Mac'te Yok"},
     {"No AI client found on this Mac.", "Bu Mac'te yapay zekâ istemcisi bulunamadı."},
+    {"Install one of those under Not on This Mac and open it once. It comes up here.", "Bu Mac'te Yok altındakilerden birini kurup bir kez açın. Burada görünür."},
     {"Connect from a Browser", "Tarayıcıdan Bağlan"},
     {"HTTP Server", "HTTP Sunucusu"},
     {"Server on", "Sunucu açık"},

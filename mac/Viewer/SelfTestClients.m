@@ -210,27 +210,38 @@ static void checkPrompts(MVHub *hub) {
   MVPump(0.1);
 }
 
-/// With a client connected the requests lead, and with none the way to connect one does; neither moves while it is looked at.
+/// With a client connected the requests lead, and the clients do with none, or with one that waits for a person; neither
+/// moves while it is looked at.
 static void checkOrder(MVHub *hub) {
   BOOL (^asksFirst)(void) = ^BOOL {
     [hub.placeShown layoutSubtreeIfNeeded];
     NSView *ask = MVFindControl(hub.placeShown, @"copyPrompt:0"), *client = MVFindControl(hub.placeShown, @"add:Three");
     return NSMinY([ask convertRect:ask.bounds toView:nil]) > NSMaxY([client convertRect:client.bounds toView:nil]);
   };
-  BOOL connected = asksFirst();
+  void (^comeBack)(void) = ^{
+    [hub goTo:@"Help"];
+    [hub goTo:@"AI Clients"];
+    MVPumpUntil(5, ^BOOL {
+      return !MVPassesDue();
+    });
+  };
+  // one of these has an entry that is old, and one a file that cannot be read
+  BOOL waits = !asksFirst();
   NSDictionary *none = @{@"rows": @[@{@"name": @"Three", @"state": @"open", @"file": @"/x/three"}],
                          @"browser": @[],
                          @"server": @{}};
+  NSMutableDictionary *one = [none mutableCopy];
+  one[@"rows"] = @[@{@"name": @"One", @"state": @"connected", @"file": @"/x/one"}, @{@"name": @"Two", @"state": @"added", @"file": @"/x/two"}, [none[@"rows"] firstObject]];
+  [hub showClients:one];
+  BOOL stayed = !asksFirst();
+  comeBack();
+  BOOL connected = asksFirst();
   [hub showClients:none];
   BOOL kept = asksFirst();
-  [hub goTo:@"Help"];
-  [hub goTo:@"AI Clients"];
-  MVPumpUntil(5, ^BOOL {
-    return !MVPassesDue();
-  });
+  comeBack();
   BOOL alone = asksFirst();
   [hub showClients:MVTestClients()];
-  MVCheck(@"ask: the requests lead where a client is connected, the clients where none is, and neither moves under a person's eyes", connected && kept && !alone && !asksFirst(), [NSString stringWithFormat:@"%d %d %d %d", connected, kept, alone, asksFirst()]);
+  MVCheck(@"ask: the requests lead where a client is connected, the clients where none is or one waits for a person, and neither moves under a person's eyes", waits && stayed && connected && kept && !alone && !asksFirst(), [NSString stringWithFormat:@"%d %d %d %d %d %d", waits, stayed, connected, kept, alone, asksFirst()]);
 }
 
 /// The views of a kind that show under a view, top to bottom as its lines stand.

@@ -153,7 +153,7 @@ static void checkNoClients(MVHub *hub) {
   NSString *nothing = wordsIn(hub.placeShown);
   [hub showClients:MVTestClients()];
   NSString *found = wordsIn(hub.placeShown);
-  MVCheck(@"acts: with no AI client found the page says so under its heading, and names those it knows of", [some containsString:none] && [some containsString:here] && [some containsString:away] && [some containsString:@"Five"], some);
+  MVCheck(@"acts: with no AI client found the page says so under its heading and what to do, and names those it knows of", [some containsString:none] && [some containsString:MVWord(@"Install one of those under Not on This Mac and open it once. It comes up here.")] && [some containsString:here] && [some containsString:away] && [some containsString:@"Five"], some);
   MVCheck(@"acts: a group with nothing to name does not stand, nor its note alone", [nothing containsString:none] && ![nothing containsString:away] && ![nothing containsString:MVWord(@"Open one once, and it comes up above.")], nothing);
   MVCheck(@"acts: with clients found it says no more that there is none", ![found containsString:none] && [found containsString:here], found);
 }
