@@ -7,7 +7,7 @@ const MVWordRow MVWordTableDesign[] = {
     {"Design", "Tasarım"},
     {"Compare with Design…", "Tasarımla Karşılaştır…"},
     {"Compare with a design", "Bir tasarımla karşılaştırın"},
-    {"Figma link or file", "Figma bağlantısı ya da dosyası"},
+    {"Figma link or file", "Bağlantı ya da dosya"},
     {"Figma frame link or frame file", "Figma çerçevesinin bağlantısı ya da dosyası"},
     {"Compares the screen shown with the frame", "Gösterilen ekranı çerçeveyle karşılaştırır"},
     {"Paste a Figma link or choose a frame's file first", "Önce bir Figma bağlantısı yapıştırın ya da bir çerçeve dosyası seçin"},
