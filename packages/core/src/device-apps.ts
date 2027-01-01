@@ -46,6 +46,9 @@ export type BuildRequest = { project: string; scheme?: string; configuration?: s
 /** A build's kind, by the folder or file it is: what kind of device it is for. */
 export type BuildKind = 'simulator' | 'iphone' | 'apk' | 'aab';
 
+/** What a package says of the app in it: nothing where only its install reads it, as an Android App Bundle's. */
+export type PackageInfo = { app?: string; name?: string; version?: string; build?: string };
+
 /** Apps on a device; what a device cannot do answers UNSUPPORTED with the reason. */
 export type AppManager = {
   /** The kinds of build this device installs, which the builds found on this Mac offer first. */
@@ -62,12 +65,16 @@ export type AppManager = {
    * answered on the device along the way, for the caller to keep in its answer. `allowed` is told the id the files
    * hold, read from them once all that can refuse here has passed and before anything reaches the device, and refuses
    * an app by throwing. `fetching` is told of a tool this Mac must download first, before it is, and refuses by throwing.
+   * `older`: an older version goes over a newer one with the app's data kept, where the device asks to be told so.
    */
   install(
     path: string | string[],
     allowed?: (app: string) => unknown,
     fetching?: (what: string) => Promise<void>,
+    older?: boolean,
   ): Promise<string[]>;
+  /** What the file says of its app, with nothing sent to the device; one it cannot install is refused as by `install`. */
+  packageInfo?(path: string): Promise<PackageInfo>;
   /** Builds a project for this device and installs it; the app's id. */
   buildAndInstall(request: BuildRequest): Promise<string>;
   uninstall(app: string): Promise<void>;

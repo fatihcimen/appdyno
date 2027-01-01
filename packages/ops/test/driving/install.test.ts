@@ -5,6 +5,7 @@ import { type AppManager } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
+import { installApp } from '../../src/app-install.js';
 import { buildsFound, keepProject } from '../../src/builds-found.js';
 import { connect } from './shared.js';
 import { madeFiles } from '@appdyno/testing/served-folder.js';
@@ -54,6 +55,20 @@ describe('install keeping data or fresh', () => {
       `installed dev.app from ${B}/a.apk`,
     ]);
     expect(log).toEqual([`install ${B}/a.apk`, 'uninstall dev.app', `install ${B}/a.apk`]);
+  });
+
+  it('lets an older version over a newer one only for a person who compares the two', async () => {
+    const { d } = device();
+    const given: unknown[] = [];
+    const { install } = d.apps;
+    d.apps.install = (...a) => {
+      given.push(a[3]);
+      return install(...a);
+    };
+    const { ctx, call } = await connect(d);
+    await call('manage_app', { action: 'install', path: `${B}/a.apk` });
+    await installApp(ctx.policy, await ctx.session(), { path: `${B}/a.apk`, older: true });
+    expect(given).toEqual([undefined, true]);
   });
 
   it('asks before a fresh install loses the data, and with no yes leaves the app as it was', async () => {

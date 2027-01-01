@@ -66,11 +66,13 @@ function gone(e: unknown, app: string) {
  * `manage_app install`: a package, one app's files together, or with neither the builds found, as with a folder that is
  * no package. The driver reads the file's own id before anything reaches the device: the answer names it, an allowlist
  * holds it, and `fresh` uninstalls the app then. A tool the package needs on this Mac is asked of the person first.
+ * `older` puts an older version over a newer one with its data kept, where the device can: a person who compares two
+ * builds says so, and a tool's call is refused one, as it may have named the wrong file.
  */
 export async function installApp(
   policy: Policy,
   s: Session,
-  { path, files, fresh }: { path?: string; files?: string[]; fresh?: boolean },
+  { path, files, fresh, older }: { path?: string; files?: string[]; fresh?: boolean; older?: true },
   /** What the answer adds of the app now installed, by its id. */
   adds: (app: string) => string = () => '',
 ) {
@@ -104,6 +106,7 @@ export async function installApp(
           });
       },
       (what) => approveFetch(policy, s, what),
+      older,
     )
     .catch((e: unknown) => {
       throw removed && installed ? gone(e, installed) : e;

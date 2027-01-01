@@ -16,7 +16,7 @@ import { type Adb, amStartError, assertPkg, shq } from './adb.js';
 import { downloadData, replaceData } from './app-data.js';
 import { AndroidData } from './app-files.js';
 import { launcherArg } from './launcher.js';
-import { apkId, apkNames } from './apk-names.js';
+import { apkId, apkInfo, apkNames } from './apk-names.js';
 import { apksFor, inFolder } from './bundle.js';
 import { buildVariant } from './build.js';
 import { androidLive, stopIfHeld } from './crashes.js';
@@ -51,6 +51,14 @@ export function testPackages(listed: string) {
     if (m[1] !== m[2]) tests.add(m[1] ?? '');
   return tests;
 }
+
+const refuseIos = (path: string) => {
+  const ios = /\.(ipa|app|xcarchive)$/.exec(path)?.[0];
+  if (ios)
+    throw new DeviceError('UNSUPPORTED', `${path} is an iOS app (${ios}), and this is Android`);
+};
+const notApk = (path: string, takes = '.apk, .aab or .apks') =>
+  new DeviceError('INVALID_ARGUMENT', `not a local ${takes} file: ${path}`);
 
 /** What a start prints after `am start` where the app has no process then. */
 const NO_PROCESS = 'Process: none';
@@ -89,40 +97,45 @@ export class AndroidApps implements AppManager {
   /**
    * Installs the file, or one app's APKs and `.dm` files together, or the APKs of an `.aab` or `.apks` this device takes;
    * what it did and answered on the phone along the way, and what the device warned of, in words for the caller to keep.
+   * `older`: an older version goes over a newer one, its data kept, which Android does for a debuggable app alone.
    */
   async install(
     path: string | string[],
     allowed?: (app: string) => unknown,
     fetching?: (what: string) => Promise<void>,
+    older = false,
   ): Promise<string[]> {
     const [bundle = '', more] = [path].flat();
-    const ios = /\.(ipa|app|xcarchive)$/.exec(bundle)?.[0];
-    if (ios && !more)
-      throw new DeviceError('UNSUPPORTED', `${bundle} is an iOS app (${ios}), and this is Android`);
+    if (!more) refuseIos(bundle);
     if (!bundle || more || !/\.(aab|apks)$/.test(bundle))
-      return this.installApks([path].flat(), allowed);
+      return this.installApks([path].flat(), allowed, older);
     if (!existsSync(bundle)) throw new DeviceError('INVALID_ARGUMENT', `no such file: ${bundle}`);
     const dir = await mkdtemp(join(tmpdir(), 'appdyno-bundle-'));
     // bundletool only picks the split set: the install is this one's, which reads the id first and answers the prompts
     return inFolder(dir, async () => {
       const made = await apksFor(bundle, { adb: this.adb.bin, serial: this.serial, dir, fetching });
-      return [...made.said, ...(await this.installApks(made.files, allowed, bundle))];
+      return [...made.said, ...(await this.installApks(made.files, allowed, older, bundle))];
     });
+  }
+
+  /** What an `.apk` says of its app: an `.aab` or an `.apks` is read only once the files this device takes are made of it. */
+  async packageInfo(path: string) {
+    refuseIos(path);
+    if (!/\.(apk|aab|apks)$/.test(path) || !existsSync(path)) throw notApk(path);
+    return path.endsWith('.apk') ? apkInfo(path) : {};
   }
 
   /** One app's APKs and `.dm` files, in one session; `what` names them in what is said. */
   private async installApks(
     files: string[],
-    allowed?: (app: string) => unknown,
+    allowed: ((app: string) => unknown) | undefined,
+    older: boolean,
     what = files.join(' with '),
   ): Promise<string[]> {
     const apks = files.filter((f) => f.endsWith('.apk'));
     for (const f of files)
       if (!(files.length > 1 ? /\.(apk|dm)$/ : /\.apk$/).test(f) || !existsSync(f))
-        throw new DeviceError(
-          'INVALID_ARGUMENT',
-          `not a local ${files.length > 1 ? '.apk or .dm' : '.apk, .aab or .apks'} file: ${f}`,
-        );
+        throw notApk(f, files.length > 1 ? '.apk or .dm' : undefined);
     // the device takes a .dm only beside the APK of its name, and installs the app without it otherwise
     const stems = new Set(apks.map((f) => basename(f, '.apk')));
     const lone = files.find((f) => f.endsWith('.dm') && !stems.has(basename(f, '.dm')));
@@ -157,6 +170,7 @@ export class AndroidApps implements AppManager {
           this.serial,
           ...(files.length > 1 ? ['install-multiple'] : ['install']),
           '-r',
+          ...(older ? ['-d'] : []),
           ...files,
         ],
         300_000,

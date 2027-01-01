@@ -35,6 +35,7 @@ import {
   installingApp,
   launchLanguage,
   on,
+  packageInfo,
   textSize,
 } from './manage.js';
 
@@ -78,6 +79,10 @@ export class PhoneApps implements AppManager {
       allowed,
     );
     return [];
+  }
+
+  packageInfo(path: string) {
+    return packageInfo(path, 'iPhoneOS');
   }
 
   async buildAndInstall(request: BuildRequest) {

@@ -1,7 +1,7 @@
 import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { deviceState, run } from '@appdyno/core';
+import { deviceState, run, type PackageInfo } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { z } from 'zod';
 
@@ -47,30 +47,34 @@ function oneApp(folder: string, path: string) {
 
 /**
  * The `.app` a package holds: itself, an `.ipa`'s under `Payload`, the one at a `.zip`'s top, or an `.xcarchive`'s.
- * What is unpacked goes in `unpack()`, a folder for it alone.
+ * What is unpacked goes in `unpack()`, a folder for it alone: `facts` unpacks what says what the app is, and no more.
  */
-async function appOf(path: string, unpack: () => string) {
+async function appOf(path: string, unpack: () => string, facts: boolean) {
   if (path.endsWith('.app')) return path;
   if (path.endsWith('.xcarchive')) return oneApp(join(path, 'Products/Applications'), path);
   const dir = unpack();
   const ipa = path.endsWith('.ipa');
-  await run('unzip', ['-q', path, ...(ipa ? ['Payload/*'] : []), '-d', dir], {
-    timeout: 300_000,
+  const within = ipa ? 'Payload/' : '';
+  const only = facts ? [`${within}*.app/Info.plist`] : ipa ? ['Payload/*'] : [];
+  // unzip's 11: nothing in it has that name, which the look below says in words
+  await run('unzip', ['-q', path, ...only, '-d', dir], { timeout: 300_000 }).catch((e: unknown) => {
+    if (!facts || (e as { code?: unknown }).code !== 11) throw e;
   });
-  return oneApp(ipa ? join(dir, 'Payload') : dir, path);
+  return oneApp(join(dir, within), path);
 }
 
+type Runs = 'iPhoneOS' | 'iPhoneSimulator';
+
 /**
- * Installs an `.app`, or the one a package holds (`PACKAGE`), where it goes in as any other. What this kind of device
- * cannot run is refused before anything reaches it, as the tools' own words say nothing of why. `allowed` hears the
- * bundle id then, and may refuse it by throwing.
+ * Work with an `.app`, or the one a package holds (`PACKAGE`): what this kind of device cannot run is refused first, as
+ * the tools' own words say nothing of why.
  */
-export async function installingApp(
+async function withApp<T>(
   given: string | string[],
-  platform: 'iPhoneOS' | 'iPhoneSimulator',
-  install: (app: string) => Promise<unknown>,
-  allowed?: (app: string) => unknown,
-) {
+  platform: Runs,
+  work: (app: string) => Promise<T>,
+  facts = false,
+): Promise<T> {
   const [path = '', ...more] = [given].flat();
   if (more.length > 0)
     throw new DeviceError(
@@ -90,7 +94,7 @@ export async function installingApp(
     );
   let dir: string | undefined;
   try {
-    const app = await appOf(path, () => (dir = mkdtempSync(join(tmpdir(), 'appdyno-ipa-'))));
+    const app = await appOf(path, () => (dir = mkdtempSync(join(tmpdir(), 'appdyno-ipa-'))), facts);
     const built = await platformsOf(app);
     if (!built.includes(platform)) {
       const other = Object.entries(BUILT_FOR).find(([p]) => built.includes(p))?.[1][0];
@@ -100,12 +104,55 @@ export async function installingApp(
         BUILT_FOR[platform][1],
       );
     }
-    if (allowed) await allowed((await plistKey(app, 'CFBundleIdentifier', 'raw')).trim());
-    await install(app);
+    return await work(app);
   } finally {
     if (dir) rmSync(dir, { recursive: true, force: true });
   }
 }
+
+/**
+ * Installs an `.app`, or the one a package holds, where it goes in as any other. `allowed` hears the bundle id once all
+ * that can refuse here has passed and before anything reaches the device, and may refuse it by throwing.
+ */
+export const installingApp = (
+  given: string | string[],
+  platform: Runs,
+  install: (app: string) => Promise<unknown>,
+  allowed?: (app: string) => unknown,
+) =>
+  withApp(given, platform, async (app) => {
+    if (allowed) await allowed((await plistKey(app, 'CFBundleIdentifier', 'raw')).trim());
+    await install(app);
+  });
+
+/** What a package says of its app, with nothing sent to a device; one this kind cannot run is refused as its install is. */
+export const packageInfo = (path: string, platform: Runs): Promise<PackageInfo> =>
+  withApp(
+    path,
+    platform,
+    async (app) => {
+      const read = async (...keys: string[]) => {
+        for (const key of keys) {
+          const said = await plistKey(app, key, 'raw').catch(() => '');
+          if (said.trim()) return said.trim();
+        }
+        return undefined;
+      };
+      const [id, name, version, build] = await Promise.all([
+        read('CFBundleIdentifier'),
+        read('CFBundleDisplayName', 'CFBundleName'),
+        read('CFBundleShortVersionString'),
+        read('CFBundleVersion'),
+      ]);
+      return {
+        ...(id && { app: id }),
+        ...(name && { name }),
+        ...(version && { version }),
+        ...(build && { build }),
+      };
+    },
+    true,
+  );
 
 /**
  * The pseudo-languages, by Android's names for them, in the arguments iOS reads for each: every localized string twice

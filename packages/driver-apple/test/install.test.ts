@@ -1,13 +1,15 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { hostCan } from '@appdyno/core';
 import type { Devicectl } from '../src/devicectl.js';
 import { ipaId } from '../src/ipa.js';
-import { installingApp } from '../src/manage.js';
+import { installingApp, packageInfo } from '../src/manage.js';
 import { PhoneApps } from '../src/phone-manage.js';
+import type { Simctl } from '../src/simctl.js';
+import { SimulatorApps } from '../src/simulator-manage.js';
 
 const plist = (platform: string) => `<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
@@ -170,6 +172,50 @@ describe('what an iOS device installs', () => {
       message: 'an iOS app installs from one .app or .ipa, not 2 files',
     });
     expect(install).not.toHaveBeenCalled();
+  });
+});
+
+// macOS's plutil reads an app's Info.plist
+describe.runIf(hostCan('iOS'))('what a package says of its app, before it is installed', () => {
+  const named = (app: string, more: string) => {
+    const file = join(app, 'Info.plist');
+    writeFileSync(file, readFileSync(file, 'utf8').replace('</dict>', `${more}</dict>`));
+  };
+  const VERSION =
+    '<key>CFBundleShortVersionString</key><string>1.4</string><key>CFBundleVersion</key><string>318</string>';
+
+  it('is its id, its version and its build number, from an .app and from one packed', async () => {
+    const { dir, app } = appFor('iPhoneOS');
+    named(app, `${VERSION}<key>CFBundleDisplayName</key><string>Thing &amp; Co</string>`);
+    const is = { app: 'dev.thing', name: 'Thing & Co', version: '1.4', build: '318' };
+    expect(await packageInfo(app, 'iPhoneOS')).toEqual(is);
+    expect(await packageInfo(ipaOf(dir), 'iPhoneOS')).toEqual(is);
+  });
+
+  it('is its id alone where the build names no version, and not that of an app inside it', async () => {
+    const { dir, app } = appFor('iPhoneOS');
+    const watch = join(app, 'Watch/Hand.app');
+    mkdirSync(watch, { recursive: true });
+    writeFileSync(join(watch, 'Info.plist'), plist('WatchOS').replace('dev.thing', 'dev.hand'));
+    expect(await packageInfo(ipaOf(dir), 'iPhoneOS')).toEqual({ app: 'dev.thing' });
+  });
+
+  it('is refused as its install would be, where this kind of device cannot run it', async () => {
+    const { dir, app } = appFor('iPhoneSimulator');
+    const why = async (path: string) =>
+      (await packageInfo(path, 'iPhoneOS').catch((e: unknown) => e)) as Error;
+    expect((await why(app)).message).toMatch(/built for a simulator \(iPhoneSimulator\), not for/);
+    expect((await why(join(dir, 'no.apk'))).message).toMatch(/is an Android app, and this is/);
+    expect((await why(join(dir, 'gone.app'))).message).toMatch(/^not a local \.app bundle/);
+  });
+
+  it('is what each kind of device reads of it', async () => {
+    const { app } = appFor('iPhoneSimulator');
+    const simulator = new SimulatorApps({} as Simctl, '');
+    expect(await simulator.packageInfo(app)).toEqual({ app: 'dev.thing' });
+    await expect(new PhoneApps({} as Devicectl).packageInfo(app)).rejects.toThrow(
+      'not for an iPhone',
+    );
   });
 });
 

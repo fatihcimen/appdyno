@@ -11,7 +11,7 @@ import { buildScheme } from './build.js';
 import { dataContainer, listedApps, SimulatorData, unopenable } from './sim-data.js';
 import { opens, simulatorLinks } from './sim-links.js';
 import { type Simctl, assertBundle } from './simctl.js';
-import { DATA_FOLDERS, installingApp } from './manage.js';
+import { DATA_FOLDERS, installingApp, packageInfo } from './manage.js';
 import { SimulatorViews } from './sim-views.js';
 
 const copyFolders = (from: string, to: string) => {
@@ -61,6 +61,10 @@ export class SimulatorApps implements AppManager {
       allowed,
     );
     return [];
+  }
+
+  packageInfo(path: string) {
+    return packageInfo(path, 'iPhoneSimulator');
   }
 
   async buildAndInstall(request: BuildRequest) {

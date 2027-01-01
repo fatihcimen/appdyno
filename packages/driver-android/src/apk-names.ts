@@ -1,4 +1,4 @@
-import { run } from '@appdyno/core';
+import { run, type PackageInfo } from '@appdyno/core';
 
 /** What a phone may call an .apk: its package, and its label in each language the file has. */
 export type ApkNames = { id: string; names: string[] };
@@ -11,6 +11,8 @@ const XML_RESOURCE_MAP = 0x0180;
 const TABLE_PACKAGE = 0x0200;
 const TABLE_TYPE = 0x0201;
 const LABEL_ATTRIBUTE = 0x01010001;
+const CODE_ATTRIBUTE = 0x0101021b;
+const VERSION_ATTRIBUTE = 0x0101021c;
 const VALUE_REFERENCE = 0x01;
 const VALUE_STRING = 0x03;
 const NO_ENTRY = 0xffffffff;
@@ -97,12 +99,17 @@ function valuesOf(b: Buffer, ref: number, seen = new Set<number>()): string[] {
   return out;
 }
 
-/** The package and the label attribute of a binary AndroidManifest.xml. */
+/** An attribute's value as the manifest holds it: a word of its own, one of the resources', or a number. */
+type Value = { kind: number; data: number; raw: number };
+
+/** The package, the version and the label attribute of a binary AndroidManifest.xml. */
 function manifestOf(xml: Buffer) {
   let pool: ((i: number) => string) | undefined;
   let resources: Buffer | undefined;
   let id: string | undefined;
-  let label: { kind: number; data: number; raw: number } | undefined;
+  let label: Value | undefined;
+  let version: Value | undefined;
+  let code: Value | undefined;
   for (const c of chunks(xml, 8, xml.length)) {
     if (c.type === STRING_POOL) pool ??= poolOf(xml, c);
     if (c.type === XML_RESOURCE_MAP) resources = xml.subarray(c.at + c.head, c.at + c.size);
@@ -116,18 +123,20 @@ function manifestOf(xml: Buffer) {
       const a = c.at + 16 + first + i * size;
       const name = xml.readUInt32LE(a + 4);
       if (tag === 'manifest' && pool(name) === 'package') id = pool(xml.readUInt32LE(a + 8));
-      const isLabel = resources && name * 4 < resources.length && resources.readUInt32LE(name * 4);
-      if (tag === 'application' && isLabel === LABEL_ATTRIBUTE)
-        label = {
-          kind: xml.readUInt8(a + 15),
-          data: xml.readUInt32LE(a + 16),
-          raw: xml.readUInt32LE(a + 8),
-        };
+      const is = resources && name * 4 < resources.length && resources.readUInt32LE(name * 4);
+      const value = {
+        kind: xml.readUInt8(a + 15),
+        data: xml.readUInt32LE(a + 16),
+        raw: xml.readUInt32LE(a + 8),
+      };
+      if (tag === 'application' && is === LABEL_ATTRIBUTE) label = value;
+      if (tag === 'manifest' && is === VERSION_ATTRIBUTE) version = value;
+      if (tag === 'manifest' && is === CODE_ATTRIBUTE) code = value;
     }
     if (tag === 'application') break;
   }
   if (!id || !pool) throw new Error('no package in its manifest');
-  return { id, label, pool };
+  return { id, label, version, code, pool };
 }
 
 const member = async (path: string, name: string) =>
@@ -142,14 +151,31 @@ const member = async (path: string, name: string) =>
 export const apkId = async (path: string) =>
   manifestOf(await member(path, 'AndroidManifest.xml')).id;
 
+/** A manifest's words: its own, or what its resources have for it in each language. */
+const wordsOf = async (path: string, pool: (i: number) => string, value: Value | undefined) =>
+  value?.kind === VALUE_STRING
+    ? [pool(value.raw)]
+    : value?.kind === VALUE_REFERENCE
+      ? valuesOf(await member(path, 'resources.arsc'), value.data)
+      : [];
+
 /** What this file's app is called on a phone, read from the file (no SDK tool is needed for it). */
 export async function apkNames(path: string): Promise<ApkNames> {
   const { id, label, pool } = manifestOf(await member(path, 'AndroidManifest.xml'));
-  const labels =
-    label?.kind === VALUE_STRING
-      ? [pool(label.raw)]
-      : label?.kind === VALUE_REFERENCE
-        ? valuesOf(await member(path, 'resources.arsc'), label.data)
-        : [];
-  return { id, names: [...new Set([...labels, id])] };
+  return { id, names: [...new Set([...(await wordsOf(path, pool, label)), id])] };
+}
+
+/** Which build of which app this file is, read from it as its names are. */
+export async function apkInfo(path: string): Promise<PackageInfo> {
+  const m = manifestOf(await member(path, 'AndroidManifest.xml'));
+  const [[name], [version]] = await Promise.all([
+    wordsOf(path, m.pool, m.label),
+    wordsOf(path, m.pool, m.version),
+  ]);
+  return {
+    app: m.id,
+    ...(name && { name }),
+    ...(version && { version }),
+    ...(m.code && { build: String(m.code.data) }),
+  };
 }
