@@ -7,13 +7,15 @@ import { describe, expect, it } from 'vitest';
 const root = join(import.meta.dirname, '../../..');
 
 /**
- * What the clients are called has to be written somewhere, and only here: the list, how to set each up, the run that
+ * What the clients are called has to be written somewhere, and only here: the list, how to set each up for a person and for a team, the run that
  * connects them with the versions it found, and the places a person searching for one finds this tool.
  */
 const CLIENT_DATA = [
   'packages/cli/src/clients.ts',
   'docs/guides/clients.md',
   'docs/guides/clients.tr.md',
+  'docs/guides/team.md',
+  'docs/guides/team.tr.md',
   'docs/reference/clients-tried.json',
   'scripts/try-clients.mjs',
   'README.md',

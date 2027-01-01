@@ -20,7 +20,7 @@ const group = (name: keyof typeof en.docs) => ({
  * guide falls to Guides, so a new page is never left out, and the upgrade guides, newest first, stay reachable in a
  * group of their own, out of a first-time reader's way.
  */
-const START = ['clients'];
+const START = ['clients', 'team'];
 const DEVICES = ['ios-simulator', 'iphone', 'android-emulator', 'android-phone'];
 const FIRST = ['flows', 'evidence', 'performance', 'accessibility-baseline'];
 const guides = readdirSync(new URL('../docs/guides/', import.meta.url))

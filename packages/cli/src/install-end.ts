@@ -4,7 +4,7 @@ import { hostCan, kindOf, type ListedDevice } from '@appdyno/core';
 export type Found = ListedDevice & { platform: 'ios' | 'android' };
 
 /** `A`, `A and B`, `A, B and C`. */
-const listed = (names: string[]) =>
+export const listed = (names: string[]) =>
   names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`;
 
 /** The device the first prompts are for: one that runs on this computer before a phone, as it holds nothing of a person's. */

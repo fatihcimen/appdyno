@@ -75,7 +75,7 @@ export function changeOf(where: Where, name: unknown, remove: boolean) {
   // a setting that stood before was not this change's to take back
   const stood =
     !remove && settingFor(entry, { ...where, off: true, text: entry.before })?.did === 'removed';
-  const [backup] = files.map(apply);
+  const [backup] = files.map((f) => apply(f));
   const allows = remove ? undefined : settingWords(entry, setting);
   const undo: Undo = {
     ...(entry.had !== undefined && { back: entry.had as Record<string, unknown> }),
@@ -100,6 +100,6 @@ export function undoOf(where: Where, name: unknown, { back, setting }: Undo) {
   const plans = plansFor(where, name, back ? { back } : { remove: true }, setting);
   const refused = [plans?.entry, plans?.setting].find((p) => p?.did === 'refused');
   if (!plans || refused) return { ok: false, why: refused?.why ?? '' };
-  plans.files.forEach(apply);
+  plans.files.forEach((f) => apply(f));
   return { ok: true, why: '' };
 }

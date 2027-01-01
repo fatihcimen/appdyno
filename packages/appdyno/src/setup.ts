@@ -5,6 +5,7 @@ import {
   download,
   followMove,
   install,
+  installInProject,
   installedBy,
   manifestOf,
   putOnPath,
@@ -29,7 +30,10 @@ import { COMMANDS, usage } from './usage.js';
 
 const out = (line: string) => console.log(line);
 
-/** `install`: the npm package's entry, or the app's own; `--moved` only follows an app that moved, `--check` only tries. */
+/**
+ * `install`: the npm package's entry, or the app's own; `--moved` only follows an app that moved, `--check` only tries,
+ * and `--project` writes the files of the repository it is run in.
+ */
 export async function installCommand(
   args: string[],
   root: string,
@@ -37,6 +41,10 @@ export async function installCommand(
   err: (line: string) => void,
 ): Promise<number> {
   const { values } = parseArgs({ args, options: COMMANDS.install.flags });
+  if (values.project && (values.check || values['ask-each-tool'] || values['always-allow'])) {
+    err('--project writes only what everyone shares: --check and how a client asks are of one Mac');
+    return 2;
+  }
   if (values.check) {
     const { serial } = values;
     const checks = await checkClients({
@@ -53,24 +61,33 @@ export async function installCommand(
   if (values.moved && server) followMove(homedir(), server.command);
   const { stdin: input, stdout: output } = process;
   const terminal = input.isTTY ? createInterface({ input, output }) : undefined;
+  const asked = {
+    home: homedir(),
+    env: process.env,
+    yes: values.yes || values.moved,
+    remove: values.remove,
+    dryRun: values['dry-run'],
+    ask: terminal && ((question: string) => terminal.question(question)),
+    out,
+    err,
+  };
   try {
+    if (values.project)
+      return await installInProject({
+        ...asked,
+        cwd: process.cwd(),
+        version: manifestOf(root).version,
+      });
     return await install({
-      home: homedir(),
-      env: process.env,
-      yes: values.yes || values.moved,
-      remove: values.remove,
-      dryRun: values['dry-run'],
+      ...asked,
       askEachTool: values['ask-each-tool'],
       moved: values.moved,
       server,
-      ask: terminal && ((question) => terminal.question(question)),
       devices: async () =>
         (await listAll(providers)).listed.map((d) => ({
           ...d,
           platform: iosSerial(d.serial) ? 'ios' : 'android',
         })),
-      out,
-      err,
     });
   } finally {
     terminal?.close();

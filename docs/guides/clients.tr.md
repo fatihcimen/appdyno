@@ -4,14 +4,14 @@
 
 appdyno'yu ajanınızla konuştuğunuz uygulamaya ekleyin, Claude Code ya da Cursor gibi. Uygulama onu sonra MCP üzerinden kendisi başlatır.
 
-| istemci                                     | appdyno'ya nasıl ulaşır                                         | nereden başlanır                                                              |
-| ------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Claude Code, Claude Desktop                 | Mac'inizde çalıştırır                                           | [Claude Code](#claude-code), [Claude Desktop](#claude-desktop)                |
-| Codex, ChatGPT masaüstü uygulaması          | Mac'inizde çalıştırır                                           | [Codex ve ChatGPT masaüstü uygulaması](#codex-ve-chatgpt-masaüstü-uygulaması) |
-| Cursor, VS Code, Devin Desktop, Antigravity | Mac'inizde çalıştırır                                           | [İstemci istemci](#i̇stemci-istemci)                                           |
-| Gemini CLI, Zed, opencode, Cline            | Mac'inizde çalıştırır                                           | [İstemci istemci](#i̇stemci-istemci)                                           |
-| Tarayıcıda ChatGPT                          | sizin çalıştırdığınız bir tünelle, Business, Enterprise, Edu'da | [Tarayıcıda ChatGPT](#tarayıcıda-chatgpt)                                     |
-| Tarayıcıda, telefonda, Cowork'te Claude     | sizin çalıştırdığınız bir tünelle                               | [Tarayıcıda Claude](#tarayıcıda-claude)                                       |
+| istemci                                                     | appdyno'ya nasıl ulaşır                                         | nereden başlanır                                                              |
+| ----------------------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Claude Code, Claude Desktop                                 | Mac'inizde çalıştırır                                           | [Claude Code](#claude-code), [Claude Desktop](#claude-desktop)                |
+| Codex, ChatGPT masaüstü uygulaması                          | Mac'inizde çalıştırır                                           | [Codex ve ChatGPT masaüstü uygulaması](#codex-ve-chatgpt-masaüstü-uygulaması) |
+| Cursor, VS Code, GitHub Copilot, Devin Desktop, Antigravity | Mac'inizde çalıştırır                                           | [İstemci istemci](#i̇stemci-istemci)                                           |
+| Gemini CLI, Zed, opencode, Cline                            | Mac'inizde çalıştırır                                           | [İstemci istemci](#i̇stemci-istemci)                                           |
+| Tarayıcıda ChatGPT                                          | sizin çalıştırdığınız bir tünelle, Business, Enterprise, Edu'da | [Tarayıcıda ChatGPT](#tarayıcıda-chatgpt)                                     |
+| Tarayıcıda, telefonda, Cowork'te Claude                     | sizin çalıştırdığınız bir tünelle                               | [Tarayıcıda Claude](#tarayıcıda-claude)                                       |
 
 Ardından bir cihaz hazırlayın: [iOS simulator'ı](ios-simulator.tr.md), [Android emulator'ı](android-emulator.tr.md), [iPhone](iphone.tr.md) ya da [Android telefon](android-phone.tr.md).
 
@@ -44,6 +44,8 @@ See it happen: npx -y appdyno hub
 
 `npx -y appdyno install --remove` girdiyi ve onunla birlikte aşağıdaki ayarı çıkarır. Bulamadığı bir istemci klasörünü henüz oluşturmamıştır: bir kez açın ya da girdiyi aşağıdaki gibi elle ekleyin.
 
+`npx -y appdyno install --project` ise onu bulunduğunuz depoya, orada çalışan herkes için ekler: bkz. [Ekipte kullanın](team.tr.md).
+
 Node 22 ya da üstü gerekir. Node yoksa kendi Node'unu taşıyan ve istemcileri tek tıklamayla ekleyen [Mac uygulamasını](mac-app.tr.md) kullanın.
 
 ### İstemci her araçtan önce sormasın
@@ -75,6 +77,7 @@ Kalanlar için, sizin yapacağınız tek adımı yazar:
 | böyle bir listesi olmayan Cursor | `~/.cursor/permissions.json` dosyasına `"mcpAllowlist": ["appdyno:*"]` yazın. Bu liste Cursor'ın penceresindekinin yerine geçer, oradakileri de buna yazın |
 | Antigravity'nin uygulaması       | Settings, Permissions, Tool permissions, MCP tools bölümünü açın ve `appdyno/*` değerini Allow ile ekleyin                                                 |
 | VS Code                          | Command Palette'ten Chat: Manage Tool Approval komutunu çalıştırın ve appdyno'ya without approval ile izin verin                                           |
+| GitHub Copilot'un komut satırı   | onu `copilot --allow-tool=appdyno` ile başlatın                                                                                                            |
 | Devin Desktop                    | ilk sorduğunda sunucunun bütün araçlarına kalıcı olarak izin verin                                                                                         |
 | Claude Desktop                   | sorduğunda Always allow seçin ya da hepsi için Customize, Connectors, appdyno, Tool permissions bölümünü kullanın                                          |
 
@@ -204,6 +207,15 @@ Bu iki süre önemlidir. Varsayılanları 10 ve 60 saniyedir, oysa ilk çalışt
 
 2. Sunucuya güvenip güvenmediğinizi soran uyarıyı onaylayın.
 3. Kontrol: Chat: Open Customizations, sonra MCP Servers.
+
+VS Code, açtığınız klasörün kökündeki bir `.mcp.json` dosyasının sunucularını da başlatır. Sohbetinde Copilot seçiliyken [GitHub Copilot](#github-copilot) dosyasına bakar.
+
+### GitHub Copilot
+
+Komut satırı ile VS Code'un Copilot seçili sohbeti tek bir dosyayı paylaşır: `~/.copilot/mcp-config.json`.
+
+1. `appdyno install` ya da `copilot mcp add appdyno -- npx -y appdyno mcp` çalıştırın.
+2. Kontrol: `copilot mcp list` çıktısında appdyno görünür.
 
 ### Devin Desktop (eski adıyla Windsurf)
 

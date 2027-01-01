@@ -55,20 +55,31 @@ export function writable(file: string) {
 export const changes = ({ did }: Outcome) =>
   did === 'added' || did === 'replaced' || did === 'removed';
 
-/** Backed up first, then replaced whole: through a link to the real file, in its own mode. */
-export function apply({ file, before, after }: Outcome) {
+/**
+ * Backed up first, then replaced whole: through a link to the real file, in its own mode. A new one is its owner's alone,
+ * as these hold tokens, or has the mode that is given.
+ */
+export function apply(
+  { file, before, after }: Outcome,
+  { mode: fresh = 0o600, backup: copied = true } = {},
+) {
   if (!existsSync(file)) {
-    writeWhole(file, after, { durable: true });
+    writeWhole(file, after, { durable: true, mode: fresh });
     return undefined;
   }
   const real = realpathSync(file);
   const { mode } = statSync(real);
+  const write = () => writeWhole(real, after, { mode: mode & 0o777, durable: true });
+  if (!copied) {
+    write();
+    return undefined;
+  }
   const name = `${real}.${SERVER}-backup-${new Date().toISOString().replace(/\W/g, '')}`;
   let backup = name;
   // never over an earlier one: that may be the only copy of the file as it was
   for (let n = 2; existsSync(backup); n++) backup = `${name}-${n}`;
   writeFileSync(backup, before, { flag: 'wx', mode: mode & 0o777 });
-  writeWhole(real, after, { mode: mode & 0o777, durable: true });
+  write();
   return backup;
 }
 

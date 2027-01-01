@@ -4,6 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { allowTools, folded, ruleLeft, settingFor } from './always-allow.js';
 import { apply, changes, EDIT, linesOf, textOf, writable, type Outcome } from './client-file.js';
 import { CLIENTS, SERVER, STDIO, type Client, type Stdio } from './clients.js';
+import { choose } from './install-ask.js';
 import { lastLines, type Found, type Wrote } from './install-end.js';
 import { forTheDock } from './person-path.js';
 
@@ -126,7 +127,8 @@ export function outcomeFor(client: Client, file: string, o: Asked): Outcome {
   }
 }
 
-const said = ({ client, file, did, why }: Outcome) =>
+/** What a change did, or would. */
+export const said = ({ client, file, did, why }: Outcome) =>
   ({
     added: `${client.name}: added to ${file}`,
     replaced: `${client.name}: its entry replaced in ${file}`,
@@ -135,20 +137,6 @@ const said = ({ client, file, did, why }: Outcome) =>
     absent: `${client.name}: not in ${file}`,
     refused: `${client.name}: refused, ${file} is left as it is: ${String(why)}`,
   })[did];
-
-/** The ones asked for: all on Return, as offered, and none on `n`; undefined when the answer names none of them. */
-function picked(answer: string, outcomes: Outcome[]) {
-  const words = answer
-    .trim()
-    .toLowerCase()
-    .split(/[\s,]+/)
-    .filter(Boolean);
-  const [only = 'y'] = words;
-  if (words.length < 2 && ['y', 'yes', 'all'].includes(only)) return outcomes;
-  if (words.length === 1 && ['n', 'no'].includes(only)) return [];
-  const chosen = words.map((w) => outcomes[Number(w) - 1]);
-  return chosen.every(Boolean) ? (chosen as Outcome[]) : undefined;
-}
 
 /** Adds this server to the MCP clients on this Mac, or with `remove` takes it out. Exit code 0, 1 or 2. */
 export async function install(o: InstallOptions): Promise<number> {
@@ -211,29 +199,8 @@ export async function install(o: InstallOptions): Promise<number> {
     return refused ? 1 : 0;
   }
   const asked = (p: Outcome) => `${p.client.name}: ${(rules.get(p.client) ?? p).file}`;
-  let chosen = open;
-  if (!o.yes && open.length > 0) {
-    if (!o.ask) {
-      for (const p of open) o.err(asked(p));
-      o.err('this is no terminal to ask at: --yes takes all of these');
-      return 2;
-    }
-    open.forEach((p, i) => o.out(`${i + 1}. ${asked(p)}`));
-    const verb = o.remove ? 'Remove from' : 'Add to';
-    const answer = await o.ask(
-      open.length === 1 ? `${verb} it? [Y/n] ` : `${verb} all of these? [Y/n, or numbers] `,
-    );
-    const those = picked(answer, open);
-    if (!those) {
-      o.err(`no such choice: ${answer}`);
-      return 2;
-    }
-    if (those.length === 0) {
-      o.out('Nothing was changed.');
-      return 0;
-    }
-    chosen = those;
-  }
+  const chosen = await choose(open, asked, o);
+  if (typeof chosen === 'number') return chosen;
   const settled = chosen.flatMap(({ client, file }) => {
     // a client may have written its file while the question was open
     const now = planOf(client, file);

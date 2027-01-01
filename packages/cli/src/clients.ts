@@ -65,6 +65,8 @@ export type Client = Named & {
   /** What the file lists its servers under. */
   key: string;
   entry: (server: Stdio) => Record<string, unknown>;
+  /** Its file in a repository, for everyone who works there, from the root: the same keys as in its own. */
+  project?: string[];
   /** The client writes this file itself: added to when it exists, and never begun for it. */
   ownFile?: true;
   /** Where its documentation names a setting for it. */
@@ -93,6 +95,7 @@ export const CLIENTS: Client[] = [
     key: 'mcpServers',
     entry: (server) => server,
     ownFile: true,
+    project: ['.mcp.json'],
     allows: {
       file: '.claude/settings.json',
       moved: { env: 'CLAUDE_CONFIG_DIR', file: 'settings.json' },
@@ -134,6 +137,7 @@ export const CLIENTS: Client[] = [
       tr: "Cursor'ın Output panelinde (Cmd-Shift-U) MCP Logs'u seçin.",
     },
     files: ['.cursor/mcp.json'],
+    project: ['.cursor/mcp.json'],
     format: 'jsonc',
     key: 'mcpServers',
     entry: (server) => server,
@@ -159,12 +163,32 @@ export const CLIENTS: Client[] = [
     },
     // a Mac's, then Linux's
     files: ['Library/Application Support/Code/User/mcp.json', '.config/Code/User/mcp.json'],
+    project: ['.mcp.json'],
     format: 'jsonc',
     key: 'servers',
     entry: (server) => ({ type: 'stdio', ...server }),
     byHand: {
       en: 'run Chat: Manage Tool Approval from its Command Palette, and allow appdyno there without approval.',
       tr: "Command Palette'ten Chat: Manage Tool Approval komutunu çalıştırın ve appdyno'ya orada without approval ile izin verin.",
+    },
+  },
+  {
+    // its command line, and the chat of VS Code that runs on it
+    name: 'GitHub Copilot',
+    says: /copilot/i,
+    check: {
+      en: "`copilot mcp list` shows appdyno. In VS Code's chat, choose Copilot and run Chat: Open Customizations, MCP Servers.",
+      tr: "`copilot mcp list` çıktısında appdyno görünür. VS Code'un sohbetinde Copilot'u seçip Chat: Open Customizations, MCP Servers komutunu çalıştırın.",
+    },
+    files: ['.copilot/mcp-config.json'],
+    moved: { env: 'COPILOT_HOME', file: 'mcp-config.json' },
+    format: 'jsonc',
+    key: 'mcpServers',
+    entry: (server) => ({ type: 'stdio', ...server, tools: ['*'] }),
+    project: ['.mcp.json'],
+    byHand: {
+      en: `start it with \`copilot --allow-tool=${SERVER}\`. In VS Code, run Chat: Manage Tool Approval from its Command Palette, and allow appdyno there without approval.`,
+      tr: `\`copilot --allow-tool=${SERVER}\` ile başlatın. VS Code'da Command Palette'ten Chat: Manage Tool Approval komutunu çalıştırın ve appdyno'ya orada without approval ile izin verin.`,
     },
   },
   {
@@ -200,6 +224,7 @@ export const CLIENTS: Client[] = [
       },
     },
     files: ['.codex/config.toml'],
+    project: ['.codex/config.toml'],
     moved: { env: 'CODEX_HOME', file: 'config.toml' },
     format: 'toml',
     key: 'mcp_servers',
@@ -236,6 +261,7 @@ export const CLIENTS: Client[] = [
       tr: '`gemini mcp list`. Güvenmediğiniz bir klasörde Disabled der: orada bir kez `gemini` başlatıp klasöre güvenin.',
     },
     files: ['.gemini/settings.json'],
+    project: ['.gemini/settings.json'],
     moved: { env: 'GEMINI_CLI_HOME', file: '.gemini/settings.json' },
     format: 'jsonc',
     key: 'mcpServers',
@@ -269,6 +295,7 @@ export const CLIENTS: Client[] = [
       tr: '`opencode mcp list` çıktısında connected yazar.',
     },
     files: ['.config/opencode/opencode.json', '.config/opencode/opencode.jsonc'],
+    project: ['opencode.json', 'opencode.jsonc'],
     format: 'jsonc',
     key: 'mcp',
     entry: ({ command, args }) => ({

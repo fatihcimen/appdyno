@@ -14,6 +14,7 @@ An error on your screen? [Troubleshooting](guides/troubleshooting.md) goes by it
 | ------------------------------------------------- | ---------------------------------------------------------------------- |
 | [Quick start](quick-start.md)                     | get from nothing to a first tap, in five minutes                       |
 | [Connecting a client](guides/clients.md)          | add appdyno to the app you talk to your agent in                       |
+| [Use it in a team](guides/team.md)                | put one version, the tests and the limits into your repository         |
 | [The Mac app](guides/mac-app.md)                  | add clients with a click and see devices in a window, with no terminal |
 | [An iOS simulator](guides/ios-simulator.md)       | get a simulator ready                                                  |
 | [An Android emulator](guides/android-emulator.md) | get an emulator ready                                                  |

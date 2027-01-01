@@ -33,6 +33,8 @@ appdyno 1.8.0'da ajanınız size sormadan çalışır: her adımını görür, i
 - Mac uygulaması her cihaza ne olduğunu tutar: ne zaman listeye geldi, canlı oldu, bekledi, neden durdu, listeden ne zaman çıktı ve bu Mac ne zaman uyudu. Sorun raporu bu satırların son 40 tanesini, her cihazı bir numarayla anarak içerir; böylece kimse bakmazken giden bir görüntünün nedeni sonradan söylenebilir.
 - Alışveriş örneği artık bir Android uygulaması da: iOS'takiyle aynı ekranlar, aynı sözcükler, aynı hata ve ikisi için tek bir flow dosyası. İkisi de İngilizce ve Türkçe konuşur.
 - Bir sürüme Android ve simulator için örnek uygulama da eklenir: `appdyno-shop.apk` ve `appdyno-shop-simulator.zip`; ikisinin de adı `SHA256SUMS` içindedir. npm paketi ikisini de taşır, 0,2 MB, bu yüzden `demo` orada hiçbir şey indirmez; Mac uygulaması simulator'ınkini siz istediğinizde indirir ve hash'ini denetler, `APPDYNO_NO_FETCH=1` bunu kapatır.
+- **`appdyno install --project`, appdyno'yu uygulamanızın deposuna koyar:** orada çalışan herkes aynı sürümü kullanır. Başka nelerin paylaşılacağını [Ekipte kullanın](docs/guides/team.tr.md) anlatır: testler, baseline'lar ve sınırlar.
+- `appdyno install` ve Mac uygulaması bir istemci daha ekler: [listede](docs/guides/clients.tr.md) yazılı.
 
 ### Değişenler
 

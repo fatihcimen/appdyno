@@ -33,6 +33,8 @@ appdyno 1.8.0 lets your agent work without stopping to ask: you see every step i
 - The Mac app keeps what became of each device: when it was listed, live, waiting, stopped and why, and gone, and when this Mac slept. A problem report holds the last 40 of these lines, each device by a number, so a picture that went away while nobody looked can be explained after.
 - The shop example is an Android app too, with the same screens, words and bug as the one for iOS, and one flow file for both. Both speak English and Turkish.
 - A release attaches the sample app for Android and for a simulator, `appdyno-shop.apk` and `appdyno-shop-simulator.zip`, each named in `SHA256SUMS`. The npm package carries both, 0.2 MB, so `demo` fetches nothing there; the Mac app fetches the simulator's when you ask for it, held to its hash, and `APPDYNO_NO_FETCH=1` turns that off.
+- **`appdyno install --project` puts appdyno into your app's repository,** at one version, for everyone who works there. [Use it in a team](docs/guides/team.md) says what else to share: the tests, the baselines and the limits.
+- `appdyno install` and the Mac app add one more client: [the list](docs/guides/clients.md) has it.
 
 ### Changed
 

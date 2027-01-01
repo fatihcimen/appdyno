@@ -14,6 +14,7 @@ Ekranınızda bir hata mı var? [Sorun giderme](guides/troubleshooting.tr.md) on
 | -------------------------------------------------------- | ------------------------------------------------------------------ |
 | [Hızlı başlangıç](quick-start.tr.md)                     | sıfırdan ilk dokunuşa beş dakikada varmak                          |
 | [İstemci bağlamak](guides/clients.tr.md)                 | appdyno'yu ajanınızla konuştuğunuz uygulamaya eklemek              |
+| [Ekipte kullanın](guides/team.tr.md)                     | aynı sürümü, testleri ve sınırları uygulamanın deposuna koymak     |
 | [Mac uygulaması](guides/mac-app.tr.md)                   | terminal açmadan istemci eklemek ve cihazları bir pencerede görmek |
 | [iOS simulator'ı](guides/ios-simulator.tr.md)            | bir simulator hazırlamak                                           |
 | [Android emulator'ı](guides/android-emulator.tr.md)      | bir emulator hazırlamak                                            |

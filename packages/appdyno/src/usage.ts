@@ -59,6 +59,7 @@ export const COMMANDS = {
       yes: { type: 'boolean', short: 'y' },
       'dry-run': on,
       remove: on,
+      project: on,
       'ask-each-tool': on,
       // what install does by itself since 1.8.0: a script that says it still runs
       'always-allow': on,
@@ -66,7 +67,7 @@ export const COMMANDS = {
       serial: under('check', 'S'),
       moved: unsaidOn,
     },
-    what: 'add this server to the MCP clients on this Mac, or take it out, and have each run its tools without asking you, where it has a setting for that; --ask-each-tool leaves that setting out and takes it back; --always-allow is what it does by itself; --check changes nothing: it starts what each client runs, and with --serial has that device read through it',
+    what: 'add this server to the MCP clients on this Mac, or take it out, and have each run its tools without asking you, where it has a setting for that; --project writes the files of the repository you are in instead, for everyone who works there, at the version this is; --ask-each-tool leaves that setting out and takes it back; --always-allow is what it does by itself; --check changes nothing: it starts what each client runs, and with --serial has that device read through it',
   },
   update: {
     flags: { check: on },

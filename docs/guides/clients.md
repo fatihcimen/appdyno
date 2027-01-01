@@ -4,14 +4,14 @@
 
 Add appdyno to the app you talk to your agent in, such as Claude Code or Cursor. The app then starts it by itself, over MCP.
 
-| client                                      | how it reaches appdyno                         | start at                                                                |
-| ------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------- |
-| Claude Code, Claude Desktop                 | runs it on your Mac                            | [Claude Code](#claude-code), [Claude Desktop](#claude-desktop)          |
-| Codex, the ChatGPT desktop app              | runs it on your Mac                            | [Codex and the ChatGPT desktop app](#codex-and-the-chatgpt-desktop-app) |
-| Cursor, VS Code, Devin Desktop, Antigravity | runs it on your Mac                            | [Client by client](#client-by-client)                                   |
-| Gemini CLI, Zed, opencode, Cline            | runs it on your Mac                            | [Client by client](#client-by-client)                                   |
-| ChatGPT in a browser                        | a tunnel you run, on Business, Enterprise, Edu | [ChatGPT in a browser](#chatgpt-in-a-browser)                           |
-| Claude in a browser, on a phone, in Cowork  | a tunnel you run                               | [Claude in a browser](#claude-in-a-browser)                             |
+| client                                                      | how it reaches appdyno                         | start at                                                                |
+| ----------------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------- |
+| Claude Code, Claude Desktop                                 | runs it on your Mac                            | [Claude Code](#claude-code), [Claude Desktop](#claude-desktop)          |
+| Codex, the ChatGPT desktop app                              | runs it on your Mac                            | [Codex and the ChatGPT desktop app](#codex-and-the-chatgpt-desktop-app) |
+| Cursor, VS Code, GitHub Copilot, Devin Desktop, Antigravity | runs it on your Mac                            | [Client by client](#client-by-client)                                   |
+| Gemini CLI, Zed, opencode, Cline                            | runs it on your Mac                            | [Client by client](#client-by-client)                                   |
+| ChatGPT in a browser                                        | a tunnel you run, on Business, Enterprise, Edu | [ChatGPT in a browser](#chatgpt-in-a-browser)                           |
+| Claude in a browser, on a phone, in Cowork                  | a tunnel you run                               | [Claude in a browser](#claude-in-a-browser)                             |
 
 Then get a device ready: [an iOS simulator](ios-simulator.md), [an Android emulator](android-emulator.md), [an iPhone](iphone.md) or [an Android phone](android-phone.md).
 
@@ -44,6 +44,8 @@ Quit the client and open it again: most read their list only when they start. Th
 
 `npx -y appdyno install --remove` takes the entry out, and the setting below with it. A client it does not find has not made its folder yet: open it once, or add the entry by hand as below.
 
+`npx -y appdyno install --project` adds it to the repository you are in instead, for everyone who works there: see [Use it in a team](team.md).
+
 You need Node 22 or newer. With no Node, use [the Mac app](mac-app.md), which carries its own and adds the clients with a click.
 
 ### Stop the client asking before each tool
@@ -70,13 +72,14 @@ With the prompt off, nobody looks at a call before it runs. Use a test device an
 
 For the rest it prints the one step you take yourself:
 
-| the client               | what you do                                                                                                                                                    |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cursor with no such list | put `"mcpAllowlist": ["appdyno:*"]` in `~/.cursor/permissions.json`. That list takes the place of the one in Cursor's window, so put in it what that one holds |
-| Antigravity's app        | open Settings, Permissions, Tool permissions, MCP tools, and add `appdyno/*` with Allow                                                                        |
-| VS Code                  | run Chat: Manage Tool Approval from the Command Palette, and allow appdyno without approval                                                                    |
-| Devin Desktop            | the first time it asks, allow every tool of the server permanently                                                                                             |
-| Claude Desktop           | choose Always allow when it asks, or for all of them under Customize, Connectors, appdyno, Tool permissions                                                    |
+| the client                    | what you do                                                                                                                                                    |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cursor with no such list      | put `"mcpAllowlist": ["appdyno:*"]` in `~/.cursor/permissions.json`. That list takes the place of the one in Cursor's window, so put in it what that one holds |
+| Antigravity's app             | open Settings, Permissions, Tool permissions, MCP tools, and add `appdyno/*` with Allow                                                                        |
+| VS Code                       | run Chat: Manage Tool Approval from the Command Palette, and allow appdyno without approval                                                                    |
+| GitHub Copilot's command line | start it with `copilot --allow-tool=appdyno`                                                                                                                   |
+| Devin Desktop                 | the first time it asks, allow every tool of the server permanently                                                                                             |
+| Claude Desktop                | choose Always allow when it asks, or for all of them under Customize, Connectors, appdyno, Tool permissions                                                    |
 
 - Your other rules stay as they are, with their comments and their order, and a backup stays beside each file.
 - A value you set yourself stays too, such as `default_tools_approval_mode = "prompt"`, and the answer names it. That is how a client keeps asking whoever runs `appdyno install`: `--ask-each-tool` counts for the one run.
@@ -204,6 +207,15 @@ The two times matter. Their defaults are 10 and 60 seconds, and a first run or a
 
 2. Accept the prompt that asks whether you trust the server.
 3. Check: Chat: Open Customizations, then MCP Servers.
+
+VS Code also starts the servers in a `.mcp.json` at the root of the folder you open. With Copilot chosen in its chat, it goes by the file of [GitHub Copilot](#github-copilot).
+
+### GitHub Copilot
+
+Its command line, and VS Code's chat with Copilot chosen, share one file, `~/.copilot/mcp-config.json`.
+
+1. Run `appdyno install`, or `copilot mcp add appdyno -- npx -y appdyno mcp`.
+2. Check: `copilot mcp list` shows appdyno.
 
 ### Devin Desktop, formerly Windsurf
 
