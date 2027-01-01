@@ -14,6 +14,7 @@ const MVWordRow MVWordTableTimeline[] = {
     {"Back to Live", "Canlıya Dön"},
     {"Open Request", "İsteği Aç"},
     {"Past Screen", "Geçmiş Ekran"},
+    {"%@ crashed", "%@ çöktü"},
     {"Past screen: %@", "Geçmiş ekran: %@"},
     {"Lists what failed", "Hata verenleri listeler"},
     // the Inspector's Events: the same things in a list

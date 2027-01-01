@@ -142,16 +142,17 @@ private func clockFormat(_ template: String) -> DateFormatter {
 
   /// A gauge's line over the time in sight, its top its highest there; and its figure at the moment looked at.
   private func drawGauge(_ lane: TimelineLane, in box: NSRect, digits: NSFont) {
-    let seen = store.readings.filter { $0.at >= end - span - 2000 && $0.at <= end }
-    let top = max(seen.compactMap { $0.value(lane) }.max() ?? 0, lane == .cpu ? 100 : 1) * 1.1
+    let lines = store.lines(from: end - span - 2000, to: end)
+    let top = max(lines.joined().compactMap { $0.value(lane) }.max() ?? 0, lane == .cpu ? 100 : 1) * 1.1
     let line = NSBezierPath()
-    var last = -Double.infinity
-    for reading in seen {
-      guard let value = reading.value(lane) else { continue }
-      let to = NSPoint(x: max(x(reading.at), box.minX), y: box.maxY - value / top * box.height)
-      // where nothing was read there is no line
-      if reading.at - last > 5000 { line.move(to: to) } else { line.line(to: to) }
-      last = reading.at
+    for run in lines {
+      var isFirst = true
+      for reading in run {
+        guard let value = reading.value(lane) else { continue }
+        let to = NSPoint(x: max(x(reading.at), box.minX), y: box.maxY - value / top * box.height)
+        if isFirst { line.move(to: to) } else { line.line(to: to) }
+        isFirst = false
+      }
     }
     (lane == .cpu ? MVGreen() : MVAccent()).setStroke()
     line.lineWidth = 1.5

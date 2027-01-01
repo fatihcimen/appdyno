@@ -239,7 +239,12 @@ describe("a window's live numbers", () => {
     expect(start).not.toHaveBeenCalled();
     controls.onWindow({ op: 'perfWatch', on: true });
     await vi.waitFor(
-      () => expect(told).toContainEqual({ op: 'perf', sample: { at: 1 }, noise: ['mirrored'] }),
+      () =>
+        expect(told).toContainEqual({
+          op: 'perf',
+          sample: { at: 1, app: 'dev.app' },
+          noise: ['mirrored'],
+        }),
       WAIT,
     );
     controls.onWindow({ op: 'perfWatch', on: false });
@@ -586,8 +591,11 @@ describe("a window's measures", () => {
   });
 
   it('ask a device that can tell of all its apps, and give its own source the app', async () => {
-    const start = vi.fn(() => Promise.resolve(vi.fn()));
-    const { controls, measures } = fixture('ios', {
+    const start = vi.fn((onSample: (s: { at: number }) => void) => {
+      onSample({ at: 1 });
+      return Promise.resolve(vi.fn());
+    });
+    const { controls, measures, told } = fixture('ios', {
       ...yours,
       foreground: () => Promise.resolve('com.apple.springboard'),
       frontApp: () => Promise.resolve('dev.app'),
@@ -596,6 +604,10 @@ describe("a window's measures", () => {
     controls.onWindow({ op: 'perfWatch', on: true });
     await vi.waitFor(() => expect(start).toHaveBeenCalledOnce(), WAIT);
     expect((start.mock.calls[0] as unknown[])[1]).toBe('dev.app');
+    // whose figures they are is said with each, as the source reads one app alone
+    expect(told).toContainEqual(
+      expect.objectContaining({ op: 'perf', sample: { at: 1, app: 'dev.app' } }),
+    );
     controls.onWindow({ op: 'control', name: 'measureScroll' });
     await vi.waitFor(() => expect(measures.scroll).toHaveBeenCalledOnce(), WAIT);
     expect((measures.scroll.mock.calls[0] as unknown[])[0]).toBe('dev.app');

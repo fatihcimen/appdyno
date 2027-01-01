@@ -4,7 +4,7 @@ import AppKit
 
 private let least = 10_000.0, longest = 3_600_000.0
 /// It holds what there is as it begins, and no more than the last minutes of a long one, until a person says how much.
-private let first = 60_000.0...180_000.0
+private let first = 30_000.0...180_000.0
 /// How near a mark the pointer takes it, in points.
 private let near = 6.0
 
@@ -22,9 +22,12 @@ private let near = 6.0
   /// The words that stand where no request can, clicked.
   var onNetwork: (() -> Void)?
   /// How much time it holds: as much as a person said, else as it did when they began to look back, else what there is.
-  var span: Double { zoomed ?? halted ?? min(max((clock() - began) * 1.05, first.lowerBound), first.upperBound) }
+  var span: Double { zoomed ?? halted ?? min(holding(since: store.followedSince), first.upperBound) }
   private var zoomed: Double?, halted: Double?
-  private var began: Double { store.events.first?.at ?? clock() }
+  /// All of it from a time on, with a little room, and no less than its first span.
+  private func holding(since began: Double?) -> Double {
+    max((clock() - (began ?? clock())) * 1.05, first.lowerBound)
+  }
   /// Where it ends: now, or where a person left it.
   private var until: Double? { didSet { halted = until == nil ? nil : halted ?? span } }
 
@@ -139,14 +142,14 @@ private let near = 6.0
 
   /// All there is, or its first span where there is nothing.
   func fit() {
-    zoomed = min(max((clock() - began) * 1.05, first.lowerBound), longest)
+    zoomed = min(holding(since: store.events.first?.at), longest)
     until = isLive ? nil : clock()
     needsDisplay = true
   }
 
   private func pan(_ points: Double) {
     let moved = end - points / wide * span, now = clock()
-    let oldest = min(began, now - span)
+    let oldest = min(store.events.first?.at ?? now, now - span)
     until = moved >= now && isLive ? nil : min(max(moved, oldest + span * 0.1), now)
     needsDisplay = true
   }

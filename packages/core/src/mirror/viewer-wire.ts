@@ -16,6 +16,7 @@ import type { PathTold } from './path-wire.js';
 import type { Poke } from './poke-wire.js';
 import type { MotionWatch } from './port.js';
 import type { SettingsTold } from './settings-wire.js';
+import type { TimelineSays, TimelineTold } from './timeline-wire.js';
 
 /**
  * The viewer's wire, by name: what it takes and what it says. Both sides pass over a name they do not know, so one
@@ -105,19 +106,6 @@ export const VIEWER_OPS = {
 
 /** What a window of the hub says or is told carries its name, where the hub has more than one. */
 type Staged = { stage?: string };
-
-/**
- * A timeline as it stands, for a test: its marks are drawn, and stand in no label a snapshot reads. `past`: the words over
- * the device while a screen it showed earlier stands there.
- */
-export type TimelineSays = {
-  says: string;
-  events: number;
-  problems: number;
-  readings: number;
-  open: boolean;
-  past: string;
-};
 
 /**
  * What a viewer says, one member for each name with the fields the viewer's sources give it, held to them by a test.
@@ -272,7 +260,7 @@ export type ViewerOrder = Staged &
     | { op: 'copied'; file: string }
     /** `picked`: it names the element a click chose, which ends Select Element; another copy leaves that on. */
     | { op: 'copyText'; text: string; picked?: boolean }
-    | { op: 'crashes'; reports: unknown[]; note?: string }
+    | { op: 'crashes'; reports: unknown[]; app?: string; note?: string }
     | { op: 'detach' }
     | {
         op: 'element';
@@ -419,21 +407,10 @@ export type ViewerOrder = Staged &
     | { op: 'status'; state: string; title?: string; fix?: string; need?: Need }
     /** `fold`: one appdyno sends goes out now, and a foldable simulator's window holds its picture through the wipe. */
     | { op: 'tick'; w?: number; h?: number; seq?: number; turns?: number; fold?: boolean }
-    /** What a press came to, said once at the picture's foot: `file`, what it wrote, which Show in Finder shows. */
     /** A person has the device: an agent's touches wait until it is handed back. */
     | { op: 'taken'; on: boolean }
-    /** What a person did on the device themself, each by its `id`: one told again went on. */
-    | {
-        op: 'timeline';
-        mine: {
-          id: number;
-          at: number;
-          ms: number;
-          said: string;
-          on?: string;
-          touched?: { x: number; y: number };
-        }[];
-      }
+    | TimelineTold
+    /** What a press came to, said once at the picture's foot: `file`, what it wrote, which Show in Finder shows. */
     | { op: 'toast'; text: string; file?: string }
     | { op: 'touchAt'; x: number; y: number; agent?: boolean }
     | { op: 'turns'; turns: number; w?: number; h?: number }

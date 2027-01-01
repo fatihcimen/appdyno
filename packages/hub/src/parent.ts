@@ -193,7 +193,8 @@ export class Parent {
       flow.inOrder,
       hardware?.name ?? hardware?.model,
     );
-    const logs = windowLogs(this.ctx, device, () => session);
+    const saw = (front: string) => timeline.saw(front);
+    const logs = windowLogs(this.ctx, device, () => session, saw);
     const network = windowNetwork(device, this.ctx.policy, () => session, sends.call, {
       recording: flow.recording,
       measuring: controls.measuring,
@@ -201,7 +202,7 @@ export class Parent {
       ...(this.ctx.person.clientNamed && { named: this.ctx.person.clientNamed }),
       ask: askInApp(this.ctx),
     });
-    const timeline = windowTimeline(() => session, network);
+    const timeline = windowTimeline(this.ctx, device, () => session, network);
     const naming = windowNaming(this.ctx, device, () => session, flow.inOrder, flow.rowsOf);
     const views = windowViews(device, () => session, sends.call, {
       recording: flow.recording,

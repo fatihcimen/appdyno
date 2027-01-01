@@ -68,14 +68,35 @@ static void tell(MVStage *stage) {
     @{@"text": @"drawn",
       @"level": @"info",
       @"at": @(kNow - 59000)},
+    // a library of the system's in the app's process, and what the log kept from long before
+    @{@"text": @"[com.apple.coreanimation:API] cannot add",
+      @"level": @"error",
+      @"at": @(kNow - 58000),
+      @"system": @YES},
+    @{@"text": @"of an hour ago",
+      @"level": @"error",
+      @"at": @(kNow - 1800000)},
   ];
   [stage handle:@"logs"
         message:@{@"reset": @YES,
                   @"lines": lines}];
-  for (int time = 0; time < 2; time++) [stage handle:@"crashes"
-                                             message:@{@"reports": @[@{@"at": dated(kNow - 50000),
-                                                                       @"time": @(kNow - 50000),
-                                                                       @"reason": @"index out of range"}]}];
+  // in the list of the app's reports, where a simulator's has its signal alone, beside one of another day's; as it
+  // happened, with the app's own words for why; and in the list again
+  NSDictionary *list = @{@"app": @"Shop",
+                         @"reports": @[
+                           @{@"at": dated(kNow - 50000),
+                             @"time": @(kNow - 50000),
+                             @"reason": @"SIGTRAP"},
+                           @{@"at": dated(kNow - 3000000),
+                             @"time": @(kNow - 3000000),
+                             @"reason": @"another end"},
+                         ]};
+  [stage handle:@"crashes" message:list];
+  [stage handle:@"timeline"
+        message:@{@"crash": @{@"at": @(kNow - 50000),
+                              @"app": @"Shop",
+                              @"reason": @"index out of range"}}];
+  [stage handle:@"crashes" message:list];
   [stage handle:@"perf"
         message:@{@"sample": @{@"cpuPercent": @42, @"memoryMb": @180},
                   @"noise": @{}}];
@@ -143,7 +164,7 @@ static void checkLine(MVStage *stage, MVWindow *window, NSString *in) {
   }
   BOOL turkish = MVTurkish();
   NSArray *ends = @[
-    turkish ? @"Uygulama çöktü · index out of range" : @"The app crashed · index out of range",
+    turkish ? @"Shop çöktü · index out of range" : @"Shop crashed · index out of range",
     turkish ? @"POST /v1/checkout · 500 · 2,00 sn" : @"POST /v1/checkout · 500 · 2.00 s",
     turkish ? @"“Pay” öğesine dokunamadı · Ekranda yok" : @"Could not tap “Pay” · Not on the screen",
   ];
@@ -226,7 +247,57 @@ static void checkPast(MVStage *stage, MVWindow *window, NSMutableArray<NSDiction
   MVCheck([@"timeline: past what they may take together, the oldest screens go" stringByAppendingString:in], moments.count == 2 && moments.bytes <= moments.most && [moments cameBy:first] > first, [NSString stringWithFormat:@"%lu left, %lu bytes of %lu, the first %.0f ms after the one gone", (unsigned long)moments.count, (unsigned long)moments.bytes, (unsigned long)moments.most, [moments cameBy:first] - first]);
 }
 
+/// A device begun to be watched twenty seconds ago, whose log goes back minutes: the steps have the lanes to themselves.
+static void checkSpan(void) {
+  MVStage *stage = [[MVStage alloc] initNamed:@"timeline span" room:nil windowless:NO];
+  MVTimeline *line = windowOn(stage).timeline;
+  __block double now = kNow - 20000;
+  line.clock = ^{
+    return now;
+  };
+  [stage handle:@"logs"
+        message:@{@"lines": @[@{@"text": @"kept from before",
+                                @"level": @"warn",
+                                @"at": @(now - 200000)}]}];
+  for (NSNumber *ago in @[@18000, @9000, @1000]) [stage handle:@"timeline"
+                                                       message:@{@"mine": @[@{@"id": ago,
+                                                                              @"at": @(kNow - ago.doubleValue),
+                                                                              @"ms": @50,
+                                                                              @"said": @"You tapped"}]}];
+  now = kNow;
+  MVCheck(@"timeline: it holds what a person watched, not what the log kept from before", line.events == 4 && line.span == 30000, [NSString stringWithFormat:@"%lu in %.0f ms", (unsigned long)line.events, line.span]);
+  now = kNow + 100000;
+  MVCheck(@"timeline: and more of it as they go on", fabs(line.span - 126000) < 1, [NSString stringWithFormat:@"%.0f ms", line.span]);
+  // steps an agent made before the window opened are part of it
+  [stage handle:@"activity"
+        message:@{@"calls": @[@{@"at": @(kNow - 50000),
+                                @"ms": @120,
+                                @"ok": @YES,
+                                @"said": @"Tapped Basket"}]}];
+  now = kNow;
+  MVCheck(@"timeline: with the steps made before it was opened", fabs(line.span - 52500) < 1, [NSString stringWithFormat:@"%.0f ms", line.span]);
+  // the Mac's log, which has the time of a crash with no report, runs some 30 ms behind the clock a touch is timed by
+  [stage handle:@"timeline"
+        message:@{@"crash": @{@"at": @(kNow - 1012),
+                              @"app": @"Shop",
+                              @"reason": @"Fatal error"}}];
+  [line stepBy:-1 problems:NO];
+  NSString *last = line.says;
+  [line stepBy:-1 problems:NO];
+  MVCheck(@"timeline: a crash stands after the touch that made it, by whatever clock it was timed", [last hasSuffix:@"Shop crashed \u00b7 Fatal error"] && [line.says hasSuffix:@"You tapped"], [NSString stringWithFormat:@"%@ | %@", last, line.says]);
+  [line goLive];
+  // another app's memory is no change of this one's
+  for (NSNumber *second in @[@0, @1, @2, @3]) [stage handle:@"perf"
+                                                    message:@{@"sample": @{@"at": @(kNow - 4000 + second.intValue * 1000),
+                                                                           @"cpuPercent": @10,
+                                                                           @"memoryMb": second.intValue < 2 ? @60 : @400,
+                                                                           @"app": second.intValue < 2 ? @"dev.shop" : @"home"}}];
+  MVCheck(@"timeline: an app's figures are a line of their own", line.readingLines == 2, [NSString stringWithFormat:@"%lu", (unsigned long)line.readingLines]);
+  [((MVWindow *)[stage valueForKey:@"_window"]).nsWindow orderOut:nil];
+}
+
 void MVCheckTimeline(void) {
+  checkSpan();
   for (NSNumber *turkish in @[@NO, @YES]) {
     MVTestTurkish(turkish.boolValue);
     NSString *in = turkish.boolValue ? @", in Turkish" : @"";

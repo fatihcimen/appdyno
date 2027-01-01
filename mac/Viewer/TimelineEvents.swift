@@ -48,9 +48,10 @@ struct TimelineEvent: Equatable {
   var moment: Double { kind == .request ? end : at }
 }
 
-/// The app's CPU and memory at a moment, each where it was read.
+/// An app's CPU and memory at a moment, each where it was read.
 struct TimelineReading {
   let at: Double
+  let app: String?
   let cpu, memory: Double?
 
   func value(_ lane: TimelineLane) -> Double? { lane == .cpu ? cpu : memory }
@@ -61,6 +62,11 @@ struct TimelineReading {
   static let most = 4000, mostReadings = 3600
   /// What a device kept from before this is no part of what a person looks at now: its log has the crashes of days.
   static let longestMs = 3_600_000.0
+  /// How far back of when it was first looked at a log and a list of crash reports still say something of now.
+  private static let earlierMs = 300_000.0
+  /// How far this Mac's log runs behind the clock a touch is timed by, and then some: 34 ms were measured. It times a
+  /// crash the system wrote no report of, which then stood before the touch that made it.
+  private static let logBehindMs = 100.0
   /// A log that says one thing again and again is one mark for as long as it goes on.
   private static let againMs = 1000.0
 
@@ -68,11 +74,12 @@ struct TimelineReading {
   private(set) var readings: [TimelineReading] = []
   /// A capture of the network runs.
   private(set) var captures = false
+  /// When anything was first told of the device.
+  private var began: Double?
   private var names: [String: String] = [:]
   private var calls = 0, lines = 0
   /// When the capture began that the requests are of: each numbers its own from the start.
   private var since = 0.0
-  private var crashes: Set<Double> = []
   /// When each line of the log was last told.
   private var said: [String: Double] = [:]
   private let parser = ISO8601DateFormatter()
@@ -80,17 +87,22 @@ struct TimelineReading {
   init() { parser.formatOptions = [.withInternetDateTime, .withFractionalSeconds] }
 
   var problems: Int { events.count(where: \.isProblem) }
+  /// Since when what stands here is what a person follows: the first step or request, or when it was first looked at.
+  /// What a log kept from before is there to go back to.
+  var followedSince: Double? { [began, events.first { $0.lane != .logs }?.at].compactMap { $0 }.min() }
 
   /// What the parent told; whether anything here changed by it.
   func take(_ name: String, _ message: [AnyHashable: Any], now: Double) -> Bool {
     let told = Told(message)
     oldest = now - Self.longestMs
+    began = began ?? now
     switch name {
     case "activity": return put(told.list("calls").map { call(Told($0)) })
-    case "timeline": return put(told.list("mine").map { mine(Told($0)) })
+    case "timeline":
+      return put(told.list("mine").map { mine(Told($0)) } + [crash(told["crash"], of: nil)].compactMap { $0 })
     case "network": return takeNetwork(told)
     case "logs": return put(told.list("lines").compactMap { line(Told($0)) })
-    case "crashes": return put(told.list("reports").compactMap { crash(Told($0)) })
+    case "crashes": return put(told.list("reports").compactMap { crash(Told($0), of: told.words("app")) })
     case "apps": names = appNames(message)
     case "perf": return read(told["sample"].all, now: now)
     default: break
@@ -149,11 +161,14 @@ struct TimelineReading {
       isProblem: isProblem, isOpen: isOpen, request: id)
   }
 
-  /// A warning or an error of the log. An error there is no problem of itself: systems print them by the dozen.
+  private func isOfNow(_ at: Double) -> Bool { at >= (began ?? at) - Self.earlierMs }
+
+  /// A warning or an error the app wrote, and none of the system's libraries' in its process, which write them by the
+  /// dozen. An error is no problem of itself.
   private func line(_ told: Told) -> TimelineEvent? {
-    guard let level = told.words("level"), level == "warn" || level == "error", let at = told.number("at") else {
-      return nil
-    }
+    guard let level = told.words("level"), level == "warn" || level == "error", told.flag("system") != true,
+      let at = told.number("at"), isOfNow(at)
+    else { return nil }
     let words = told.words("text") ?? ""
     let title = String(words.prefix { !$0.isNewline }.prefix(200))
     // a log read from its start again tells what it told before, and one that repeats itself is one mark
@@ -165,19 +180,24 @@ struct TimelineReading {
     return TimelineEvent(key: "line \(lines)", kind: level == "error" ? .fault : .warning, at: at, title: title)
   }
 
-  private func crash(_ told: Told) -> TimelineEvent? {
-    // told again with each report that comes: one is known by its time
-    guard let at = told.number("time"), crashes.insert(at).inserted else { return nil }
+  private func crash(_ told: Told, of app: String?) -> TimelineEvent? {
+    guard let at = told.number("time") ?? told.number("at"), isOfNow(at) else { return nil }
+    // told as it happened and again in its app's list: one is known by its time, and keeps the fuller words of the two
+    let key = "crash \(at)", why = told.words("reason") ?? ""
+    if let had = event(key), had.detail.count >= why.count { return nil }
+    let touch = events.last { $0.kind == .you && $0.at > at && $0.at < at + Self.logBehindMs }
     return TimelineEvent(
-      key: "crash \(at)", kind: .crash, at: at, title: MVWord("The app crashed"), detail: told.words("reason") ?? "",
-      isProblem: true)
+      key: key, kind: .crash, at: touch.map { $0.at + 1 } ?? at,
+      title: (told.words("app") ?? app).map { MVFormat("%@ crashed", [$0]) } ?? MVWord("The app crashed"),
+      detail: why, isProblem: true)
   }
 
   private func read(_ sample: NSDictionary, now: Double) -> Bool {
     guard let sample = sample as? [AnyHashable: Any] else { return false }
     let told = Told(sample), cpu = told.number("cpuPercent"), memory = told.number("memoryMb")
     if cpu == nil, memory == nil { return false }
-    readings.append(TimelineReading(at: told.number("at") ?? now, cpu: cpu, memory: memory))
+    readings.append(
+      TimelineReading(at: told.number("at") ?? now, app: told.words("app"), cpu: cpu, memory: memory))
     if readings.count > Self.mostReadings { readings.removeFirst(readings.count - Self.mostReadings) }
     return true
   }
@@ -236,6 +256,17 @@ struct TimelineReading {
       at += steps > 0 ? 1 : -1
     }
     return nil
+  }
+
+  /// The readings of a stretch, each line of them one app's with no gap in it.
+  func lines(from first: Double, to last: Double) -> [[TimelineReading]] {
+    readings.filter { $0.at >= first && $0.at <= last }.reduce(into: []) { lines, reading in
+      if let was = lines.last?.last, was.app == reading.app, reading.at - was.at <= 5000 {
+        lines[lines.count - 1].append(reading)
+      } else {
+        lines.append([reading])
+      }
+    }
   }
 
   /// The reading that stood at a moment, where one was made close by.

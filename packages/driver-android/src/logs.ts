@@ -107,9 +107,10 @@ export async function androidLogs(adb: Adb, serial: string, q: LogsQuery): Promi
   // the newest as many as asked, of more read: a message the count began inside is among those left out. shortcut: one
   // of more than PAST lines, that the count began inside, is given from where the count began
   const lines = q.since ? messages : messages.slice(-q.maxLines);
-  const system = lines.map((l) => ofLibrary(l, q.app));
-  if (!q.timed) return { lines, system, source, ...(note && { note }) };
-  return { ...placedLines(lines), source, ...(note && { note }) };
+  const given = q.timed ? lines.filter(markOfLine) : lines;
+  const system = given.map((l) => ofLibrary(l, q.app));
+  const told = q.timed ? placedLines(given) : { lines };
+  return { ...told, system, source, ...(note && { note }) };
 }
 
 /** Messages as `-v epoch` prints them, each with its time; one of no such shape has no place, and is left out. */

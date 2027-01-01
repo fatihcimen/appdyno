@@ -31,8 +31,8 @@ export {
   type ViewerHubAsk,
   type ViewerSaid,
   type ViewerTold,
-  type TimelineSays,
 } from './viewer-wire.js';
+export type { TimelineSays } from './timeline-wire.js';
 export type { PathAsk, PathTold, PathView } from './path-wire.js';
 export type { FigmaOutcome, FigmaTold, SettingsAsk, SettingsTold } from './settings-wire.js';
 export type { DesignPlace, DesignRow, DesignTold } from './design-wire.js';

@@ -287,7 +287,7 @@ What it takes:
 | `snapshot`   | Write the window to this file; with none, say its words only.                                                         |
 | `status`     | The state to show.                                                                                                    |
 | `taken`      | Whether a person took the device over in this window.                                                                 |
-| `timeline`   | What a person did in this window, for its timeline: an act that goes on is told again by its number.                  |
+| `timeline`   | What a person did in this window, for its timeline, an act that goes on again by its number; or an app's crash.       |
 | `tick`       | A new frame in the shared file.                                                                                       |
 | `toast`      | What a press came to, or what the hub did by itself, at the foot of the picture, with the file where one was written. |
 | `touchAt`    | Show where a touch landed.                                                                                            |

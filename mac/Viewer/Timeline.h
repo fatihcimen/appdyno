@@ -54,6 +54,9 @@ static const double MVLiveMoment = -1;
 @property(nonatomic) BOOL past;
 /// How many things on it failed, how many there are, and how many readings of the app's CPU and memory.
 @property(nonatomic, readonly) NSUInteger problems, events, readings;
+/// How much time it holds, in ms; and in how many lines the readings are drawn, each of one app with no gap.
+@property(nonatomic, readonly) double span;
+@property(nonatomic, readonly) NSUInteger readingLines;
 /// The parent's `activity`, `timeline`, `network`, `logs`, `crashes`, `apps` and `perf`.
 - (void)take:(NSString *)op message:(NSDictionary *)message;
 /// To the event after the one looked at, or before it; `problems`: to the next that failed.

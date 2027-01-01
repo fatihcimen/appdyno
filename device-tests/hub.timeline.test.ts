@@ -23,7 +23,7 @@ import { expectSamePicture, shownByWindow } from './window-picture.js';
 /**
  * The timeline under a device in the hub's real window, kept off every screen, on our own emulator
  * (APPDYNO_ANDROID_SERIAL) or simulator (APPDYNO_IOS_UDID): what an agent does through a server of its own, what a person
- * does in the window and a request that failed each stand on it, once and in the order they came. Chosen, the window
+ * does in the window, a request that failed and a crash each stand on it, once and in the order they came. Chosen, the window
  * shows the screen as it was then, and a click there goes back to live and never reaches the device.
  * APPDYNO_TIMELINE_SHOTS names a folder for a picture of each state.
  */
@@ -35,6 +35,9 @@ const APP = 'dev.appdyno.fixture';
 const LIVE_MS = 180_000;
 /** An act is told as it is heard, a request by the next read of the capture, every 3 s. */
 const TOLD_MS = 6_000;
+/** A crash once its report is written, which an emulator does only after its dialog is answered or goes. */
+const CRASH_TOLD_MS = 60_000;
+const CRASHED = 'appdyno fixture crashed';
 
 const until = untilWithin(60_000);
 const quiet = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -64,10 +67,10 @@ describe.runIf(serial)("the timeline under a device's picture", () => {
     const said = told.slice(from).flatMap((m) => (m.op === 'clicked' && m.line ? [m.line] : []));
     return must(said[0], 'what the timeline says');
   };
-  const lineOnce = async (what: string, test: (s: TimelineSays) => boolean) => {
+  const lineOnce = async (what: string, test: (s: TimelineSays) => boolean, ms = TOLD_MS) => {
     const since = Date.now();
     let says = await line();
-    while (!test(says) && Date.now() - since < TOLD_MS) {
+    while (!test(says) && Date.now() - since < ms) {
       await quiet(200);
       says = await line();
     }
@@ -125,6 +128,8 @@ describe.runIf(serial)("the timeline under a device's picture", () => {
       await quiet(10_000);
     }
     await until('the device live in the hub', live, LIVE_MS);
+    // as one line, however a person or a suite before left it on this Mac
+    if ((await line()).open) await line('toggle');
     agent = new Client({ name: 'timeline-suite', version: '1' });
     await agent.connect(
       new StdioClientTransport({
@@ -214,5 +219,56 @@ describe.runIf(serial)("the timeline under a device's picture", () => {
     await pictured('lanes');
     await line('toggle');
     await line('live');
+  });
+
+  it('names an app that crashed, under an agent’s tap and under a person’s, each once', async () => {
+    const crash = { selector: { id: 'crash' } };
+    const opened = async () => {
+      await called('launch_app', { restart: true });
+      await called('open_link', { url: 'appdyno-fixture://open/crash' });
+      await called('check_element', { ...crash, timeoutMs: 8_000 });
+    };
+    /** Its mark, once its report is written. A tap that ended it may stand just before, failed by its own answer. */
+    const crashed = async (known: number) => {
+      const since = Date.now();
+      let says: string[] = [];
+      while (!says.some((s) => s.includes(CRASHED)) && Date.now() - since < CRASH_TOLD_MS) {
+        await quiet(500);
+        if ((await line('live')).problems <= known) continue;
+        says = [await line('previousProblem'), await line('previousProblem')].map((s) => s.says);
+      }
+      expect(says.join('\n')).toMatch(/appdyno fixture crashed · .*fixture crash$/m);
+      return line('live');
+    };
+    await line('live');
+    await opened();
+    const before = await line();
+    const { content, isError } = await agent.callTool({ name: 'tap_screen', arguments: crash });
+    const answer = content.map((c) => (c.type === 'text' ? c.text : '')).join('\n');
+    // the call names what it did before the app ended, though the device's own answer went with the app
+    if (isError) expect(answer).toMatch(/^APP_NOT_RUNNING: tapped .*"Crash"; the app died: /i);
+    await crashed(before.problems);
+    await pictured('crash');
+    await opened();
+    const { nodes } = await ctx.deviceFor(serial).tree();
+    const [left, top, right, bottom] = must(
+      nodes.find((n) => n.id?.endsWith('crash')),
+      'the crash button',
+    ).b;
+    const { screen: size } = await ctx.deviceFor(serial).open();
+    const then = await line();
+    poke({ x: (left + right) / 2 / size.w, y: (top + bottom) / 2 / size.h });
+    const second = await crashed(then.problems);
+    expect(second.problems).toBe(then.problems + 1);
+    // and it stands after the touch that made it
+    expect((await line('previous')).says).toContain(CRASHED);
+    expect((await line('previous')).says).toMatch(/ · You tapped$/);
+    await line('live');
+    // read again with the app's list of reports, each is one mark still
+    await line('toggle');
+    await quiet(TOLD_MS);
+    expect((await line()).problems).toBe(second.problems);
+    await pictured('crash-lanes');
+    await line('toggle');
   });
 });

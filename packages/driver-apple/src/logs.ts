@@ -70,7 +70,7 @@ export const STAMP_CHARS = '2026-11-05 04:46:59.959 '.length;
  * from it; one with no line before it to go on from has no place, and is left out.
  */
 export function placeLines(lines: string[]) {
-  const placed: { line: string; mark: LogMark }[] = [];
+  const placed: { line: string; mark: LogMark; byApple: boolean }[] = [];
   for (const line of lines) {
     const m = STAMPED.exec(line);
     if (m) {
@@ -86,10 +86,14 @@ export function placeLines(lines: string[]) {
       const level = /^[EF]/.test(must(m[8], 'a level')) ? ('error' as const) : undefined;
       const at = new Date(y, mo - 1, d, h, mi, s, ms).getTime();
       // its time is in its mark: what is left is what happened
-      placed.push({ line: line.slice(STAMP_CHARS), mark: { at, ...(level && { level }) } });
+      placed.push({
+        line: line.slice(STAMP_CHARS),
+        mark: { at, ...(level && { level }) },
+        byApple: BY_APPLE.test(line),
+      });
     } else {
       const last = placed.at(-1);
-      if (last) placed.push({ line, mark: last.mark });
+      if (last) placed.push({ ...last, line });
     }
   }
   return placed;
@@ -116,14 +120,19 @@ export async function simulatorLogs(
     .split('\n')
     .filter((l) => l && !/^(Timestamp\s|Filtering the log data|Skipping info)/.test(l));
   const source = 'simctl spawn log show';
+  // in an app of Apple's own such a line may be the app's
+  const told = (system: boolean[]) => !q.app.startsWith(APPLE) && { system };
   if (!q.timed) {
     const entries = entriesOf(lines);
-    // in an app of Apple's own such a line may be the app's
-    const system = !q.app.startsWith(APPLE) && { system: entries.map((l) => BY_APPLE.test(l)) };
-    return { lines: entries, ...system, source };
+    return { lines: entries, ...told(entries.map((l) => BY_APPLE.test(l))), source };
   }
   const placed = placeLines(lines);
-  return { lines: placed.map((p) => p.line), marks: placed.map((p) => p.mark), source };
+  return {
+    lines: placed.map((p) => p.line),
+    marks: placed.map((p) => p.mark),
+    ...told(placed.map((p) => p.byApple)),
+    source,
+  };
 }
 
 /** All devicectl offers of a running app's log: what an iPhone's read says where its log relay cannot be followed. */

@@ -2,6 +2,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { InputEvent } from '@appdyno/core';
+import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
+import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { actsBeside } from '../src/window-network-acts.js';
 import { windowTimeline } from '../src/window-timeline.js';
@@ -22,6 +24,8 @@ const touch = (p: 0 | 1 | 2, x: number, y: number): InputEvent => ({ kind: 'touc
 function on() {
   const told: Record<string, unknown>[] = [];
   const timeline = windowTimeline(
+    new ServerContext(DEFAULT_POLICY, []),
+    new FakeDevice(),
     () => ({ tell: (m) => void told.push(m) }),
     actsBeside('emulator-1'),
   );

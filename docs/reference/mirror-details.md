@@ -126,12 +126,13 @@ What stands between a device and its picture is said in words with a next step. 
 
 The line at the stage's foot is 22 points high and stands in the 24 the device leaves under it. Opened, it is a card 196 points high at first, 150 to 360 by its upper edge, and the device gives it the room; whether it stands open and how high are kept for every window. An agent's strip and a design's bar stand over it.
 
-- It holds the last 4,000 things of a session, an hour back at most. At first it shows what there is, one to three minutes of it: a pinch or ⌘ and a scroll shows from 10 s to an hour.
+- It holds the last 4,000 things of a session, an hour back at most. At first it shows what you follow, from half a minute to three minutes of it: a pinch or ⌘ and a scroll shows from 10 s to an hour. What the log and the crash reports kept from before the window opened stands on it up to five minutes back.
 - A thing told again is one mark still: an act of a person's as it goes on, a request once it is answered, a line the log repeats within a second.
-- A problem is a step that failed, a request that did, by the rule of the Network list, or a crash. An error in the log is none by itself: systems write them by the dozen.
+- A problem is a step that failed, a request that did, by the rule of the Network list, or a crash. An error in the log is none by itself. Lines the system's own libraries write in the app's process are left off it, as they come by the dozen: the Logs pane has them.
+- A crash is marked by the app's name once its report is written, a few seconds after in most cases and up to a minute: where it ended under an agent's step or a touch of yours, and by itself while the lanes stand open. An app you close leaves no mark.
 - A request chosen stands at the moment it was answered, and a step at the moment it began: the screen shown is the one it was aimed at.
 - A screen is kept half a second after the picture changes, so a still screen costs nothing, at 1,200 pixels on its long side. Together they take 48 MB at most, and the oldest go first. The phone's own recording and the window's are not touched by it.
-- Requests are read for the line while a capture runs, and no device is asked for one. The log's warnings and errors, and CPU and memory, are read while its lanes stand open. A covered window reads none of it.
+- Requests are read for the line while a capture runs, and no device is asked for one. The log's warnings and errors, and CPU and memory, are read while its lanes stand open, and each app's figures are a line of their own. A covered window reads none of it.
 
 ### The Inspector
 
@@ -287,7 +288,7 @@ In the Apps, Accessibility, Data and Views panes, ⌘C and Edit › Copy copy th
 
 #### Events: Events
 
-- It lists what the timeline holds, the newest first: an agent's calls, a person's own acts in the window, requests while a capture runs, and the log's warnings, errors and crashes. A row says what it was, what came of it and when, and its mark what kind it is, red where it failed. The line over the list counts them and what failed.
+- It lists what the timeline holds, the newest first: an agent's calls, a person's own acts in the window, requests while a capture runs, the app's warnings and errors in the log, and crashes. A row says what it was, what came of it and when, and its mark what kind it is, red where it failed. The line over the list counts them and what failed.
 - The row chosen is the moment the timeline looks at: one chosen here is looked at there, with the screen as it was, and one chosen there is chosen here. Esc, or a touch of the device, goes back to live, and none is chosen.
 - The choice beside the search lists all of them, **Problems**, **AI Client**, **You**, **Network** or **Logs**. The search finds one by its words.
 - **Open Request**, at the foot and in a request's menu, shows it in Network, as a double-click does. **Copy Event**, in a row's menu, copies the row as one line, as Edit › Copy (⌘C) does the one chosen.

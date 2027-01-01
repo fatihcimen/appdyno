@@ -7,6 +7,7 @@ import {
 } from '@appdyno/core';
 import { checkApp, redact, redactLog, type Policy, type ServerContext } from '@appdyno/ops';
 import { testRunner, type WindowSession } from './controls.js';
+import { deviceClock } from './device-clock.js';
 
 /** Between one read of the log and the next, once the first has answered: `log show` may take seconds. */
 const LOG_LOOK_MS = 2_000;
@@ -46,10 +47,19 @@ export function shapedLine(text: string): { text: string; level?: LogLevel } {
   return level && m?.[2] !== undefined ? { text: m[2], level } : { text };
 }
 /** When a crash was, in ms, where its platform's words for it read as a time: where it stands on the timeline. */
-const timed = (at: string) => {
+export const timed = (at: string): { time?: number } => {
   const time = Date.parse(at);
   return Number.isNaN(time) ? {} : { time };
 };
+/** When each of a device's crashes was, by this Mac's clock. */
+async function timesOf(device: Device, reports: readonly { at: string }[]) {
+  const times: (number | undefined)[] = [];
+  for (const { at } of reports) {
+    const { time } = timed(at);
+    times.push(time === undefined ? undefined : await deviceClock(device).stamp(time));
+  }
+  return times;
+}
 const CRASHES = 5;
 const LEVELS: readonly LogLevel[] = ['verbose', 'debug', 'info', 'warn', 'error'];
 export const OPEN_AN_APP = 'Open an app of yours to read its log';
@@ -84,12 +94,14 @@ async function frontOf(device: Device, policy: Policy): Promise<Front | undefine
 
 /**
  * A window's Logs pane: the log of the app in front, read as `read_logs` reads it, redacted as it redacts, and its crash
- * reports as its `source: crashes` gives them. Nothing is read while the pane does not show, and nothing is cleared on the device.
+ * reports as its `source: crashes` gives them. Nothing is read while the pane does not show, and nothing is cleared on the
+ * device. `saw`: told what is in front at each look, a person's own app by its id.
  */
 export function windowLogs(
   ctx: ServerContext,
   device: Device,
   session: () => Pick<WindowSession, 'tell'>,
+  saw: (front: string) => void = () => undefined,
 ) {
   let shown = false;
   /** Whether a person can see the window: covered or minimised, the pane stands as it is and nothing is read for it. */
@@ -145,7 +157,10 @@ export function windowLogs(
     if (app && Date.now() - looked < APP_LOOK_MS) return;
     looked = Date.now();
     const now = await frontOf(device, ctx.policy);
+    if (now) saw(now.id ?? '');
     if (!now || (app && now.id === app.id && now.why === app.why)) return;
+    // what an app wrote as it crashed came after the last read: the lanes keep it, where the pane begins a log anew
+    if (lanes) await read().catch(() => undefined);
     app = now;
     crashesDue = true;
     startOver();
@@ -161,12 +176,14 @@ export function windowLogs(
     const r = await device
       .crashes({ app: id, limit: CRASHES })
       .catch((e: unknown) => ({ reports: [], note: (e as Error).message }));
+    const times = await timesOf(device, r.reports);
     if (app?.id !== id) return;
     session().tell({
       op: 'crashes',
-      reports: r.reports.map((c) => ({
+      ...(app.name && { app: app.name }),
+      reports: r.reports.map((c, i) => ({
         at: c.at,
-        ...timed(c.at),
+        ...(times[i] !== undefined && { time: times[i] }),
         reason: redact(ctx.policy, c.reason),
         ...(c.detail && { detail: redactLog(ctx.policy, c.detail).slice(0, 1_000) }),
         ...(c.file && { file: c.file }),
@@ -181,6 +198,8 @@ export function windowLogs(
     const id = app?.id;
     if (!id) return;
     const began = turn;
+    // what is asked and kept of the log stays by the device's own clock
+    const ahead = await deviceClock(device).ahead();
     const r = await device.logs({
       app: id,
       level,
@@ -192,7 +211,7 @@ export function windowLogs(
     const was = since;
     // a line with no time is new only on the first read: past that, nothing tells it from one already shown
     const fresh = r.lines
-      .map((text, i) => ({ text, mark: r.marks?.[i] }))
+      .map((text, i) => ({ text, mark: r.marks?.[i], system: r.system?.[i] }))
       .filter(({ text, mark }) =>
         mark
           ? was === undefined || mark.at > was || (mark.at === was && !atSince.has(text))
@@ -205,13 +224,14 @@ export function windowLogs(
       since = last;
     }
     for (const l of fresh) if (!l.mark || l.mark.at === last) atSince.add(l.text);
-    const lines = fresh.map(({ text, mark }) => {
+    const lines = fresh.map(({ text, mark, system }) => {
       const shaped = shapedLine(text);
       const level = mark?.level ?? shaped.level;
       return {
         text: redactLog(ctx.policy, shaped.text).slice(0, LONGEST),
         ...(level && { level }),
-        ...(mark && { at: mark.at }),
+        ...(mark && { at: mark.at - ahead }),
+        ...(system && { system }),
       };
     });
     const why = logNoteSaid(r.note ?? '');

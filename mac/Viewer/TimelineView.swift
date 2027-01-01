@@ -37,6 +37,8 @@ private let openKey = "timeline.open", highKey = "timeline.high"
   var problems: UInt { UInt(store.problems) }
   var events: UInt { UInt(store.events.count) }
   var readings: UInt { UInt(store.readings.count) }
+  var span: Double { track.span }
+  var readingLines: UInt { UInt(store.lines(from: 0, to: .infinity).count) }
 
   @nonobjc private final let store = TimelineStore()
   /// Something on it changed, and another moment is looked at or the device live again: for the list beside the device.

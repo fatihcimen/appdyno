@@ -83,6 +83,25 @@ describe("a window's Logs pane", () => {
     expect(t.device.calls.filter((c) => /clear|logcat/.test(c.name))).toEqual([]);
   });
 
+  it("gives each line and crash its time by this Mac's clock, and reads on by the device's", async () => {
+    const t = on();
+    const asked = growing(t);
+    // an emulator's is half a second behind
+    Object.assign(t.device, { passive: { wallClock: () => Promise.resolve(Date.now() - 500) } });
+    const stamp = '2027-01-01T20:57:59.500Z';
+    t.device.crashes = () =>
+      Promise.resolve({ reports: [{ at: stamp, reason: 'Fatal error' }], source: 'fake' });
+    const logs = windowLogs(t.ctx, t.device, t.session);
+    logs.onWindow({ op: 'paneWatch', pane: 'logs', on: true });
+    await vi.advanceTimersByTimeAsync(5_000);
+    const lines = t.of('logs').flatMap((m) => (m.lines as { at: number }[] | undefined) ?? []);
+    expect(lines.map((l) => l.at)).toEqual([1_500, 1_501, 1_502]);
+    expect(asked[1]?.since).toBe(1_000);
+    expect(t.of('crashes')[0]?.reports).toEqual([
+      { at: stamp, time: Date.parse(stamp) + 500, reason: 'Fatal error' },
+    ]);
+  });
+
   it('reads on for the lanes of the timeline once the pane is gone, and for its line alone never', async () => {
     const t = on();
     const asked = growing(t);
@@ -304,6 +323,55 @@ describe("a window's Logs pane", () => {
     logs.end();
   });
 
+  it("says which lines the system's libraries wrote", async () => {
+    const t = on();
+    t.device.logs = () =>
+      Promise.resolve({
+        lines: ['[com.apple.coreanimation:API] cannot add', 'no total'],
+        marks: [
+          { at: 1, level: 'error' },
+          { at: 2, level: 'error' },
+        ],
+        system: [true, false],
+        source: 'fake log',
+      });
+    const logs = windowLogs(t.ctx, t.device, t.session);
+    logs.onWindow({ op: 'paneWatch', pane: 'logs', on: true });
+    await vi.advanceTimersByTimeAsync(100);
+    expect(t.of('logs').flatMap((m) => (m.lines as unknown[] | undefined) ?? [])).toEqual([
+      { text: '[com.apple.coreanimation:API] cannot add', level: 'error', at: 1, system: true },
+      { text: 'no total', level: 'error', at: 2 },
+    ]);
+    logs.end();
+  });
+
+  it('reads what an app wrote as it went for the open lanes, and says what is in front at each look', async () => {
+    const t = on();
+    let front = 'dev.app';
+    const lines = [{ at: 1_000, text: 'started' }];
+    t.device.foreground = () => Promise.resolve(front);
+    t.device.logs = (q: LogsQuery) => {
+      const kept = lines.filter((l) => l.at >= (q.since ?? 0));
+      return Promise.resolve({
+        lines: kept.map((l) => l.text),
+        marks: kept.map(({ at }) => ({ at })),
+        source: 'fake log',
+      });
+    };
+    const saw: string[] = [];
+    const logs = windowLogs(t.ctx, t.device, t.session, (id) => void saw.push(id));
+    logs.onWindow({ op: 'paneWatch', pane: 'timeline', on: true, level: 'lanes' });
+    await vi.advanceTimersByTimeAsync(4_500);
+    // written between the last read and the look that finds it gone
+    lines.push({ at: 5_000, text: 'Fatal error: Index out of range' });
+    front = 'home.screen';
+    await vi.advanceTimersByTimeAsync(2_000);
+    const read = t.of('logs').flatMap((m) => (m.lines as { text: string }[] | undefined) ?? []);
+    expect(read.map((l) => l.text)).toEqual(['started', 'Fatal error: Index out of range']);
+    expect(saw).toEqual(['dev.app', '']);
+    logs.end();
+  });
+
   it("lists the app's crash reports as crashes gives them, with what may hold a secret hidden", async () => {
     const t = on();
     t.device.crashReports = [
@@ -320,6 +388,7 @@ describe("a window's Logs pane", () => {
     expect(t.of('crashes')).toEqual([
       {
         op: 'crashes',
+        app: 'Dev App',
         reports: [
           {
             at: '2026-11-09 12:00',

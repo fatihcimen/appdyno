@@ -227,6 +227,14 @@ describe('logs', () => {
       { ...query, since: 1 },
     );
     expect(r.system).toEqual([true, true, true, false, false, false]);
+    // as a window reads it, with each line's time
+    const epoch = [...system, ...own].map((l, i) => `179468520${i}.001  4242  4242 E ${l}`);
+    const timed = await androidLogs(printed(['not a line of it', ...epoch]), 'R1', {
+      ...query,
+      since: 1,
+      timed: true,
+    });
+    expect([timed.lines.length, timed.system]).toEqual([6, r.system]);
   });
 
   it('places a message of several lines once, by its first', async () => {

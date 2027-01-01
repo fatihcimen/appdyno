@@ -126,12 +126,13 @@ Bir cihazla görüntüsü arasında duran şey, sonraki adımıyla birlikte söz
 
 Alttaki çizgi 22 nokta yüksekliğindedir ve cihazın altında bıraktığı 24 noktada durur. Açılınca önce 196 nokta yüksekliğinde bir karttır, üst kenarından 150 ile 360 arasında ayarlanır ve yerini cihazdan alır; açık olup olmadığı ve yüksekliği her pencere için saklanır. Ajanın şeridi ve tasarım çubuğu onun üstünde durur.
 
-- Bir oturumun son 4.000 olayını tutar, en çok bir saat geriye gider. Önce ne varsa onu, bir ile üç dakika arasında gösterir: kıstırmak ya da ⌘ ile kaydırmak 10 s ile bir saat arasını gösterir.
+- Bir oturumun son 4.000 olayını tutar, en çok bir saat geriye gider. Önce izlediğinizi, yarım dakika ile üç dakika arasında gösterir: kıstırmak ya da ⌘ ile kaydırmak 10 s ile bir saat arasını gösterir. Logun ve çökme raporlarının pencere açılmadan önceden tuttukları, en çok beş dakika geriye kadar çizgide durur.
 - Yeniden bildirilen bir şey yine tek işarettir: kişinin süren bir hareketi, yanıtlanan bir istek, logun bir saniye içinde yinelediği bir satır.
-- Sorun, başarısız bir adım, Ağ listesinin kuralıyla başarısız bir istek ya da bir çökmedir. Logdaki bir hata tek başına sorun sayılmaz: sistemler onlardan düzinelerle yazar.
+- Sorun, başarısız bir adım, Ağ listesinin kuralıyla başarısız bir istek ya da bir çökmedir. Logdaki bir hata tek başına sorun sayılmaz. Sistemin kendi kitaplıklarının uygulamanın sürecinde yazdığı satırlar, düzinelerle geldikleri için çizgiye girmez: onlar Loglar panelindedir.
+- Bir çökme, raporu yazılınca uygulamanın adıyla işaretlenir; çoğu birkaç saniyede, en geç bir dakikada gelir: uygulama bir ajanın adımıyla ya da sizin dokunuşunuzla bittiyse, şeritler açıkken de kendiliğinden bittiyse. Kapattığınız bir uygulama işaret bırakmaz.
 - Seçilen bir istek yanıtlandığı anda, bir adım başladığı anda durur: gösterilen ekran, adımın hedef aldığı ekrandır.
 - Ekran, görüntü değiştikten yarım saniye sonra saklanır; duran bir ekran hiçbir şeye mal olmaz. Uzun kenarı 1.200 pikseldir. Hepsi birlikte en çok 48 MB tutar, önce en eskileri gider. Telefonun kendi kaydına da pencereninkine de dokunmaz.
-- İstekler, bir yakalama sürdükçe çizgi için okunur ve hiçbir cihazdan yakalama istenmez. Logun uyarı ve hataları ile işlemci ve bellek, şeritler açıkken okunur. Örtülü bir pencere bunların hiçbirini okumaz.
+- İstekler, bir yakalama sürdükçe çizgi için okunur ve hiçbir cihazdan yakalama istenmez. Logun uyarı ve hataları ile işlemci ve bellek, şeritler açıkken okunur; her uygulamanın değerleri kendi çizgisidir. Örtülü bir pencere bunların hiçbirini okumaz.
 
 ### Denetçi
 
@@ -287,7 +288,7 @@ Uygulamalar, Erişilebilirlik, Veri ve Görünümler panellerinde ⌘C ve Düzen
 
 #### Olaylar: Olaylar
 
-- Zaman çizgisinin tuttuklarını, en yenisi başta listeler: bir ajanın çağrıları, bir kişinin pencerede yaptıkları, yakalama sürerken istekler ve logdaki uyarılar, hatalar, crash'ler. Bir satır ne olduğunu, sonucunu ve saatini, işareti de türünü söyler; başarısızsa kırmızıdır. Listenin üstündeki satır onları ve başarısız olanları sayar.
+- Zaman çizgisinin tuttuklarını, en yenisi başta listeler: bir ajanın çağrıları, bir kişinin pencerede yaptıkları, yakalama sürerken istekler, uygulamanın logdaki uyarı ve hataları ve çökmeler. Bir satır ne olduğunu, sonucunu ve saatini, işareti de türünü söyler; başarısızsa kırmızıdır. Listenin üstündeki satır onları ve başarısız olanları sayar.
 - Seçili satır, zaman çizgisinin baktığı andır: burada seçilene orada, ekranın o anki hâliyle bakılır, orada seçilen de burada seçilir. Esc ya da cihaza bir dokunuş canlıya döner ve hiçbiri seçili kalmaz.
 - Aramanın yanındaki seçim hepsini, **Sorunlar**'ı, **Yapay Zekâ İstemcisi**'ni, **Siz**'i, **Ağ**'ı ya da **Loglar**'ı listeler. Arama bir olayı sözcükleriyle bulur.
 - Ayaktaki ve bir isteğin menüsündeki **İsteği Aç** onu Ağ'da gösterir, çift tıklama da öyle. Bir satırın menüsündeki **Olayı Kopyala** satırı tek satır olarak kopyalar; Düzen › Kopyala (⌘C) seçili satır için aynısını yapar.

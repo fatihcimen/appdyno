@@ -458,10 +458,15 @@ describe('simulator log', () => {
       appContainer: () => Promise.resolve('/x/Shop.app\n'),
       exec: () => Promise.resolve(printed),
     } as unknown as Simctl;
-    const read = (app: string) =>
-      simulatorLogs(simctl, UDID, { app, level: 'info', maxLines: 10 }).then((r) => r.system);
-    expect(await read('dev.app')).toEqual([true, true, false, false]);
-    expect(await read('com.apple.Maps')).toBeUndefined();
+    const read = (app: string, timed = false) =>
+      simulatorLogs(simctl, UDID, { app, level: 'info', maxLines: 10, timed }).then(
+        (r) => r.system,
+      );
+    // a read with each line's time tells them as well, as a window's does
+    for (const timed of [false, true]) {
+      expect(await read('dev.app', timed)).toEqual([true, true, false, false]);
+      expect(await read('com.apple.Maps', timed)).toBeUndefined();
+    }
   });
 
   it('gives a message of several lines as one, and none cut from its start', () => {

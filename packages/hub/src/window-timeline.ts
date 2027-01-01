@@ -1,6 +1,7 @@
-import type { InputEvent, ViewerTold, WindowControl } from '@appdyno/core';
-import type { ActivityLine } from '@appdyno/ops';
+import type { Device, InputEvent, WindowControl } from '@appdyno/core';
+import type { ActivityLine, ServerContext } from '@appdyno/ops';
 import type { WindowSession } from './controls.js';
+import { windowEnds } from './window-ends.js';
 import type { OwnAct } from './window-network-acts.js';
 
 /** Keys typed come faster than a person reads: what goes on is told again this far apart, and as it stands at the end. */
@@ -13,10 +14,17 @@ type Acts = {
 };
 
 /**
- * The timeline under a window's device: a person's own acts told to it, each once and again as it goes on. An agent's
- * calls, the requests, the log and the readings reach the window by their own messages, which the timeline reads too.
+ * The timeline under a window's device: a person's own acts told to it, each once and again as it goes on, and the
+ * crashes as they happen. An agent's calls, the requests, the log and the readings reach the window by their own
+ * messages, which the timeline reads too.
  */
-export function windowTimeline(session: () => Pick<WindowSession, 'tell'>, acts: Acts) {
+export function windowTimeline(
+  ctx: ServerContext,
+  device: Device,
+  session: () => Pick<WindowSession, 'tell'>,
+  acts: Acts,
+) {
+  const ends = windowEnds(ctx, device, session);
   let waiting: OwnAct | undefined;
   let told: number | undefined;
   let timer: NodeJS.Timeout | undefined;
@@ -24,7 +32,7 @@ export function windowTimeline(session: () => Pick<WindowSession, 'tell'>, acts:
   const tell = (act: OwnAct) => {
     const { id, at, ms, said, on, touched } = act;
     const mine = [{ id, at, ms, said, ...(on && { on }), ...(touched && { touched }) }];
-    session().tell({ op: 'timeline', mine } satisfies ViewerTold<'timeline'> & { op: 'timeline' });
+    session().tell({ op: 'timeline', mine });
   };
   const flush = () => {
     clearTimeout(timer);
@@ -45,14 +53,26 @@ export function windowTimeline(session: () => Pick<WindowSession, 'tell'>, acts:
   };
 
   return {
-    input: (e: InputEvent) => take(acts.input(e)),
-    heard: (line: ActivityLine) => take(acts.heard(line)),
+    input: (e: InputEvent) => {
+      ends.input();
+      take(acts.input(e));
+    },
+    heard: (line: ActivityLine) => {
+      ends.heard(line);
+      take(acts.heard(line));
+    },
+    /** What is in front, as the log's reader found it. */
+    saw: ends.saw,
 
     /** The timeline shows or hides, which the log's and the requests' readers heard before; false: another's. */
-    onWindow: (m: WindowControl): boolean => m.op === 'paneWatch' && m.pane === 'timeline',
+    onWindow(m: WindowControl): boolean {
+      ends.onWindow(m);
+      return m.op === 'paneWatch' && m.pane === 'timeline';
+    },
 
     /** The window closed: nothing more is told. */
     end() {
+      ends.end();
       clearTimeout(timer);
       waiting = undefined;
     },
