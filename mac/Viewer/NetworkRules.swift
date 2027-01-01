@@ -133,7 +133,9 @@ private let ruleHigh = 40.0, rulesSide = 12.0
     rules = told.map { RuleTold($0 as NSDictionary) }
     table.reloadData()
     // the rule chosen stays so by its name, wherever the list moved it
-    let at = rules.firstIndex { $0.id == name && name != nil }
+    var at = rules.firstIndex { $0.id == name && name != nil }
+    // one taken out by a key leaves it on the one that took its place, and the next press goes on from there
+    if at == nil, name != nil, window?.firstResponder === table, !rules.isEmpty { at = min(chosen, rules.count - 1) }
     table.selectRowIndexes(at.map { [$0] } ?? [], byExtendingSelection: false)
     editor.follow(rules)
     lay()
