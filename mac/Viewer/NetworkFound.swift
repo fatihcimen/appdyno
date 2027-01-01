@@ -29,6 +29,28 @@ struct BodyFind {
     self.found = more ? Array(found.prefix(most)) : found
   }
 
+  /// The values a path leads to, where the words are one: `$.items[*].id`, or `items[0].id` as Copy Path writes it.
+  /// What begins with `$.` or `$[` is a path first; other words are looked for as they stand, and as a path where
+  /// nothing has them.
+  init(_ words: String, in lines: CodeLines, of body: JsonBody?) {
+    let plain = { BodyFind(words, in: lines.text) }, isPath = words.hasPrefix("$.") || words.hasPrefix("$[")
+    guard let body, lines.isJson, words.contains(where: { $0 == "." || $0 == "[" }) else {
+      self = plain()
+      return
+    }
+    let stands = isPath ? nil : plain()
+    let led = stands.map { $0.found.isEmpty } ?? true ? BodyFind(path: words, in: lines, of: body) : nil
+    self = led ?? stands ?? plain()
+  }
+
+  private init?(path words: String, in lines: CodeLines, of body: JsonBody) {
+    let found = body.led(by: words).map { lines.place(of: $0, in: body) }
+    if found.isEmpty { return nil }
+    self.words = words
+    more = found.count > Self.most
+    self.found = Array(found.prefix(Self.most))
+  }
+
   var current: NSRange? { found.indices.contains(at) ? found[at] : nil }
 
   /// The next one or the one before, round from the last to the first.

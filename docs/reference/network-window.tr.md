@@ -68,7 +68,7 @@ Bir satır seçince kartı açılır. Return ya da çift tıklama onu kendi penc
 | Farklar   | benzeri olan daha önceki bir istekten farkı                                            |
 | Mesajlar  | bir WebSocket'in ya da olay akışının son 50 mesajı, iki yönde                          |
 
-**Gövdede Bul** (⇧⌘F) her eşleşmeyi işaretler. JSON gövdede bir değer seçince altındaki satır yolunu gösterir, örneğin `$.data.items[0].price`; tıklamak onu kopyalar. Değerin menüsü listede onu arayabilir ya da başka bir değerle yanıt verebilir.
+**Gövdede Bul** (⇧⌘F) her eşleşmeyi işaretler. JSON'da bir yol da alır: `$.items[*].id` her öğenin `id`'sini tek tek gezer. JSON gövdede bir değer seçince altındaki satır yolunu gösterir, örneğin `$.data.items[0].price`; tıklamak onu kopyalar. Değerin menüsü listede onu arayabilir ya da başka bir değerle yanıt verebilir.
 
 Pencere, yakalamanın bir gövdeden sakladığının tamamını, en çok 4 MB'ı gösterir, arar ve kopyalar; resimde de sınır 4 MB'tır. Daha uzun bir gövdenin yalnızca metnini gösterir ve ne kadarını gösterdiğini söyler: “ilk 4,2 MB gösteriliyor”.
 

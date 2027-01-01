@@ -133,6 +133,35 @@ static void checkFind(MVWindow *window, MVNetworkPane *pane, NSDictionary *json)
   MVCheck(@"find: words it has not are said not to be there, and none looked for says nothing", [none isEqual:MVWord(@"Not found")] && !body.count.length && !MVStands(MVFindControl(body, @"networkFindNext"), body), none);
 }
 
+/// A path finds the values it leads to, in the tree and in the text, as Copy Path writes it and as its line does.
+static void checkPath(MVNetworkPane *pane) {
+  MVBodyView *body = answerOf(pane);
+  NSOutlineView *tree = treeOf(pane);
+  body.words = @"$.data.items[*].price";
+  NSMutableArray<NSString *> *went = [NSMutableArray array];
+  for (int i = 0; i < 2; i++) {
+    [went addObject:[NSString stringWithFormat:@"%@ %@", body.count, chosen(tree)]];
+    [MVFindControl(body, @"networkFindNext") performClick:nil];
+  }
+  NSArray *want = @[[place(1, 2) stringByAppendingString:@" price: 3"], [place(2, 2) stringByAppendingString:@" price: 7.5"]];
+  MVCheck(@"find: a path with * goes to each value it leads to", [went isEqual:want], [went componentsJoinedByString:@" | "]);
+  went = [NSMutableArray array];
+  for (NSString *path in @[@"data.items[1].price", @"$.data.items[1]", @"$[\"odd key\"]", @"$['odd key']", @"$.token", @"$.data.nowhere", @"$.data.items[7]", @"$.data."]) {
+    body.words = path;
+    [went addObject:[NSString stringWithFormat:@"%@ %@", body.count, [body.count isEqual:MVWord(@"Not found")] ? @"" : body.path]];
+  }
+  NSString *one = place(1, 1), *none = [MVWord(@"Not found") stringByAppendingString:@" "];
+  want = @[[one stringByAppendingString:@" $.data.items[1].price"], [one stringByAppendingString:@" $.data.items[1]"], [one stringByAppendingString:@" $[\"odd key\"]"], [one stringByAppendingString:@" $[\"odd key\"]"], [one stringByAppendingString:@" $.token"], none, none, none];
+  MVCheck(@"find: a path is taken with and without its $, a key in quotes too, and one that leads nowhere is not found", [went isEqual:want], [went componentsJoinedByString:@" | "]);
+  body.words = @"$.token";
+  MVCheck(@"find: a path to a hidden value finds its place, and shows no more of it", [chosen(tree) isEqual:@"token: \"•••\""], chosen(tree));
+  body.words = @"$.data.items[1].price";
+  [MVFindControl(body, @"networkText") performClick:nil];
+  MVCheck(@"find: a path finds as much in the text", [body.count isEqual:one] && [body.path isEqual:@"$.data.items[1].price"], [NSString stringWithFormat:@"%@ %@", body.count, body.path]);
+  [MVFindControl(body, @"networkTree") performClick:nil];
+  body.words = @"";
+}
+
 /// The words the list was searched by stand in the find field of a body that has them, the first place in sight.
 static void checkListWords(MVNetworkPane *pane, NSDictionary *json) {
   MVBodyView *body = answerOf(pane);
@@ -395,6 +424,7 @@ void MVCheckNetworkBody(MVWindow *window, MVNetworkPane *pane, NSDictionary *par
   MVPump(0.1);
   checkTree(window, pane, json);
   checkFind(window, pane, json);
+  checkPath(pane);
   checkListWords(pane, json);
   [pane show:@{@"op": @"network", @"detail": json}];
   checkValue(pane, sent);

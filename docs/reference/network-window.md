@@ -68,7 +68,7 @@ Choose a row and its card opens. Return or a double click opens it in a window o
 | Changes  | what differs from an earlier request like it                                            |
 | Messages | of a WebSocket or an event stream: the latest 50, each way                              |
 
-**Find in Body** (⇧⌘F) marks each match. Choose a value in a JSON body and the line under it shows its path, such as `$.data.items[0].price`: a click copies it. The value's menu can search the list for it, or answer with another value.
+**Find in Body** (⇧⌘F) marks each match. In JSON it takes a path too: `$.items[*].id` goes through the `id` of every item. Choose a value in a JSON body and the line under it shows its path, such as `$.data.items[0].price`: a click copies it. The value's menu can search the list for it, or answer with another value.
 
 The window shows, searches and copies all that the capture kept of a body, up to 4 MB, and a picture up to 4 MB. Of a longer body it shows the text alone, and says how much: “first 4.2 MB shown”.
 

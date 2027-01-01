@@ -166,6 +166,7 @@ private final class PathLine: MVBarButton, MVShowsWords {
       body = text.flatMap { JsonBody($0) }
       lines = body.map { CodeLines($0) } ?? CodeLines(text ?? "")
     }
+    finder.field.toolTip = body == nil ? nil : MVWord("Words, or a path such as $.items[*].id")
     if reshaped || changed { shape = body == nil ? nil : shaped.map { CodeLines($0) } }
     let pictured = (text?.length ?? 0) == 0 && image.map { drawnPicture($0) } ?? false
     let none = (text?.length ?? 0) > 0 || pictured ? "" : MVNetworkBodyNone(parts, entry, answer)
@@ -314,7 +315,7 @@ extension MVBodyView {
   private func look(keeps: Bool) {
     let words = finder.words
     let before = keeps ? find?.at ?? 0 : 0
-    find = words.isEmpty || !reads ? nil : BodyFind(words, in: searched.text)
+    find = words.isEmpty || !reads ? nil : BodyFind(words, in: searched, of: mode == .shape ? nil : body)
     if let found = find?.found.count, found > 0 { find?.at = min(before, found - 1) }
     marked(goes: !keeps)
   }

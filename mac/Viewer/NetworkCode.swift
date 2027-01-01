@@ -75,6 +75,16 @@ struct CodeLines {
   /// Where a line's words end, its own end not among them.
   func end(of line: Int) -> Int { line + 1 < starts.count ? starts[line + 1] - 1 : units.count }
 
+  /// Where a value is written: an object or a list by its key, or by the mark it opens with.
+  func place(of value: Int, in body: JsonBody) -> NSRange {
+    let line = firsts[value], own = body.values[value], holds = own.kind == .object || own.kind == .list
+    var from = starts[line]
+    while from < units.count, units[from] == 0x20 { from += 1 }
+    guard let key = own.key else { return NSRange(location: from, length: holds ? 1 : own.written.length) }
+    if holds { return NSRange(location: from, length: key.length) }
+    return NSRange(location: from + key.length + 2, length: own.written.length)
+  }
+
   /// The value a place in the text is on: a closing mark is of the object or the list it closes.
   func value(at place: Int) -> Int? { isJson ? values[line(at: place)] : nil }
 }

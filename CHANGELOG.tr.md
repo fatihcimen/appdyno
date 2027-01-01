@@ -35,6 +35,7 @@ appdyno 1.8.0'da ajanınız size sormadan çalışır: her adımını görür, i
 - Bir istekteki **Birkaç Kez Yeniden Gönder…** onu Mac'inizden en çok 50 kez gönderir; yanıtların ne kadar sürdüğünü ve nerede ayrıldığını söyler.
 - Bir istek cURL, fetch ve URLSession'ın yanında Kotlin (OkHttp) ve Python (requests) olarak da kopyalanır.
 - Ağ penceresinde **Renk** ve **Not…** bir isteği işaretler. Kaydettiğiniz HAR dosyasına girer, onu açtığınızda geri gelirler.
+- **Gövdede Bul** `$.items[*].id` gibi bir JSON yolu da alır ve götürdüğü her değeri gezer.
 - `capture_network` `rule` birden çok `rules` alır; o kuralın yerine geçerler.
 - Bir sürüme örnek uygulama da eklenir: `appdyno-shop.apk` ve `appdyno-shop-simulator.zip`. Mac uygulaması ikincisini siz istediğinizde indirir, `APPDYNO_NO_FETCH=1` bunu kapatır.
 
