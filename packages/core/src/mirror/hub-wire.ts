@@ -43,6 +43,9 @@ export type HubAction =
       folder?: string;
       /** What two builds are measured by, for `results`: a launch, a scroll or a flow's file. */
       by?: string;
+      /** The two files the page that compares builds has chosen, for `builds`. */
+      old?: string;
+      new?: string;
       seconds?: string;
       address?: string;
       code?: string;

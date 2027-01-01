@@ -1,11 +1,24 @@
 import { ToolError } from '@appdyno/ops';
 import { MIN_BASELINE_RUNS } from '@appdyno/perf';
 import type { PathCall, PathId, PathState } from './path-checks.js';
-import { notePath, openPath } from './path-state.js';
+import { otherApp, PUTS } from './path-builds.js';
+import { notePath, notePut, openPath } from './path-state.js';
 import { pathOf } from './paths.js';
 
 /** How far a step that measures more than once is: the run it is at, of how many; `waits`, for this Mac to quiet down. */
 export type Run = { at: number; of: number; waits?: true };
+
+/**
+ * A build put on the device: the app it is of and what the device says of that install; or why it did not go, and what
+ * to do.
+ */
+export type PutBuild = {
+  ok: boolean;
+  text: string;
+  hint?: string;
+  app?: string;
+  installed?: string;
+};
 
 /** What a step's button reaches of the device's window: the calls its panes make, and its Flows pane's Record. */
 export type PathWindow = {
@@ -24,6 +37,10 @@ export type PathWindow = {
     app: string | undefined,
     at: (run: Run) => void,
   ) => Promise<{ busy?: boolean } | undefined>;
+  /** The measure under way ends at its next call to the device, as by that pane's Stop. */
+  stop: () => void;
+  /** A build a comparison puts over what is there, its data kept: what came of it, as `PutBuild` says it. */
+  install: (file: string) => Promise<PutBuild>;
   /** The Flows pane's Record, as a click on it: settled once a recording runs, or once the one running is saved. */
   record: () => Promise<void>;
   recording: () => boolean;
@@ -47,7 +64,9 @@ export const NO_WINDOW =
 export class StepRefused extends Error {
   constructor(
     readonly said: string,
+    /** What to do, where it is known: a tool's hint, said where a person's words for it are known, or those words. */
     readonly fix?: string,
+    readonly theirs = false,
   ) {
     super(fix ? `${said}: ${fix}` : said);
   }
@@ -114,14 +133,26 @@ const BY_PANE: Record<string, (w: PathWindow) => boolean> = {
 
 /** What the window threw, as the step says it. */
 const refused = (e: unknown): never => {
-  const { message, hint } = e as Error & { hint?: string };
-  throw new StepRefused(message, hint);
+  const { message, hint, code } = e as Error & { hint?: string; code?: string };
+  throw code === 'DEVICE_CLAIMED' ? new StepRefused(HELD) : new StepRefused(message, hint);
 };
+
+/** A build of a comparison put on the device, where nothing is recorded there: what it installs is of the goal's app. */
+async function putBuild(serial: string, id: string, file: string, s: PathState, w: PathWindow) {
+  if (w.recording()) throw new StepRefused(RECORDS);
+  const { ok, text, hint, app, installed } = await w.install(file).catch(refused);
+  if (!ok) throw new StepRefused(text, hint, true);
+  // a bundle's app is known only as it is installed
+  if (app && s.open.app && app !== s.open.app) throw new StepRefused(otherApp(app, s.open.app));
+  notePath(serial, id);
+  if (id === 'install') notePut(serial, installed);
+}
 
 /**
  * A step done in the hub's window, as its button asks: the calls the goal gives an agent, made as the window's panes
  * make them, so that what ticks it is what ticks an agent's; a recording by the Flows pane's own Record; a person's
- * word where the step is one. A goal opened with no app takes the one in front, where it is a person's own.
+ * word where the step is one; a build of a comparison, installed from its file. A goal opened with no app takes the one
+ * in front, where it is a person's own.
  */
 export async function runStep(
   serial: string,
@@ -131,7 +162,8 @@ export async function runStep(
   at: (run: Run) => void = () => undefined,
 ) {
   const step = pathOf(s.open.path).steps.find((st) => st.id === id);
-  if (!step?.act)
+  const which = s.open.builds && PUTS[id];
+  if (!step?.act && !which)
     throw new ToolError(`${s.open.path} has no step ${id} a button does`, 'INVALID_ARGUMENT');
   if (WORD.has(id)) {
     notePath(serial, id);
@@ -141,6 +173,8 @@ export async function runStep(
     await w.record().catch(refused);
     return;
   }
+  const file = which && s.open.builds?.[which].file;
+  if (file) return putBuild(serial, id, file, s, w);
   let open = s.open;
   const front = open.app ? undefined : await w.front();
   if (front) {
@@ -148,13 +182,10 @@ export async function runStep(
     if ('open' in opened) open = opened.open;
   }
   if (NEEDS_APP(id, s) && !open.app) throw new StepRefused(NO_APP_TO_START);
-  const calls = step.calls?.(open, s) ?? [];
+  const calls = step?.calls?.(open, s) ?? [];
   if (MEASURES.has(id)) {
     if (w.recording()) throw new StepRefused(RECORDS);
-    const measured = await w.measure(asWindow(id, calls), open.app, at).catch((e: unknown) => {
-      if ((e as { code?: string }).code === 'DEVICE_CLAIMED') throw new StepRefused(HELD);
-      return refused(e);
-    });
+    const measured = await w.measure(asWindow(id, calls), open.app, at).catch(refused);
     if (!measured) throw new StepRefused(MEASURE_ENDED);
     if (measured.busy) throw new StepRefused(BUSY);
     return;

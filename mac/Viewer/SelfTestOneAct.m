@@ -69,7 +69,7 @@ static void checkTests(MVHub *hub) {
     });
     [found addObject:filledIn(hub.placeShown)];
   }
-  MVCheck(@"acts: each page of Tests fills the one button it is for", [found isEqual:@[@"goal:reproduce_bug", @"testsRecord", @"goal:check_slowdown"]], [found componentsJoinedByString:@" / "]);
+  MVCheck(@"acts: each page of Tests fills the one button it is for", [found isEqual:@[@"goal:reproduce_bug", @"testsRecord", @"testsCompare"]], [found componentsJoinedByString:@" / "]);
 }
 
 /// Copy was blue, violet and pink by its card, a colour that said nothing, over a line of an agent's tools.

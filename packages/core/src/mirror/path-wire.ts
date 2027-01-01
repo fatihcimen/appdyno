@@ -14,8 +14,18 @@ export type PathView = {
   doing?: string;
   /** Which of its runs that step is at, where it takes several: `at` of `of`; `waits`: for this Mac to quiet down first. */
   run?: { at: number; of: number; waits?: true };
-  /** The step the hub's window could not do, asked for last: why, and what to do about it where that is known. */
-  failed?: { step: string; said: string; fix?: string };
+  /**
+   * The step the hub's window could not do, asked for last: why, and what to do about it where that is known; `stopped`:
+   * its person ended it there.
+   */
+  failed?: { step: string; said: string; fix?: string; stopped?: true };
+  /** Its person pressed Stop: it ends once what cannot be left half done is over. */
+  stopping?: true;
+  /** The two builds a comparison installs by itself: each by its file, or none for the one that was on the device. */
+  builds?: {
+    old: { file?: string; version?: string; made?: number };
+    new: { file?: string; version?: string; made?: number };
+  };
   /** What is done is being recorded now: since when, and how many of the last seconds a flight recorder keeps. */
   recording?: { since: string; last?: number };
   steps: {
@@ -40,12 +50,13 @@ export type PathView = {
 /**
  * What the hub's window asks of a goal on a device: open one, close it, have a step done, or be told where it stands.
  * `begin` opens one and does the steps its own button in Tests promises, or those that go on from `step`, the goal open
- * there gone on with. It joins `HubAction` with the window's code that sends it, as the test of the wire holds each
+ * there gone on with; with `builds`, a comparison's two are installed and measured one after the other, which `stop`
+ * ends. It joins `HubAction` with the window's code that sends it, as the test of the wire holds each
  * member to that code.
  */
 export type PathAsk = {
   action: 'path';
-  do: 'open' | 'begin' | 'close' | 'step' | 'state';
+  do: 'open' | 'begin' | 'close' | 'step' | 'state' | 'stop';
   serial: string;
   path?: string;
   step?: string;
@@ -53,6 +64,8 @@ export type PathAsk = {
   app?: string;
   flow?: string;
   measure?: string;
+  /** The files of the two builds to compare: with no old one, the build on the device now is the old one. */
+  builds?: { old?: string; new: string };
 };
 
 /**

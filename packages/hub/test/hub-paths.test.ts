@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { STOPPED } from '../src/path-run.js';
 import { closePath, notePath, openPath, pathOn } from '../src/path-state.js';
 import { paths } from '../src/paths.js';
-import { NOT_ALLOWED } from '../src/window-sends.js';
+import { NOT_ALLOWED } from '../src/window-goals.js';
 import { goalSetup as setup } from './goal-setup.js';
 import { serialsFrom } from './window-setup.js';
 

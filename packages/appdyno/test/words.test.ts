@@ -37,6 +37,9 @@ import {
   NOT_AGAIN,
   NOT_ALLOWED,
   STOPPED,
+  OTHER_APP,
+  REFUSALS,
+  STOPS,
   INSTALL_SAYS,
   INSTALL_WORDS,
   logNoteSaid,
@@ -548,6 +551,14 @@ describe('the table of words', () => {
     expect(said.filter((w) => !known(w))).toEqual([]);
   });
 
+  it('has why two builds cannot be compared, and what a Stop says of the one on the device', () => {
+    const said = [...Object.values(REFUSALS), ...Object.values(STOPS), OTHER_APP];
+    expect(said.filter((w) => !known(w))).toEqual([]);
+    // the page says the same of files it read, before the press
+    const page = source('TestsChosen.swift');
+    for (const said of [...Object.values(REFUSALS), OTHER_APP]) expect(page).toContain(`"${said}"`);
+  });
+
   it("has what the Views pane is told, and what the view probe and Android's driver say of a view's constraints", () => {
     const said = [
       ...Object.values(VIEWS_SAY).map((w) => w.replace('%@', 'dev.app')),
@@ -675,6 +686,8 @@ describe('the table of words', () => {
       'RunSheet.swift',
       'TestsAnswer.swift',
       'TestsBuild.swift',
+      'TestsBuilds.swift',
+      'TestsChosen.swift',
       'TestsCompared.swift',
       'TestsFront.swift',
       'TestsGoals.swift',

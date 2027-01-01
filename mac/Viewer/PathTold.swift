@@ -79,14 +79,26 @@ func sinceSaid(_ at: Date) -> String {
   return String(format: "%02d.%02d'%@", time.hour ?? 0, minute, ending)
 }
 
+/// What went wrong, and after it what to do where that is known, each a sentence with one full stop.
+func whySaid(_ said: String, _ fix: String?) -> String {
+  guard let fix else { return MVSentence(said) }
+  return [said, fix].map(MVSentence).map { $0.hasSuffix(".") ? $0 : $0 + "." }.joined(separator: " ")
+}
+
 /// The goal as the parent says it stands.
 struct GoalTold {
   let path: String, title: String, folder: String?, doing: String?
+  /// When it was opened, which tells it from another of its kind.
+  let began: String
   /// The app it is about, and what a comparison is measured by.
   let app: String?, measure: String?
   let steps: [GoalStep]
   /// The step that would not be done, and why, with what to do about it where that is known.
   let failed: String?, why: String?
+  /// It was ended there by its person, who is no wrong; and it is to end, once what cannot be left half done is over.
+  let isStopped: Bool, isStopping: Bool
+  /// The two builds a comparison installs by itself: the old one's file is none where it was on the device.
+  let builds: (old: TestsBuild, new: TestsBuild)?, files: [String: String]
   /// What a person does is recorded since then, and how many of the last seconds are kept.
   let since: NSDate?, last: Int?
   private let run: Told
@@ -94,15 +106,16 @@ struct GoalTold {
   init(_ told: Any) {
     let goal = Told(told)
     (path, title) = (goal.words("path") ?? "", goal.words("title") ?? "")
-    (folder, doing) = (goal.words("dir"), goal.words("doing"))
+    (folder, doing, began) = (goal.words("dir"), goal.words("doing"), goal.words("began") ?? "")
     (app, measure, run) = (goal.words("app"), goal.words("measure"), goal["run"])
     steps = goal.list("steps").filter { $0 is NSDictionary }.map(GoalStep.init)
     let failed = goal["failed"], recording = goal["recording"]
     self.failed = failed.words("step")
-    why = failed.words("said").map { said in
-      guard let fix = failed.words("fix") else { return MVSentence(said) }
-      return [said, fix].map(MVSentence).map { $0.hasSuffix(".") ? $0 : $0 + "." }.joined(separator: " ")
-    }
+    (isStopped, isStopping) = (failed.flag("stopped") == true, goal.flag("stopping") == true)
+    let two = goal["builds"], old = TestsBuild.under("old", of: two), new = TestsBuild.under("new", of: two)
+    builds = old.flatMap { old in new.map { (old, $0) } }
+    files = ["old", "new"].reduce(into: [:]) { $0[$1] = two[$1].words("file") }
+    why = failed.words("said").map { whySaid($0, failed.words("fix")) }
     since = recording.words("since").flatMap { try? Date($0, strategy: .iso8601) as NSDate }
     last = recording.number("last").map { Int($0) }
   }

@@ -2,10 +2,12 @@
 import Foundation
 
 /// A day as the words around it are written, with the time where two are of one day.
-private func daySaid(_ ms: Double, timed: Bool) -> String {
+func daySaid(_ ms: Double, timed: Bool) -> String {
   let day = Date(timeIntervalSince1970: ms / 1000), write = DateFormatter()
-  let isMine = Locale.current.language.languageCode?.identifier == (MVTurkish() ? "tr" : "en")
-  write.locale = isMine ? .current : Locale(identifier: MVTurkish() ? "tr_TR" : "en_GB")
+  // it writes as this Mac does, in the Mac's own language alone
+  if write.locale.language.languageCode?.identifier != (MVTurkish() ? "tr" : "en") {
+    write.locale = Locale(identifier: MVTurkish() ? "tr_TR" : "en_GB")
+  }
   let isThisYear = Calendar.current.isDate(day, equalTo: Date(), toGranularity: .year)
   write.setLocalizedDateFormatFromTemplate((isThisYear ? "dMMM" : "dMMMyyyy") + (timed ? "jmm" : ""))
   return write.string(from: day)
@@ -17,9 +19,13 @@ struct TestsBuild: Equatable {
   /// How many of its runs an answer is of.
   let runs: Int
 
-  init?(_ told: Told) {
-    if told.all.allKeys.isEmpty { return nil }
+  init(_ told: Told) {
     (version, made, runs) = (told.words("version"), told.number("made"), told.count("runs"))
+  }
+
+  /// The one told under a key, where there is one: a build nothing is known of is still one.
+  static func under(_ key: String, of told: Told) -> Self? {
+    told.all[key] is NSDictionary ? Self(told[key]) : nil
   }
 
   /// Beside another: its version is its name, until the other has the same.
@@ -38,7 +44,9 @@ struct TestsBuilds: Equatable {
   let before: TestsBuild, now: TestsBuild
 
   init?(_ told: Told) {
-    guard let before = TestsBuild(told["before"]), let now = TestsBuild(told["now"]) else { return nil }
+    guard let before = TestsBuild.under("before", of: told), let now = TestsBuild.under("now", of: told) else {
+      return nil
+    }
     (self.before, self.now) = (before, now)
   }
 

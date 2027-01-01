@@ -235,9 +235,11 @@ const checkSlowdown: Path = {
       needs: 'install',
       done: (s) =>
         noted(s, 'install') ||
-        changed(s.open.found?.build, s.device?.build) ||
-        // the same version again, as a build made while working on it often is
-        changed(s.open.found?.installed, s.device?.installed),
+        // a comparison that installs both itself puts the old one there too
+        (!s.open.builds &&
+          (changed(s.open.found?.build, s.device?.build) ||
+            // the same version again, as a build made while working on it often is
+            changed(s.open.found?.installed, s.device?.installed))),
     },
     {
       id: 'measure-after',

@@ -28,6 +28,8 @@ NS_SWIFT_UI_ACTOR
 /// What the parent says of a run, of the device's apps, of the pool, and of what was done before.
 - (void)heard:(NSDictionary *)run;
 - (void)showApps:(NSDictionary *)message;
+/// The two builds chosen to compare, as the parent read them.
+- (void)showBuilds:(NSDictionary *)builds;
 - (void)showPool:(NSDictionary *)pool;
 - (void)showResults:(NSDictionary *)results;
 /// The page that stands, `front`, `run` or `slower`, and another in its place.
@@ -38,9 +40,13 @@ NS_SWIFT_UI_ACTOR
 /// For a test: what a person would type or pick, a goal's flow too, and the apps its list offers.
 - (void)chooseApp:(NSString *)app folder:(NSString *)folder;
 - (void)chooseFlow:(NSString *)file for:(NSString *)goal;
+/// The `old` build or the `new` one to compare, by its file; none puts the one on the device back.
+- (void)chooseBuild:(nullable NSString *)file for:(NSString *)side;
 @property(nonatomic, readonly) NSMenu *appMenu;
 /// The steps of a comparison as its page shows them.
 @property(nonatomic, readonly) NSArray<NSDictionary *> *comparing;
+/// The same of two builds compared in one go; none while none are.
+@property(nonatomic, readonly) NSArray<NSDictionary *> *comparingBuilds;
 @property(nonatomic, readonly) MVPoolPane *poolPane;
 @property(nonatomic, readonly) MVToolRows *toolRows;
 @end

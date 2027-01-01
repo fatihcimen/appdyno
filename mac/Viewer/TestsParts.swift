@@ -53,9 +53,9 @@ private final class BackButton: MVAccentButton {
   return cardRow(MVInk(symbol: symbol, color: MVAccent(), size: markSize), words, button)
 }
 
-/// A row of a card: what it is of, its mark in the row's middle, and the button at its end.
-@MainActor func cardRow(_ mark: NSView, _ about: NSView, _ button: NSButton) -> NSView {
-  let row = NSView(), words = MVPlaceRow(about, [button])
+/// A row of a card: what it is of, its mark in the row's middle, and what is pressed at its end.
+@MainActor func cardRow(_ mark: NSView, _ about: NSView, _ buttons: NSButton...) -> NSView {
+  let row = NSView(), words = MVPlaceRow(about, buttons)
   for part in [mark, words] {
     part.translatesAutoresizingMaskIntoConstraints = false
     row.addSubview(part)

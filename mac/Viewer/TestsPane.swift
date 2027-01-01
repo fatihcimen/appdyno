@@ -99,6 +99,7 @@ private let slides = 12.0
     super.viewDidMoveToWindow()
     watch()
     if window == nil || isHidden { return }
+    slower?.stands()
     subject.askApps()
     ask()
   }
@@ -164,6 +165,12 @@ private let slides = 12.0
     let isOther = subject.heardApps(Told(message["apps"] ?? [:]))
     refresh()
     choice.showApps()
+    if isOther { ask() }
+  }
+
+  func showBuilds(_ builds: [AnyHashable: Any]) {
+    let isOther = slower?.heardBuilds(Told(builds)) == true
+    refresh()
     if isOther { ask() }
   }
 
@@ -289,8 +296,13 @@ private let slides = 12.0
     if let goal = TestsGoal(rawValue: goal) { goals.choose(file, for: goal) }
   }
 
+  func chooseBuild(_ file: String?, for side: String) {
+    if let side = TestsSide(rawValue: side) { slower?.choose(file, for: side) }
+  }
+
   var appMenu: NSMenu { choice.appMenu() }
   var comparing: [[AnyHashable: Any]] { slower?.shown ?? [] }
+  var comparingBuilds: [[AnyHashable: Any]] { slower?.shownOfBuilds ?? [] }
   var poolPane: MVPoolPane { runs.pool }
   var toolRows: MVToolRows { runs.rows }
 }

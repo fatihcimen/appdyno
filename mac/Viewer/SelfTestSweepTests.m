@@ -46,6 +46,37 @@ static void endRun(MVHub *hub) {
                                @"failures": failures}}];
 }
 
+static NSString *const kOldBuild = @"/Users/person/Projects/shop/builds/1.4.2/Acme Shop for Everyone.app";
+static NSString *const kNewBuild = @"/Users/person/Projects/shop/build/Release-iphonesimulator/Acme Shop.app";
+
+/// Two files, as the parent read them: one whose name is long, and one this device takes none of.
+static void chooseBuilds(MVHub *hub) {
+  [hub.testsPane chooseBuild:kOldBuild for:@"old"];
+  [hub.testsPane chooseBuild:kNewBuild for:@"new"];
+  [hub showClients:@{@"builds": @{@"of": hub.chosenSerial ?: @"",
+                                  @"app": kApp,
+                                  @"now": @{@"version": @"1.4.3 (319)"},
+                                  @"old": @{@"file": kOldBuild, @"app": kApp, @"version": @"1.4.2 (318)", @"made": @1765530000000},
+                                  @"new": @{@"file": kNewBuild, @"why": @"This is a build for an iPhone, and this is a simulator.", @"fix": @"Build it for a simulator: in Xcode, choose a simulator as the destination. An .ipa is always for an iPhone."}}}];
+}
+
+/// The same two, the old one measured and the new one refused.
+static void compareBuilds(MVHub *hub) {
+  NSMutableArray *steps = [NSMutableArray array];
+  for (NSString *step in @[@"what", @"before", @"measure-before", @"install", @"measure-after", @"verdict"])
+    [steps addObject:@{@"id": step,
+                       @"title": step,
+                       @"done": @(![@[@"install", @"measure-after", @"verdict"] containsObject:step])}];
+  [hub showPath:@{@"serial": hub.chosenSerial ?: @"",
+                  @"view": @{@"path": @"check_slowdown",
+                             @"began": @"2026-12-31T10:00:00.000Z",
+                             @"app": kApp,
+                             @"measure": @"launch",
+                             @"steps": steps,
+                             @"builds": @{@"old": @{@"file": kOldBuild, @"version": @"1.4.2 (318)"}, @"new": @{@"file": kNewBuild, @"version": @"1.5 (320)"}},
+                             @"failed": @{@"step": @"install", @"said": @"It is signed with another key than the app on the device.", @"fix": @"Use builds signed with the same key, or uninstall the app first, which removes its data."}}}];
+}
+
 void MVSweepTests(MVHub *hub, void (^look)(NSString *page)) {
   void (^stand)(NSString *) = ^(NSString *page) {
     MVPumpUntil(5, ^BOOL { return !MVPassesDue(); });
@@ -65,7 +96,13 @@ void MVSweepTests(MVHub *hub, void (^look)(NSString *page)) {
   stand(@"run");
   [hub.testsPane openPage:@"slower"];
   [MVFindControl(hub.testsPane, @"testsMeasures") performClick:nil];
+  [MVFindControl(hub.testsPane, @"testsByHand") performClick:nil];
   stand(@"slower");
+  chooseBuilds(hub);
+  stand(@"slower, its builds chosen");
+  compareBuilds(hub);
+  stand(@"slower, its builds compared");
+  [hub showPath:@{@"serial": hub.chosenSerial ?: @""}];
   showResults(hub, measured(@{@"stands": @"compared",
                               @"verdict": @"slower",
                               @"percent": @18,

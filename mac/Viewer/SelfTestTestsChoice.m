@@ -92,6 +92,7 @@ static void checkChosen(MVHub *hub, MVTestsHeard *heard) {
   NSMenu *menu = tests.appMenu;
   [menu performActionForItemAtIndex:[menu indexOfItemWithRepresentedObject:@"com.acme.news"]];
   BOOL picked = [appField(hub).stringValue isEqual:@"Acme News"] && [[heard asked:@"results"][@"app"] isEqual:@"com.acme.news"];
+  MVPressTests(hub, @"testsByHand");
   MVPressTests(hub, @"goal:check_slowdown");
   BOOL measured = [heard.goals.lastObject[@"app"] isEqual:@"com.acme.news"];
   [hub sayNote:@"The device did not come up here."];

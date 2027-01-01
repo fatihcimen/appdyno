@@ -1,8 +1,8 @@
-// Did the App Get Slower?: what to measure two builds by, what they came to once both are measured, the steps of a
-// comparison and what begins one; and in a fold every other measure there is, each a command.
+// Did the App Get Slower?: what to measure two builds by, what they came to once both are measured, and what compares
+// two in one go; in a fold the same step by step, for who installs each build, and in another every other measure.
 import AppKit
 
-private let choiceWide = 360.0
+private let choiceWide = 360.0, foldsApart = 8.0
 /// The parent's name for the step that measures the new build, which its comparison with the old one follows.
 private let measuresNew = "measure-after"
 
@@ -14,7 +14,12 @@ private typealias TestsPass = @convention(block) () -> Void
   private let subject: TestsSubject, runs: TestsRuns, goals: TestsGoals
   private let measures = MVSegments(
     names: ["measure:launch", "measure:scroll", "measure:flow"], titles: ["Launch Time", "Scrolling", "A Flow…"])
-  private let file = MVParagraph("", .sub), answer = MVPlaceColumn([], 0), next = MVText("Steps", .title)
+  private let file = MVParagraph("", .sub), answer = MVPlaceColumn([], 0), next = MVText("Two Builds", .title)
+  private let builds: TestsBuildsCard
+  private let byHand = MVRowButton(fold: "testsByHand", title: "Install the Builds Yourself", says: "")
+  /// The comparison the fold was opened for by itself, and whether a step of it was under way then: put away by its
+  /// person, it stays so until another step is.
+  private var openedFor: String?, wasStepping = false
   private let steps = MVNewStepper()
   /// The steps as they stand.
   private(set) var shown: [[AnyHashable: Any]] = []
@@ -24,6 +29,7 @@ private typealias TestsPass = @convention(block) () -> Void
 
   init(_ subject: TestsSubject, _ runs: TestsRuns, _ goals: TestsGoals, _ back: (NSObject, Selector)) {
     (self.subject, self.runs, self.goals, choice) = (subject, runs, goals, TestsChoice(subject))
+    builds = TestsBuildsCard(subject, goals)
     let column = MVPlaceColumn([], MVPageApart)
     page = MVPlacePage(column)
     super.init()
@@ -32,7 +38,9 @@ private typealias TestsPass = @convention(block) () -> Void
     let folded = fold.over(others)
     column.addArrangedSubview(head)
     choice.stand(in: column, under: head)
-    for part in [what(), answer, comparison(), folded] { column.addArrangedSubview(part) }
+    let compares = MVPlaceColumn([next, builds.view], 8)
+    let folds = MVPlaceColumn([byHand.over(comparison()), folded], foldsApart)
+    for part in [what(), answer, compares, folds] { column.addArrangedSubview(part) }
     MVPlaceLater(column, 6)
     measures.onChoose = { [weak self] at in self?.measure(at) }
     // its rows are made as it is first opened: few come for them, and all of them at once are a long pass
@@ -61,13 +69,13 @@ private typealias TestsPass = @convention(block) () -> Void
     let act = goals.act(.slower) { name, owner, press in
       MVPlacePrimary("Measure Launch Time", name, owner, press)
     }
+    act.button.quiet = true
     self.act = act
     goals.onCompare = { [weak self] in
       if let self { goals.compare(from: isNext ? measuresNew : nil) }
     }
     let says = quietParagraph("Measures restart the app.")
-    let card = MVCard(MVPlaceColumn([steps, MVPlaceRow(says, [act.button]), act.note], 12), 12)
-    return MVPlaceColumn([next, card], 8)
+    return MVCard(MVPlaceColumn([steps, MVPlaceRow(says, [act.button]), act.note], 12), 12)
   }
 
   /// Every other measure, a command a row, two a pass; `then` once they all stand.
@@ -122,13 +130,14 @@ private typealias TestsPass = @convention(block) () -> Void
     choice.refresh(subject.asks)
     let compared = compared, isAnswered = compared?.isAnswered == true
     showAnswer(isAnswered ? compared : nil)
-    next.stringValue = MVWord(isAnswered && isFresh ? "Compare Another Build" : "Steps")
+    next.stringValue = MVWord(isAnswered ? "Compare Another Build" : "Two Builds")
+    builds.refresh(isAnswered: isAnswered)
+    openByHand()
     shown = items()
     steps.showItems(shown)
     guard let button = act?.button else { return }
     let isReady = !isNext || isInstalled
     button.title = MVWord(isNext ? "Measure the New Build" : measure.begins)
-    button.quiet = isAnswered
     button.isEnabled = subject.isShown && goals.comparing == nil && isReady
     button.toolTip =
       !subject.isShown ? MVWord("Needs a running device") : isReady ? nil : MVWord("Install the new build first")
@@ -138,16 +147,29 @@ private typealias TestsPass = @convention(block) () -> Void
 
   /// What was measured before by what is chosen now.
   private var compared: TestsCompared? { subject.told.compared.flatMap { $0.asked == subject.measure ? $0 : nil } }
+  /// The comparison followed step by step, and the step of it under way: one that installs both builds has its card.
+  private var stepped: GoalTold? { goals.isWhole ? nil : goals.comparison }
+  private var stepping: String? { goals.isWhole ? nil : goals.comparing }
   /// Nothing of a comparison is under way or was refused: it stands at its first step, or its answer is there.
   private var isFresh: Bool {
-    if goals.comparing != nil || goals.comparison?.failed != nil { return false }
+    if stepping != nil || stepped?.failed != nil { return false }
     return compared?.isAnswered == true || !hasOld
   }
-  private var hasOld: Bool { compared != nil || goals.comparison?.isDone("measure-before") == true }
+  private var hasOld: Bool { compared != nil || stepped?.isDone("measure-before") == true }
   /// The next measure is the new build's.
-  private var isNext: Bool { !isFresh && hasOld && goals.comparing != "measure-before" }
+  private var isNext: Bool { !isFresh && hasOld && stepping != "measure-before" }
   /// The new build is there: as the goal noticed it, or by the person's word where no goal looked for it.
-  private var isInstalled: Bool { goals.comparison?.isDone("install") ?? hasOld }
+  private var isInstalled: Bool { stepped?.isDone("install") ?? hasOld }
+
+  /// A comparison its person goes through step by step is not hidden from them.
+  private func openByHand() {
+    let begins = stepping != nil && !wasStepping
+    wasStepping = stepping != nil
+    guard let stepped, !isFresh, begins || openedFor != stepped.began else { return }
+    openedFor = stepped.began
+    byHand.open = true
+    byHand.onPress?()
+  }
 
   /// The steps, each done, the one to do now, under way or later: after an answer they are another comparison's.
   private func items() -> [[AnyHashable: Any]] {
@@ -157,7 +179,7 @@ private typealias TestsPass = @convention(block) () -> Void
       (measuresNew, "Measure the new build", "The same measure on the same device."),
       ("verdict", "The result", "Says whether the app got slower, or why that cannot be decided.")
     ]
-    let goal = goals.comparison, doing = goals.comparing, failed = goal?.failed
+    let goal = stepped, doing = stepping, failed = goal?.failed
     let isDone = all.map { id, _, _ in
       if isFresh || id == failed { return false }
       return id == "measure-before" ? hasOld : id == "install" ? hasOld && isInstalled : goal?.isDone(id) == true
@@ -182,6 +204,15 @@ private typealias TestsPass = @convention(block) () -> Void
     answered = compared.map { TestsAnswer($0, self, why: #selector(findWhy), again: #selector(again)) }
     if let answered { answer.addArrangedSubview(answered.view) }
   }
+
+  // MARK: its two builds
+
+  /// Whether what was read of a file chose another app.
+  func heardBuilds(_ told: Told) -> Bool { builds.chosen.heard(told) }
+  func choose(_ file: String?, for side: TestsSide) { builds.choose(file, for: side) }
+  var shownOfBuilds: [[AnyHashable: Any]] { builds.shown }
+  /// What is on the device may be another by now.
+  func stands() { builds.chosen.forget() }
 
   // MARK: what is pressed
 

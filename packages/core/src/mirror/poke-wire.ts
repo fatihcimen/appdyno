@@ -34,6 +34,9 @@ export type Poke = {
   ask?: string;
   fill?: string;
   folder?: string;
+  /** The `old` build or the `new` one to compare, by its `file`, as an open panel or a drop gives it. */
+  build?: 'old' | 'new';
+  file?: string;
   press?: string;
   name?: string;
   id?: string;

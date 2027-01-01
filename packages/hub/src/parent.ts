@@ -16,6 +16,7 @@ import { answerOf, followDevice, pausedWhenAsked } from './follow.js';
 import { windowMeasures } from './measures.js';
 import { pairWindows, type PairSide, type WindowPair } from './pair.js';
 import type { PathWindow } from './path-run.js';
+import { goalSends } from './window-goals.js';
 import { windowLogs } from './window-logs.js';
 import { windowNaming } from './window-naming.js';
 import { windowData } from './window-data.js';
@@ -224,14 +225,12 @@ export class Parent {
     });
     this.filming.set(serial, controls.filming);
     this.paths.set(serial, {
-      call: sends.stepCall,
+      ...goalSends(this.ctx, device, sends.call),
       measure: controls.measureFor,
+      stop: controls.stopMeasure,
       record: flow.record,
       recording: flow.recording,
       front: () => ownInFront(device),
-      // one that runs elsewhere, or none, is no stop of this window's: what it answers is left
-      end: () =>
-        sends.call('', 'record_session', { kind: 'flight', action: 'stop' }).then(() => undefined),
     });
     /** Each part takes what is its own, and the controls what is left. */
     const power = windowPower(this.ctx, () => session);

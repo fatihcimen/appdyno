@@ -17,19 +17,32 @@ enum TestsGoal: String {
   }
 }
 
+/// What is said under the button of a goal where another is open on the device, with what closes that one for it.
+@MainActor private final class TestsOtherGoal {
+  let view: NSView
+  private let said = MVParagraph("", .callout)
+
+  init(_ name: String, _ owner: AnyObject, _ reopen: Selector) {
+    // a goal's title is said before it comes here
+    MVHoldContent(said)
+    let again = MVPlaceButton("Close It and Open This One", "reopen:" + name, owner, reopen)
+    view = MVPlaceColumn([said, MVPageButtons([again])], 8)
+    view.isHidden = true
+  }
+
+  func say(_ title: String) {
+    said.stringValue = MVFormat("%@ is open on this device.", [MVWord(title)])
+    view.isHidden = false
+  }
+}
+
 /// A goal on its page: what opens it, and under it what is said where another goal is open on the device.
 @MainActor final class TestsGoalAct {
-  let button: MVAccentButton, note: NSView
-  fileprivate let other = MVParagraph("", .callout)
+  let button: MVAccentButton
+  fileprivate let other: TestsOtherGoal
+  var note: NSView { other.view }
 
-  fileprivate init(_ goal: TestsGoal, _ button: MVAccentButton, _ owner: AnyObject, _ reopen: Selector) {
-    self.button = button
-    // a goal's title is said before it comes here
-    MVHoldContent(other)
-    let again = MVPlaceButton("Close It and Open This One", "reopen:" + goal.rawValue, owner, reopen)
-    note = MVPlaceColumn([other, MVPageButtons([again])], 8)
-    note.isHidden = true
-  }
+  fileprivate init(_ button: MVAccentButton, _ other: TestsOtherGoal) { (self.button, self.other) = (button, other) }
 }
 
 @MainActor final class TestsGoals: NSObject {
@@ -39,10 +52,15 @@ enum TestsGoal: String {
   private let subject: TestsSubject
   private var acts: [TestsGoal: TestsGoalAct] = [:]
   private var asked: TestsGoal?
+  /// The same where both builds were to be compared in one go, for the card that does.
+  private static let both = "builds"
+  private lazy var both = TestsOtherGoal(Self.both, self, #selector(reopen))
+  var bothNote: NSView { both.view }
   /// The one whose button was pressed, until the parent says how it stands: its button says so, and asks no more.
   private var waits: TestsGoal?
-  /// The step a comparison was asked to go on from: the new build's measure, or none for one begun anew.
-  private var from: String?
+  /// The step a comparison was asked to go on from: the new build's measure, or none for one begun anew; and the files
+  /// of the two builds it installs by itself, where it was asked to.
+  private var from: String?, builds: [String: String]?
   /// The goal open on each device, as the parent told it last.
   private var told: [String: GoalTold] = [:]
 
@@ -53,7 +71,7 @@ enum TestsGoal: String {
   /// What opens a goal, made by its page.
   func act(_ goal: TestsGoal, _ make: Make) -> TestsGoalAct {
     let button = make("goal:" + goal.rawValue, self, #selector(pressed))
-    let act = TestsGoalAct(goal, button, self, #selector(reopen))
+    let act = TestsGoalAct(button, TestsOtherGoal(goal.rawValue, self, #selector(reopen)))
     acts[goal] = act
     return act
   }
@@ -87,10 +105,11 @@ enum TestsGoal: String {
     if goal == .slower {
       ask["measure"] = subject.measure
       if let from { ask["step"] = from }
+      if let builds { ask["builds"] = builds }
     }
     if goal == .test { ask["flow"] = flow }
     asked = goal
-    for act in acts.values { act.note.isHidden = true }
+    for note in acts.values.map(\.other) + [both] { note.view.isHidden = true }
     refresh()
     onOpen?(ask)
   }
@@ -107,17 +126,42 @@ enum TestsGoal: String {
   /// The step of it under way, from the press on.
   var comparing: String? {
     if let doing = comparison?.doing { return doing }
-    return waits == .slower ? from ?? "measure-before" : nil
+    if waits != .slower { return nil }
+    return from ?? (builds?["old"] == nil ? "measure-before" : "before")
   }
 
-  /// Whether a build is measured on that device now, whatever app and measure the page has chosen since.
-  func measures(_ serial: String) -> Bool { told[serial]?.doing?.hasPrefix("measure-") == true }
+  /// Whether what is under way installs both builds by itself: one asked for so, or as the parent tells it. The new
+  /// build measured again is that comparison's still.
+  var isWhole: Bool {
+    if waits == .slower, from == nil { return builds != nil }
+    return comparison?.builds != nil
+  }
+
+  /// Whether a build is measured on that device now, or put there to be, whatever app and measure the page has chosen
+  /// since.
+  func measures(_ serial: String) -> Bool {
+    guard let goal = told[serial], let doing = goal.doing else { return false }
+    return goal.builds != nil || doing.hasPrefix("measure-")
+  }
 
   /// One begun with the build that is there now, or gone on with by measuring the new one.
   func compare(from step: String?) {
     if comparing != nil { return }
-    from = step
+    (from, builds) = (step, nil)
     open(.slower)
+  }
+
+  /// Both builds installed and measured one after the other, by their files.
+  func compare(_ files: [String: String]) {
+    if comparing != nil { return }
+    (from, builds) = (nil, files)
+    open(.slower)
+  }
+
+  /// It ends where it is: a measure at once, an install once it is over.
+  func stop() {
+    guard comparing != nil, let serial = subject.serial else { return }
+    MVEmit(["op": "hub", "action": "path", "do": "stop", "serial": serial])
   }
 
   func show(_ view: [AnyHashable: Any]?, of serial: String) {
@@ -136,16 +180,17 @@ enum TestsGoal: String {
 
   func heardOther(_ path: String) {
     heard()
-    guard let asked, let act = acts[asked] else { return }
-    let title = TestsGoal(rawValue: path)?.title ?? path
-    act.other.stringValue = MVFormat("%@ is open on this device.", [MVWord(title)])
-    act.note.isHidden = false
+    guard let asked else { return }
+    // under the button that was pressed: the one of the steps by hand is in a fold
+    let note = asked == .slower && builds != nil ? both : acts[asked]?.other
+    note?.say(TestsGoal(rawValue: path)?.title ?? path)
   }
 
   /// The goal open on the device is closed first: the parent takes the two in the order they are sent.
   @objc private func reopen(_ sender: NSButton) {
     let name = sender.identifier?.rawValue.dropFirst("reopen:".count) ?? ""
-    guard let goal = TestsGoal(rawValue: String(name)), subject.isShown, let serial = subject.serial else { return }
+    let asks = name == Self.both ? TestsGoal.slower : TestsGoal(rawValue: String(name))
+    guard let goal = asks, subject.isShown, let serial = subject.serial else { return }
     MVEmit(["op": "hub", "action": "path", "do": "close", "serial": serial])
     open(goal)
   }

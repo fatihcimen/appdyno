@@ -44,6 +44,12 @@ const Note = z.object({
   file: z.string().optional(),
 });
 
+const Build = z.object({
+  file: z.string().optional(),
+  version: z.string().optional(),
+  made: z.number().optional(),
+});
+
 const Open: z.ZodType<OpenPath> = z.object({
   path: z.enum(PATH_IDS),
   dir: z.string(),
@@ -59,6 +65,7 @@ const Open: z.ZodType<OpenPath> = z.object({
       installed: z.string().optional(),
     })
     .optional(),
+  builds: z.object({ old: Build, new: Build, put: z.string().optional() }).optional(),
   steps: z.record(z.string(), Note),
 });
 
@@ -152,6 +159,13 @@ export const notePath = (serial: string, step: string, note: Omit<StepNote, 'at'
   openPaths.update(
     serial,
     (o) => o && { ...o, steps: { ...o.steps, [step]: { at: Date.now(), ...note } } },
+  );
+
+/** The new build of a comparison is on the device, which says so of its install. */
+export const notePut = (serial: string, put: string | undefined) =>
+  openPaths.update(
+    serial,
+    (o) => o && { ...o, ...(o.builds && put && { builds: { ...o.builds, put } }) },
   );
 
 export const closePath = (serial: string) => openPaths.remove(serial);
@@ -302,7 +316,7 @@ export const ticks = (s: PathState) =>
 export function viewOf(
   s: PathState,
   kind?: DeviceKind,
-  now: Pick<PathView, 'doing' | 'run' | 'failed'> = {},
+  now: Pick<PathView, 'doing' | 'run' | 'failed' | 'stopping'> = {},
 ): PathView {
   const path = pathOf(s.open.path);
   const since = s.recording && s.open.steps.record?.at;
@@ -316,6 +330,8 @@ export function viewOf(
     ...(now.doing && { doing: now.doing }),
     ...(now.run && { run: now.run }),
     ...(now.failed && { failed: now.failed }),
+    ...(now.stopping && { stopping: true }),
+    ...(s.open.builds && { builds: { old: s.open.builds.old, new: s.open.builds.new } }),
     ...(since && {
       recording: {
         since: new Date(since).toISOString(),

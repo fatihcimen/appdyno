@@ -32,7 +32,8 @@ enum TestsReading { case notRead, reading, read, unread }
   private(set) var offered = OfferedApps()
   private(set) var reading = TestsReading.notRead
   /// The device the app is chosen on, and whether a person chose it there: apps that come late change nothing of that.
-  private var appOn: String?, isAppChosen = false
+  private var appOn: String?
+  private(set) var isAppChosen = false
   /// The app worked on last on each device, kept for the next launch.
   private var lasts = MVPlaceIsBehind() ? [:] : MVDefaults().dictionary(forKey: appsKept) as? [String: String] ?? [:]
   /// Kept for the next launch; a window kept behind others for a test reads and leaves nothing kept.

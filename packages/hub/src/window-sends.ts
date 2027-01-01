@@ -44,9 +44,6 @@ const ACTS: ReadonlySet<string> = new Set([
   'deviceCaBack',
 ]);
 
-/** A goal's step whose op the person, asked in the window, did not allow. */
-export const NOT_ALLOWED = 'Nothing was done: its question in the window got no yes';
-
 /** What an op answered, as a pane shows it: what it did, or why not and what a person can do about it. */
 type Answer = { ok: boolean; text: string; hint?: string; caution?: true };
 
@@ -117,19 +114,8 @@ export const savedReach = (policy: Policy): Policy => ({
   sendsAnywhere: true,
 });
 
-/** Questions asked as `ask` asks them, kept to say whether the person refused one, or it failed to be answered. */
-function refusals(ask: NonNullable<CallScope['ask']>) {
-  let no = false;
-  const asked: CallScope['ask'] = (question, about) =>
-    ask(question, about).then(
-      (yes) => ((no ||= !yes), yes),
-      (e: unknown) => {
-        no = true;
-        throw e;
-      },
-    );
-  return { asked, refused: () => no };
-}
+/** What a person's comparison of two builds installs by: an older one goes over a newer one. */
+const comparedReach = (policy: Policy): Policy => ({ ...ownReach(policy), installsOlder: true });
 
 /**
  * A token a person typed for the app in the pane, which the device keeps for this session for its pushes by APNs or
@@ -174,6 +160,7 @@ export function windowSends(
   // reads it: all else the window sends, a goal's step among it, keeps to the server's folders
   const person = opened(() => windowContext(ctx, device, ownReach(ctx.policy)));
   const saved = opened(() => windowContext(ctx, device, savedReach(ctx.policy)));
+  const comparing = opened(() => windowContext(ctx, device, comparedReach(ctx.policy)));
   const context = server.context;
 
   /**
@@ -187,10 +174,11 @@ export function windowSends(
     app?: string,
     /** The person asked for it, in the window: what the op would ask them is answered; or how they are asked. */
     theirs: boolean | CallScope['ask'] = false,
-    /** A path in `args` is one the person gave the window, read where it is; or they are a rule the person saved. */
-    pathTheirs: boolean | 'rule' = false,
+    /** A path in `args` is one the person gave the window, read where it is; a build they compare; or a rule they saved. */
+    pathTheirs: boolean | 'rule' | 'build' = false,
   ) => {
-    const by = pathTheirs === 'rule' ? saved : pathTheirs ? person : server;
+    const reaches = { rule: saved, build: comparing };
+    const by = typeof pathTheirs === 'string' ? reaches[pathTheirs] : pathTheirs ? person : server;
     const tool = must(by.ops()[op], `the op ${op}`);
     try {
       // a call no pane answers says nothing to the window as it goes, and one that answered says no more: what it
@@ -313,17 +301,6 @@ export function windowSends(
     /** `set_device restore` for another pane, as Restore All makes it, the Device pane's rows read again after. */
     restore: () => sends.deviceRestore(),
 
-    /**
-     * A call a goal's step makes from its button: what it said, or why it would not. A click on the button is no yes to
-     * what its op may lose, as a flow's `fresh clear`: that is asked of the person in this window's own question.
-     */
-    stepCall: async (op: string, args: Record<string, unknown>, app?: string) => {
-      const { asked, refused } = refusals(askInApp(ctx));
-      const { answer } = await call('', op, args, app, asked);
-      // a run refused what it would lose is no outcome of the step's: it stops there, and the person is told why
-      return refused() ? { ok: false, text: NOT_ALLOWED, no: true as const } : answer;
-    },
-
     /** What is a send of what the window says; false: it is another's. */
     onWindow(m: WindowControl): boolean {
       if (m.op !== 'control') return false;
@@ -344,7 +321,7 @@ export function windowSends(
      */
     end: async () => {
       // one after the other: two ends at once would each put back what the device holds
-      const ended = [await person.end(), await server.end()];
+      const ended = [await comparing.end(), await person.end(), await server.end()];
       if (ended.some(Boolean)) return ended.flatMap((e) => e ?? []);
       if (device.leaves) await device.leave?.().catch(() => undefined);
       return [];

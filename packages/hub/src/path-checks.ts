@@ -19,6 +19,9 @@ export type PathContext = {
 /** What the step left, or that a person said it is done: written by whoever did it. */
 export type StepNote = { at: number; result?: string; file?: string };
 
+/** One of two builds a person compares in one go: its file, or none for the one on the device, and how it is named. */
+export type ComparedBuild = { file?: string; version?: string; made?: number };
+
 /** A path open on a device, as its file holds it. */
 export type OpenPath = {
   path: PathId;
@@ -37,6 +40,8 @@ export type OpenPath = {
    * of it changes.
    */
   found?: { pid?: string; build?: string; installed?: string };
+  /** The two builds a comparison installs by itself; `put`: what the device says of the new one's install, once it is. */
+  builds?: { old: ComparedBuild; new: ComparedBuild; put?: string };
   steps: Partial<Record<string, StepNote>>;
 };
 

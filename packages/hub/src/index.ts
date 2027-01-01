@@ -16,9 +16,10 @@ export {
   FLOW_NOTES,
   SAVED_WHERE,
 } from './flow-words.js';
-export { NOT_ALLOWED } from './window-sends.js';
+export { NOT_ALLOWED } from './window-goals.js';
 export { INSTALL_SAYS, INSTALL_WORDS } from './window-install.js';
 export { STOPPED } from './path-run.js';
+export { OTHER_APP, REFUSALS, STOPS } from './path-builds.js';
 export {
   CALL_UNNAMED,
   CALL_WORDS,

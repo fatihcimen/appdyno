@@ -3,8 +3,9 @@ import { kindOf, type Device, type PathAsk, type PathTold } from '@appdyno/core'
 import { ToolError, type ServerContext } from '@appdyno/ops';
 import { ownInFront } from './controls.js';
 import { folderFor } from './goal.js';
-import { PATH_IDS, type PathId } from './path-checks.js';
+import { PATH_IDS, type OpenPath, type PathId } from './path-checks.js';
 import { goalSteps } from './goal-steps.js';
+import { comparing, measureOf } from './path-compare.js';
 import { BEGINS, stepsOf, type PathWindow } from './path-run.js';
 import { lookOf, notePath, openPath, pathOn, pathState, viewOf } from './path-state.js';
 import { deviceKind, type DeviceKind } from './path-verified.js';
@@ -88,14 +89,15 @@ export function hubPaths(
     return s && viewOf(s).steps.every((st) => st.done || st.optional) ? was : undefined;
   };
 
-  /** What a slowdown is measured by, a flow by its whole path. */
-  const measureOf = (m: PathAsk) => (m.measure?.endsWith('.flow') ? resolve(m.measure) : m.measure);
-
   /**
    * A goal opened, or gone on with; the goal open there instead, by its name, where it is another. `perf`: the baselines
    * the last one was held to, which an agent's server may keep in its project.
    */
-  const openAs = async (m: PathAsk & { path: PathId }, perf?: string) => {
+  const openAs = async (
+    m: PathAsk & { path: PathId },
+    perf?: string,
+    builds?: NonNullable<OpenPath['builds']>,
+  ) => {
     const opened = await openPath(
       m.serial,
       {
@@ -105,6 +107,7 @@ export function hubPaths(
         ...(m.app && { app: m.app }),
         ...(m.flow && { flow: resolve(m.flow) }),
         ...(m.measure && { measure: measureOf(m) }),
+        ...(builds && { builds }),
       },
       { look: look(m.serial), ...(!m.app && { app: await front(m.serial) }) },
     );
@@ -119,6 +122,7 @@ export function hubPaths(
   };
 
   const steps = goalSteps({ stateOf, say, windowOf, isShown: (serial) => serial === watched });
+  const compare = comparing({ steps, deviceOf, look, openAs });
 
   /** The device the window shows now, or none: its goal is told at once, and on each `refresh` where it changed. */
   const watch = (serial: string | undefined) => {
@@ -148,8 +152,9 @@ export function hubPaths(
    * again meanwhile, nothing more.
    */
   const begin = async (m: PathAsk) => {
-    const { serial, path, step } = m;
+    const { serial, path, step, builds } = m;
     if (!isPath(path)) return;
+    if (builds && path === 'check_slowdown') return compare({ ...m, builds });
     return steps.begin(serial, step ? stepsOf(step) : (BEGINS[path] ?? []), async () => {
       const on = pathOn(serial);
       const was = on?.path === path ? on : undefined;
@@ -158,7 +163,7 @@ export function hubPaths(
       // a goal closed meanwhile saw no new build come: the press that measures it says that it is there
       if (!other && step === 'measure-after' && !pathOn(serial)?.steps.install)
         notePath(serial, 'install');
-      return other;
+      return { other };
     });
   };
 
@@ -180,6 +185,7 @@ export function hubPaths(
           .finally(() => say(m.serial, other));
       }
       if (m.do === 'state') return watch(m.serial);
+      if (m.do === 'stop') steps.stop(m.serial);
       if (m.do === 'close') await steps.close(m.serial);
       if (m.do === 'step') await steps.step(m.serial, m.step ?? '').finally(() => say(m.serial));
       else await say(m.serial);

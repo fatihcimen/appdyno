@@ -1,12 +1,15 @@
+import { spawn } from 'node:child_process';
 import { mkdtempSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { startOf, type AppManager } from '@appdyno/core';
-import { writeMirrorFile } from '@appdyno/ops';
+import { deviceState, must, startOf, type AppManager } from '@appdyno/core';
+import { installedNow, madeOf, writeMirrorFile } from '@appdyno/ops';
 import { DeviceError } from '@appdyno/protocol';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { answerOf, followDevice } from '../src/follow.js';
+import { goalSends } from '../src/window-goals.js';
 import { windowSends } from '../src/window-sends.js';
 import { nextSerial, setup } from './window-setup.js';
 import { madeFiles } from '@appdyno/testing/served-folder.js';
@@ -43,7 +46,8 @@ function pane(install: AppManager['install'], state = 'not_installed', asks?: 'p
   const control = (name: string, more: Record<string, unknown> = {}) =>
     sends.onWindow({ op: 'control', name, ...more } as Parameters<typeof sends.onWindow>[0]);
   const apps = () => told.filter((m) => m.name === 'apps');
-  return { given, control, apps, serial: device.serial };
+  const goal = goalSends(t.ctx, device, sends.call);
+  return { given, control, apps, goal, device, serial: device.serial };
 }
 
 describe("the Apps pane's install, by the op an agent calls", () => {
@@ -161,5 +165,68 @@ describe("the Apps pane's install, by the op an agent calls", () => {
         off();
       }
     }
+  });
+});
+
+describe('a build of a comparison, put over what is there', () => {
+  /** What the driver was asked, with whether an older one may go over a newer one. */
+  const older = (install: AppManager['install']) => {
+    const may: unknown[] = [];
+    const p = pane((...a) => {
+      may.push(a[3]);
+      return install(...a);
+    });
+    return { ...p, may };
+  };
+
+  it('may be an older one, as the Apps pane is refused one, and its file names it from then on', async () => {
+    const p = older(async (_path, allowed) => {
+      await allowed?.('dev.shop');
+      return [];
+    });
+    p.device.apps.appInfo = () => Promise.resolve({ version: '1.4', installed: 'i1' });
+    expect(await p.goal.install(`${P}/shop.apk`)).toMatchObject({
+      ...{ ok: true, app: 'dev.shop', installed: 'i1' },
+    });
+    p.control('appInstall', { path: `${P}/shop.apk` });
+    await expect.poll(() => p.may).toEqual([true, undefined]);
+    expect(await installedNow(p.device, 'dev.shop')).toMatchObject({
+      ...{ version: '1.4', made: madeOf(`${P}/shop.apk`).toISOString() },
+    });
+    // the pane says nothing of it: the page that asked does
+    expect(p.apps().filter((m) => m.path)).toEqual([]);
+  });
+
+  it('says why it did not go as the Apps pane does, an older release build among them', async () => {
+    const p = older(() =>
+      Promise.reject(
+        new DeviceError(
+          'INVALID_ARGUMENT',
+          'INSTALL_FAILED_VERSION_DOWNGRADE: the file is an older version than the app on the device',
+        ),
+      ),
+    );
+    expect(await p.goal.install(`${P}/shop.apk`)).toEqual({
+      ok: false,
+      text: 'This build is older than the one on the device, and Android puts an older one only over a debug build.',
+      hint: 'Uninstall the app first, which removes its data, or use debug builds.',
+    });
+  });
+
+  it('is not put there while another drives the device', async () => {
+    const p = older(() => Promise.resolve([]));
+    const other = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)']);
+    const pid = must(other.pid, "the other's pid");
+    deviceState('claims', z.record(z.string(), z.unknown())).write(p.serial, {
+      ...{ pid, started: startOf(pid), tool: 'appdyno mcp', since: '2026-12-31T00:00:00Z' },
+    });
+    try {
+      await expect(p.goal.install(`${P}/shop.apk`)).rejects.toMatchObject({
+        code: 'DEVICE_CLAIMED',
+      });
+    } finally {
+      other.kill();
+    }
+    expect(p.given).toEqual([]);
   });
 });

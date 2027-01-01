@@ -3,7 +3,7 @@ import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
 import { hubPaths } from '../src/hub-paths.js';
 import type { PathCall } from '../src/path-checks.js';
-import type { PathWindow, Run } from '../src/path-run.js';
+import type { PathWindow, PutBuild, Run } from '../src/path-run.js';
 import { nextSerial } from './window-setup.js';
 
 /** A device with the goals of the hub's window over it, and the device's own window as a step's button reaches it. */
@@ -59,6 +59,11 @@ export function goalSetup() {
     measures: [] as { calls: PathCall[]; app?: string }[],
     onMeasure: (_calls: PathCall[], _at: (run: Run) => void): ReturnType<PathWindow['measure']> =>
       Promise.resolve({}),
+    /** The builds a comparison installed, and what each comes to. */
+    installs: [] as string[],
+    onInstall: (_file: string): Promise<PutBuild> => Promise.resolve({ ok: true, text: 'done' }),
+    /** Its person's Stop of a measure. */
+    onStop: (): void => undefined,
     end: (): Promise<void> => Promise.resolve(),
   };
   const reach: PathWindow = {
@@ -69,6 +74,11 @@ export function goalSetup() {
     measure: (calls, app, at) => {
       window.measures.push({ calls, ...(app && { app }) });
       return window.onMeasure(calls, at);
+    },
+    stop: () => window.onStop(),
+    install: (file) => {
+      window.installs.push(file);
+      return window.onInstall(file);
     },
     record: () => {
       window.records++;

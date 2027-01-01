@@ -219,9 +219,13 @@ static void checkSlower(MVHub *hub, MVTestsHeard *heard) {
   [tests goBack];
   results(hub, @{});
   openRow(hub, @"testsSlower");
-  NSString *words = MVTestsWords(hub), *name = @"goal:check_slowdown";
+  NSString *name = @"goal:check_slowdown";
+  BOOL away = [foundAs(hub, name) isEqual:@"hidden"];
+  MVPressTests(hub, @"testsByHand");
+  NSString *words = MVTestsWords(hub);
   MVAccentButton *begin = (MVAccentButton *)control(hub, name);
-  MVCheck(@"tests: what it does is said, with the steps of a comparison and its one filled button", [words containsString:MVWord(@"Measures two builds the same way and says the difference.")] && [words containsString:MVWord(@"Measure the old build")] && [begin.title isEqual:MVWord(@"Measure Launch Time")] && !begin.quiet && !MVViewNamed(hub.testsPane, @"testsAnswer"), words);
+  MVCheck(@"tests: what it does is said, with the steps for who installs by themselves in a fold", away && [words containsString:MVWord(@"Measures two builds the same way and says the difference.")] && [words containsString:MVWord(@"Measure the old build")] && [begin.title isEqual:MVWord(@"Measure Launch Time")] && !MVViewNamed(hub.testsPane, @"testsAnswer"), words);
+  MVCheck(@"tests: comparing two builds in one go is its one filled button", begin.quiet && !((MVAccentButton *)control(hub, @"testsCompare")).quiet, nil);
   [heard forget];
   MVPressTests(hub, @"measure:scroll");
   BOOL scroll = [begin.title isEqual:MVWord(@"Measure Scrolling")] && [[heard asked:@"results"][@"by"] isEqual:@"scroll"] && [foundAs(hub, @"flow:check_slowdown") isEqual:@"hidden"];
@@ -282,7 +286,7 @@ static void checkMeasuring(MVHub *hub, MVTestsHeard *heard) {
   BOOL waits = [standing(hub) isEqual:@"dnll"] && [act.title isEqual:MVWord(@"Measure the New Build")] && !act.enabled && [act.toolTip isEqual:MVWord(@"Install the new build first")];
   MVCheck(@"tests: with the old build measured the next button waits for the new one, and what was measured is read again", waits && [heard asked:@"results"], [NSString stringWithFormat:@"%@ %@ %@", standing(hub), act.title, act.toolTip]);
   MVTellComparison(hub, @[@"what", @"before", @"measure-before", @"install"], @{});
-  BOOL ready = act.enabled && !act.quiet && [standing(hub) isEqual:@"ddnl"];
+  BOOL ready = act.enabled && [standing(hub) isEqual:@"ddnl"];
   [heard forget];
   MVPressTests(hub, name);
   NSDictionary *ask = heard.goals.lastObject;
@@ -351,7 +355,9 @@ static void checkAnswer(MVHub *hub, MVTestsHeard *heard) {
   NSMutableDictionary *bare = [compared(@"undecided", @{@"why": @"few"})[@"compared"] mutableCopy];
   [bare removeObjectsForKeys:@[@"before", @"now", @"builds"]];
   results(hub, @{@"compared": bare});
-  MVCheck(@"tests: a number the parent did not give is not made up", ![MVTestsWords(hub) containsString:MVWord(@"Old build")] && [MVTestsWords(hub) containsString:MVWord(@"Could not tell")], MVTestsWords(hub));
+  // the answer alone: the rows under it name the builds of the next comparison
+  NSString *said = [MVTestsWords(hub) componentsSeparatedByString:MVWord(@"Compare Another Build")].firstObject;
+  MVCheck(@"tests: a number the parent did not give is not made up", ![said containsString:MVWord(@"Old build")] && [said containsString:MVWord(@"Could not tell")], said);
 }
 
 /// Every other measure is in the fold, each with what it waits for.
@@ -382,7 +388,7 @@ static NSView *filled(NSString *page) {
   [pane fillDevice:pane.devices.firstObject];
   [pane chooseApp:@"com.acme.shop" folder:@"/Users/person/Projects/shop/flows"];
   [pane openPage:page];
-  for (NSString *name in @[@"testsRegression", @"testsMeasures"]) [MVFindControl(pane, name) performClick:nil];
+  for (NSString *name in @[@"testsRegression", @"testsByHand", @"testsMeasures"]) [MVFindControl(pane, name) performClick:nil];
   if ([page isEqual:@"run"]) [(MVSegments *)MVViewNamed(pane, @"on:several") accessibilityPerformPress];
   NSMutableDictionary *all = [compared(@"undecided", @{@"why": @"busy"}) mutableCopy];
   all[@"rows"] = @[];

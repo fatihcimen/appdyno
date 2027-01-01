@@ -14,6 +14,7 @@ import { Adb, AndroidDevice } from '@appdyno/driver-android';
 import { IosSimulatorDevice } from '@appdyno/driver-apple';
 import { DeviceError } from '@appdyno/protocol';
 import { DEFAULT_POLICY, readRun, ServerContext, writeMirrorFile } from '@appdyno/ops';
+import { goalSends } from '../src/window-goals.js';
 import { windowSends } from '../src/window-sends.js';
 import { answerOf, followDevice } from '../src/follow.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
@@ -33,7 +34,8 @@ describe('what a window sends to its device', () => {
 
   const sendsOn = (device: FakeDevice, policy = DEFAULT_POLICY) => {
     const told: Record<string, unknown>[] = [];
-    const sends = windowSends(new ServerContext(policy, []), device, () => ({
+    const ctx = new ServerContext(policy, []);
+    const sends = windowSends(ctx, device, () => ({
       tell: (m) => void told.push(m),
     }));
     /** What the window is told last of a link: its answer, once the op has given one. */
@@ -50,7 +52,7 @@ describe('what a window sends to its device', () => {
       expect(sends.onWindow({ op: 'control', name: 'openLink', url })).toBe(true);
       return answer();
     };
-    return { sends, told, open, answer };
+    return { sends, goal: goalSends(ctx, device, sends.call), told, open, answer };
   };
 
   it("names the device in what an op says as it goes by its name, as the window's title does, not by its id", async () => {
@@ -530,9 +532,9 @@ describe('what a window sends to its device', () => {
       const file = join(state, 'appdyno-repro', 'repro.flow');
       mkdirSync(dirname(file), { recursive: true });
       writeFileSync(file, 'app dev.app\nfresh clear\nassert text="Ana sayfa" timeoutMs=200\n');
-      const { sends } = sendsOn(device, { ...DEFAULT_POLICY, asks: 'person', writeDirs: [state] });
+      const { goal } = sendsOn(device, { ...DEFAULT_POLICY, asks: 'person', writeDirs: [state] });
       return () =>
-        sends.stepCall('run_flow', {
+        goal.call('run_flow', {
           action: 'test',
           file,
           to: join(state, 'appdyno-repro', 'replay'),

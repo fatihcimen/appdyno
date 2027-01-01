@@ -105,6 +105,8 @@ static void checkPlace(MVHub *hub) {
   [hub goTo:@"Help"];
   MVOpenTests(hub);
   MVCheck(@"goals: left and come back to, the goal's choice stands as it was made", [tests.page isEqual:@"slower"] && [slower.title isEqual:MVWord(@"Measure Scrolling")] && slower.enabled, slower.title);
+  // step by step, as its person installs each build
+  MVPressTests(hub, @"testsByHand");
   MVPressTests(hub, @"goal:check_slowdown");
   NSDictionary *slow = asked();
   MVCheck(@"goals: a slowdown begins on the device chosen, measured as chosen", [slow[@"do"] isEqual:@"begin"] && [slow[@"path"] isEqual:@"check_slowdown"] && [slow[@"serial"] isEqual:@"u"] && [slow[@"measure"] isEqual:@"scroll"], slow.description);

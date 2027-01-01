@@ -326,6 +326,7 @@ static NSString *const kFoldsKept = @"foldedKinds";
   // a width a person may give it, as a test's look at where its parts give way
   if ([message[@"size"] isKindOfClass:NSArray.class] && [message[@"size"] count] == 2) return [_window setContentSize:NSMakeSize([message[@"size"][0] doubleValue], [message[@"size"][1] doubleValue])];
   if (message[@"ask"]) return [self ask:message[@"ask"]];
+  if ([message[@"build"] isKindOfClass:NSString.class]) return [self.testsPane chooseBuild:message[@"file"] for:message[@"build"]];
   if (message[@"fill"]) return [self.testsPane chooseApp:message[@"fill"] folder:message[@"folder"] ?: @""];
   if ([message[@"place"] isKindOfClass:NSString.class]) return [self goTo:message[@"place"]];
   if ([message[@"press"] isEqual:@"create"]) {

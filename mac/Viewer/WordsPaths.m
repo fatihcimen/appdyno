@@ -79,7 +79,7 @@ const MVWordRow MVWordTablePaths[] = {
     {"With a baseline already saved, the old build need not be measured again.", "Kayıtlı bir baseline varsa eski derlemeyi yeniden ölçmeniz gerekmez."},
     {"the installed build was read, or a baseline is kept", "kurulu derleme okundu ya da kayıtlı bir baseline var"},
     {"Measure the old build", "Eski derlemeyi ölçün"},
-    {"Three runs make the baseline that the new build is compared with.", "Yeni derleme, üç ölçümden oluşan bu baseline ile karşılaştırılır."},
+    {"Three runs make the baseline that the new build is compared with.", "Yeni derleme, üç çalıştırmadan oluşan bu baseline ile karşılaştırılır."},
     {"a baseline is kept for this scenario", "bu ölçüm için kayıtlı bir baseline var"},
     {"Install the new build", "Yeni derlemeyi kurun"},
     {"Install it yourself, or give your agent the build's file. The goal notices the new build by itself.", "Kendiniz kurun ya da derleme dosyasını ajanınıza verin. Hedef, yeni derlemeyi kendiliğinden fark eder."},

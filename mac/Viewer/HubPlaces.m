@@ -208,6 +208,7 @@ static const double kRowClickSeconds = 3;
   if (message[@"connect"]) return [self.connectPane show:message[@"connect"]];
   if ([message[@"update"] isKindOfClass:NSString.class]) return [self heardUpdate:message[@"update"]];
   if (message[@"apps"]) return [_tests showApps:message];
+  if ([message[@"builds"] isKindOfClass:NSDictionary.class]) return [_tests showBuilds:message[@"builds"]];
   if ([message[@"pool"] isKindOfClass:NSDictionary.class]) return [_tests showPool:message[@"pool"]];
   if ([message[@"results"] isKindOfClass:NSDictionary.class]) return [_tests showResults:message[@"results"]];
   if (!message[@"run"]) {

@@ -3,6 +3,12 @@ import { askInApp, type ServerContext } from '@appdyno/ops';
 
 /** What an op answered, as a pane shows it. */
 type Answer = { ok: boolean; text: string; hint?: string };
+
+/** Why not, in a person's words where the op said one of `INSTALL_SAYS`. */
+export const installRefused = (answer: Answer): Answer => {
+  const said = INSTALL_SAYS.find(([words]) => words.test(answer.text));
+  return said ? { ok: false, text: said[1], hint: said[2] } : answer;
+};
 /** One op's call by a pane, as `windowSends` makes it. */
 type Call = (
   name: string,
@@ -64,6 +70,16 @@ export const INSTALL_SAYS: readonly (readonly [RegExp, string, string])[] = [
     'An iPhone or a simulator installs an .app, an .ipa, a .zip of an app or an .xcarchive.',
     'Choose one of those, built for this kind of device.',
   ],
+  [
+    /the file is an older version than the app on the device/,
+    'This build is older than the one on the device, and Android puts an older one only over a debug build.',
+    'Uninstall the app first, which removes its data, or use debug builds.',
+  ],
+  [
+    /the app on the device is signed with another key/,
+    'It is signed with another key than the app on the device.',
+    'Use builds signed with the same key, or uninstall the app first, which removes its data.',
+  ],
   [/its question got no yes/, 'Nothing was installed: its question in the window got no yes.', ''],
 ];
 
@@ -115,12 +131,6 @@ export function installSends(
     return { ok: true, text, ...(signed && { hint: SIGNED }) };
   };
 
-  /** Why not, in a person's words where the op said one of `INSTALL_SAYS`. */
-  const refused = (answer: Answer): Answer => {
-    const said = INSTALL_SAYS.find(([words]) => words.test(answer.text));
-    return said ? { ok: false, text: said[1], hint: said[2] } : answer;
-  };
-
   return {
     appInstall: async (m: ViewerControl<'appInstall'>) => {
       const path = typeof m.path === 'string' ? m.path.trim() : '';
@@ -139,7 +149,7 @@ export function installSends(
         askInApp(ctx),
         true,
       );
-      tell('apps', answer.ok ? await installed(data) : refused(answer));
+      tell('apps', answer.ok ? await installed(data) : installRefused(answer));
     },
     appBuilds: async () => {
       const { answer, data } = await call('', 'manage_app', { action: 'install' });
