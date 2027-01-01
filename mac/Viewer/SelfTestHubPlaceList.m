@@ -210,15 +210,15 @@ static void checkNetwork(void) {
   NSButton *first = MVFindControl(page, @"network:phone 0"), *file = MVFindControl(page, @"networkFile");
   MVCheck(@"places: with none in the room Network is a page of the devices that run, and of a file", page && first && file && file.action == @selector(openDocument:) && [chosenIn(hub) isEqual:[@"none / " stringByAppendingString:MVWord(@"Network")]], [NSString stringWithFormat:@"%@, %@, %@", page.className, first.title, chosenIn(hub)]);
   NSMutableArray<NSString *> *bare = [NSMutableArray array];
-  for (NSButton *end in @[first, file]) {
-    NSView *row = end, *card = end;
+  for (NSString *name in @[@"network:phone 0", @"networkFile"]) {
+    NSView *row = MVFindControl(page, name), *card = row;
     while (card && ![NSStringFromClass(card.class) isEqual:@"MVCardView"]) {
       row = [card isKindOfClass:NSStackView.class] ? row : card;
       card = card.superview;
     }
     NSView *mark = inkIn(row);
     double apart = fabs(NSMidY([mark convertRect:mark.bounds toView:nil]) - NSMidY([row convertRect:row.bounds toView:nil]));
-    if (!card || !mark || NSHeight(row.frame) < 52 || apart > 0.5) [bare addObject:[NSString stringWithFormat:@"%@: card %d, %.1f tall, its mark %.1f off", end.identifier, card != nil, NSHeight(row.frame), apart]];
+    if (!card || !mark || NSHeight(row.frame) < 52 || apart > 0.5) [bare addObject:[NSString stringWithFormat:@"%@: card %d, %.1f tall, its mark %.1f off", name, card != nil, NSHeight(row.frame), apart]];
   }
   MVCheck(@"places: each row of Network stands on a card as those of the pages beside it, its mark in its middle", !bare.count, [bare componentsJoinedByString:@"; "]);
   [first performClick:nil];
