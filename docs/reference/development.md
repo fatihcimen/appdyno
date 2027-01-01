@@ -186,7 +186,8 @@ Diagrams are hand-written SVG in `docs/images`, with no generator. To draw one, 
 [appdyno.dev](https://appdyno.dev) is built from `site/`, a workspace package with Astro and Starlight.
 
 - **Its docs are the files of `docs/`**, read as they stand at each build: `X.md` is the page at `/docs/X/` and `X.tr.md` the one at `/tr/docs/X/`. A change to a doc needs nothing in `site/`.
-- **The landing page** is `site/src/components/landing`, and every word of it is in `site/src/i18n/en.ts` and `site/src/i18n/tr.ts`, key for key.
+- **The home page** is `site/src/components/home`, and the phone and timeline it opens with are `site/src/components/clock`. Each other page has a folder of its own beside them.
+- **Every word** is in `site/src/i18n`: a page's own in its folder there, and those all pages share in `en.ts` and `tr.ts`, key for key in both languages.
 - **The dragon** that roams the page is `site/src/components/mascot`. The page finds its model's bones and clips by the names in `names.ts`, which `models` keeps in the file and `check` holds the committed file to. Only the compressed model is committed.
 
 ```sh

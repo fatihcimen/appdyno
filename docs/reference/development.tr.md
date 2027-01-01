@@ -186,7 +186,8 @@ Diyagramlar `docs/images` içinde elle yazılmış SVG'lerdir, üreteç yoktur. 
 [appdyno.dev](https://appdyno.dev), Astro ve Starlight kullanan bir workspace paketi olan `site/` içinden derlenir.
 
 - **Belgeleri `docs/` içindeki dosyalardır** ve her derlemede oldukları gibi okunur: `X.md` `/docs/X/` adresindeki, `X.tr.md` ise `/tr/docs/X/` adresindeki sayfadır. Bir belgedeki değişiklik `site/` içinde hiçbir şey gerektirmez.
-- **Açılış sayfası** `site/src/components/landing` içindedir ve her sözcüğü, anahtarı anahtarına, `site/src/i18n/en.ts` ile `site/src/i18n/tr.ts` içindedir.
+- **Ana sayfa** `site/src/components/home` içindedir; açılışındaki telefon ve zaman çizgisi `site/src/components/clock` içindedir. Öteki sayfaların her birinin, bunların yanında kendi klasörü vardır.
+- **Her sözcük** `site/src/i18n` içindedir: bir sayfanınkiler oradaki kendi klasöründe, bütün sayfaların paylaştıkları `en.ts` ile `tr.ts` içinde, iki dilde de anahtarı anahtarına.
 - Sayfada dolaşan **ejderha** `site/src/components/mascot` içindedir. Sayfa, modelinin kemiklerini ve kliplerini `names.ts` içindeki adlarla bulur; `models` bu adları dosyada korur, `check` de commit edilmiş dosyayı bu adlara bağlı tutar. Yalnızca sıkıştırılmış model commit edilir.
 
 ```sh
