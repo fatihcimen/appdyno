@@ -1,5 +1,6 @@
 // Words and controls of the hub's panes, at Apple's macOS sizes. Nothing here is vibrant: the window is usually behind the
 // one a person types in, and what is read in it stays as strong there as in front.
+#import "Label.h"
 #import "Window.h"
 #import "Words.h"
 
@@ -7,64 +8,6 @@
 static const double kPaneWordsWide = 288;
 // a spring settles in about 1.5 times its perceptual length, and it is the settling that the ceiling of 300 ms is about
 static const double kPulseSeconds = 0.16, kPulseBounce = 0.2;
-
-@interface MVLabel : NSTextField
-/// What it shows is an app's or a device's, or words a caller already put in the Mac's language: it stands as given.
-@property(nonatomic) BOOL content;
-/// Where above 0, the most its lines are measured at: less, as the layout gives it less.
-@property(nonatomic) CGFloat widest;
-@end
-
-@implementation MVLabel {
-  /// As wide as its words asked at `widest`, as last measured there.
-  CGFloat _wide;
-}
-
-- (BOOL)allowsVibrancy {
-  return NO;
-}
-
-/// The window's own words are put in the Mac's language here, where every word on a pane passes; content never is.
-- (void)setStringValue:(NSString *)value {
-  [super setStringValue:self.content ? value : MVWord(value)];
-  [self measureAgain];
-}
-
-- (void)setFont:(NSFont *)font {
-  [super setFont:font];
-  [self measureAgain];
-}
-
-/// Words of another length or size, measured again from the most they may have.
-- (void)measureAgain {
-  _wide = 0;
-  if (self.widest > 0 && self.preferredMaxLayoutWidth != self.widest) {
-    self.preferredMaxLayoutWidth = self.widest;
-    [self invalidateIntrinsicContentSize];
-  }
-}
-
-/// Its lines as many as the width it was given needs: a pane narrowed by scroll bars that always show, or by words of
-/// another language beside it, leaves a title less than it was measured at, and the line that wrapped had no room.
-- (void)setFrameSize:(NSSize)size {
-  [super setFrameSize:size];
-  if (self.widest <= 0) return;
-  // its words have the frame less its insets: measured at the whole of it, words that nearly fit lost their last line
-  CGFloat given = MIN(NSWidth([self alignmentRectForFrame:(NSRect){.size = size}]), self.widest);
-  if (given < 1 || fabs(self.preferredMaxLayoutWidth - given) < 0.5) return;
-  self.preferredMaxLayoutWidth = given;
-  [self invalidateIntrinsicContentSize];
-}
-
-/// As tall as its words wrap where it stands, and as wide as they asked at the most it may have, by the field's own
-/// measure: one given less once then asked only that, and kept its words wrapped there as the room came back.
-- (NSSize)intrinsicContentSize {
-  NSSize size = super.intrinsicContentSize;
-  if (self.widest <= 0) return size;
-  if (self.preferredMaxLayoutWidth >= self.widest - 0.5) _wide = size.width;
-  return NSMakeSize(MAX(size.width, _wide), size.height);
-}
-@end
 
 /// How much of the main ink the plate under the pointer is, in light and in dark, how round, and how soon it comes and goes.
 static const double kPointed = 0.06, kPointedDark = 0.1, kPointedRound = 6, kPointedSeconds = 0.12;
