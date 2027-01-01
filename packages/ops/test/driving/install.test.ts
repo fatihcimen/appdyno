@@ -60,10 +60,13 @@ describe('install keeping data or fresh', () => {
   it('lets an older version over a newer one only for a person who compares the two', async () => {
     const { d } = device();
     const given: unknown[] = [];
-    const { install } = d.apps;
-    d.apps.install = (...a) => {
-      given.push(a[3]);
-      return install(...a);
+    const { apps } = d;
+    d.apps = {
+      ...apps,
+      install: (...a) => {
+        given.push(a[3]);
+        return apps.install(...a);
+      },
     };
     const { ctx, call } = await connect(d);
     await call('manage_app', { action: 'install', path: `${B}/a.apk` });
