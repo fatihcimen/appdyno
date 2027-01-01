@@ -65,6 +65,8 @@ private final class PerfPage: NSView {
     uncounted.isHidden = true
     // each names an app, whose name is its own in any language
     for words in [sentence, app] { MVHoldContent(words) }
+    // at the pane's width, or a wider one left an empty line under what stands on one there
+    MVWrapsAtItsWidth(app, MVInspectorMostWidth - 32)
     progress.isHidden = true
     // every measure here runs under the parent's Stop, which ends it at its next call to the device
     progress.stop(with: "Stop", name: "measureStop", target: self, action: #selector(stopMeasure))

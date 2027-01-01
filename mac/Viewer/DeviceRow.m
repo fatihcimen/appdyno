@@ -7,8 +7,8 @@
 #import "Words.h"
 
 /// A field and a menu at a line's end are one width, so that they start where each other does; a label beside one has what
-/// is left of the pane's 288 points less its card's sides and the line's gap, and takes a second line where it needs one.
-static const double kControlWide = 150, kLabelWide = 288 - 2 * 12 - kControlWide - 6, kMark = 6, kAmountWide = 40;
+/// is left of the line, in the widest Inspector too, and takes a second line only where it needs one.
+static const double kControlWide = 150, kLabelWide = MVInspectorMostWidth - 32 - 2 * 12 - kControlWide - 6, kMark = 6, kAmountWide = 40;
 
 /// Each row by the op's name for it, under the heading it opens where it opens one, and the one platform it is of where
 /// only one has it: until the device is read, a row of another platform's stands hidden.

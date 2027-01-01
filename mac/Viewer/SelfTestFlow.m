@@ -369,6 +369,7 @@ void MVCheckFlow(void) {
                @"saves": @"to the Desktop"}];
   BOOL click = !naming.hidden && [naming.stringValue isEqual:MVWord(@"No steps yet. Click the device: each click is a step here.")];
   [pane show:@{}];
+  MVCheck(@"flow: with nothing recorded its line says that it is ready to", [pane.stateShown isEqual:MVWord(@"Ready to record")], pane.stateShown);
   MVCheck(@"flow: once Record is pressed it says to click the device, and to press Record no more", waits && click && [naming.stringValue containsString:MVWord(@"Record")], [NSString stringWithFormat:@"%d %d %@", waits, click, naming.stringValue]);
   [pane chooseClick:@"copy"];
   MVCheck(@"flow: a click can copy", [pane.clickDoes isEqual:@"copy"], nil);

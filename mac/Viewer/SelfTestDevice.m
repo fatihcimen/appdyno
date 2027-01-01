@@ -154,6 +154,7 @@ void MVCheckDevice(void) {
   NSTextField *language = (NSTextField *)viewSaying(pane, MVWord(@"Language and Region"));
   double needs = [language.cell cellSizeForBounds:NSMakeRect(0, 0, NSWidth(language.frame), CGFLOAT_MAX)].height;
   MVCheck(@"device: fields and menus share one left edge, and the labels beside them stand whole", lefts.count == 1 && language && NSHeight(language.frame) + 0.5 >= needs, [NSString stringWithFormat:@"%@; Language and Region %.0f high, needs %.0f", [edges componentsJoinedByString:@", "], NSHeight(language.frame), needs]);
+  MVCheck(@"device: a label stands on one line where the Inspector has room for it beside its control", NSHeight(language.frame) < 20, [NSString stringWithFormat:@"%.0f high in a pane %.0f wide", NSHeight(language.frame), NSWidth(pane.frame)]);
   NSString *why = [pane shown:@"call"];
   MVCheck(@"device: what the device cannot do from here stands disabled, with its reason in a person's words", [why isEqual:[@"disabled: " stringByAppendingString:MVWord(@"Only an emulator takes a call from here.")]], why);
   MVCheck(@"device: and what it has none of has no row at all", [[pane shown:@"reduce_transparency"] isEqual:@"absent"] && viewSaying(pane, MVWord(@"Reduce Transparency")).hiddenOrHasHiddenAncestor, [pane shown:@"reduce_transparency"]);

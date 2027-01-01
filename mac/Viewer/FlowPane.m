@@ -175,7 +175,7 @@ static NSString *_Nullable lineIn(NSString *said) {
   return _replay.enabled && !_replay.hidden;
 }
 
-/// The line of state: a replay's place and outcome, a recording's count, or where the flow was saved.
+/// The line of state: a replay's place and outcome, a recording's count, where the flow was saved, or that none is yet.
 - (NSString *)stateOf:(NSDictionary *)m steps:(NSArray *)steps {
   NSDictionary *run = [m[@"run"] isKindOfClass:NSDictionary.class] ? m[@"run"] : nil;
   NSString *state = [run[@"state"] description];
@@ -194,7 +194,8 @@ static NSString *_Nullable lineIn(NSString *said) {
   if ([state isEqual:@"failed"]) return MVFormat(@"Replay failed at step %@", @[place]);
   if (_starting) return MVWord(@"Starting");
   if (_on) return MVRecordingSaid(steps, _since);
-  if (!_file) return @"";
+  // with nothing said here a band stood empty between the pane's head and what is under it
+  if (!_file) return MVWord(@"Ready to record");
   if (self.isTest) return steps.count == 1 ? MVWord(@"Saved: one step") : MVFormat(@"Saved: %@ steps", @[total]);
   return steps.count == 1 ? MVWord(@"1 step") : MVFormat(@"%@ steps", @[total]);
 }

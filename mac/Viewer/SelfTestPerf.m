@@ -23,6 +23,16 @@ static void checkDisplayRate(void) {
   MVCheck(@"performance: an iPhone's display rate is called no app's", [title.stringValue isEqual:@"Frame rate"], title.stringValue);
 }
 
+/// What a measure does to the app, on one line at the width the Inspector opens at, had an empty one under it.
+static void checkNoteFits(void) {
+  NSWindow *window;
+  MVPerfPane *pane = tallPane(&window);
+  [pane setFrameSize:NSMakeSize(MVInspectorOpens - 32, 1000)];
+  [window display];
+  double high = NSHeight([(NSView *)[pane valueForKey:@"_app"] frame]);
+  MVCheck(@"performance: what a measure does to the app stands on as many lines as it needs at the Inspector's width", high > 10 && high < 20, [NSString stringWithFormat:@"%.0f high", high]);
+}
+
 /// On an iPhone the card stood bare after Measure Launch, as the room under it went to the space below.
 static void checkKeptResult(void) {
   NSWindow *window;
@@ -372,6 +382,7 @@ static void checkDashboardByResults(void) {
 void MVCheckPerfApp(void);
 
 void MVCheckPerfPane(void) {
+  checkNoteFits();
   MVCheckPerfVerdicts();
   MVCheckPerfApp();
   checkSaidJoined();
