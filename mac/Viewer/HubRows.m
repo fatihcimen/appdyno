@@ -84,6 +84,13 @@ static NSString *_Nullable personWords(NSDictionary *device) {
   return client ? [NSString stringWithFormat:@"%@ · %@", yours, MVFormat(@"%@ waits", @[client])] : yours;
 }
 
+/// The client whose check could not read a device that runs, where nothing nearer stands in the way: the device's own need,
+/// a person who has it, or who else does.
+static NSString *_Nullable unreadBy(NSDictionary *device) {
+  BOOL up = [device[@"state"] isEqual:@"running"] && !device[@"need"] && !asksOf(device) && !MVDeviceTaken(device) && !heldOf(device);
+  return up && [device[@"unread"] isKindOfClass:NSString.class] ? device[@"unread"] : nil;
+}
+
 /// One that runs is green, and in the agent's colour while an agent holds it, as over the picture it drives.
 static NSColor *_Nullable stateColor(NSDictionary *device) {
   BOOL up = [device[@"state"] isEqual:@"running"], mirrored = [device[@"mirrored"] boolValue];
@@ -117,16 +124,16 @@ static NSMutableArray<NSString *> *aboutOf(NSDictionary *device, NSString *own) 
 /// Its mark: what the device itself needs of a person first, then who is on it, by the shapes and colours of the strip
 /// under the device.
 static void markRow(MVRow *row, NSDictionary *device) {
-  BOOL needs = device[@"need"] != nil, asks = asksOf(device) != nil, taken = MVDeviceTaken(device), held = agentHolds(device);
-  row.dot = needs || asks ? MVMarkAmber() : taken ? MVAccent()
-                                                  : stateColor(device);
-  row.dotShape = needs ? @"exclamationmark.triangle.fill" : asks                          ? MVToneSymbol(MVToneYou)
-                                                        : taken                           ? MVToneSymbol(MVToneYours)
-                                                        : held                            ? @"sparkles"
-                                                        : [device[@"recorded"] boolValue] ? @"record.circle"
-                                                        : [device[@"mirrored"] boolValue] ? @"macwindow"
-                                                                                          : @"play.circle.fill";
-  row.shaped = needs || asks || taken || held;
+  BOOL needs = device[@"need"] != nil, asks = asksOf(device) != nil, taken = MVDeviceTaken(device), held = agentHolds(device), unread = unreadBy(device) != nil;
+  row.dot = needs || asks || unread ? MVMarkAmber() : taken ? MVAccent()
+                                                            : stateColor(device);
+  row.dotShape = needs || unread ? @"exclamationmark.triangle.fill" : asks                          ? MVToneSymbol(MVToneYou)
+                                                                  : taken                           ? MVToneSymbol(MVToneYours)
+                                                                  : held                            ? @"sparkles"
+                                                                  : [device[@"recorded"] boolValue] ? @"record.circle"
+                                                                  : [device[@"mirrored"] boolValue] ? @"macwindow"
+                                                                                                    : @"play.circle.fill";
+  row.shaped = needs || asks || taken || held || unread;
 }
 
 MVRow *MVDeviceRow(NSDictionary *device) {
@@ -166,6 +173,14 @@ MVRow *MVListedRow(NSDictionary *device) {
   if ([reason isKindOfClass:NSString.class]) [whole addObject:MVSentence(reason)];
   if (held) [whole addObject:heldWords(device, YES)];
   row.help = [whole componentsJoinedByString:@"\n"];
+  NSString *unread = unreadBy(device);
+  if (unread) {
+    [whole addObject:MVFormat(@"%@ could not read its screen. Test it again in AI Clients.", @[unread])];
+    row.help = [whole componentsJoinedByString:@"\n"];
+    row.says = row.detail;
+    row.detail = MVFormat(@"%@ could not read it", @[unread]);
+    return row;
+  }
   // one line has no room for how it stands and who holds it: held, it runs, which its mark says, to VoiceOver too
   if (!person && (!held || !row.dot)) return row;
   row.says = row.detail;

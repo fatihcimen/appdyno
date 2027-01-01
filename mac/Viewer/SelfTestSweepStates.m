@@ -2,7 +2,10 @@
 // words the parent sends (core's mirror/need.ts), a person asked for, an approval, an agent driving, a recording, a
 // measure, a note, a toast, a turned picture, and a window an agent opened that waits for a click. Each is looked at as
 // the sweep looks at a surface: its words whole, its controls named, and its picture where pictures are asked for.
+#import "HubParts.h"
+#import "List.h"
 #import "SelfTest.h"
+#import "SelfTestSweepRules.h"
 #import "Toast.h"
 #import "WindowParts.h"
 #import "Words.h"
@@ -172,4 +175,26 @@ void MVSweepStates(NSAppearanceName appearance, NSSize size) {
   MVSweepLook(agents.nsWindow, @"state: an agent's window before a click");
   [agents.nsWindow orderOut:nil];
   MVTapEmits(nil);
+}
+
+// who holds each is the window's own words, in a row whose other words are the device's, and judged whole as they are
+void MVSweepHeld(MVHub *hub, NSArray<NSDictionary *> *devices) {
+  NSMutableDictionary *sim = [devices[0] mutableCopy], *unread = [devices[1] mutableCopy], *phone = [devices[3] mutableCopy];
+  sim[@"held"] = @{@"by": @"appdyno mcp"};
+  unread[@"state"] = @"running";
+  unread[@"unread"] = @"Acme Agent";
+  phone[@"held"] = @{@"by": @"appdyno mcp",
+                     @"as": @"android",
+                     @"selected": @YES};
+  [hub show:@{@"devices": @[sim, unread, devices[2], phone],
+              @"kinds": @[@{@"kind": @"simulator"}, @{@"kind": @"emulator"}]}];
+  MVPump(0.05);
+  NSSet *told = [NSSet setWithObjects:sim[@"id"], unread[@"id"], phone[@"id"], nil];
+  MVList *list = [hub valueForKey:@"_list"];
+  NSTableView *table = [list valueForKey:@"_table"];
+  for (NSInteger at = 0; at < table.numberOfRows; at++) {
+    MVRowCell *cell = [table viewAtColumn:0 row:at makeIfNecessary:YES];
+    NSView *beneath = [cell isKindOfClass:MVRowCell.class] ? cell.subtitle : nil;
+    if ([told containsObject:list.rows[(NSUInteger)at].key ?: @""] && [beneath respondsToSelector:NSSelectorFromString(@"content")]) [beneath setValue:@NO forKey:@"content"];
+  }
 }

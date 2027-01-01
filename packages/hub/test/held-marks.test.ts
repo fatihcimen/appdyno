@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { handedBack, heldMarks, marksOf } from '../src/hub-marks.js';
+import { handedBack, heldMarks, marksOf, noteRead } from '../src/hub-marks.js';
 
 /** Who holds each device, as its claim says: two by one agent's server, one by a test run, one by the hub itself. */
 const CLAIMS: Record<
@@ -46,6 +46,20 @@ describe("the hub's marks", () => {
       D: {},
       E: { asks: { reason: 'Face ID' } },
     });
+  });
+
+  it('say which client could not read the device, until that client reads it or has it', () => {
+    const marks = () => marksOf(['F', 'A']);
+    noteRead('F', 'Acme Agent', false);
+    noteRead('A', 'Acme Agent', false);
+    // one that has the device reads it
+    expect(marks().get('F')).toEqual({ unread: 'Acme Agent' });
+    expect(marks().get('A')).not.toHaveProperty('unread');
+    // another client's read says nothing of the one that could not
+    noteRead('F', 'Other Agent', true);
+    expect(marks().get('F')).toEqual({ unread: 'Acme Agent' });
+    noteRead('F', 'Acme Agent', true);
+    expect(marks().get('F')).toEqual({});
   });
 
   it('say to whom the hub gave a device back by itself, by the name its row has', () => {

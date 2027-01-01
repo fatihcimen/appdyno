@@ -30,6 +30,8 @@ NSString *MVSweepLookNamed(NSAppearanceName appearance);
 void MVSweepNumbers(MVWindow *window);
 /// SelfTestLighter.m's: a light device's features, open in the sheet that makes one, and in the sheet of one that exists.
 void MVSweepLighter(MVHub *hub, NSWindow *window);
+/// Devices an agent holds, as the hub stands while one drives them, beside one that a client could not read.
+void MVSweepHeld(MVHub *hub, NSArray<NSDictionary *> *devices);
 /// Help as it stands with two of its topics open: each is closed until it is pressed.
 void MVSweepTopics(MVHub *hub, NSWindow *window);
 

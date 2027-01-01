@@ -228,6 +228,21 @@ function screenWords(
   };
 }
 
+/** What a tool refuses a read by that the device's own row says already. */
+const DEVICES_OWN = /^(DEVICE_LOCKED|DEVICE_CLAIMED|DEVICE_GONE|SCREEN_OFF): /;
+
+/** Whether the client read it; nothing where what kept it is the device's own, or another's who has it. */
+function readBy(screen: ScreenProbe) {
+  if (screen.state === 'read') return true;
+  const isClients =
+    screen.state === 'none'
+      ? screen.kept?.by === 'notAllowed'
+      : screen.state === 'slow'
+        ? screen.device !== ''
+        : screen.state === 'refused' && !!screen.device && !DEVICES_OWN.test(screen.tail);
+  return isClients ? false : undefined;
+}
+
 const callStep = (row: ClientRow | undefined) =>
   row?.last
     ? step('call', 'ok', 'called', ago(row.last, Date.now()))
@@ -263,6 +278,8 @@ export async function tryEntry(
     rows: ReturnType<typeof clientRows>;
     read?: string | undefined;
     near?: string | undefined;
+    /** What came of the device a person asked to have read, where that is the client's own doing. */
+    onRead?: ((serial: string, isRead: boolean) => void) | undefined;
   },
   tell: (now: Tried) => void,
 ): Promise<Tried> {
@@ -312,6 +329,8 @@ export async function tryEntry(
     path: env.PATH,
   });
   if (!probe.ok) return failed(server);
+  const came = probe.screen && readBy(probe.screen);
+  if (o.read !== undefined && came !== undefined) o.onRead?.(o.read, came);
   const screen = probe.screen && screenWords(probe.screen, o.read);
   return {
     ...(screen?.failed ?? server),

@@ -48,10 +48,31 @@ async function tried(devices: object[] | undefined, read?: string) {
   const where = { home, env: { PATH: process.env.PATH } };
   const [line] = await checkClients({ ...where, ...(read && { serial: read }) });
   const rows = clientRows(where);
-  const hub = await tryEntry(client, entry, { ...where, rows, read }, () => undefined);
+  const came: [string, boolean][] = [];
+  const onRead = (serial: string, ok: boolean) => came.push([serial, ok]);
+  const hub = await tryEntry(client, entry, { ...where, rows, read, onRead }, () => undefined);
   const step = (what: string) => hub.steps.find((s) => s.what === what);
-  return { line: must(line, 'its line'), hub, server: step('server'), screen: step('screen') };
+  return {
+    line: must(line, 'its line'),
+    hub,
+    server: step('server'),
+    screen: step('screen'),
+    came,
+  };
 }
+
+/** What the device's row says of it: a device gone, locked or another's says that itself, and is no fault of the client's. */
+describe('the device a client was asked to read', () => {
+  it.each([
+    ['read', [device()], [['S', true]]],
+    ['not in its entry', [device({ allowed: false })], [['S', false]]],
+    ['gone', [], []],
+    ['in use', [device(HELD)], []],
+    ['locked', [device(need('locked'))], []],
+  ] as const)('is told of as it came out: %s', async (_, devices, told) => {
+    expect((await tried([...devices], 'S')).came).toEqual(told);
+  });
+});
 
 describe('a client tried for a screen, by the command line and by the hub', () => {
   it.each([

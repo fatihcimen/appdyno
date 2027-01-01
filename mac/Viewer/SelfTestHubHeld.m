@@ -48,6 +48,26 @@ static void checkHeld(void) {
   MVTapEmits(nil);
 }
 
+/// A client whose check could not read a device that runs: its row says so, with the mark of what wants a look, until the
+/// device itself has something nearer to say.
+static void checkUnread(void) {
+  NSMutableDictionary *device = [MVHubDevice(@"iPhone 17 (iOS 27.2)", @"simulator", @"running") mutableCopy];
+  device[@"unread"] = @"Acme Agent";
+  MVRow *row = MVListedRow(device);
+  MVCheck(@"held: a device a client's check could not read says so on its row, and what to do under the pointer", [row.detail isEqual:@"Acme Agent could not read it"] && [row.dotShape isEqual:@"exclamationmark.triangle.fill"] && row.shaped && [row.says hasPrefix:@"Running"] && [row.help hasSuffix:@"Test it again in AI Clients."], [NSString stringWithFormat:@"%@ [%@] %@ / %@", row.detail, row.dotShape, row.says, row.help]);
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  [@{@"held": @{@"by": @"appdyno mcp", @"client": @"Other Agent"},
+     @"need": @"locked",
+     @"state": @"stopped",
+     @"taken": @YES} enumerateKeysAndObjectsUsingBlock:^(NSString *key, id value, BOOL *stop) {
+    NSMutableDictionary *nearer = [device mutableCopy];
+    nearer[key] = value;
+    NSString *said = MVListedRow(nearer).detail;
+    if ([said containsString:@"could not read"]) [wrong addObject:[NSString stringWithFormat:@"%@: %@", key, said]];
+  }];
+  MVCheck(@"held: and not where it is in use, needs a person, is a person's or is shut down", !wrong.count, [wrong componentsJoinedByString:@" | "]);
+}
+
 /// Who holds a device is its row's one line, whole at the window's first size in each language, an agent's server said as an
 /// agent. That it runs is its mark's to say, and VoiceOver hears both where they are carried: the line's own text field
 /// and the mark, with the system the line has no room for.
@@ -177,5 +197,6 @@ static void checkStates(void) {
 void MVCheckHubHeld(void) {
   checkHeld();
   checkStates();
+  checkUnread();
   checkHeldWhole();
 }

@@ -12,6 +12,8 @@ export type Marks = {
   asks?: { reason: string; client?: string };
   /** A person has the device: what an agent sends it waits. */
   taken?: true;
+  /** The client whose check could not read the device, and has not since. */
+  unread?: string;
 };
 
 /** Who holds each of these devices beside the hub, as its row says it. */
@@ -34,12 +36,24 @@ export function heldMarks(serials: string[]): Map<string, Held> {
   );
 }
 
+/** The client whose last check could not read a device, by the device's serial. */
+const unread = new Map<string, string>();
+
+/** What came of a client's check that a person asked to read this device. */
+export function noteRead(serial: string, client: string, isRead: boolean) {
+  if (!isRead) unread.set(serial, client);
+  else if (unread.get(serial) === client) unread.delete(serial);
+}
+
 /** What each of these devices' rows says beside what the device is, by its serial. */
 export function marksOf(serials: string[]): Map<string, Marks> {
   const held = heldMarks(serials);
   return new Map(
     serials.map((serial) => {
       const h = held.get(serial);
+      // one that has the device reads it
+      if (h?.client) noteRead(serial, h.client, true);
+      const not = unread.get(serial);
       const request = handoffRequest(serial);
       return [
         serial,
@@ -52,6 +66,7 @@ export function marksOf(serials: string[]): Map<string, Marks> {
             },
           }),
           ...(takenOver(serial) && { taken: true as const }),
+          ...(not !== undefined && { unread: not }),
         },
       ];
     }),

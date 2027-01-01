@@ -102,6 +102,8 @@ const MVWordRow MVWordTableClients[] = {
     {"The screen was not read: its entry leaves out the tools that read one.", "Ekran okunmadı: istemcinin kaydı, ekran okuyan araçları dışarıda bırakıyor."},
     {"Add the core tools to its entry, then test again.", "Kaydına temel araçları (core) ekleyin, sonra yeniden test edin."},
     {"No screen read: a call would take the server from your client.", "Ekran okunmadı: bir çağrı, sunucuyu istemcinizden alırdı."},
+    {"%@ could not read it", "%@ ekranını okuyamadı"},
+    {"%@ could not read its screen. Test it again in AI Clients.", "%@ ekranını okuyamadı. Yapay Zekâ İstemcileri'nde yeniden deneyin."},
     {"It could not read the screen of %@.", "Ekranı okuyamadı: %@."},
     {"It could not list the devices.", "Cihazları listeleyemedi."},
     {"It did not read the screen of %@ in 60 s.", "Ekranı 60 saniyede okuyamadı: %@."},

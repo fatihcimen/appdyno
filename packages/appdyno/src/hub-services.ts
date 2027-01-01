@@ -14,7 +14,7 @@ import { BROWSER_CLIENTS, clientRows, CLIENTS, type Stdio } from '@appdyno/cli';
 import { Adb, ownSwitches, PLATFORM_TOOLS } from '@appdyno/driver-android';
 import { keptTeam, xcodeTeams, type XcodeTeam } from '@appdyno/driver-apple';
 import type { Policy } from '@appdyno/ops';
-import { pathOn, resultsOf, runPageOf, type HubServices } from '@appdyno/hub';
+import { noteRead, pathOn, resultsOf, runPageOf, type HubServices } from '@appdyno/hub';
 import {
   changeOf,
   clientNamed,
@@ -256,8 +256,11 @@ export function hubServices(o: ServicesOptions): HubServices {
       if (client) {
         // `read`: the device a person asked to have read; `near`: the one last chosen
         const which = { read: serialOf(m.read), near: serialOf(m.near) };
+        const onRead = (serial: string, isRead: boolean) => {
+          noteRead(serial, client.name, isRead);
+        };
         const had = planned(where, m.client, {})?.had;
-        tell(await tryEntry(client, had, { ...o, rows, ...which }, tell));
+        tell(await tryEntry(client, had, { ...o, rows, ...which, onRead }, tell));
       } else if (BROWSER_CLIENTS.some((c) => c.name === name))
         tell(await tryBrowser(name, rows, { address: http.address, token: httpToken }));
     },
