@@ -84,6 +84,10 @@ static NSDictionary<NSString *, NSString *> *plannedKeys(void) {
            @"⌘F": @"Find",
            @"⌘S": @"Save Screenshot",
            @"⌘R": @"Refresh Pane",
+           @"⌃⌘1": @"Network",
+           @"⌃⌘2": @"Tests",
+           @"⌃⌘3": @"AI Clients",
+           @"⌃⌘4": @"Help",
            @"⌘1": @"A",
            @"⌘2": @"B",
            @"⌘8": @"H"};

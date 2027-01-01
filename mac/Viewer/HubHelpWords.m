@@ -79,6 +79,7 @@ NSString *_Nullable MVHelpAsked(NSInteger pane, MVFilled *f) {
 NSArray<NSArray<NSString *> *> *MVHelpKeys(void) {
   return @[
     @[MVWord(@"⌘1 to ⌘8"), MVWord(@"Chooses one of the first eight devices in the sidebar, from any of the app's windows.")],
+    @[MVWord(@"⌃⌘1 to ⌃⌘4"), MVWord(@"Goes to Network, Tests, AI Clients or Help.")],
     @[@"⌥⌘F", MVWord(@"Edit › Search Devices. Return chooses the first one found.")],
     @[@"⌘O", MVWord(@"File › Open…: a run's report or a HAR file, and with a device open a flow too.")],
     @[@"⇧⌘N", MVWord(@"Opens the device in a window of its own.")],

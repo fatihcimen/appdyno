@@ -258,7 +258,9 @@ static NSMenu *withInspector(NSMenu *view, BOOL hub) {
   [view insertItem:item atIndex:[view indexOfItemWithRepresentedObject:@"inspector"] + 1];
   [view addItem:NSMenuItem.separatorItem];
   if (hub) {
-    for (NSString *place in @[@"Network", @"Tests", @"AI Clients"]) add(view, place, NSSelectorFromString(@"openPlace:"), @"", 0).representedObject = place;
+    // in the sidebar's order, by Control, Command and a number: a device is by ⌘ and one, a tab of the Inspector by ⌥⌘
+    NSUInteger number = 0;
+    for (NSString *place in @[@"Network", @"Tests", @"AI Clients", @"Help"]) add(view, place, NSSelectorFromString(@"openPlace:"), @(++number).stringValue, kCmd | kCtl).representedObject = place;
     [view addItem:NSMenuItem.separatorItem];
   }
   add(view, @"Hide Toolbar", @selector(toggleBar:), @"t", kCmd | kOpt);

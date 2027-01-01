@@ -96,6 +96,8 @@ const MVWordRow MVWordTableHelp[] = {
     // its keys
     {"Keyboard shortcuts", "Klavye kısayolları"},
     {"⌘1 to ⌘8", "⌘1 ile ⌘8"},
+    {"⌃⌘1 to ⌃⌘4", "⌃⌘1 ile ⌃⌘4"},
+    {"Goes to Network, Tests, AI Clients or Help.", "Ağ, Testler, Yapay Zekâ İstemcileri ya da Yardım'a gider."},
     {"Chooses one of the first eight devices in the sidebar, from any of the app's windows.", "Kenar çubuğundaki ilk sekiz cihazdan birini, uygulamanın herhangi bir penceresinden seçer."},
     {"Edit › Search Devices. Return chooses the first one found.", "Düzen › Cihazlarda Ara. Return bulunan ilkini seçer."},
     {"File › Open…: a run's report or a HAR file, and with a device open a flow too.", "Dosya › Aç…: bir çalıştırmanın raporu ya da bir HAR dosyası; bir cihaz açıkken bir flow da."},
