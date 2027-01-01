@@ -385,13 +385,14 @@ static NSString *const kFoldsKept = @"foldedKinds";
 
 - (void)windowDidResize:(NSNotification *)notification {
   double wide = _window.frame.size.width;
-  // a place keeps the Inspector shut, whatever the width says
-  // a wider Inspector gives way sooner by what it took
+  // a place keeps the Inspector shut, whatever the width says. A wider one gives way sooner by what it took, and one
+  // opened where the sidebar has given way needs no room for that: closed as the window grew for it, it never opened
   MVInspectorSlot *slot = ((MVRoomView *)_room).slot;
-  if (!_placeShown) [slot fitWindow:wide least:kBesideInspector + slot.width];
+  BOOL alone = _sidebarGaveWay && !slot.item.collapsed;
+  if (!_placeShown) [slot fitWindow:wide least:(alone ? kContentLeast : kBesideInspector) + slot.width];
   // the sidebar gives way once as the window becomes narrow: one a person brings back from the bar stays. Its switch
   // comes in the same pass: a pass later, the bar had put Capture into its overflow menu and left it there
-  if (wide < kSidebarFrom) {
+  if (wide < self.sidebarFrom) {
     if (!_sidebarGaveWay) MVGiveWay(_sidebarItem, YES, &_sidebarGaveWay);
     [self standSidebarSwitch];
   } else if (_sidebarGaveWay || self.barsToSwitch.count) MVInPasses(@[^{
@@ -399,9 +400,16 @@ static NSString *const kFoldsKept = @"foldedKinds";
   }]);
 }
 
+/// Under it the sidebar gives way. One that did comes back beside an open Inspector only where all three have room: from
+/// 860 it widened a window that had just made room for the Inspector once more, to 1,280.
+- (double)sidebarFrom {
+  MVInspectorSlot *slot = ((MVRoomView *)_room).slot;
+  return _sidebarGaveWay && !slot.item.collapsed ? kBesideInspector + slot.width : kSidebarFrom;
+}
+
 /// A pass after the window grew wide enough for it: laid out in the one that grows, the column held it past a frame.
 - (void)sidebarComesBack {
-  if (_window.frame.size.width < kSidebarFrom) return;
+  if (_window.frame.size.width < self.sidebarFrom) return;
   MVGiveWay(_sidebarItem, NO, &_sidebarGaveWay);
   [self standSidebarSwitch];
 }
@@ -409,7 +417,7 @@ static NSString *const kFoldsKept = @"foldedKinds";
 /// The bars whose switch for the sidebar does not stand as the window's width has it, each once: with no device the
 /// window's own is the room's bare one.
 - (NSSet<NSToolbar *> *)barsToSwitch {
-  BOOL narrow = _window.frame.size.width < kSidebarFrom;
+  BOOL narrow = _window.frame.size.width < self.sidebarFrom;
   NSToolbar *bare = ((MVRoomView *)_room).bare;
   // the window is sized as it is made, before its bar is
   if (!bare) return [NSSet set];

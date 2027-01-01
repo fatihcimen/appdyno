@@ -339,8 +339,9 @@ void MVGiveWay(NSSplitViewItem *item, BOOL narrow, BOOL *gaveWay);
 @property(nonatomic, copy, nullable) NSMenu *_Nullable (^besideMenu)(void);
 /// The window of the stage that has the bar: what the menu bar's items of a device go to.
 @property(nonatomic, weak, nullable) id holder;
-/// What takes the room in place of a device.
+/// What takes the room in place of a device. It stands alone: `opensAfter`, the Inspector is open again once it goes.
 @property(nonatomic, nullable) NSView *place;
+@property(nonatomic) BOOL opensAfter;
 /// What lies over a device: a moment's hint, or what failed until it is closed.
 @property(nonatomic, nullable) NSView *note;
 /// A goal's steps, at the side of what stands in it.

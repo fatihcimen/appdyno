@@ -176,7 +176,6 @@ NSString *MVProblemWords(NSDictionary *problem);
   NSMutableArray<MVPlace *> *_places;
   NSView *_placeShown;
   NSString *_placeKey;
-  BOOL _inspectorWasOpen;
   NSDictionary *_lastDevice;
   MVClientsPane *_clients;
   MVHelpPane *_help;

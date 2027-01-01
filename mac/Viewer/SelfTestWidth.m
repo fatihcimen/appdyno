@@ -244,6 +244,40 @@ static void checkHub(NSUserDefaults *store) {
   [window orderOut:nil];
 }
 
+/// A device that first stands behind a page, as a comparison of two builds brings its own up, has its Inspector as a
+/// person left it, and a page stands alone: it opens as the device takes the room, and one left closed stays so.
+static void checkPaged(NSUserDefaults *store) {
+  NSMutableArray<NSString *> *found = [NSMutableArray array];
+  for (NSNumber *left in @[@YES, @NO]) {
+    [store setObject:left forKey:@"inspector.hub.paged.open"];
+    [store setObject:MVPaneTitle(MVPaneLogs) forKey:@"inspector.hub.paged.pane"];
+    MVHub *hub = MVOpenHub(NO);
+    NSDictionary *device = @{@"id": @"paged", @"serial": @"paged", @"kind": @"simulator", @"platform": @"ios", @"state": @"running", @"name": @"iPhone 17"};
+    [hub show:@{@"devices": @[device]}];
+    MVPump(0.1);
+    // as the page finds it where the last device had it the other way
+    NSSplitViewItem *item = ((MVRoomView *)hub.room).slot.item;
+    item.collapsed = left.boolValue;
+    [hub goTo:@"Tests"];
+    [hub placeChose:device];
+    MVWindow *room = [[MVWindow alloc] initInRoom:hub.room];
+    [slotOf(room) setValue:store forKey:@"store"];
+    [room configure:@{@"title": @"paged",
+                      @"stage": @"paged",
+                      @"look": @{@"controls": @[@"home"]}}];
+    [room useToolbar];
+    MVPump(0.2);
+    BOOL alone = hub.placeShown && item.collapsed;
+    [hub showDevice:device];
+    MVPump(0.3);
+    BOOL back = !hub.placeShown && item.collapsed != left.boolValue && room.inspector.chosen == MVPaneLogs;
+    [found addObject:[NSString stringWithFormat:@"alone %d, back %d", alone, back]];
+    [room leave];
+    [hub.room.window orderOut:nil];
+  }
+  MVCheck(@"inspector: a device that first stands behind a page leaves the page alone, and has its Inspector as it was left once it takes the room", [found isEqual:(@[@"alone 1, back 1", @"alone 1, back 1"])], [found componentsJoinedByString:@"; "]);
+}
+
 /// A window of its own on a device, its Inspector keeping what a person chose where `store` does.
 static MVWindow *keeping(NSString *name, NSUserDefaults *_Nullable store) {
   MVWindow *window = [MVWindow new];
@@ -377,6 +411,7 @@ void MVCheckInspectorWidth(void) {
   checkHiddenHold(store);
   checkLetGo(store);
   checkHub(store);
+  checkPaged(store);
   checkKept(store);
   checkNarrowData(store);
   [store removePersistentDomainForName:MVTestDomain(@"inspector")];

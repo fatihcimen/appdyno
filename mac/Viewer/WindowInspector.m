@@ -233,14 +233,18 @@ static NSSplitView *_Nullable splitOf(NSView *view) {
   if (!_keptBack) [self takeBackKept];
 }
 
-/// As its window first holds it: the pane and the opening a person left for this device, where they left any.
+/// As its window first holds it: the pane and the opening a person left for this device, where they left any. Behind a
+/// page, as a comparison of two builds brings its device up, it opens once the page goes.
 - (void)takeBackKept {
   // both read before either is put back: a pane shown is kept as it is shown, and would say the Inspector stood as it does
   NSString *pane = [_slot keptOf:@"pane"];
   NSNumber *open = [_slot keptOf:@"open"];
   NSInteger at = [pane isKindOfClass:NSString.class] ? [_inspector paneNamed:pane] : -1;
   if (at >= 0) [_inspector showPane:at];
-  if ([open isKindOfClass:NSNumber.class] && open.boolValue != self.inspecting) _slot.item.collapsed = !open.boolValue;
+  if ([open isKindOfClass:NSNumber.class]) {
+    if (_room.place) _room.opensAfter = open.boolValue;
+    else if (open.boolValue != self.inspecting) _slot.item.collapsed = !open.boolValue;
+  }
   _keptBack = YES;
 }
 

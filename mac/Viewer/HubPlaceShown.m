@@ -24,7 +24,7 @@ static const double kPlaceSeconds = 0.18;
   NSSplitViewItem *inspector = ((MVRoomView *)_room).slot.item;
   // Help is asked for over the pane a person has open, and leads with it: another page is none of the Inspector's
   NSInteger open = !_placeShown && self.holder && !inspector.collapsed ? self.holder.inspector.chosen : -1;
-  if (!_placeShown) _inspectorWasOpen = !inspector.collapsed;
+  if (!_placeShown) ((MVRoomView *)_room).opensAfter = !inspector.collapsed;
   // a page no row names, as the welcome
   NSUInteger listed = [_places indexOfObject:place];
   // Tests, Help and Network act on the device chosen: it stays, its picture and its pair behind the page, and behind the welcome.
@@ -87,7 +87,7 @@ static const double kPlaceSeconds = 0.18;
   _room.needsLayout = YES;
   ((MVRoomView *)_room).backdrop.ground = MVGroundStage;
   [_bare hideInspectorSwitch:NO];
-  if (device && _inspectorWasOpen) ((MVRoomView *)_room).slot.item.collapsed = NO;
+  if (device && room.opensAfter) room.slot.item.collapsed = NO;
   // the device a page kept, back under its own bar
   if (device && [(device[@"serial"] ?: device[@"id"]) isEqual:_chosen]) [(MVWindow *)room.holder useToolbar];
 }

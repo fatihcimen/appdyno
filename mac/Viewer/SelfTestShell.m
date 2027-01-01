@@ -212,6 +212,16 @@ static void checkPlaces(void) {
   [window setContentSize:NSMakeSize(800, 700)];
   MVPump(0.2);
   MVCheck(@"hub: under 860 wide the sidebar gives way too", hub.sidebarClosed, nil);
+  // the two need 900 points, past the 860 the sidebar comes back from: it came, and the Inspector closed for it
+  [window setContentSize:NSMakeSize(520, 700)];
+  MVPump(0.2);
+  inspector.collapsed = NO;
+  MVPump(0.3);
+  double beside = NSWidth(window.contentView.frame);
+  BOOL waits = !inspector.collapsed && hub.sidebarClosed && [[window.toolbar.items valueForKey:@"itemIdentifier"] containsObject:NSToolbarToggleSidebarItemIdentifier];
+  [window setContentSize:NSMakeSize(1180, 700)];
+  MVPump(0.3);
+  MVCheck(@"hub: an Inspector opened in a narrow window widens it by no more than itself, and the sidebar comes back where all three have room", beside >= 860 && beside < 940 && waits && !hub.sidebarClosed && !inspector.collapsed, [NSString stringWithFormat:@"%.0f wide, the sidebar waits %d, then back %d beside the Inspector %d", beside, waits, !hub.sidebarClosed, !inspector.collapsed]);
   [window setContentSize:NSMakeSize(1240, 820)];
   MVPump(0.2);
   MVCheck(@"hub: wide again, both come back", !inspector.collapsed && !hub.sidebarClosed, nil);
@@ -306,11 +316,11 @@ static void checkStateMoves(void) {
   MVCheck(@"motion: a step seen undone is seen to pass, and that one only", passedUnder(stepper) == 1, nil);
   // what a mark draws is heard too, and its step's title is heard as it is
   MVTestTurkish(YES);
-  [stepper showItems:@[@{@"title": @"One", @"state": @"done"}, @{@"title": @"Two", @"state": @"now"}, @{@"title": @"Three", @"state": @"later"}]];
+  [stepper showItems:@[@{@"title": @"One", @"state": @"done"}, @{@"title": @"Two", @"state": @"now"}, @{@"title": @"Three", @"state": @"later"}, @{@"title": @"Four", @"state": @"failed"}]];
   NSMutableArray *heard = [NSMutableArray array];
   for (NSView *row in stepper.arrangedSubviews) heardUnder(row, heard);
   MVTestTurkish(NO);
-  MVCheck(@"steps: each says whether it is done, now or to come, to a person who hears the window", [heard isEqual:@[@"Bitti", @"One", @"Şimdiki adım", @"Two", @"Henüz değil", @"Three"]], [heard componentsJoinedByString:@"|"]);
+  MVCheck(@"steps: each says whether it is done, now, to come or failed, to a person who hears the window", [heard isEqual:@[@"Bitti", @"One", @"Şimdiki adım", @"Two", @"Henüz değil", @"Three", @"Başarısız", @"Four"]], [heard componentsJoinedByString:@"|"]);
 }
 
 static void checkMotion(void) {
