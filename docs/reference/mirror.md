@@ -98,6 +98,7 @@ What you type goes to the device alone: no log, session record or list of calls 
 | Reconnect                                                           | ⇧⌘R             | asks for a new stream                                              |
 | Show Inspector, Show Performance                                    | ⌥⌘I, ⌥⌘P        |                                                                    |
 | Performance, Network, Logs, Data, Screen, Device, Flow              | ⌥⌘1 to ⌥⌘7      | the Inspector's tabs                                               |
+| Network, Tests, AI Clients, Help in the sidebar                     | ⌃⌘1 to ⌃⌘4      | the hub                                                            |
 | Refresh Pane                                                        | ⌘R              | reads the pane shown again                                         |
 | Find                                                                | ⌘F              | the pane's search, or the sidebar's where the pane has none        |
 | Hide Toolbar, Enter Full Screen                                     | ⌥⌘T, ⌃⌘F        |                                                                    |

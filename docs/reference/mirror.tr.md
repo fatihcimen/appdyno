@@ -98,6 +98,7 @@ Yazdığınız yalnızca cihaza gider: hiçbir log, oturum kaydı ya da çağrı
 | Yeniden Bağlan                                                                 | ⇧⌘R             | yeni bir yayın ister                                                         |
 | Denetçiyi Göster, Performansı Göster                                           | ⌥⌘I, ⌥⌘P        |                                                                              |
 | Performans, Ağ, Loglar, Veri, Ekran, Cihaz, Flow                               | ⌥⌘1 ile ⌥⌘7     | Denetçi'nin sekmeleri                                                        |
+| kenar çubuğundaki Ağ, Testler, Yapay Zekâ İstemcileri, Yardım                  | ⌃⌘1 ile ⌃⌘4     | hub                                                                          |
 | Paneli Yenile                                                                  | ⌘R              | açık paneli yeniden okur                                                     |
 | Bul                                                                            | ⌘F              | panelin araması; panelde arama yoksa kenar çubuğununki                       |
 | Araç Çubuğunu Gizle, Tam Ekrana Geç                                            | ⌥⌘T, ⌃⌘F        |                                                                              |
