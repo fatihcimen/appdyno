@@ -318,14 +318,37 @@ static void checkSpan(void) {
                                                                            @"app": second.intValue < 2 ? @"dev.shop" : @"home"}}];
   MVCheck(@"timeline: an app's figures are a line of their own", line.readingLines == 2, [NSString stringWithFormat:@"%lu", (unsigned long)line.readingLines]);
   // the home screen's memory is many times an app's, which stood flat at the foot of the lane under it
-  [stage handle:@"results" message:@{@"results": @[],
-                                     @"notYours": @"home"}];
+  [stage handle:@"results"
+        message:@{@"results": @[],
+                  @"notYours": @"home"}];
   MVCheck(@"timeline: and the home screen's are not drawn over an app's", line.readingLines == 1, [NSString stringWithFormat:@"%lu", (unsigned long)line.readingLines]);
   [((MVWindow *)[stage valueForKey:@"_window"]).nsWindow orderOut:nil];
 }
 
+/// Left open, its lanes stand open in the next window too: what they show is asked for as the first picture comes.
+static void checkLeftOpen(void) {
+  [MVDefaults() setBool:YES forKey:@"timeline.open"];
+  NSMutableArray<NSString *> *levels = [NSMutableArray array];
+  MVTapEmits(^(NSDictionary *message) {
+    if ([message[@"op"] isEqual:@"paneWatch"] && [message[@"pane"] isEqual:@"timeline"]) [levels addObject:[message[@"on"] boolValue] ? message[@"level"] : @"off"];
+  });
+  MVWindow *window = windowOn([[MVStage alloc] initNamed:@"timeline" room:nil windowless:NO]);
+  // on the screen for a while before its device's first picture, as a real one is
+  MVPumpUntil(2, ^BOOL {
+    return levels.count > 0;
+  });
+  MVPump(0.2);
+  [window setPicture:CGSizeMake(1320, 2868)];
+  MVPump(0.1);
+  MVCheck(@"timeline: left open, a new window reads the log's warnings for its lanes", window.timeline.open && [levels.lastObject isEqual:@"lanes"], [levels componentsJoinedByString:@", "]);
+  MVTapEmits(nil);
+  [MVDefaults() removeObjectForKey:@"timeline.open"];
+  [window.nsWindow orderOut:nil];
+}
+
 void MVCheckTimeline(void) {
   checkSpan();
+  checkLeftOpen();
   checkFollowed();
   for (NSNumber *turkish in @[@NO, @YES]) {
     MVTestTurkish(turkish.boolValue);

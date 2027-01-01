@@ -60,9 +60,12 @@ static const double kMovesSeconds = 0.25;
 
 - (void)layOutTimeline {
   // with no picture yet there is no screen to go back to
-  self.timeline.hidden = _picture.width <= 0;
+  BOOL hidden = _picture.width <= 0, came = self.timeline.hidden != hidden;
+  _timeline.hidden = hidden;
   [_timeline sit];
   _timeline.past = _past && !_past.hidden && _past.offers;
+  // lanes left open have what they show read from the first picture on
+  if (came) [self watchReadings];
 }
 
 /// The screen as it stood then, or the device again. A moment from before the first one kept has none: the device stays.
