@@ -59,6 +59,10 @@ private final class PathLine: MVBarButton, MVShowsWords {
     get { acts.onOnly }
     set { acts.onOnly = newValue }
   }
+  var onField: ((String, [String: String]) -> Void)? {
+    get { acts.onField }
+    set { acts.onField = newValue }
+  }
   var onAnswer: ((String) -> Void)? {
     get { acts.onAnswer }
     set { acts.onAnswer = newValue }

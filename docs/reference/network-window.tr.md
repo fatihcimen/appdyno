@@ -35,6 +35,8 @@ Yakalama yokken telefonun bu Mac üzerinden ağı olmaz. Kenar çubuğu, altınd
 - Kenar çubuğunda **Tüm İstekler** ve **Sorunlar**, varsa **Kuralla Yanıtlanan**, **Duraklatıldı** ve **Sabitlenen**, bir de sayısıyla her host durur. Kırmızı nokta, sorunlu isteği olan bir host'u gösterir. Sorun, yolda başarısız olan, 4xx ya da 5xx alan veya GraphQL yanıtında hata bulunan istektir; bir kuralın başarısız kıldığı sorun sayılmaz.
 - Bir iPhone'un kendiliğinden çağırdıkları **iOS Servisleri** altında katlıdır. Oradaki göz hepsini gizler.
 - **Filtrele** listeyi **Yöntem**, **Durum**, **Tür** ve **Host**'a göre daraltır.
+- **Filtrele**'nin sonundaki **Koşul Ekle…** (⌥⇧⌘F) daha fazlasını sorar: adres, host, yol, yöntem, durum, tür, süre, boyut, bir başlık, bir gövde ya da `$.error.code` gibi yoluyla bir JSON değeri. Her koşul listenin üstünde bir etikettir; önlerindeki **Hepsi** ya da **Biri**, hepsinin mi birinin mi aranacağını söyler. Koşullar yakalamanın tamamında aranır.
+- Karttaki bir başlığın ya da değerin menüsünde **Koşul Olarak Ekle** vardır. **Kaydet…** koşulları bir adla saklar; başka yakalamalarda da kenar çubuğundaki **Kayıtlı Filtreler**'de ve **Filtrele**'nin sonunda dururlar.
 - 1.060 puntodan dar bir pencerede ya da kenar çubuğu ⌃⌘S ile kaldırılınca aynı seçimler listenin üstünde durur. Orada ⌘ ile tıklamak birini ötekine ekler.
 - Arama (⌘F), yakalamanın tamamında adreslere, başlıklara, gövdelere ve bir soketin mesajlarına bakar. `500`, `5xx`, `problems` ve `#12` de çalışır. Return ya da ↓ bulunana geçer. Esc aramayı boşaltır, ikinci Esc listeye döner.
 - **Grupla** istekleri **Host**'una ya da **Endpoint**'ine göre toplar; her birinin çağrı sayısını, sorunlularını ve sürelerini gösterir. **Süre**'ye göre sıralayınca en yavaş endpoint üstte durur.
@@ -136,6 +138,7 @@ Ağ penceresi öndeyken çalışırlar.
 | Öncekiyle Karşılaştır ya da seçili ikisi                         | ⇧⌘D          |
 | Pencerede Aç                                                     | ⌥⌘O          |
 | adresleri kopyala, cURL Olarak Kopyala                           | ⌘C, ⌥⇧⌘C     |
+| Koşul Ekle…                                                      | ⌥⇧⌘F         |
 | Gövdede Bul, Sonrakini Bul, Öncekini Bul                         | ⇧⌘F, ⌘G, ⇧⌘G |
 | kartın sonraki, önceki sekmesi                                   | ⇧⌘], ⇧⌘[     |
 | Sabitle, HAR Olarak Kaydet…                                      | Boşluk, ⇧⌘S  |

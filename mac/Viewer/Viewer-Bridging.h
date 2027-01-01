@@ -35,6 +35,7 @@
 #import "NetworkPane.h"
 #import "NetworkScope.h"
 #import "NetworkSources.h"
+#import "NetworkWhere.h"
 #import "Open.h"
 #import "PaneFrame.h"
 #import "PaneTabs.h"

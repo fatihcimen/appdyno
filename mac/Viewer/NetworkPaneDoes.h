@@ -97,6 +97,17 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)pickHarTo:(NSWindow *)window then:(void (^)(NSString *file))then;
 @end
 
+/// What a person asks of the requests field by field, and what is made of a field of a request they see.
+@interface MVNetworkPane (Asks)
+/// What in the scope bar a condition is asked from; and why none can be now, in English, nil where one can.
+@property(nonatomic, readonly, nullable) NSView *placeToAsk;
+@property(nonatomic, readonly, nullable) NSString *whyNoAsk;
+/// A set of conditions was kept under a name, or is no more.
+- (void)keptChanged;
+/// `networkWhere`, a condition made of the field: a header or a place in a JSON body by its name, with its value.
+- (void)act:(NSString *)name field:(NSDictionary<NSString *, NSString *> *)field;
+@end
+
 /// What a person looks for past the latest the list holds, asked of the op once they stop typing; the requests told
 /// and those found, once each; and what the note says of how many match.
 @interface MVNetworkPane (Finds)

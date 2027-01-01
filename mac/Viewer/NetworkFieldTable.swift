@@ -14,6 +14,7 @@ final class FieldTable: NSTableView, NSTableViewDataSource, NSTableViewDelegate,
   let prose: Bool
   /// The requests that hold a value alone are asked for; and it stands taller now, or less tall.
   var onOnly: ((String) -> Void)?
+  var onField: ((_ name: String, _ field: [String: String]) -> Void)?
   var onTall: (() -> Void)?
 
   init(named name: String, label: String, prose: Bool = false) {
@@ -175,6 +176,7 @@ extension FieldTable {
     if onOnly != nil {
       items.append(("line.3.horizontal.decrease.circle", "Show Only Requests With This Value", #selector(showOnly)))
     }
+    if onField != nil { items.append(("", "Add as Condition", #selector(addCondition))) }
     for (symbol, words, act) in items {
       if act == #selector(showOnly) { menu.addItem(.separator()) }
       let key = act == #selector(copy(_:)) ? "c" : ""
@@ -186,7 +188,8 @@ extension FieldTable {
   }
 
   func validateMenuItem(_ item: NSMenuItem) -> Bool {
-    let hidden = item.action != #selector(copy(_:)) && acted.contains { $0.isHidden }
+    let named = item.action == #selector(copy(_:)) || item.action == #selector(addCondition)
+    let hidden = !named && acted.contains { $0.isHidden }
     item.toolTip = hidden ? MVWord("Its value is hidden") : nil
     return !acted.isEmpty && !hidden
   }
@@ -201,6 +204,13 @@ extension FieldTable {
 
   @objc private func copyValue() {
     MVCopyText(acted.compactMap { $0.field?.value }.joined(separator: "\n"), MVPlaceBoard())
+  }
+
+  /// A hidden value is not asked for: that there is one is.
+  @objc private func addCondition() {
+    guard let row = acted.first, let field = row.field else { return }
+    let asks = row.isHidden ? ["is": "there"] : ["is": "is", "value": field.written ?? field.value]
+    onField?("networkWhere", asks.merging(["field": "header", "name": field.name]) { $1 })
   }
 
   @objc private func showOnly() { if let field = acted.first?.field { onOnly?(field.written ?? field.value) } }

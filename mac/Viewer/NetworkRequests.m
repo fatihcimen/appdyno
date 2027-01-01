@@ -41,6 +41,9 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
       MVNetworkRequestWindow *own = weak;
       [own.pane act:name value:said on:own.key];
     };
+    _card.onField = ^(NSString *name, NSDictionary<NSString *, NSString *> *field) {
+      [weak.pane act:name field:field];
+    };
     _card.onHeld = ^(NSDictionary *control) {
       [weak.pane heldSent:control];
     };

@@ -41,6 +41,9 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries, NSSet<NSString
     MVNetworkPane *pane = weak;
     if (pane) [pane act:name value:said on:pane->_list.selected.key];
   };
+  _detailView.onField = ^(NSString *name, NSDictionary<NSString *, NSString *> *field) {
+    [weak act:name field:field];
+  };
   _detailView.whyOff = ^NSString *(NSString *name) {
     MVNetworkPane *pane = weak;
     return pane ? [pane whyOff:name on:pane->_list.selected.key] : @"";

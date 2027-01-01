@@ -1,6 +1,6 @@
 import { statSync } from 'node:fs';
 import { basename } from 'node:path';
-import type { ViewerTold } from '@appdyno/core';
+import type { NetworkEntry, ViewerTold } from '@appdyno/core';
 import {
   CUT_SHORT,
   harFind,
@@ -8,11 +8,13 @@ import {
   redactNetwork,
   shownEntry,
   TWO_LISTS,
+  whereLook,
   type HarFile,
   type Policy,
 } from '@appdyno/ops';
 import { toldApart } from './window-network-apart.js';
 import type { CopyForm } from './window-network-copy.js';
+import { fitsIn, type Sought, soughtOf } from './window-network-find.js';
 import { type Comparing, NO_REQUEST, type networkShows } from './window-network-shows.js';
 import { networkSaves, type SaveTo } from './window-network-save.js';
 
@@ -30,12 +32,13 @@ const NOTES: Record<string, string> = { [CUT_SHORT]: HAR_CUT, [TWO_LISTS]: HAR_T
 export type KeptSearch = {
   file: string;
   ids: unknown[];
-  /** Only what failed is looked for. */
-  failed: boolean;
+  /** Every request a search is of, as its list had it. */
+  all: () => (NetworkEntry & { id: number })[];
   /** The requests past the list that match, `inside` those that hold each word, by their ids; and how many do in all. */
   found(
-    words: string,
+    asked: Sought,
     inside: Record<string, string>[],
+    fits: ((e: NetworkEntry) => boolean) | undefined,
   ): { found: unknown[]; matched?: number; others?: number };
 };
 
@@ -174,36 +177,51 @@ export function paneHar(
 
     /**
      * What a person looks for, in the headers and bodies no line of the list holds: which requests hold each word, and
-     * in which part, for the window to list beside those its lines find. Of a capture kept past its stop the window has
-     * the latest alone: those that match before them are told with it.
+     * in which part, for the window to list beside those its lines find; and which are as their conditions ask. Of a
+     * capture kept past its stop the window has the latest alone: those that match before them are told with it.
      */
-    async find(words = '', kept?: KeptSearch) {
+    async find(sought: Sought, kept?: KeptSearch) {
+      const { words = '', failed, where } = sought;
       const asked = words.trim().split(/\s+/).filter(Boolean);
-      const mine = (search = asked.length > 0 || kept?.failed ? {} : undefined);
+      const mine = (search = asked.length > 0 || where || (kept && failed) ? {} : undefined);
       if (!mine) return;
       const of = kept ?? unchanged();
+      // a kept capture's requests go by their own ids, which their places in its file are not
+      const idAt = (place: number) => {
+        const id = kept?.ids[place];
+        return typeof id === 'number' ? id : place;
+      };
+      const all = kept?.all() ?? (open?.entries ?? []).map((e, at) => ({ ...e, id: at }));
+      const look = where && whereLook(where, clean);
+      const byId = new Map(look?.deep ? all.map((e) => [e.id, e]) : []);
       // null where the file could not be read, which is not that nothing in it matches
       const found =
-        asked.length === 0
+        asked.length === 0 && !look?.deep
           ? { inside: [], bare: 0 }
-          : of && (await harFind(of.file, asked, clean, () => search === mine).catch(() => null));
+          : of &&
+            (await harFind(
+              of.file,
+              asked,
+              clean,
+              () => search === mine,
+              (at, d) => {
+                const e = byId.get(idAt(at));
+                if (e) look?.take(e, d);
+              },
+            ).catch(() => null));
       if (search !== mine) return;
       // said as a search in a file that changed says it, and the search ends as that one does
       if (found === null) answer({ ok: false, text: HAR_UNREAD });
-      // a kept capture's requests go by their own ids, which their places in its file are not
-      const idAt = (place: string) => {
-        const id = kept?.ids[Number(place)];
-        return typeof id === 'number' ? String(id) : place;
-      };
       const inside = (found?.inside ?? []).map((held) =>
-        Object.fromEntries(Object.entries(held).map(([at, part]) => [idAt(at), part])),
+        Object.fromEntries(Object.entries(held).map(([at, part]) => [idAt(Number(at)), part])),
       );
       tell({
         inside,
-        ...kept?.found(words, inside),
+        ...kept?.found(sought, inside, look?.fits),
+        ...(where && look && fitsIn(where, look, all, clean)),
         ...(found?.bare && { bare: found.bare }),
         ...(!found && { unread: true }),
-        sought: { words, ...(kept?.failed && { failed: true }) },
+        sought: { words, ...soughtOf({ failed: !!kept && !!failed, ...(where && { where }) }) },
       });
     },
 

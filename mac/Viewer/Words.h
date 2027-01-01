@@ -25,6 +25,9 @@ extern const size_t MVWordCountNetworkRoom;
 /// A request's card, and what differs of two.
 extern const MVWordRow MVWordTableNetworkCard[];
 extern const size_t MVWordCountNetworkCard;
+/// The conditions of the Network window's list.
+extern const MVWordRow MVWordTableNetworkWhere[];
+extern const size_t MVWordCountNetworkWhere;
 /// The Inspector's Logs, Data, Views and Apps panes: their waits, searches and what they show.
 extern const MVWordRow MVWordTableInspector[];
 extern const size_t MVWordCountInspector;

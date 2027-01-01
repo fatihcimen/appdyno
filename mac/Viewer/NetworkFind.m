@@ -1,6 +1,7 @@
 // What a person looks for in the Network pane past what its rows say: their words and the scope of what failed are asked
 // of the parent once they stop typing, which looks in every request's address, headers and bodies. What it finds stands
 // in the list beside what that holds, each request once, with the part that held a word, narrowed by the same words.
+#import "NetworkWhere.h"
 #import "NetworkPane.h"
 #import "Place.h"
 #import "Words.h"
@@ -22,6 +23,24 @@ static NSString *partNamed(NSString *part) {
   return @{@"sentHeaders": @"in the request headers", @"sent": @"in the request body", @"gotHeaders": @"in the response headers", @"messages": @"in its messages"}[part] ?: @"in the response body";
 }
 
+/// What is looked for, in words that are the same where it is: what failed, the words, and the conditions.
+static NSString *soughtKey(BOOL failed, NSString *words, NSDictionary *_Nullable where) {
+  NSData *asked = where ? [NSJSONSerialization dataWithJSONObject:where options:NSJSONWritingSortedKeys error:nil] : nil;
+  return [NSString stringWithFormat:@"%d %@%@", failed, words, asked ? [@"\n" stringByAppendingString:[[NSString alloc] initWithData:asked encoding:NSUTF8StringEncoding] ?: @""] : @""];
+}
+
+/// The conditions a search was told with.
+static NSDictionary *_Nullable whereOf(NSDictionary *sought) {
+  return [sought[@"where"] isKindOfClass:NSDictionary.class] ? sought[@"where"] : nil;
+}
+
+/// Whether a condition is of what a capture has only where it was asked to keep it.
+static BOOL asksInside(NSArray<NSDictionary<NSString *, NSString *> *> *conditions) {
+  for (NSDictionary<NSString *, NSString *> *one in conditions)
+    if ([@[@"header", @"sent", @"got", @"json"] containsObject:one[@"field"] ?: @""]) return YES;
+  return NO;
+}
+
 NSArray<NSString *> *MVNetworkWords(NSString *typed) {
   return [[MVFolded(typed) componentsSeparatedByCharactersInSet:NSCharacterSet.whitespaceCharacterSet] filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"length > 0"]];
 }
@@ -36,13 +55,18 @@ NSArray<NSString *> *MVNetworkWords(NSString *typed) {
   NSString *words = [_filter.words stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
   // what failed in a HAR is in its rows, all of which stand here: only words are looked for past them
   BOOL file = self.ofFile, failed = !_har && _filter.failedOnly;
-  NSString *key = [NSString stringWithFormat:@"%d %@", failed, words];
+  NSDictionary *where = _filter.narrow.where;
+  NSString *key = soughtKey(failed, words, where);
+  // where the conditions alone are others, each of them was set whole: no more keys are waited for
+  BOOL whole = [soughtKey(failed, words, nil) isEqual:[_soughtKey ?: @"0 " componentsSeparatedByString:@"\n"].firstObject];
+  if (!where) _filter.narrow.fits = nil;
+  if (![key isEqual:_soughtKey]) _filter.narrow.safe = nil;
   if (_insideFor && ![words isEqual:_insideFor] && !continues(words, _insideFor)) _inside = nil;
   if (!words.length) _insideFor = nil;
   if (file) {
     // asked or about to be, nothing is said to match or not till it is answered
-    _filter.searching = (words.length || failed) && ![key isEqual:_foundKey];
-    if (!words.length && !failed) {
+    _filter.searching = (words.length || failed || where) && ![key isEqual:_foundKey];
+    if (!words.length && !failed && !where) {
       _soughtKey = _foundKey = nil;
       if (_found.count) _found = @[];
       _matched = _others = nil;
@@ -50,7 +74,7 @@ NSArray<NSString *> *MVNetworkWords(NSString *typed) {
   }
   if ([key isEqual:_soughtKey ?: @"0 "] || !(file || MVNetworkLists(_capturing))) return;
   __weak MVNetworkPane *weak = self;
-  _seeking = [NSTimer scheduledTimerWithTimeInterval:kSeekSeconds
+  _seeking = [NSTimer scheduledTimerWithTimeInterval:whole ? 0 : kSeekSeconds
                                              repeats:NO
                                                block:^(__unused NSTimer *timer) {
                                                  MVNetworkPane *pane = weak;
@@ -61,6 +85,7 @@ NSArray<NSString *> *MVNetworkWords(NSString *typed) {
                                                  NSMutableDictionary *m = [@{@"op": @"control", @"name": @"networkFind"} mutableCopy];
                                                  if (words.length) m[@"words"] = words;
                                                  if (failed) m[@"failed"] = @YES;
+                                                 if (where) m[@"where"] = where;
                                                  MVPaneSend(pane, m);
                                                  // looked for in the whole capture, which may take a while
                                                  pane->_filter.searching = YES;
@@ -73,10 +98,21 @@ NSArray<NSString *> *MVNetworkWords(NSString *typed) {
   if (self.ofFile) return;
   NSDictionary *sought = [m[@"sought"] isKindOfClass:NSDictionary.class] ? m[@"sought"] : @{};
   NSString *words = [sought[@"words"] isKindOfClass:NSString.class] ? [sought[@"words"] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet] : @"";
-  NSString *key = [NSString stringWithFormat:@"%d %@", [sought[@"failed"] boolValue], words];
+  NSString *key = soughtKey([sought[@"failed"] boolValue], words, whereOf(sought));
   if (words.length && [words isEqual:_filter.words]) [self takeInside:m words:words];
+  [self takeFits:m of:whereOf(sought)];
   // some of it may still be to be looked in, which the parent goes on to at once
   if ([key isEqual:_soughtKey] || !MVNetworkLists(_capturing)) _filter.searching = [m[@"searching"] boolValue];
+}
+
+/// Which requests are as the conditions ask, where the parent judged them by those that stand now; and those conditions
+/// as they may be kept.
+- (void)takeFits:(NSDictionary *)m of:(nullable NSDictionary *)where {
+  MVNetworkNarrow *narrow = _filter.narrow;
+  if (!where || ![where isEqual:narrow.where] || ![m[@"fits"] isKindOfClass:NSArray.class]) return;
+  narrow.fits = [NSSet setWithArray:[m[@"fits"] valueForKey:@"description"]];
+  narrow.safe = [m[@"safe"] isKindOfClass:NSArray.class] ? m[@"safe"] : nil;
+  [_conditions tell];
 }
 
 /// What the parent found in the headers and bodies for those words, and what it could not look in.
@@ -91,7 +127,7 @@ NSArray<NSString *> *MVNetworkWords(NSString *typed) {
 /// Still asked, or about to be: nothing is said yet of what the whole capture or the file holds. A capture whose every
 /// request stands here, with no headers or bodies kept, was looked through as the words were typed.
 - (BOOL)looking {
-  return (self.ofFile || _latest || (_keeps && _filter.words.length)) && (_filter.searching || _seeking.valid);
+  return (self.ofFile || _latest || _filter.narrow.where || (_keeps && _filter.words.length)) && (_filter.searching || _seeking.valid);
 }
 
 - (BOOL)ofFile {
@@ -110,9 +146,11 @@ NSArray<NSString *> *MVNetworkWords(NSString *typed) {
   NSDictionary *sought = [m[@"sought"] isKindOfClass:NSDictionary.class] ? m[@"sought"] : @{};
   NSString *words = [sought[@"words"] isKindOfClass:NSString.class] ? sought[@"words"] : @"";
   BOOL failed = [sought[@"failed"] boolValue];
-  if (!self.ofFile || ![words isEqual:_filter.words] || failed != (!_har && _filter.failedOnly)) return;
+  NSDictionary *where = whereOf(sought), *stands = _filter.narrow.where;
+  if (!self.ofFile || ![words isEqual:_filter.words] || failed != (!_har && _filter.failedOnly) || (where != stands && ![where isEqual:stands])) return;
   [self takeInside:m words:words];
-  _foundKey = [NSString stringWithFormat:@"%d %@", failed, words];
+  [self takeFits:m of:where];
+  _foundKey = soughtKey(failed, words, where);
   _filter.searching = NO;
   if (!_har) {
     [self takeFound:m];
@@ -131,6 +169,7 @@ NSArray<NSString *> *MVNetworkWords(NSString *typed) {
   _inside = nil;
   _soughtKey = _insideFor = _foundKey = nil;
   _filter.searching = NO;
+  _filter.narrow.fits = nil;
   // another source's requests go by the same numbers
   _hidden = nil;
   _listSince = nil;
@@ -218,7 +257,9 @@ NSArray<NSString *> *MVNetworkWords(NSString *typed) {
 /// How many requests hold the words past what the list is narrowed to, of those that stand here and of the whole as the
 /// parent counted it. `exact`: no more than that do.
 - (NSUInteger)othersWith:(NSString *)typed exact:(BOOL *)exact {
-  NSNumber *whole = _filter.failedOnly ? _others : _matched;
+  // the parent counted those that fit the conditions alone
+  NSNumber *whole = _filter.narrow.where ? nil : _filter.failedOnly ? _others
+                                                                    : _matched;
   NSArray<NSString *> *words = MVNetworkWords(typed);
   NSUInteger here = 0;
   for (MVRow *row in _allRows) here += [self finds:row words:words];
@@ -256,7 +297,7 @@ NSArray<NSString *> *MVNetworkWords(NSString *typed) {
     if (_unlooked || !others) [says addObject:MVWord(_unlooked ? @"Headers and bodies could not be searched." : @"Headers and bodies were searched too.")];
     if (_bare) [says addObject:MVFormat(@"Requests without a saved body: %@", @[MVCount(_bare)])];
     if (_partly) [says addObject:MVFormat(@"Requests with headers or a body not saved whole: %@", @[MVCount(_partly)])];
-  } else if (words.length && !_keeps && (_capturing || _kept)) [says addObject:MVWord(@"This capture keeps no headers or bodies. Only the address and the status were searched.")];
+  } else if ((words.length || asksInside(_filter.narrow.conditions)) && !_keeps && (_capturing || _kept)) [says addObject:MVWord(@"This capture keeps no headers or bodies. Only the address and the status were searched.")];
   NSString *plain = MVWord([_filter.narrow.alone isEqual:@"failed"] ? @"No problems" : @"No matching requests");
   [_none say:!words.length ? plain : others ? [self noneHas:words]
                                             : MVFormat(@"No request has “%@”", @[words])
@@ -307,8 +348,8 @@ NSArray<NSString *> *MVNetworkWords(NSString *typed) {
   if (narrowed && !_latest && !self.looking) return MVFormat(@"%@ of %@ match", @[MVCount(shown), MVCount(_total)]);
   if (!narrowed) return MVFormat(@"Showing the latest %@ of %@ requests", @[MVCount(_latest), MVCount(_total)]);
   // what failed is counted with each list, and words by the parent alone, once it answers for them
-  NSNumber *whole = _filter.failedOnly && !_filter.words.length ? _counts[@"failed"] : self.looking ? nil
-                                                                                                    : _matched;
+  NSNumber *whole = _filter.failedOnly && !_filter.words.length && !_filter.narrow.where ? _counts[@"failed"] : self.looking ? nil
+                                                                                                                             : _matched;
   if ([whole isKindOfClass:NSNumber.class] && whole.unsignedIntegerValue >= shown) return MVFormat(@"%@ of %@ match", @[MVCount(whole.unsignedIntegerValue), MVCount(_total)]);
   return MVFormat(@"At least %@ of %@ match", @[MVCount(shown), MVCount(_total)]);
 }

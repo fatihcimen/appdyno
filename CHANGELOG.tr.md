@@ -28,6 +28,7 @@ appdyno 1.8.0'da ajanınız size sormadan çalışır: her adımını görür, i
 - Başarısız olan bir yeniden oynatmada **Dosyada Göster**, kendi penceresinde kapanan bir simulator'da **Başlat**, Cihaz ve Uygulamalar panellerinde **Yenile** (⌘R) vardır.
 - Google'ın koşulları bu Mac'te bir kez kabul edildiyse ajan, bir Android emulator için gerekenleri indirebilir: Android Studio'da, Mac uygulamasının **Yeni Emulator** penceresinde ya da yeni `appdyno tools accept-license` komutuyla.
 - Sorun raporu her cihaza son zamanlarda ne olduğunu da içerir: ne zaman canlıydı, neden durdu, bu Mac ne zaman uyudu.
+- **Ağ penceresi listesini koşullarla daraltır**: bir başlık, bir gövde, yoluyla bir JSON değeri, bir süre ya da boyut; hepsi ya da biri, yakalamanın tamamında. **Koşul Ekle…** (⌥⇧⌘F) **Filtrele**'nin sonundadır, karttaki bir değerde **Koşul Olarak Ekle** vardır, **Kaydet…** de onları bir adla kenar çubuğunda saklar.
 - `capture_network` `rule` birden çok `rules` alır; o kuralın yerine geçerler.
 - Bir sürüme örnek uygulama da eklenir: `appdyno-shop.apk` ve `appdyno-shop-simulator.zip`. Mac uygulaması ikincisini siz istediğinizde indirir, `APPDYNO_NO_FETCH=1` bunu kapatır.
 

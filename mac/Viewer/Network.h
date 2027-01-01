@@ -226,6 +226,9 @@ NSString *_Nullable MVNetworkMessagesNone(NSDictionary *_Nullable said, NSDictio
 /// What a person does with a value of a body it shows: `networkOnlyValue` with the value itself, `networkMockFrom` with
 /// its path; and `networkAnswerLike` with the key of a request whose answer a rule is to give this one.
 @property(nonatomic, copy, nullable) void (^onValue)(NSString *name, NSString *said);
+/// What a person makes of one field of the request, by the name of what is made of it: `networkWhere`, a condition of the
+/// list. The field is as a condition is of it: `header` or `json`, its name or its path, and its value where that shows.
+@property(nonatomic, copy, nullable) void (^onField)(NSString *name, NSDictionary<NSString *, NSString *> *field);
 /// The words the list was searched by, which the find of a body begins with.
 @property(nonatomic, copy, nullable) NSString *listWords;
 /// Why a deed of its head does not act on the request it shows now, as the pane says; nil where it does.

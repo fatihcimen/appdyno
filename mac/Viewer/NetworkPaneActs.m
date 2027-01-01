@@ -3,6 +3,7 @@
 #import "Defaults.h"
 #import "NetworkColumns.h"
 #import "NetworkSources.h"
+#import "NetworkWhere.h"
 #import "Open.h"
 #import "Place.h"
 #import "Toast.h"
@@ -81,6 +82,11 @@ static NSString *const kBodiesKept = @"networkBodies";
     item.toolTip = self.whyNoNew ? MVWord(self.whyNoNew) : nil;
     return !self.whyNoNew;
   }
+  if ([name isEqual:@"networkCondition"]) {
+    item.toolTip = self.whyNoAsk ? MVWord(self.whyNoAsk) : nil;
+    return !self.whyNoAsk;
+  }
+  if ([name isEqual:@"networkKeptConditions"]) return _conditions.keepsAny && !self.whyNoAsk;
   if ([name isEqual:@"networkGo"]) {
     item.title = _har ? MVWord(@"Close HAR") : MVWord(_capturing ? @"Stop Capture" : @"Start Capture");
     return _har || _go.enabled;
@@ -331,6 +337,7 @@ static NSString *const kBodiesKept = @"networkBodies";
 /// clicked is kept by its own name.
 - (void)menuNeedsUpdate:(NSMenu *)menu {
   if ([menu.identifier isEqual:@"networkColumns"]) return [_list.columnMenu.delegate menuNeedsUpdate:menu];
+  if ([menu.identifier isEqual:@"networkKeptConditions"]) return [_conditions fillKept:menu];
   if (menu.identifier) return [self fillChoices:menu];
   if (menu != _list.rowMenu) return;
   [menu removeAllItems];

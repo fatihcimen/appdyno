@@ -92,6 +92,11 @@ func fields(_ told: Any?) -> [Field] {
     set { table.onOnly = newValue }
   }
 
+  var onField: ((String, [String: String]) -> Void)? {
+    get { table.onField }
+    set { table.onField = newValue }
+  }
+
   private final let table = FieldTable(named: "networkHeaderRows", label: "The headers")
   private final let finder = BodyFinder(named: "networkHeadersFind", hint: "Find in Headers")
   private lazy final var page = CardPage([PagePart(view: table) { [table] in table.high(in: $0) }])

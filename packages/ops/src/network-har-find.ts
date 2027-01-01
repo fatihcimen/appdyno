@@ -68,13 +68,15 @@ const bare = (d: NetworkDetail) =>
 /**
  * The requests of a HAR file whose headers or bodies hold each word, by their places in it, with the part that does;
  * and how many of them the file kept a body from, which nothing can be looked for in. It looks in what their cards
- * show, each body to its end, so that a hidden value finds nothing. None once `going` says no one waits for it.
+ * show, each body to its end, so that a hidden value finds nothing. None once `going` says no one waits for it. `also`
+ * is given each by its place, for what else a person asks of it.
  */
 export async function harFind(
   file: string,
   words: string[],
   clean: (text: string) => string,
   going: () => boolean,
+  also?: (at: number, d: NetworkDetail) => void,
 ) {
   const asked = words.map(fold);
   const inside: Record<number, HeldIn>[] = asked.map(() => ({}));
@@ -85,6 +87,7 @@ export async function harFind(
     id++;
     const d = detailOf(e, Infinity);
     if (bare(d)) lacking++;
+    also?.(id, d);
     for (const [i, part] of heldIn(d, asked, clean, !!d.messages).entries())
       if (part) (inside[i] ??= {})[id] = part;
     return false;

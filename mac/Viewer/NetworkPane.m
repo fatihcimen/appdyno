@@ -8,6 +8,7 @@
 #import "Defaults.h"
 #import "NetworkColumns.h"
 #import "NetworkSources.h"
+#import "NetworkWhere.h"
 #import "Passes.h"
 #import "Place.h"
 #import "Present.h"
@@ -117,6 +118,17 @@ static NSArray<NSString *> *namesOf(id said) {
     _scope.onAct = ^(NSString *name) {
       [weak choose:name];
     };
+    _conditions = [[MVNetworkWhereBar alloc] initWithFilter:_filter];
+    _conditions.onAsk = ^NSView *{
+      return [weak placeToAsk];
+    };
+    _conditions.whyOff = ^NSString *{
+      return [weak whyNoAsk];
+    };
+    _conditions.onKept = ^{
+      [weak keptChanged];
+    };
+    _scope.conditions = _conditions;
     // the list beside what is open of the request chosen, or over it, the line between them a person's to move
     [self readLayout];
     _split = [MVPaneSplit new];
@@ -134,8 +146,8 @@ static NSArray<NSString *> *namesOf(id said) {
     [self makeMenu];
     // the card that starts a capture, and the iPhone's under it, over the scope bar, which with its note stands right on
     // the list
-    _column = MVPaneFill([self makeSources], @[_keptLine, _cardPlace, _scope, _listHead, _split, _slack, _answer], 10);
-    [_column setCustomSpacing:0 afterView:_scope];
+    _column = MVPaneFill([self makeSources], @[_keptLine, _cardPlace, _scope, _conditions, _listHead, _split, _slack, _answer], 10);
+    for (NSView *row in @[_scope, _conditions]) [_column setCustomSpacing:0 afterView:row];
     [_column setCustomSpacing:0 afterView:_listHead];
     [self makeRoot];
     [self takeDrops];
@@ -217,6 +229,7 @@ static NSArray<NSString *> *namesOf(id said) {
     }
   if ([name isEqual:@"networkRules"]) return [self turnRules];
   if ([name isEqual:@"networkNew"]) return [self writeNew];
+  if ([name isEqual:@"networkCondition"]) return [_conditions writeFor:nil];
   if ([name isEqual:@"networkLayout"]) return [self turnLayout];
   if ([name isEqual:@"networkSidebar"]) return [self toggleSidebar:nil];
   if ([name isEqual:@"networkFold"]) return [_list closeAll:!_list.allClosed];

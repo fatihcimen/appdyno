@@ -105,6 +105,14 @@ static const double kFourWide = 840;
   self.needsLayout = YES;
 }
 
+- (void)setConditions:(MVNetworkWhereBar *)conditions {
+  _conditions = _kinds.conditions = conditions;
+}
+
+- (NSView *)asking {
+  return _kinds.one.hidden ? _kinds.menus.firstObject : _kinds.one;
+}
+
 - (NSMenu *)arranging {
   return _group.list;
 }

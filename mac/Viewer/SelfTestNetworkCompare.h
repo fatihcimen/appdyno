@@ -48,6 +48,8 @@ void MVCheckNetworkEndpoints(void);
 void MVCheckNetworkCame(void);
 /// The scope bar over the list: its chips, its menus, the hosts hidden, and its room in either language.
 void MVCheckNetworkScope(void);
+/// The conditions of the list: their form, their row, what the parent answers, and those kept under a name.
+void MVCheckNetworkWhere(void);
 /// The sidebar: its rows and what each chooses; and where it stands, with the bar over the list as it is beside it.
 void MVCheckNetworkSources(void);
 void MVCheckNetworkSourcesRoom(void);
@@ -74,6 +76,8 @@ void MVCheckNetworkRoom(void);
 id MVTestDropOf(NSString *path, NSMutableArray<NSPasteboard *> *boards);
 /// A request open in the window as the sweep looks at it, at each size: beside the list, or under it in a narrow window.
 void MVSweepNetworkOpen(MVNetworkPane *pane);
+/// The window's forms and rows as the sweep looks at them, over the requests it has shown.
+void MVSweepNetworkMore(MVNetworkPane *pane);
 /// A view by its name under another.
 NSView *_Nullable MVFindNamed(NSView *view, NSString *name);
 /// Two requests as the list has them, the earlier first, whose answers differ in the prices of `count` items.

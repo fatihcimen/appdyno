@@ -338,6 +338,7 @@ void MVSweepNetworkOpen(MVNetworkPane *pane) {
                @"detail": feed(@1, @"2")}];
   MVSweepLook(pane.home, @"window: network request open");
   choose(pane, @[]);
+  MVSweepNetworkMore(pane);
 }
 
 void MVSweepNetworkActs(MVNetworkPane *pane) {

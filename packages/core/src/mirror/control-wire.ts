@@ -1,6 +1,6 @@
 import type { NetworkVia } from '../device-network.js';
 import type { DesignControl } from './design-wire.js';
-import type { PaneControl } from './pane-wire.js';
+import type { NetworkWhere, PaneControl } from './pane-wire.js';
 
 /** The fields a pane's control gives, by its name: most give none. It joins the viewer's `control` message. */
 export type Control =
@@ -140,8 +140,8 @@ export type Control =
   | { name: 'networkHoldLonger'; id: number; ms: number }
   /** The rules of a scenario of the project's in place of those of the one chosen before; with none, those go. */
   | { name: 'networkScenario'; scenario?: string }
-  /** What a person looks for, by words and by what failed: the op is asked past the latest the list holds. */
-  | { name: 'networkFind'; words?: string; failed?: boolean }
+  /** What a person looks for, by words, by what failed and by conditions: asked past the latest the list holds. */
+  | { name: 'networkFind'; words?: string; failed?: boolean; where?: NetworkWhere }
   /** `restart`: the app ends first, so that the link starts it. */
   | { name: 'openLink'; url?: string; app?: string; restart?: boolean }
   | { name: 'pushes'; app?: string }

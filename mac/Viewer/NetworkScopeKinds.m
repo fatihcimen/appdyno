@@ -3,7 +3,7 @@
 #import "Choices.h"
 #import "List.h"
 #import "NetworkColumns.h"
-#import "NetworkScope.h"
+#import "NetworkWhere.h"
 #import "Words.h"
 
 /// Each kind's name, the item that chooses none of it, its menu's name to a click, and what it does.
@@ -161,7 +161,10 @@ static NSAttributedString *counted(NSString *words, NSUInteger count, CGFloat wi
 
 - (void)menuNeedsUpdate:(NSMenu *)menu {
   [menu removeAllItems];
-  if (menu != _one.list) return [self fill:menu kind:menu.identifier];
+  if (menu != _one.list) {
+    [self fill:menu kind:menu.identifier];
+    return [_conditions joinMenu:menu field:menu.identifier];
+  }
   for (MVScopeChip *chip in _away) {
     NSMenuItem *item = [menu addItemWithTitle:[@[chip.title, chip.count ?: @"·", chip.does ?: @""] componentsJoinedByString:@" "] action:chip.action keyEquivalent:@""];
     item.target = chip.target;
@@ -175,6 +178,7 @@ static NSAttributedString *counted(NSString *words, NSUInteger count, CGFloat wi
     item.submenu = [[NSMenu alloc] initWithTitle:each.name];
     [self fill:item.submenu kind:each.list.identifier];
   }
+  [_conditions joinMenu:menu field:nil];
 }
 
 - (void)chosen:(NSMenuItem *)item {

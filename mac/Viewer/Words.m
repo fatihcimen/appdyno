@@ -27,12 +27,13 @@ static NSLocale *locale(void) {
 }
 
 /// The tables whose rows with a `%@` are filled by name and never guessed from a label: Help's, the rules', whose
-/// "%@ waits %@" would take a part of another's sentence, those of a request's card, as `%@ of %@` and `%@ before`, and
-/// what a call could not do.
+/// "%@ waits %@" would take a part of another's sentence, those of a request's card, as `%@ of %@` and `%@ before`, those
+/// of the list's conditions, as `%@ is %@`, and what a call could not do.
 static void eachNamed(void (^take)(const MVWordRow *, size_t)) {
   take(MVWordTableHelp, MVWordCountHelp);
   take(MVWordTableRules, MVWordCountRules);
   take(MVWordTableNetworkCard, MVWordCountNetworkCard);
+  take(MVWordTableNetworkWhere, MVWordCountNetworkWhere);
   take(MVWordTableCalls, MVWordCountCalls);
 }
 

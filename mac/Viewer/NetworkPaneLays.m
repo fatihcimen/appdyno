@@ -2,6 +2,7 @@
 // the list's note, each shown or hidden by what the pane was last told.
 #import "Choices.h"
 #import "NetworkSources.h"
+#import "NetworkWhere.h"
 #import "Place.h"
 #import "Words.h"
 
@@ -28,6 +29,7 @@
   BOOL over = left && !_har;
   // what narrows a list stands over it, and over one that it left empty
   _scope.hidden = !any || connects;
+  [_conditions stand:!_scope.hidden];
   // it stands in the toolbar whatever there is, taking words where there is a list to narrow
   _filter.looksInside = _keeps;
   _filter.enabled = (any && !connects) || _filter.narrows;

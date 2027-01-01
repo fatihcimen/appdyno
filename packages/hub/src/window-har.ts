@@ -27,7 +27,7 @@ export function harWindow(policy: Policy, send: (m: ViewerOrder) => void) {
     networkDetail: (m: ViewerControl<'networkDetail'>) => har.detail(m.id, m.real),
     networkCompare: (m: ViewerControl<'networkCompare'>) => har.compare(m),
     ...copyControls((id, form, real) => har.copy(id, form, real)),
-    networkFind: (m: ViewerControl<'networkFind'>) => har.find(m.words),
+    networkFind: (m: ViewerControl<'networkFind'>) => har.find(m),
     networkPin: (m: ViewerControl<'networkPin'>) => {
       har.keep(m.ids, m.on);
     },

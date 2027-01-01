@@ -20,7 +20,17 @@ typedef NS_ENUM(NSInteger, MVNetworkFault) { MVNetworkFaultAny,
 /// What is chosen of each kind, by the kind: `method`, `status`, `type`, `host`.
 @property(nonatomic, readonly) NSMutableDictionary<NSString *, NSString *> *chosen;
 @property(nonatomic, readonly) NSMutableOrderedSet<NSString *> *hidden;
-/// Whether anything of it narrows; and whether anything but all the problems does, which the parent does not know of.
+/// What a person asks of a request field by field, each as the parent takes it, and whether any one of them is enough.
+@property(nonatomic, copy) NSArray<NSDictionary<NSString *, NSString *> *> *conditions;
+@property(nonatomic) BOOL anyOf;
+/// All of that as it is asked of the parent, which alone judges a request by it: nil where nothing is asked.
+@property(nonatomic, readonly, nullable) NSDictionary<NSString *, id> *where;
+/// The requests of the list that fit, by their keys, as the parent last answered; nil while it has not. And the conditions
+/// of `where` as they may be kept on this Mac, with no value a capture hides; nil while another `where` is asked.
+@property(nonatomic, copy, nullable) NSSet<NSString *> *fits;
+@property(nonatomic, copy, nullable) NSArray<NSDictionary<NSString *, NSString *> *> *safe;
+/// Whether anything of it narrows; and whether anything does that the parent does not know of: it knows of all the
+/// problems and of the conditions.
 @property(nonatomic, readonly) BOOL on, apart;
 /// Whether every request it may leave is listed, however many more the capture holds: those kept all are.
 @property(nonatomic, readonly) BOOL known;
@@ -61,7 +71,7 @@ BOOL MVNetworkIsOf(NSString *kind, NSString *_Nullable said, NSString *choice);
 @property(nonatomic) BOOL brief;
 @end
 
-@class MVFilterField;
+@class MVFilterField, MVNetworkWhereBar;
 
 /// A chip that opens a menu under itself: what is chosen in it stands in the chip's own words, with a mark that clears it.
 @interface MVScopeMenu : MVScopeChip
@@ -71,6 +81,8 @@ BOOL MVNetworkIsOf(NSString *kind, NSString *_Nullable said, NSString *choice);
 @property(nonatomic, copy) NSString *name;
 @property(nonatomic, copy, nullable) NSString *choice;
 @property(nonatomic, copy, nullable) void (^onClear)(void);
+/// What a press opens in the menu's place, where it has none.
+@property(nonatomic, copy, nullable) void (^onOpen)(void);
 - (void)clear;
 @end
 
@@ -87,6 +99,8 @@ BOOL MVNetworkIsOf(NSString *kind, NSString *_Nullable said, NSString *choice);
 @property(nonatomic) NSArray<MVRow *> *rows;
 /// How many of the capture's requests are listed, where that is not all of them.
 @property(nonatomic) NSUInteger latest;
+/// The row of conditions, which adds its own items at the end of each menu.
+@property(nonatomic, weak, nullable) MVNetworkWhereBar *conditions;
 @property(nonatomic, copy, nullable) void (^onChange)(void);
 - (void)showChosen;
 @end
@@ -113,6 +127,9 @@ BOOL MVNetworkIsOf(NSString *kind, NSString *_Nullable said, NSString *choice);
 /// The requests a row of the sidebar is for alone: of one chip, by its name, or to one host; every one where both are nil.
 - (void)showOnly:(nullable NSString *)chip host:(nullable NSString *)host;
 - (void)hide:(BOOL)hides hosts:(NSArray<NSString *> *)hosts;
+/// The row of conditions under it; and the menu that it is asked from, in sight.
+@property(nonatomic, weak, nullable) MVNetworkWhereBar *conditions;
+@property(nonatomic, readonly) NSView *asking;
 /// How the list is grouped, as its menu says; and that menu, which the pane fills.
 @property(nonatomic) MVNetworkGrouping grouping;
 @property(nonatomic, readonly) NSMenu *arranging;

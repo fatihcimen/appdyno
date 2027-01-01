@@ -18,6 +18,7 @@ BOOL MVNetworkIsOf(NSString *kind, NSString *_Nullable said, NSString *choice) {
   if ((self = [super init])) {
     _chosen = [NSMutableDictionary dictionary];
     _hidden = [NSMutableOrderedSet orderedSet];
+    _conditions = @[];
   }
   return self;
 }
@@ -32,8 +33,13 @@ BOOL MVNetworkIsOf(NSString *kind, NSString *_Nullable said, NSString *choice) {
   if (fault != MVNetworkFaultAny) _failed = YES;
 }
 
+- (NSDictionary<NSString *, id> *)where {
+  if (!_conditions.count) return nil;
+  return _anyOf && _conditions.count > 1 ? @{@"of": _conditions, @"any": @YES} : @{@"of": _conditions};
+}
+
 - (NSString *)alone {
-  if (_mocked || _paused || _kept || _hidden.count || _failed + _chosen.count != 1) return nil;
+  if (_conditions.count || _mocked || _paused || _kept || _hidden.count || _failed + _chosen.count != 1) return nil;
   return _failed ? @"failed" : _chosen.allKeys.firstObject;
 }
 
@@ -46,7 +52,7 @@ BOOL MVNetworkIsOf(NSString *kind, NSString *_Nullable said, NSString *choice) {
 }
 
 - (BOOL)on {
-  return _failed || self.apart;
+  return _failed || self.apart || self.where;
 }
 
 - (BOOL)takesProblem:(MVRow *)row {
@@ -58,6 +64,8 @@ BOOL MVNetworkIsOf(NSString *kind, NSString *_Nullable said, NSString *choice) {
   // how it went: any of those on, and all where none is
   BOOL scoped = _failed || _mocked || _paused || _kept;
   if (scoped && ![self takesProblem:row] && !(_mocked && MVNetworkByRule(row.entry)) && !(_paused && MVNetworkPaused(row.entry)) && !(_kept && row.kept)) return NO;
+  // as the parent last said: till it has, and while it is asked again, no request goes for what is not known of it
+  if (_fits && self.where && ![_fits containsObject:row.key]) return NO;
   if (_hidden.count && [_hidden containsObject:host()]) return NO;
   for (NSString *kind in _chosen) {
     NSString *said = [kind isEqual:@"method"] ? row.method : [kind isEqual:@"status"] ? row.code
@@ -72,6 +80,8 @@ BOOL MVNetworkIsOf(NSString *kind, NSString *_Nullable said, NSString *choice) {
   self.failed = _mocked = _paused = _kept = NO;
   [_chosen removeAllObjects];
   [_hidden removeAllObjects];
+  _conditions = @[];
+  _anyOf = NO;
 }
 
 @end

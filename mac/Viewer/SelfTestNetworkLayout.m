@@ -153,6 +153,7 @@ void MVCheckNetworkParts(void) {
   MVCheckNetworkEndpoints();
   MVCheckNetworkCame();
   MVCheckNetworkScope();
+  MVCheckNetworkWhere();
   MVCheckNetworkColumns();
   MVCheckNetworkTimeline();
   MVCheckNetworkKeep();

@@ -12,6 +12,7 @@ import AppKit
   /// Why no rule can be made now, or that one can: as the window's own Answer It Yourself says it.
   var whyNoRule: (() -> String?)?
   var onOnly: ((String) -> Void)?
+  var onField: ((_ name: String, _ field: [String: String]) -> Void)?
   var onAnswer: ((_ path: String) -> Void)?
 
   /// The acts in their groups, each with its words; the first of a group has its symbol.
@@ -20,7 +21,9 @@ import AppKit
       (#selector(copyValue), "Copy Value"), (#selector(copyPath), "Copy Path"),
       (#selector(copyKeyAndValue), "Copy Key and Value")
     ]),
-    ("line.3.horizontal.decrease.circle", [(#selector(showOnlyValue), "Show Only Requests With This Value")]),
+    ("line.3.horizontal.decrease.circle", [
+      (#selector(showOnlyValue), "Show Only Requests With This Value"), (#selector(addCondition), "Add as Condition")
+    ]),
     ("arrow.triangle.turn.up.right.diamond", [(#selector(answerWithValue), "Answer With Another Value…")])
   ]
 
@@ -54,6 +57,9 @@ import AppKit
       return body.path(at) == nil ? "A key on its way cannot stand in a path" : at == 0 ? "This is the whole body" : nil
     case #selector(showOnlyValue):
       return hidden ? "Its value is hidden" : one.kind == .object || one.kind == .list ? "It holds other values" : nil
+    case #selector(addCondition):
+      if at == 0 { return "This is the whole body" }
+      return pathReads(body.shownPath(at)) ? nil : "A key on its way cannot stand in a path"
     case #selector(answerWithValue):
       if !isAnswer { return "A rule changes an answer, not what was sent" }
       if at == 0 { return "This is the whole body" }
@@ -92,6 +98,15 @@ import AppKit
 
   @objc func showOnlyValue(_: Any?) {
     act(#selector(showOnlyValue)) { body, at in onOnly?(body.sought(at)) }
+  }
+
+  /// Its value at its path; where that is hidden, or holds others, that there is one.
+  @objc func addCondition(_: Any?) {
+    act(#selector(addCondition)) { body, at in
+      let plain = [.text, .number, .word].contains(body.values[at].kind)
+      let asks = plain ? ["is": "is", "value": body.copied(at)] : ["is": "there"]
+      onField?("networkWhere", asks.merging(["field": "json", "name": body.shownPath(at)]) { $1 })
+    }
   }
 
   @objc func answerWithValue(_: Any?) {

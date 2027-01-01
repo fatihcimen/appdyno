@@ -12,9 +12,9 @@ struct HostCount: Equatable {
 /// A row, as a person reads it.
 struct Source: Equatable {
   /// A part is a kind of what the scope over it is for.
-  enum Kind { case scope, part, heading, host, services }
+  enum Kind { case scope, part, heading, kept, host, services }
   let kind: Kind
-  /// A chip's name, a host's own, or a heading's: no two rows have one.
+  /// A chip's name, a host's own, a set of conditions' after a space, or a heading's: no two rows have one.
   let name: String
   let words: String
   var symbol = ""
@@ -24,11 +24,13 @@ struct Source: Equatable {
   var isHidden = false
   var isOpen = false
 
-  var isChoice: Bool { kind == .scope || kind == .part || kind == .host }
+  var isChoice: Bool { kind == .scope || kind == .part || kind == .kept || kind == .host }
 
   /// What it says to a screen reader: its words, how many, and what its marks say.
   var said: String {
     if kind == .heading { return words }
+    // how many it finds is known only once it is asked for
+    if kind == .kept { return words }
     var all = [words, MVFormat(count == 1 ? "%@ request" : "%@ requests", [MVCount(count)])]
     if failed > 0, kind == .host { all.append(problemsSaid(failed)) }
     if isHidden { all.append(MVWord("hidden")) }
@@ -79,13 +81,18 @@ extension MVNetworkNarrow {
 
   var host: String? { chosen["host"] as? String }
 
-  /// The row that says it: a host's, whatever else is on beside it; else the one scope on, or all; of two none does.
-  var source: String? {
+  /// The row that says it: a host's, whatever else is on beside it; else the one scope on, or all; of two none does. A
+  /// set of conditions kept under a name is said by its own, where nothing is on beside it.
+  @MainActor var source: String? {
     if let host { return host }
+    if scopesOn.isEmpty, let kept = KeptConditions.standing(in: self) { return keptRow(kept) }
     let scopes = scopesOn
     return scopes.count > 1 ? nil : scopes.first ?? "networkAll"
   }
 }
+
+/// A kept set's row, by a name no host has.
+func keptRow(_ name: String) -> String { " kept " + name }
 
 /// The hosts of a capture, the most asked first and those asked as often by name; the phone's own services apart.
 struct SourceHosts {
@@ -108,7 +115,7 @@ struct SourceHosts {
   func has(_ host: String) -> Bool { (own + services).contains { $0.name == host } }
 
   /// Every row as the list is narrowed: what holds nothing has none, unless it is what narrows it.
-  func rows(_ counts: [String: NSNumber], _ narrow: MVNetworkNarrow, isOpen: Bool) -> [Source] {
+  func rows(_ counts: [String: NSNumber], _ narrow: MVNetworkNarrow, kept: [String], isOpen: Bool) -> [Source] {
     let chosen = narrow.scopesOn, hidden = Set(narrow.hidden.array.compactMap { $0 as? String })
     let row = { (host: HostCount) in
       Source(
@@ -123,6 +130,10 @@ struct SourceHosts {
         kind: .scope, name: one.name, words: MVWord(one.words), symbol: one.symbol, count: many(one.name))
       if one.name != "networkFailed" || !parts { return [row] }
       return [row] + faults.map { Source(kind: .part, name: $0.name, words: MVWord($0.words), count: many($0.name)) }
+    }
+    if !kept.isEmpty { rows.append(Source(kind: .heading, name: " filters", words: MVWord("Saved Filters"))) }
+    rows += kept.map {
+      Source(kind: .kept, name: keptRow($0), words: $0, symbol: "line.3.horizontal.decrease.circle")
     }
     let gone = narrow.host.flatMap { has($0) ? nil : HostCount(name: $0, count: 0, failed: 0) }
     let own = own + [gone].compactMap { $0 }

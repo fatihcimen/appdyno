@@ -1,4 +1,10 @@
-import type { NetworkDetail, NetworkEntry, NetworkHandle, NetworkSource } from '@appdyno/core';
+import type {
+  NetworkDetail,
+  NetworkEntry,
+  NetworkHandle,
+  NetworkSource,
+  NetworkWhere,
+} from '@appdyno/core';
 import { captures } from '@appdyno/ops';
 import { expect } from 'vitest';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
@@ -15,7 +21,9 @@ type Told = {
   inside?: Record<string, string>[];
   partly?: number;
   unread?: boolean;
-  sought?: { words?: string; failed?: boolean };
+  sought?: { words?: string; failed?: boolean; where?: NetworkWhere };
+  fits?: number[];
+  safe?: unknown[];
   pins?: number[];
   past?: { id: number; url?: string }[];
   total?: number;

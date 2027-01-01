@@ -74,7 +74,7 @@ static void checkChips(MVNetworkPane *pane) {
 static void checkMenus(MVNetworkPane *pane) {
   MVScopeMenu *status = (MVScopeMenu *)MVFindControl(pane, @"networkStatusOf"), *host = (MVScopeMenu *)MVFindControl(pane, @"networkHostOf");
   NSArray<NSString *> *said = items(status.list), *hosts = items(host.list);
-  MVCheck(@"scope: each menu lists what there is of its kind with how many, statuses by their class first", [said isEqual:(@[@"Any Status", @"2xx 2", @"4xx 1", @"5xx 1", @"200 1", @"201 1", @"404 1", @"503 1"])] && [hosts isEqual:(@[@"Any Host", @"api.test 2", @"pay.test 2", @"cdn.test 1"])], [[said arrayByAddingObjectsFromArray:hosts] componentsJoinedByString:@", "]);
+  MVCheck(@"scope: each menu lists what there is of its kind with how many, statuses by their class first, and a condition last", [said isEqual:(@[@"Any Status", @"2xx 2", @"4xx 1", @"5xx 1", @"200 1", @"201 1", @"404 1", @"503 1", @"Add Condition…"])] && [hosts isEqual:(@[@"Any Host", @"api.test 2", @"pay.test 2", @"cdn.test 1", @"Add Condition…"])], [[said arrayByAddingObjectsFromArray:hosts] componentsJoinedByString:@", "]);
   choose(status.list, @"4xx");
   BOOL shows = [status.title isEqual:@"Status 4xx"] && status.state == NSControlStateValueOn && [keys(pane) isEqual:@"2"];
   NSString *count = pane.note;

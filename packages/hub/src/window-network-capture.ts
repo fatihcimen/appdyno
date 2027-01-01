@@ -10,7 +10,7 @@ import {
 import { captures, endings, takesRules, wayOf, type Capture } from '@appdyno/ops';
 import { capturedApart } from './window-network-apart.js';
 import { endedMeanwhile } from './window-network-ended.js';
-import type { paneFind } from './window-network-find.js';
+import type { paneFind, Sought } from './window-network-find.js';
 import { withMore, type keptRequests, type Listed } from './window-network-keep.js';
 import { clearedList, logMark, pace } from './window-network-pace.js';
 import { madeBy, type heldBy, type Named } from './window-network-rules.js';
@@ -392,8 +392,8 @@ export function paneCapture(
     stop,
     clear,
     /** What a person now looks for: the list is read again for it at once. */
-    find: (words: string | undefined, failed: boolean | undefined) => {
-      finds.ask(words, failed);
+    find: (asked: Sought) => {
+      finds.ask(asked);
       return read();
     },
     /** The probe's requests are read no more: the pane hid, or the window closed. */

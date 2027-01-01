@@ -1,23 +1,49 @@
-import { fold, type Device, type NetworkEntry, type ViewerTold } from '@appdyno/core';
+import {
+  fold,
+  type Device,
+  type NetworkEntry,
+  type NetworkWhere,
+  type ViewerTold,
+} from '@appdyno/core';
 import {
   captureDetail,
   captureFind,
+  cleanConditions,
   graphqlParts,
   heardOperations,
   shownEntry,
   wayOf,
   wentWrong,
+  whereLook,
   type Capture,
   type HeldIn,
 } from '@appdyno/ops';
 
-/** What a person looks for in the Network pane: by words, by what failed, or by both. */
-type Sought = { words?: string; failed?: boolean };
+/** What a person looks for in the Network pane: by words, by what failed, by conditions, or by all of them. */
+export type Sought = { words?: string; failed?: boolean; where?: NetworkWhere };
+
+/** What a person looks for as a search is told with it: what is empty asks nothing. */
+export const soughtOf = ({ words, failed, where }: Sought): Sought => ({
+  ...(words?.trim() && { words }),
+  ...(failed && { failed }),
+  ...(where && { where }),
+});
+
+/** Which of the requests told fit the conditions asked, and those as a window may keep them. */
+export const fitsIn = (
+  where: NetworkWhere,
+  look: Pick<ReturnType<typeof whereLook>, 'fits'>,
+  told: (NetworkEntry & { id: number })[],
+  clean: (text: string) => string,
+) => ({
+  fits: [...new Set(told.filter((e) => look.fits(e)).map((e) => e.id))],
+  safe: cleanConditions(where.of, clean),
+});
 
 /** What a search is told with a read of the list: what it found of all the capture holds, and where it looked. */
 type Finds = Pick<
   ViewerTold<'network'>,
-  'sought' | 'matched' | 'others' | 'inside' | 'partly' | 'unread' | 'searching'
+  'sought' | 'matched' | 'others' | 'inside' | 'partly' | 'unread' | 'searching' | 'fits' | 'safe'
 > & { found?: unknown[] };
 
 /** The most requests a search tells past the list: as many as the list itself holds. */
@@ -47,7 +73,7 @@ const lineOf = (e: NetworkEntry, wrong: boolean) =>
  * problems alone, those whose GraphQL answer holds errors among them, as `errors` knows. `known` is whether each word
  * was found somewhere: one no request holds may be a word the window alone knows, as its own language has it, and it
  * narrows by that itself. `matched` is how many do, told only where each word is known, and `others` how many
- * requests that are no problem do, where no problem does.
+ * requests that are no problem do, where no problem does. `fits`: whether one is as a person's conditions ask.
  */
 export function hitsOf<E extends NetworkEntry & { id: number }>(
   all: E[],
@@ -56,6 +82,7 @@ export function hitsOf<E extends NetworkEntry & { id: number }>(
   clean: (text: string) => string,
   failed = false,
   errors: (e: NetworkEntry) => boolean = () => false,
+  fits: (e: E) => boolean = () => true,
 ) {
   const wrong = all.map((e) => wentWrong(e, errors(e)));
   const lines = all.map((e, at) => {
@@ -70,7 +97,7 @@ export function hitsOf<E extends NetworkEntry & { id: number }>(
   });
   const known = asked.flatMap((_, i) => (lines.some((has) => has[i]) ? [i] : []));
   const any = known.length > 0 || asked.length === 0;
-  const holding = all.filter((_, at) => any && known.every((i) => lines[at]?.[i]));
+  const holding = all.filter((e, at) => any && known.every((i) => lines[at]?.[i]) && fits(e));
   const problems = new Set(all.filter((_, at) => wrong[at]));
   const hits = failed ? holding.filter((e) => problems.has(e)) : holding;
   const others = asked.length > 0 && hits.length === 0 ? holding.length : 0;
@@ -94,6 +121,7 @@ export const errorsIn = (serial: string, c: Pick<Capture, 'since'> | undefined) 
 export function paneFind(device: Device, clean: (text: string) => string) {
   let sought: Sought = {};
   let look: ReturnType<typeof captureFind> | undefined;
+  let fitting: ReturnType<typeof whereLook> | undefined;
   /** What `sought` finds of what the capture holds now, as the pane is told it; none where a person looks for nothing. */
   const among = async (
     c: Capture,
@@ -102,8 +130,8 @@ export function paneFind(device: Device, clean: (text: string) => string) {
     lists: (id: number) => boolean,
   ): Promise<Finds> => {
     const mine = sought;
-    const { words, failed } = mine;
-    if (!words) {
+    const { words, failed, where } = mine;
+    if (!words && !where) {
       const counts = data.counts as { failed?: number } | undefined;
       return failed
         ? {
@@ -113,9 +141,10 @@ export function paneFind(device: Device, clean: (text: string) => string) {
           }
         : {};
     }
-    const asked = wordsOf(words);
-    // taken before anything is waited for: words typed meanwhile have a search of their own
+    const asked = words ? wordsOf(words) : [];
+    // taken before anything is waited for: what is asked meanwhile has a search of its own
     const search = c.bodies ? look : undefined;
+    const judged = fitting;
     const way = wayOf({ device }, c);
     const read = await way?.read(c.handle ?? {}, true).catch(() => undefined);
     if (!read) return { sought: mine, found: [], unread: true };
@@ -133,6 +162,7 @@ export function paneFind(device: Device, clean: (text: string) => string) {
       clean,
       failed,
       errorsIn(device.serial, c),
+      judged?.fits,
     );
     const found = hits.slice(-MOST_FOUND).map((e) => shownEntry(e, clean));
     const listed = [data.entries, data.inFlight].flatMap(
@@ -143,6 +173,14 @@ export function paneFind(device: Device, clean: (text: string) => string) {
       sought: mine,
       found,
       ...many,
+      ...(where &&
+        judged &&
+        fitsIn(
+          where,
+          judged,
+          all.filter((e) => told.has(String(e.id))),
+          clean,
+        )),
       ...(inside === null && { unread: true }),
       ...(inside && {
         inside: held.map((of) =>
@@ -156,14 +194,16 @@ export function paneFind(device: Device, clean: (text: string) => string) {
   return {
     among,
     /** What a person now looks for, in place of what they did. */
-    ask: (words: string | undefined, failed: boolean | undefined) => {
-      sought = { ...(words?.trim() && { words }), ...(failed && { failed }) };
-      look = sought.words === undefined ? undefined : captureFind(wordsOf(sought.words), clean);
+    ask: (asked: Sought) => {
+      const { words, where } = (sought = soughtOf(asked));
+      fitting = where && whereLook(where, clean);
+      const deep = fitting?.deep ? fitting.take : undefined;
+      look = words || deep ? captureFind(words ? wordsOf(words) : [], clean, deep) : undefined;
     },
     /** Another capture runs, which numbers its requests anew: nothing is looked for in it yet. */
     forget: () => {
       sought = {};
-      look = undefined;
+      look = fitting = undefined;
     },
   };
 }

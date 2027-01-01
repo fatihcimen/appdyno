@@ -36,11 +36,13 @@ NSMenuItem *MVNetworkBarItem(NSString *name, id target) {
                    @[@"networkNew", @"New Request…", @"square.and.pencil", @""],
                    @[@"networkLayout", @"Details Under the List", @"rectangle.bottomhalf.inset.filled", @""],
                    @[@"networkSidebar", @"Show Sidebar", @"sidebar.leading", @""],
+                   @[@"networkCondition", @"Add Condition…", @"line.3.horizontal.decrease.circle", @""],
+                   @[@"networkKeptConditions", @"Saved Filters", @"", @""],
                    @[@"networkColumns", @"Columns", @"rectangle.split.3x1", @""]];
   for (NSArray<NSString *> *one in all) {
     if (![one[0] isEqual:name]) continue;
     NSMenuItem *item = itemsOf(@[one], target).firstObject;
-    if ([@[@"networkWay", @"networkThrottle", @"networkColumns"] containsObject:name]) {
+    if ([@[@"networkWay", @"networkThrottle", @"networkColumns", @"networkKeptConditions"] containsObject:name]) {
       item.submenu = [[NSMenu alloc] initWithTitle:item.title];
       item.submenu.identifier = name;
       item.submenu.delegate = target;
@@ -49,6 +51,10 @@ NSMenuItem *MVNetworkBarItem(NSString *name, id target) {
     if ([@[@"networkRules", @"networkNew"] containsObject:name]) {
       item.keyEquivalent = [name isEqual:@"networkNew"] ? @"c" : @"l";
       item.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagOption;
+    }
+    if ([name isEqual:@"networkCondition"]) {
+      item.keyEquivalent = @"f";
+      item.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagOption | NSEventModifierFlagShift;
     }
     if ([name isEqual:@"networkSidebar"]) {
       item.keyEquivalent = @"s";
@@ -144,7 +150,7 @@ void MVNetworkMenuJoin(NSMenu *bar, id target) {
     return items;
   };
   NSArray<NSMenuItem *> *shows = [bars(@[@"networkSidebar", @"networkRules", @"networkLayout"]) arrayByAddingObjectsFromArray:arrangeItems(target)];
-  for (NSArray<NSMenuItem *> *group in @[bars(@[@"networkNew"]), bars(@[@"networkGo", @"networkRead", @"networkWay", @"networkThrottle"]), MVNetworkMoreItems(target), [shows arrayByAddingObjectsFromArray:bars(@[@"networkColumns"])], MVJsonTreeItems(nil), MVNetworkTabItems(target)]) {
+  for (NSArray<NSMenuItem *> *group in @[bars(@[@"networkNew"]), bars(@[@"networkCondition", @"networkKeptConditions"]), bars(@[@"networkGo", @"networkRead", @"networkWay", @"networkThrottle"]), MVNetworkMoreItems(target), [shows arrayByAddingObjectsFromArray:bars(@[@"networkColumns"])], MVJsonTreeItems(nil), MVNetworkTabItems(target)]) {
     [network.submenu addItem:NSMenuItem.separatorItem];
     for (NSMenuItem *item in group) [network.submenu addItem:item];
   }

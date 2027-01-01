@@ -84,6 +84,7 @@ const rows = [
   'WordsNetwork.m',
   'WordsNetworkCard.m',
   'WordsNetworkRoom.m',
+  'WordsNetworkWhere.m',
   'WordsRules.m',
   'WordsAccessibility.m',
   'WordsActivity.m',

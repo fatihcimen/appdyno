@@ -28,7 +28,7 @@ final class SourceCell: NSTableCellView, MVFitsWords {
   func show(_ source: Source) {
     self.source = source
     // a name cut in its middle is whole under the pointer
-    toolTip = source.kind == .host ? source.words : nil
+    toolTip = source.kind == .host || source.kind == .kept ? source.words : nil
     let holds = source.kind == .services
     if holds, eye == nil { makeEye() }
     eye?.isHidden = !holds
@@ -58,7 +58,8 @@ final class SourceCell: NSTableCellView, MVFitsWords {
     return MVPaneFont(isHead ? 11 : source.kind == .part ? 12 : 13, weight)
   }
   private var figures: NSFont { MVPaneDigits(isHead ? 11 : 12, .regular) }
-  private var count: String { source.kind == .heading ? "" : MVCount(source.count) }
+  private var isCounted: Bool { source.kind != .heading && source.kind != .kept }
+  private var count: String { !isCounted ? "" : MVCount(source.count) }
   /// How wide the count is, measured once for its words and its font: each row asks five times as it is drawn.
   private var measured: (of: NSAttributedString, wide: CGFloat)?
   private var countWide: CGFloat {
@@ -81,13 +82,13 @@ final class SourceCell: NSTableCellView, MVFitsWords {
     switch source.kind {
     case .heading: return headFrom
     case .services: return openFrom * scale
-    case .scope, .part, .host: return wordsFrom * scale
+    case .scope, .part, .kept, .host: return wordsFrom * scale
     }
   }
 
   /// Where the words end: before how many there are, and what is marked before that.
   private var wordsEnd: CGFloat {
-    if source.kind == .heading { return bounds.width }
+    if !isCounted { return bounds.width }
     let mark = markWide
     return bounds.width - countWide - endGap - (mark > 0 ? mark + endGap : 0)
   }
@@ -105,8 +106,8 @@ final class SourceCell: NSTableCellView, MVFitsWords {
 
   var shownWords: String { source.words }
   var needs: CGFloat { wide(source.words, font) }
-  /// A host is what the app asked, and may be cut.
-  var cut: Bool { source.kind != .host && needs > wordsEnd - wordsStart }
+  /// A host is what the app asked, and a kept set's name a person's own: either may be cut.
+  var cut: Bool { source.kind != .host && source.kind != .kept && needs > wordsEnd - wordsStart }
 
   override var isFlipped: Bool { true }
   /// A first click, in a window of an app not in front, is the row's too.
@@ -138,7 +139,7 @@ final class SourceCell: NSTableCellView, MVFitsWords {
     style.lineBreakMode = .byTruncatingMiddle
     let look: Look = [.font: font, .foregroundColor: ink, .paragraphStyle: style]
     source.words.drawOnLine(line(font, from: wordsStart, to: wordsEnd), look)
-    if source.kind == .heading { return }
+    if !isCounted { return }
     let from = bounds.width - countWide
     count.drawOnLine(line(figures, from: from, to: bounds.width + 2), [.font: figures, .foregroundColor: quiet])
     if source.kind != .host { return }

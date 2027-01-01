@@ -49,6 +49,9 @@ id<MVJsonNode> _Nullable MVJsonParse(NSString *text);
 @property(nonatomic, copy, nullable) void (^onOnly)(NSString *value);
 @property(nonatomic, copy, nullable) void (^onAnswer)(NSString *path);
 @property(nonatomic, copy, nullable) NSString *_Nullable (^whyNoRule)(void);
+/// What a person makes of one field of the request, by the name of what is made of it: `networkWhere`, a condition of the
+/// list. The field is as a condition is of it: `header` or `json`, its name or its path, and its value where that shows.
+@property(nonatomic, copy, nullable) void (^onField)(NSString *name, NSDictionary<NSString *, NSString *> *field);
 /// There is no body, and it says why; what it says the body is; which place of how many; and the path of the value chosen.
 @property(nonatomic, readonly) BOOL isBare;
 @property(nonatomic, readonly) NSString *kind, *count, *path;
@@ -60,6 +63,7 @@ id<MVJsonNode> _Nullable MVJsonParse(NSString *text);
 @interface MVHeadersPage : NSView <MVCardPage>
 /// A value's requests alone are asked for.
 @property(nonatomic, copy, nullable) void (^onOnly)(NSString *value);
+@property(nonatomic, copy, nullable) void (^onField)(NSString *name, NSDictionary<NSString *, NSString *> *field);
 /// Which place of how many its find is at.
 @property(nonatomic, readonly) NSString *count;
 @end

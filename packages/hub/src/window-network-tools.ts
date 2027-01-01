@@ -242,18 +242,18 @@ export function networkTools(
     kept: stopped.kept,
     keptEntries: stopped.keptEntries,
     /** What a search looks in of the capture that is kept, `lists` telling what a person cleared from its list. */
-    keptSearch: (lists: (id: number) => boolean, failed = false): KeptSearch | undefined => {
+    keptSearch: (lists: (id: number) => boolean): KeptSearch | undefined => {
       const looked = stopped.looked();
       const of = stopped.kept();
+      const all = () => stopped.all().filter((e) => lists(e.id));
       return (
         looked && {
           ...looked,
-          failed,
-          found: (words, inside) => {
-            const all = stopped.all().filter((e) => lists(e.id));
-            const asked = words.trim() ? wordsOf(words) : [];
+          all,
+          found: ({ words, failed }, inside, fits) => {
+            const asked = words?.trim() ? wordsOf(words) : [];
             const errors = errorsIn(device.serial, of);
-            const { hits, told } = hitsOf(all, asked, inside, clean, failed, errors);
+            const { hits, told } = hitsOf(all(), asked, inside, clean, failed, errors, fits);
             const list = hits.slice(-MOST_FOUND).map((e) => shownEntry(e, clean));
             const { entries: found } = capturedApart(device.serial, of, { entries: list });
             return { found, ...told };

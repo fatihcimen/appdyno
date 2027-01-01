@@ -39,10 +39,10 @@ const finding =
     tools: ReturnType<typeof networkTools>,
     capture: ReturnType<typeof paneCapture>,
   ) =>
-  ({ words, failed }: ViewerControl<'networkFind'>) => {
+  (asked: ViewerControl<'networkFind'>) => {
     const kept =
-      har.isOpen() || captures.read(serial) ? undefined : tools.keptSearch(capture.listed, failed);
-    return har.isOpen() || kept ? har.find(words, kept) : capture.find(words, failed);
+      har.isOpen() || captures.read(serial) ? undefined : tools.keptSearch(capture.listed);
+    return har.isOpen() || kept ? har.find(asked, kept) : capture.find(asked);
   };
 
 /**

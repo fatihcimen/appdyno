@@ -39,6 +39,7 @@ final class SourceTable: NSTableView {
   private final let scroll = NSScrollView()
   private final let filter: MVFilterField
   private final let scope: MVNetworkScope
+  private final let naming = NameForm()
   @nonobjc private final var hosts = SourceHosts()
   @nonobjc private final var rows: [Source] = []
   private var isOpen = false, hidesPhone = false
@@ -136,7 +137,7 @@ final class SourceTable: NSTableView {
     let narrow = filter.narrow, chosen = narrow.source
     // one of the phone's services chosen elsewhere is in sight, till a person folds them
     if chosen != shownChoice, hosts.services.contains(where: { $0.name == chosen }) { isOpen = true }
-    place(hosts.rows(scope.counts, narrow, isOpen: isOpen))
+    place(hosts.rows(scope.counts, narrow, kept: KeptConditions.names, isOpen: isOpen))
     let at = rows.firstIndex { $0.isChoice && $0.name == chosen }
     isPlacing = true
     table.selectRowIndexes(at.map { [$0] } ?? [], byExtendingSelection: false)
@@ -227,9 +228,35 @@ extension MVNetworkSources: NSTableViewDataSource, NSTableViewDelegate {
     if table.selectedRow < 0 { tell() } else { choose(rows[table.selectedRow]) }
   }
 
+  /// A kept set of conditions goes with its row; those a person wrote stay, as the menus' choices do.
   private func choose(_ source: Source) {
-    let isHost = source.kind == .host
+    let isHost = source.kind == .host, narrow = filter.narrow
+    if source.kind == .kept {
+      KeptConditions.take(source.words, to: narrow)
+    } else if KeptConditions.standing(in: narrow) != nil {
+      narrow.conditions = []
+    }
     scope.showOnly(isHost ? nil : source.name, host: isHost ? source.name : nil)
+  }
+
+  /// A kept set's name, written in the place of the one it has: under another's it takes that one's place.
+  private func rename(_ source: Source) {
+    guard let at = rows.firstIndex(where: { $0.name == source.name }),
+      let row = table.rowView(atRow: at, makeIfNecessary: false)
+    else { return }
+    naming.open(source.words, at: row) { [weak self] name in
+      KeptConditions.rename(source.words, to: name)
+      self?.tell()
+    }
+  }
+
+  private func drop(_ source: Source) {
+    let back = KeptConditions.drop(source.words)
+    tell()
+    MVToast(self, MVFormat("“%@” is deleted", [source.words]), MVWord("Undo")) { [weak self] in
+      back()
+      self?.tell()
+    }
   }
 
   /// What a press on a row does once the table has had it: the heading opens or folds; and the row chosen already,
@@ -266,6 +293,9 @@ extension MVNetworkSources: NSMenuDelegate {
     guard let source = rows.first(where: { $0.name == name }) else { return [] }
     if source.kind == .services {
       return [(MVWord(source.isHidden ? "Show iOS Services" : "Hide iOS Services"), { self.turnServices() })]
+    }
+    if source.kind == .kept {
+      return [(MVWord("Rename…"), { self.rename(source) }), (MVWord("Delete"), { self.drop(source) })]
     }
     if source.kind != .host { return [] }
     return [

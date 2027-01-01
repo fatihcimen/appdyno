@@ -4,6 +4,7 @@
 #import "NetworkScope.h"
 #import "Place.h"
 #import "Window.h"
+#import "Words.h"
 
 static const double kBarHigh = 24, kBarSide = 8, kBarGap = 5, kArrows = 9;
 /// A control of the toolbar: its words, which follow the system's and not the pane's text size, and its mark.
@@ -350,7 +351,8 @@ static NSFont *chipFont(void) {
 - (void)setChoice:(NSString *)choice {
   if (choice == _choice || [choice isEqual:_choice]) return;
   _choice = [choice copy];
-  self.title = choice ? [NSString stringWithFormat:@"%@ %@", _name, choice] : _name;
+  self.title = !choice ? _name : _name.length ? [NSString stringWithFormat:@"%@ %@", _name, choice]
+                                              : choice;
   self.state = choice ? NSControlStateValueOn : NSControlStateValueOff;
 }
 
@@ -365,11 +367,31 @@ static NSFont *chipFont(void) {
   NSEvent *event = NSApp.currentEvent;
   BOOL pressed = event.type == NSEventTypeLeftMouseDown && event.window == self.window;
   if (_choice && pressed && [self convertPoint:event.locationInWindow fromView:nil].x > NSWidth(self.bounds) - 2 * kBarSide - [self tail].size.width) return [self clear];
+  if (self.onOpen) return self.onOpen();
   if (!MVPlaceIsBehind()) [_list popUpMenuPositioningItem:nil atLocation:NSMakePoint(0, self.isFlipped ? NSHeight(self.bounds) + 4 : -4) inView:self];
 }
 
+/// Delete clears what is chosen, as a press on its mark does.
+- (void)keyDown:(NSEvent *)event {
+  NSString *key = event.charactersIgnoringModifiers;
+  unichar pressed = key.length ? [key characterAtIndex:0] : 0;
+  if (_choice && (pressed == NSDeleteCharacter || pressed == NSDeleteFunctionKey)) return [self clear];
+  [super keyDown:event];
+}
+
 - (NSAccessibilityRole)accessibilityRole {
-  return NSAccessibilityMenuButtonRole;
+  // one that opens a form says the value it holds, to be changed there: no command
+  return self.onOpen ? NSAccessibilityPopUpButtonRole : NSAccessibilityMenuButtonRole;
+}
+
+- (NSArray<NSAccessibilityCustomAction *> *)accessibilityCustomActions {
+  if (!_choice) return @[];
+  return @[[[NSAccessibilityCustomAction alloc] initWithName:MVWord(@"Clear") target:self selector:@selector(clearSaid)]];
+}
+
+- (BOOL)clearSaid {
+  [self clear];
+  return YES;
 }
 
 - (nullable id)accessibilityValue {

@@ -98,6 +98,14 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
   };
 }
 
+/// What makes something of a field it shows.
+- (void (^)(NSString *, NSDictionary<NSString *, NSString *> *))field {
+  __weak MVNetworkDetailView *weak = self;
+  return ^(NSString *name, NSDictionary<NSString *, NSString *> *field) {
+    if (weak.onField) weak.onField(name, field);
+  };
+}
+
 /// The page of a tab, in the well.
 - (NSView<MVCardPage> *)page:(NSString *)name {
   NSView<MVCardPage> *page = _pages[name];
@@ -131,9 +139,11 @@ static NSString *const kAnswer = @"networkResponse", *const kSent = @"networkReq
   } else if ([name isEqual:kHeaders]) {
     MVHeadersPage *headers = [MVHeadersPage new];
     headers.onOnly = [self only];
+    headers.onField = [self field];
     page = headers;
   } else page = body = [MVBodyView new];
   body.onOnly = [self only];
+  body.onField = [self field];
   body.onAnswer = ^(NSString *path) {
     if (weak.onValue) weak.onValue(@"networkMockFrom", path);
   };

@@ -35,6 +35,8 @@ While no capture runs, the phone has no network through this Mac. The sidebar sa
 - The sidebar has **All Requests** and **Problems**, **Answered by a Rule**, **Paused** and **Pinned** while there are any, and each host with its count. A red dot marks a host with a problem. A problem is a request that failed on its way, got a 4xx or a 5xx, or has errors in its GraphQL answer; what a rule made fail is none.
 - What an iPhone calls by itself is folded under **iOS Services**. Its eye hides them all.
 - **Filter** narrows the list by **Method**, **Status**, **Type** and **Host**.
+- **Add Condition…** (⌥⇧⌘F), last in **Filter**, asks for more: the address, host, path, method, status, type, duration, size, a header, a body, or a JSON value by its path, such as `$.error.code`. Each condition is a chip over the list, and **All of** or **Any of** before them says how they go together. They are looked for in the whole capture.
+- A header or a value in a card has **Add as Condition** in its menu. **Save…** keeps the conditions under a name, in the sidebar's **Saved Filters** and last in **Filter**, for other captures too.
 - In a window under 1,060 points, or with the sidebar put away by ⌃⌘S, the same choices stand over the list. There ⌘ with a click adds one to another.
 - The search (⌘F) looks in addresses, headers, bodies and a socket's messages, over the whole capture. `500`, `5xx`, `problems` and `#12` work too. Return or ↓ goes on to what it found. Esc empties it, and a second Esc goes back to the list.
 - **Group** puts requests under their **Host** or their **Endpoint**, with calls, problems and times for each. Sorted by **Duration**, the slowest endpoint is on top.
@@ -136,6 +138,7 @@ They work while the Network window is in front.
 | Compare with Earlier, or two chosen           | ⇧⌘D          |
 | Open in Window                                | ⌥⌘O          |
 | Copy the addresses, Copy as cURL              | ⌘C, ⌥⇧⌘C     |
+| Add Condition…                                | ⌥⇧⌘F         |
 | Find in Body, Find Next, Find Previous        | ⇧⌘F, ⌘G, ⇧⌘G |
 | next tab, previous tab of the card            | ⇧⌘], ⇧⌘[     |
 | Pin, Save as HAR…                             | Space, ⇧⌘S   |

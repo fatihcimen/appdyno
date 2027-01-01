@@ -126,6 +126,32 @@ export type NetworkAct = {
   you?: boolean;
 };
 
+/**
+ * One thing a person asks of a request: a field of it, by `name` where that is one of many, a header's or a path in a
+ * JSON body, and how it compares. `sent` and `got` are its bodies; `there` and `gone` ask for no value.
+ */
+export type NetworkCondition = {
+  field:
+    | 'url'
+    | 'host'
+    | 'path'
+    | 'method'
+    | 'status'
+    | 'type'
+    | 'ms'
+    | 'bytes'
+    | 'header'
+    | 'sent'
+    | 'got'
+    | 'json';
+  name?: string;
+  is: 'is' | 'not' | 'has' | 'lacks' | 'starts' | 'ends' | 'over' | 'under' | 'there' | 'gone';
+  value?: string;
+};
+
+/** What a person asks of a request in all: each of the conditions or any, and when it began, in ms since the epoch. */
+export type NetworkWhere = { of: NetworkCondition[]; any?: boolean; from?: number; to?: number };
+
 /** What the Network pane is told beside a capture's requests. */
 export type NetworkToldMore = {
   /**
@@ -180,7 +206,13 @@ export type NetworkToldMore = {
   /** An iPhone's card for appdyno's proxy over Wi-Fi: off, or where it listens, the QR's address, and whom it paired. */
   phone?: unknown;
   /** What a person's search looked for in this read, for the window to know its search is done. */
-  sought?: { words?: string; failed?: boolean };
+  sought?: { words?: string; failed?: boolean; where?: NetworkWhere };
+  /**
+   * Which of the requests told fit the conditions of `sought`, by their ids, as the whole capture was asked; and those
+   * conditions as a window may keep them, with no value a capture hides.
+   */
+  fits?: number[];
+  safe?: NetworkCondition[];
   /**
    * The requests a person keeps, by their ids, and those of them the list has no room for. Told with each list while
    * any is kept, and by itself as one is kept or let go.

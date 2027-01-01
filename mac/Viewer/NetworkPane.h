@@ -63,6 +63,8 @@ static NSString *const kHarNoRule = @"To answer a request of this file yourself,
   BOOL _barStands;
   /// What stands over the list: which requests, how many and in which order; and under it what more there is to say of it.
   MVNetworkScope *_scope;
+  /// What a person asks of the requests field by field, in a row under it while there is any.
+  MVNetworkWhereBar *_conditions;
   NSView *_listHead;
   /// Which requests the list shows, left of it, and its width; the toolbar's button for it, and that a person put it away.
   MVNetworkSources *_sources;
