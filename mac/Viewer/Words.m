@@ -49,7 +49,6 @@ static void eachTable(void (^take)(const MVWordRow *, size_t)) {
   // after the panes', where its rows stood, so that a general shape of its own is tried after theirs
   take(MVWordTableAccessibility, MVWordCountAccessibility);
   take(MVWordTableMenus, MVWordCountMenus);
-  take(MVWordTableHeard, MVWordCountHeard);
   take(MVWordTablePaths, MVWordCountPaths);
   take(MVWordTablePool, MVWordCountPool);
   take(MVWordTableNetwork, MVWordCountNetwork);
@@ -59,6 +58,8 @@ static void eachTable(void (^take)(const MVWordRow *, size_t)) {
   take(MVWordTableDesign, MVWordCountDesign);
   take(MVWordTableInspector, MVWordCountInspector);
   take(MVWordTableTests, MVWordCountTests);
+  // last: a name with Remove before it would take the question “Remove …?” too
+  take(MVWordTableHeard, MVWordCountHeard);
 }
 
 /// A table's rows that have a `%@`, or those that have none, by their English.
