@@ -56,7 +56,7 @@ const MVWordRow MVWordTableTests[] = {
     {"Other measurements", "Diğer ölçümler"},
     {"Old build", "Eski derleme"},
     {"New build", "Yeni derleme"},
-    {"Number of measures: %@ on the old build, %@ on the new one.", "Ölçüm sayısı: eski derlemede %1$@, yenisinde %2$@."},
+    {"Number of measures: %@ on the old build, %@ on the new one.", "Eski derlemede %1$@, yenisinde %2$@ ölçüm var."},
     {"Measured %@.", "%@ ölçüldü."},
     {"There are too few measures to decide. Measure the new build again.", "Karar vermek için ölçüm sayısı az. Yeni derlemeyi yeniden ölçün."},
     {"This Mac was busy while it measured. Measure again when it is quiet.", "Ölçüm sırasında bu Mac meşguldü. Mac boştayken yeniden ölçün."},
