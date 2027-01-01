@@ -129,7 +129,8 @@ export async function endRecording(s: Session, into?: string) {
   const lines = files.map((f, i) => {
     const v = must(videos[i], `the video of ${f}`);
     // what a player shows: the frames' own time ended at the last change, 5.3 s of a file that plays 7.4 s
-    return `${f}: ${(v.playsMs / 1000).toFixed(1)} s, ${v.frames} frames, ${v.width}x${v.height}, ${v.codec}`;
+    const still = v.frames === 1;
+    return `${f}: ${(v.playsMs / 1000).toFixed(1)} s, ${v.frames} frame${still ? '' : 's'}, ${v.width}x${v.height}, ${v.codec}${still ? ': the screen did not change meanwhile' : ''}`;
   });
   return {
     text: [...lines, ...(note ? [note] : [])].join('\n'),

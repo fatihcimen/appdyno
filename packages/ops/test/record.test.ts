@@ -55,6 +55,21 @@ describe('record', () => {
     expect(r.data).toMatchObject({ durationMs: 7_418 });
   });
 
+  it('says of a file of one frame that the screen stood still', async () => {
+    const { call } = connect(
+      recorder((h) => {
+        writeFileSync(String(h.file), fakeVideo([Buffer.from('aaa')]));
+        return Promise.resolve({ files: [String(h.file)] });
+      }),
+    );
+    await call({ action: 'start', file });
+    const r = await call({ action: 'stop' });
+    expect(must(r.blocks[0], 'its text')).toHaveProperty(
+      'text',
+      expect.stringMatching(/ s, 1 frame, 1080x2400, avc1: the screen did not change meanwhile$/),
+    );
+  });
+
   it('refuses a file that does not play, and lets the next recording start', async () => {
     const { call } = connect(
       recorder((h) => {
