@@ -1,4 +1,4 @@
-# Elle flow kaydetmek: uygulamanızda gezinin, test olarak kalsın
+# Elle flow kaydı: uygulamanızda gezinin, test olarak kalsın
 
 [English](record-a-flow.md)
 
@@ -14,7 +14,7 @@ Cihaz [Mac uygulamasında](mac-app.tr.md) ya da `appdyno mirror` ile bir pencere
 4. Sona bir doğrulama ekleyin. Panelde **Tıklayınca** seçimini **Göründüğünü Denetle** yapın, sonra işin olduğunu gösteren öğeye tıklayın. Sürdürmek için yeniden **Dokun** yapın.
 5. Yeniden ⌥⇧⌘R'ye basın. Flow Masaüstüne `<device> <date>.flow` olarak kaydedilir.
 
-Kayıt sürerken panel imlecin altındakini ve oraya tıklayınca yazılacak adımı gösterir. Kimliği ve sözü olmayan bir öğe yeriyle, `!coordinates` işaretiyle yazılır: uygulamada ona bir kimlik verin ve o adımı yeniden kaydedin.
+Kayıt sürerken panel imlecin altındakini ve oraya tıklayınca yazılacak adımı gösterir. Kimliği ve sözü olmayan bir öğe yeriyle, `!coordinates` işaretiyle yazılır: uygulamada ona bir kimlik verin ve o adımı yeniden kayda alın.
 
 Flow bir metin dosyasıdır. Bir adımı çıkarmak için satırını silin. Bütün adımlar [Flow dosyaları](../reference/flow-files.tr.md) sayfasındadır.
 

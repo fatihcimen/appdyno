@@ -2,13 +2,13 @@
 
 [English](flows.md)
 
-Ajanınızın uygulamada yaptığını kaydedin ve test olarak yeniden çalıştırın: model olmadan, bu cihazda ya da başka birinde, CI'da da.
+Ajanınızın uygulamada yaptığını kayda alın ve test olarak yeniden çalıştırın: model olmadan, bu cihazda ya da başka birinde, CI'da da.
 
-## Bir tane kaydedin
+## Bir tane kayda alın
 
 Ajanınızdan kendi sözlerinizle isteyin:
 
-> Bir flow kaydet: com.example.app uygulamasını aç, ada olarak giriş yap, sepetin boş olduğunu denetle. `flows/login.flow` olarak sakla.
+> Bir flow kayda al: com.example.app uygulamasını aç, ada olarak giriş yap, sepetin boş olduğunu denetle. `flows/login.flow` olarak sakla.
 
 Ajan `run_flow` aracını `record` ile çağırır, işi yapar, istediğiniz şeyi denetler ve dosyanın adıyla `stop` çağırır. Komut satırında aynısı şöyledir:
 

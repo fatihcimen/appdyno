@@ -91,7 +91,7 @@ Yazdığınız yalnızca cihaza gider: hiçbir log, oturum kaydı ya da çağrı
 | Yapıştır                                                                       | ⌘V              | Mac'teki metni yazar                                                         |
 | Ekran Görüntüsünü Kaydet, Ekranı Kopyala                                       | ⌘S, ⇧⌘C         | Masaüstüne ya da Ayarlar'da seçilen klasöre; panoya                          |
 | Ekranı Kayda Al                                                                | ⌥⌘R             | Filmler'e; aynı tuşlar durdurur                                              |
-| Flow'u Kayda Al                                                                | ⌥⇧⌘R            | bkz. [Elle flow kaydetmek](../guides/record-a-flow.tr.md)                    |
+| Flow'u Kayda Al                                                                | ⌥⇧⌘R            | bkz. [Elle flow kaydı](../guides/record-a-flow.tr.md)                        |
 | Öğe Seç                                                                        | ⇧⌘I             | sonraki tıklama, altındaki öğenin seçicisini kopyalar                        |
 | Bağlantı Aç…, Bildirim Gönder…                                                 | ⇧⌘O, ⇧⌘P        | bkz. [Bağlantı ya da bildirim göndermek](#bağlantı-ya-da-bildirim-göndermek) |
 | Sığacak Kadar Büyüt, Gerçek Boyut, Yakınlaştır, Uzaklaştır                     | ⌘9, ⌘0, ⌘=, ⌘-  | Gerçek Boyut'ta cihazın bir noktası Mac'in bir noktasıdır                    |

@@ -85,8 +85,8 @@ Araç çubuğunu, bir Mac uygulamasınınki gibi kişi değiştirir: Görünüm 
 | Sola Döndür, Sağa Döndür                                                       | ⌘←, ⌘→          | cihazın kendi yönü: ilk döndürme ajanı başlatır, bir simulator'ın önce onu derlemesi gerekebilir                                                                                                                          |
 | Ekran Görüntüsünü Kaydet, Ekranı Kopyala                                       | ⌘S, ⇧⌘C         | cihazın kendi kayıpsız görüntüsü, Masaüstüne ya da panoya. Klasörü ve Ekran Görüntüsünü Kaydet'in onu panoya da kopyalayıp kopyalamayacağını Ayarlar › Pencere seçer. Cihazın ajansız bir yolu olduğu yerde ajan gerekmez |
 | Ekranı Kayda Al                                                                | ⌥⌘R             | Filmler'e: bir yayının kendi kareleri ya da görüntüsü yayın olmayan yerde cihazın kaydedicisi                                                                                                                             |
-| Flow'u Kayda Al                                                                | ⌥⇧⌘R            | bir kişinin yaptığı, bir flow olarak: bkz. [Bir flow kaydetmek](#bir-flow-kaydetmek)                                                                                                                                      |
-| Öğe Seç                                                                        | ⇧⌘I             | sonraki tıklama, hangi panel açık olursa olsun, altındaki öğenin seçicisini kopyalar: bkz. [Bir flow kaydetmek](#bir-flow-kaydetmek)                                                                                      |
+| Flow'u Kayda Al                                                                | ⌥⇧⌘R            | bir kişinin yaptığı, bir flow olarak: bkz. [Bir flow'u kayda almak](#bir-flowu-kayda-almak)                                                                                                                               |
+| Öğe Seç                                                                        | ⇧⌘I             | sonraki tıklama, hangi panel açık olursa olsun, altındaki öğenin seçicisini kopyalar: bkz. [Bir flow'u kayda almak](#bir-flowu-kayda-almak)                                                                               |
 | Bağlantı Aç…                                                                   | ⇧⌘O             | aşağıdaki Gönder panelinin Bağlantı'sı                                                                                                                                                                                    |
 | Bildirim Gönder…                                                               | ⇧⌘P             | aşağıdaki Gönder panelinin Bildirim'i                                                                                                                                                                                     |
 | Sığacak Kadar Büyüt, Gerçek Boyut, Yakınlaştır, Uzaklaştır                     | ⌘9, ⌘0, ⌘=, ⌘-  | Gerçek Boyut, bir cihaz noktasını bir Mac noktasına eşler                                                                                                                                                                 |
@@ -262,7 +262,7 @@ Uygulamalar, Erişilebilirlik, Veri ve Görünümler panellerinde ⌘C ve Düzen
 
 #### Flow: Flow Kaydı
 
-- Bir kişinin yaptığını bir flow olarak kaydeder: bkz. [Bir flow kaydetmek](#bir-flow-kaydetmek).
+- Bir kişinin yaptığını bir flow olarak kayda alır: bkz. [Bir flow'u kayda almak](#bir-flowu-kayda-almak).
 - İmlecin altında ne olduğunu ve oraya bir tıklamanın ne yazacağını söyler.
 
 #### Flow: İstemcinin Adımları
@@ -273,7 +273,7 @@ Uygulamalar, Erişilebilirlik, Veri ve Görünümler panellerinde ⌘C ve Düzen
 - Bir uygulama kimliğiyle değil, cihazın listelediği adıyla anılır; liste gelmeden önceki çağrılarda da.
 - Bir çalıştırmanın başında onu yapan istemcinin kendine verdiği ad durur; komut satırından gelen çağrılarınkinde Terminal.
 - Bir kişinin pencereden gönderdiği bir bağlantı ya da push hiçbir ajanın değildir ve listelenmez.
-- **Flow'u Kayda Al**, istemcinin bu cihazda bundan sonra yaptığını bir flow olarak kaydeder: bkz. [İstemcinin Adımları'ndan](#bir-flow-kaydetmek). Zaten listelenmiş bir çalıştırma flow olamaz, çünkü çağrıları ne bir seçici ne de bir ekran tutar.
+- **Flow'u Kayda Al**, istemcinin bu cihazda bundan sonra yaptığını bir flow olarak kayda alır: bkz. [İstemcinin Adımları'ndan](#bir-flowu-kayda-almak). Zaten listelenmiş bir çalıştırma flow olamaz, çünkü çağrıları ne bir seçici ne de bir ekran tutar.
 
 ### Gönder paneli
 
@@ -311,7 +311,7 @@ Bir simulator'ın bunların hiçbiri için runner'a ihtiyacı yoktur: öndeki uy
 
 Denetçi'deki **Performans**, aynı okumaları gösterildiği süre boyunca on dakikaya kadar tutar ve öndeki uygulamanın gerçek bir ölçümünü alır. **Açılış Süresi**'nin yanındaki **Ölç** `measure_performance launch`, **Kaydırma**'nın yanındaki de `measure_performance scroll`'dur; bir ajanın çağırdığı gibi, varsayılanlarıyla: uygulama, panelin düğmelerin üzerinde adıyla söylediği gibi, yeniden başlar ve çalıştırma diğer hepsiyle birlikte saklanır. Ölçüm sürerken pencerenin görüntüsü "Ölçüm sürerken duraklatıldı" yazısının altında durur ve bir dokunuş hiçbir yere gitmez; ölçüm bittiğinde ya da başarısız olduğunda görüntü geri gelir, böylece çalıştırmanın arkasında bir yansıtma olmaz. Ne aşamada olduğunun yanındaki **Durdur**, bir ölçümü cihaza yaptığı sonraki çağrıda, en geç iki çalıştırmanın arasında bitirir: ondan hiçbir şey listelenmez, panel Ölçüm durduruldu der ve bir açılış ölçümünün kapattığı uygulama yeniden açılır. Bir sonuç olunca Sonuçlar satırında çıkan **Gösterge Panelini Aç**, saklanan tüm çalıştırmaların sayfasını yazar ve açar. Bir ölçüm sürerken okumalar durur, çünkü ölçümün saydığını sıfırlarlardı. Bir ölçüm cihazı bir ajanın oturumu gibi tutar ve cihazı başka bir şey tutarken adıyla reddedilir. Sisteme ait olan, örneğin bir ana ekran, ölçülmez.
 
-## Bir flow kaydetmek
+## Bir flow'u kayda almak
 
 **Flow'u Kayda Al** (⌥⇧⌘R), bir kişinin pencerede yaptığını bir flow olarak, yani `run_flow run`'ın yeniden oynattığı dosya olarak yazar. Denetçi'nin Flow sekmesindeki **Flow Kaydı** paneli cihazın yanında açılır ve her adımı yazıldıkça listeler; durum satırı adımlarını ve başladığından beri geçen süreyi, onun altı da Durdur'un onu nereye kaydedeceğini söyler. İkinci bir basış kaydı durdurur ve Masaüstüne `<device> <date>.flow` olarak kaydeder; pencereyi kapatmak da bir film için olduğu gibi aynısını yapar.
 
@@ -343,7 +343,7 @@ Bir kayıt söylemeden hiçbir şeyi atlamaz. Adımı olmayan şey (bir kıstır
 
 **Öğe Seç** (⇧⌘I) aynısını hangi panel açık olursa olsun, ya da hiçbiri açık değilken, tek tıklama için yapar: imleç üzerinde durduğu her öğeyi işaretler, bir tıklama seçicisini kopyalar, bir bildirim neyin kopyalandığını söyler ve sonraki tıklama yine cihaza dokunur. Hiçbir şeyin adı olmayan yerde bir tıklama daha bekler. Esc ya da yeniden seçilmesi onu bitirir. Cihaz menüsünde ve Diğer Denetimler'de durur; isteyen araç çubuğuna koyabilir.
 
-**Her adımın satırı** ne yaptığını, ne zaman kaydedildiğini ve bir yeniden oynatmanın üzerinde işlem yaptığı şeyi nasıl bulduğunu söyler: sözcükleriyle, kimliğiyle, ikisiyle ya da ne olduğu ve yeriyle. Doğrula ile eklenen bir denetim, dokunuşların arasında vurgu rengiyle ayrı durur. Kaydedildikten sonra panelin satırı dosyanın adını ve klasörünü söyler; **Finder'da Göster** onu gösterir. **Yeniden Oynat** onu uygulamanın başından çalıştırır; her adımın sonucu ve süresi kendi satırındadır. Başarısız olan adım görünür kılınır, satır nedenini bir kişinin sözcükleriyle söyler ve **Ayrıntılar**, çalıştırmanın onun hakkında söylediği her şeyi bir ajanın okuduğu gibi açar: dosyanın neresinde olduğu ve ekranın ne gösterdiği. Yanındaki **5. Adımdan Oynat**, o adımı ve sonrakileri cihazın bulunduğu ekranda yeniden çalıştırır.
+**Her adımın satırı** ne yaptığını, ne zaman kayda alındığını ve bir yeniden oynatmanın üzerinde işlem yaptığı şeyi nasıl bulduğunu söyler: sözcükleriyle, kimliğiyle, ikisiyle ya da ne olduğu ve yeriyle. Doğrula ile eklenen bir denetim, dokunuşların arasında vurgu rengiyle ayrı durur. Kaydedildikten sonra panelin satırı dosyanın adını ve klasörünü söyler; **Finder'da Göster** onu gösterir. **Yeniden Oynat** onu uygulamanın başından çalıştırır; her adımın sonucu ve süresi kendi satırındadır. Başarısız olan adım görünür kılınır, satır nedenini bir kişinin sözcükleriyle söyler ve **Ayrıntılar**, çalıştırmanın onun hakkında söylediği her şeyi bir ajanın okuduğu gibi açar: dosyanın neresinde olduğu ve ekranın ne gösterdiği. Yanındaki **5. Adımdan Oynat**, o adımı ve sonrakileri cihazın bulunduğu ekranda yeniden çalıştırır.
 
 Finder'da Göster'in yanındaki **Dışa Aktar** menüsü, **Maestro YAML Olarak Dışa Aktar…** ile kaydedilen flow'u, bir kaydetme panelinde seçilen dosyaya `run_flow`'un dışa aktarmasıyla (`appdyno run-flow export`) Maestro YAML olarak yazar: listelenmiş bir gizli değerin kendisini tutan bir flow, bir ajan için olduğu gibi reddedilir ve pencere nedenini söyler. **CI Komutunu Kopyala**, onu bir pipeline'da çalıştıran satırı, [Kendi pipeline'ınızda flow'lar](../guides/flows-ci.tr.md) bir klasörü çalıştırdığı gibi kopyalar: `npx -y appdyno test flows/login.flow --artifacts report`; dosya deposunun kökünden, bir deponun dışında ise kendi klasöründen adlandırılır.
 
@@ -526,7 +526,7 @@ Varsayılan olan `--quality auto`, bir kişiye yetişen en büyük boyutu alır;
 - Çerçevenin Eylem düğmesi ve Kamera Denetimi çizilir ve hiçbir şey yapmaz: onlara basan bilinen bir girdi yoktur.
 - Bir telefonda `auto` ekranın boyutunda başlar ve kodlayıcının geride kaldığını gösteren ilk harekette onu bir kez değiştirir, bu yüzden bir kişi ilk dokunuşlarında görüntünün yeniden başladığını görebilir. `--quality high` ve `standard` ekranın boyutunu korur.
 
-Bir flow kaydetmek:
+Bir flow'u kayda almak:
 
 - Bir kaydırma yönünü korur, uzunluğunu değil: bir yeniden oynatmanınki ekranın %40'ı kadar gider. Ardından bir tıklama ya da doğrulama geldiyse, ulaştığı şey `scroll_to` olarak saklanır.
 - Bir adım, girdi cihaza yola çıktığında yazılır, bu yüzden bir cihazın sonra reddettiği şey, örneğin bir iPhone'un güvenli alanına yapıştırma, dosyada yerine ulaşmış gibi durur. Pencere reddi söyler.

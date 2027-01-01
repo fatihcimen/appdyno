@@ -40,7 +40,7 @@ Added to Gemini CLI.
 See it happen: npx -y appdyno hub
 ```
 
-İstemciyi kapatıp yeniden açın: çoğu listesini yalnızca açılırken okur. Sonra üçünden birini, `my app` yerine uygulamanızın adıyla yapıştırın. Türkçeleri: "Cihazımda uygulamamı aç, ana ekranlarını gez ve neyin bozulduğunu söyle", "Cihazımda giriş yap ve bu sırada uygulamamın isteklerini izle. Biri başarısız olursa sunucunun ne dediğini söyle" ve "Az önce yaptığını test olarak kaydet ve bir kez çalıştır". İstemler o anda çalışan cihaza göredir; çalışan yoksa aynı satır birinin nasıl başlatılacağını söyler.
+İstemciyi kapatıp yeniden açın: çoğu listesini yalnızca açılırken okur. Sonra üçünden birini, `my app` yerine uygulamanızın adıyla yapıştırın. Türkçeleri: "Cihazımda uygulamamı aç, ana ekranlarını gez ve neyin bozulduğunu söyle", "Cihazımda giriş yap ve bu sırada uygulamamın isteklerini izle. Biri başarısız olursa sunucunun ne dediğini söyle" ve "Az önce yaptığını test olarak kayda al ve bir kez çalıştır". İstemler o anda çalışan cihaza göredir; çalışan yoksa aynı satır birinin nasıl başlatılacağını söyler.
 
 `npx -y appdyno install --remove` girdiyi ve onunla birlikte aşağıdaki ayarı çıkarır. Bulamadığı bir istemci klasörünü henüz oluşturmamıştır: bir kez açın ya da girdiyi aşağıdaki gibi elle ekleyin.
 

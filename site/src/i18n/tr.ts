@@ -17,7 +17,7 @@ export const tr: Words = {
     },
     guides: {
       title: 'Rehberler',
-      said: 'İstemciyi bağlayın, cihazı hazırlayın, flow kaydedip CI’da çalıştırın.',
+      said: 'İstemciyi bağlayın, cihazı hazırlayın, flow’u kayda alıp CI’da çalıştırın.',
       alt: 'Rehberler sözü, yanında bir kahve dükkânının tezgâhı: appdyno ejderhası, alışveriş örneğinin listesini gösteren bir telefonun üstünde, bir yazarkasanın yanında duruyor',
     },
     reference: {

@@ -92,6 +92,6 @@ macOS bunu bir kez sorar.
 ## Sonra
 
 - [Pencere ve hub](../reference/mirror.tr.md) her kısayolu ve hareketi, [Denetçi](../reference/inspector.tr.md) her paneli anlatır.
-- [Elle flow kaydetmek](record-a-flow.tr.md): uygulamanızda gezinin, test olarak kalsın.
+- [Elle flow kaydı](record-a-flow.tr.md): uygulamanızda gezinin, test olarak kalsın.
 - Hub'ın Ağ panelinde [başarısız olan bir isteği yakalayın](network.tr.md).
 - Yapay Zekâ İstemcileri'nde ajanınız için, en son önünüzde olan cihaz ve uygulamayla doldurulmuş, kopyalayabileceğiniz istekler var.
