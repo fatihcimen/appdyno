@@ -83,6 +83,7 @@ describe('a request sent from this Mac', () => {
           body: Buffer.concat(parts).toString(),
         });
         res.setHeader('Content-Type', 'application/json');
+        if (req.url?.startsWith('/cookies')) res.setHeader('Set-Cookie', ['a=1; Path=/', 'b=2']);
         res.end(req.url?.startsWith('/who') ? JSON.stringify({ who: req.url }) : '{"ok":true}');
       });
     });
@@ -195,6 +196,16 @@ describe('a request sent from this Mac', () => {
     );
     const ids = sent.map((one) => one.data.entries?.[0]?.id);
     expect(new Set(ids).size, ids.join()).toBe(4);
+  });
+
+  it('keeps each cookie an answer set apart from the next, as the rest of a capture has them', async () => {
+    const call = callerOf(context());
+    await call('capture_network', { action: 'start', via: 'probe', bodies: true });
+    captured('GET');
+    const sent = await call('capture_network', { action: 'send', id: 0, edit: ['path=/cookies'] });
+    const id = must(sent.data.entries?.[0]?.id, 'its id');
+    const kept = await at.probe.detail(at.probe.handle, id);
+    expect(kept?.responseHeaders['set-cookie']).toBe('a=1; Path=/, b=2');
   });
 
   it('asks the person first for a method that may change what its server holds, and goes with a yes', async () => {

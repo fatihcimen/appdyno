@@ -285,7 +285,8 @@ export async function sendAgain(
   const answer: Side & { encoding?: string | undefined } = answered
     ? {
         headers: Object.fromEntries(
-          Object.entries(sent.res.headers).map(([k, v]) => [k, String(v)]),
+          // cookies alone come as several: put together as a capture's are, which tells one from the next
+          Object.entries(sent.res.headers).map(([k, v]) => [k, [v].flat().join(', ')]),
         ),
         type: sent.res.headers['content-type'],
         encoding: sent.res.headers['content-encoding'],
