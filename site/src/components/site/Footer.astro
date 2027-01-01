@@ -81,9 +81,11 @@ const groups: [string, [string, string][]][] = [
     </div>
     <div class="base">
       <Logo label="appdyno" />
-      <p>{f.tagline}</p>
-      <p class="counted">{f.analytics}</p>
-      {mascot && <Rest t={t} />}
+      <div>
+        <p>{f.tagline}</p>
+        <p class="counted">{f.analytics}</p>
+        {mascot && <Rest t={t} />}
+      </div>
     </div>
   </div>
 </footer>
@@ -128,19 +130,34 @@ const groups: [string, [string, string][]][] = [
     color: var(--ink);
     text-decoration: underline;
   }
+  /* the name, as large as the foot is wide, and beside it what the project is */
   .base {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--s-3) var(--s-5);
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: var(--s-5) var(--s-7);
+    align-items: end;
     margin-top: var(--s-8);
-    padding-top: var(--s-5);
-    border-top: 1px solid var(--line);
     color: var(--ink-3);
     font-size: var(--t-small);
   }
+  .base div {
+    display: grid;
+    gap: var(--s-2);
+    justify-items: start;
+  }
+  /* its drawing has room round it, which the page's own margin gives already */
+  .base :global(.logo) {
+    width: 103%;
+    height: auto;
+    margin: -2% 0 -3% -2%;
+  }
   .counted {
-    flex-basis: 100%;
     font-size: var(--t-micro);
+  }
+  @media (max-width: 760px) {
+    .base {
+      grid-template-columns: minmax(0, 1fr);
+      margin-top: var(--s-7);
+    }
   }
 </style>

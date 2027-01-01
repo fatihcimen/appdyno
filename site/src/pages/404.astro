@@ -4,60 +4,56 @@ import dyno from '../assets/dyno.webp';
 import Logo from '../components/site/Logo.astro';
 import { words } from '../i18n/index.ts';
 import Base from '../layouts/Base.astro';
-import { LANGS, pathIn } from '../site.ts';
+import { LANGS, pathIn, type Lang } from '../site.ts';
 
 // GitHub Pages serves this one file for every address it has no page for, so it says it in each
 // language, and the script below leaves only the one of the address asked for
 const title = LANGS.map((lang) => words[lang].notFound.title).join(' · ');
+const linksOf = (lang: Lang) => {
+  const t = words[lang];
+  return [
+    [t.notFound.home, '/'],
+    [t.nav.playground, '/playground/'],
+    [t.nav.mac, '/mac/'],
+    [t.notFound.docs, '/docs/'],
+  ] as const;
+};
 const still = await getImage({ src: dyno, format: 'webp', width: 480 });
 ---
 
 <Base lang="en" title={`${title} | appdyno`} description={words.en.notFound.text}>
   <main class="missing">
-    {
-      LANGS.map((lang) => {
-        const t = words[lang];
-        const links = [
-          [t.notFound.home, '/'],
-          [t.nav.playground, '/playground/'],
-          [t.nav.mac, '/mac/'],
-          [t.notFound.docs, '/docs/'],
-        ] as const;
-        return (
-          <section lang={lang}>
-            <header class="wrap">
-              <a href={pathIn(lang, '/')}>
-                <Logo label={t.nav.home} />
-              </a>
-              <a class="btn" href={pathIn(lang, '/start/')}>
-                {t.nav.start}
-              </a>
-            </header>
-            <div class="wrap said-so">
-              <div>
-                <h1>{t.notFound.title}</h1>
-                <p class="lede">{t.notFound.text}</p>
-                <nav aria-label={t.nav.label}>
-                  {links.map(([name, path]) => (
-                    <a href={pathIn(lang, path)}>{name}</a>
-                  ))}
-                </nav>
-              </div>
-              <img src={still.src} width={still.attributes.width} height={still.attributes.height} alt={t.mascot.picture} />
+    <header class="wrap">
+      {LANGS.map((lang) => <a href={pathIn(lang, '/')} lang={lang}><Logo label={words[lang].nav.home} /></a>)}
+      {LANGS.map((lang) => <a class="btn" href={pathIn(lang, '/start/')} lang={lang}>{words[lang].nav.start}</a>)}
+    </header>
+    <div class="wrap said-so">
+      <div>
+        <h1>{LANGS.map((lang) => <span lang={lang}>{words[lang].notFound.title}</span>)}</h1>
+        {
+          LANGS.map((lang) => (
+            <div lang={lang}>
+              <p class="lede">{words[lang].notFound.text}</p>
+              <nav aria-label={words[lang].nav.label}>
+                {linksOf(lang).map(([name, path]) => (
+                  <a href={pathIn(lang, path)}>{name}</a>
+                ))}
+              </nav>
             </div>
-            <footer>
-              <p class="wrap">{t.footer.analytics}</p>
-            </footer>
-          </section>
-        );
-      })
-    }
+          ))
+        }
+      </div>
+      <img src={still.src} width={still.attributes.width} height={still.attributes.height} alt="" />
+    </div>
+    <footer>
+      {LANGS.map((lang) => <p class="wrap" lang={lang}>{words[lang].footer.analytics}</p>)}
+    </footer>
   </main>
   <script is:inline>
     {
       const lang = /^\/tr(\/|$)/.test(location.pathname) ? 'tr' : 'en';
       document.documentElement.lang = lang;
-      for (const said of document.querySelectorAll('main > [lang]')) said.hidden = said.lang !== lang;
+      for (const said of document.querySelectorAll('main [lang]')) said.hidden = said.lang !== lang;
     }
   </script>
 </Base>
@@ -65,13 +61,19 @@ const still = await getImage({ src: dyno, format: 'webp', width: 480 });
 <style>
   .missing {
     --focus: var(--shop-link);
-    background: var(--shop);
-    color: var(--shop-ink);
-  }
-  section {
+    isolation: isolate;
     display: grid;
     grid-template-rows: auto 1fr auto;
     min-height: 100dvh;
+    background: var(--shop);
+    color: var(--shop-ink);
+  }
+  h1 {
+    display: grid;
+    gap: var(--s-2);
+    font-size: clamp(3rem, 8.5vw, 7.5rem);
+    line-height: 0.96;
+    letter-spacing: -0.035em;
   }
   header {
     display: flex;
@@ -87,7 +89,8 @@ const still = await getImage({ src: dyno, format: 'webp', width: 480 });
   }
   .said-so > div {
     display: grid;
-    gap: var(--s-4);
+    gap: var(--s-5);
+    padding-block: var(--s-6);
     align-self: center;
   }
   .lede {
@@ -119,9 +122,6 @@ const still = await getImage({ src: dyno, format: 'webp', width: 480 });
     color: var(--counter-ink);
     font-size: var(--t-micro);
     z-index: -1;
-  }
-  .missing {
-    isolation: isolate;
   }
   @media (max-width: 760px) {
     .said-so {
