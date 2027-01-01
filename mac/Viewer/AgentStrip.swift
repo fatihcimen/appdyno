@@ -140,6 +140,11 @@ private struct Asked: Equatable {
   func setHere(_ here: Bool, client: String?, app: String?) {
     if here { (self.client, self.app) = (client ?? "", app) }
     if here == isHere, !here { return }
+    // said as it comes, and not at each of its turns: between two it is away a while, and not forgotten
+    if here, !isHere, going == nil, window != nil {
+      let who = self.client.isEmpty ? MVWord("An AI client") : self.client
+      MVAnnounce("\(who): \(MVWord("Working on this device"))")
+    }
     isHere = here
     going?.invalidate()
     going = here ? nil : forgets()

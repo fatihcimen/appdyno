@@ -45,6 +45,8 @@ private final class PerfPage: NSView {
   @nonobjc private final var kept: [PerfResult] = []
   @nonobjc private final var past: [PerfResult] = []
   private final var isNews = false
+  /// It is said as the Mac lists it, which comes next.
+  private final var isSaidListed = false
   private final var isMeasuring = false
   private final var shownApp: String?
   /// The app in front, by its id, where it is none of the person's.
@@ -85,9 +87,9 @@ private final class PerfPage: NSView {
 
   private final func setUpResults() {
     results.inColumn = true
+    results.setAccessibilityLabel(MVWord("Results"))
     results.letRowsArrive()
     results.onHeights = { [weak self] in self?.fitResults() }
-    results.setAccessibilityLabel(MVWord("Results"))
     results.setContentHuggingPriority(.init(1), for: .vertical)
     // as tall as its rows, where the slack under it would take the room as well as it; and shorter, its rows scrolling,
     // before anything over it gives way
@@ -265,6 +267,10 @@ private final class PerfPage: NSView {
     // one stopped measured nothing: the results stay as they were, and the note says so, a person's own doing and no
     // alarm
     if !result.isStopped {
+      // the number a person waited for: one the Mac keeps is said as it lists it, with what it makes of it, and what to
+      // do in place of one is said by the band
+      isSaidListed = result.isKept
+      if !isSaidListed, result.hint == nil { MVAnnounce(result.spoken) }
       kept = [result] + kept.prefix(mostKept - 1)
       againCard.isHidden = !result.isAgain
       isNews = true
@@ -311,9 +317,9 @@ private final class PerfPage: NSView {
     if let front { MVNoteFrontApp(front, told.words("appId")) }
     listResults()
     // only a measure just made is news: a window opening on an old regression has nothing to announce
-    if isNews, let newest = past.first, newest.isSlower {
-      MVAnnounce(newest.title)
-      MVPulse(results, newsGrows)
+    if isNews, let newest = past.first {
+      if isSaidListed { MVAnnounce(newest.spoken) }
+      if newest.isSlower { MVPulse(results, newsGrows) }
     }
     isNews = false
   }

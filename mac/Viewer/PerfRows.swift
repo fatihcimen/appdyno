@@ -159,6 +159,8 @@ struct PerfResult {
   }
 
   var at: Double { measured ?? came ?? 0 }
+  /// As a person who does not see it hears it: what it came to, then of how many runs.
+  @MainActor var spoken: String { [row.title, says].filter { !$0.isEmpty }.joined(separator: ". ") }
   var isSlower: Bool { standing == .slower }
 
   @MainActor var row: MVRow {
