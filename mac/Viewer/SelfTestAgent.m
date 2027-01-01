@@ -82,20 +82,21 @@ static void checkComes(MVStage *stage, MVWindow *window, NSString *in) {
   BOOL turkish = MVTurkish();
   NSString *when = [@" · " stringByAppendingString:[NSDateFormatter localizedStringFromDate:[NSDate dateWithTimeIntervalSince1970:kCalledAt / 1000] dateStyle:NSDateFormatterNoStyle timeStyle:NSDateFormatterMediumStyle]];
   NSString *why = turkish ? @": ekranda yok" : @": not on the screen";
-  NSString *pressed = turkish ? @"“Continue” öğesine dokunamadı" : @"Could not tap “Continue”";
+  // short enough for the longest clock there is, 12 hours and of six digits
+  NSString *pressed = turkish ? @"“Pay” öğesine dokunamadı" : @"Could not tap “Pay”";
   NSString *cut = turkish ? @"“the details of the deliv…” öğesine dokunamadı" : @"Could not tap “the details of the deliv…”";
   NSString *element = @"the details of the delivery to the office on the third floor";
   NSMutableArray<NSString *> *lines = [NSMutableArray arrayWithObject:strip.line];
   // a bit for each call that has the mark of one that failed
   int failures = [[MVFindControl(strip, @"agentWords") valueForKey:@"hasFailed"] intValue];
-  for (NSString *on in @[@"Continue", @"Continue to payment", element]) {
+  for (NSString *on in @[@"Pay", @"Continue to payment", element]) {
     [stage handle:@"activity" message:failed(on, @"Not on the screen")];
     MVPump(0.05);
     [lines addObject:strip.line];
     if ([[MVFindControl(strip, @"agentWords") valueForKey:@"hasFailed"] boolValue]) failures |= 1 << (lines.count - 1);
   }
   NSString *whole = MVFindControl(strip, @"agentWords").toolTip;
-  MVCheck([@"agent: a call says when where that fits, one that failed what it could not do and why, and an element of many words is cut, never what became of it" stringByAppendingString:in], [lines[0] hasSuffix:when] && [lines[1] isEqual:[@[pressed, why, when] componentsJoinedByString:@""]] && [lines[2] isEqual:[[pressed stringByReplacingOccurrencesOfString:@"Continue" withString:@"Continue to payment"] stringByAppendingString:why]] && [lines[3] isEqual:cut], [lines componentsJoinedByString:@" | "]);
+  MVCheck([@"agent: a call says when where that fits, one that failed what it could not do and why, and an element of many words is cut, never what became of it" stringByAppendingString:in], [lines[0] hasSuffix:when] && [lines[1] isEqual:[@[pressed, why, when] componentsJoinedByString:@""]] && [lines[2] isEqual:[[pressed stringByReplacingOccurrencesOfString:@"Pay" withString:@"Continue to payment"] stringByAppendingString:why]] && [lines[3] isEqual:cut], [lines componentsJoinedByString:@" | "]);
   MVCheck([@"agent: a call that failed has its mark, and Leave Note stands by its mark where its words would cut the line, and stays so" stringByAppendingString:in], failures == 14 && seen(strip, @"agentTellMark") && !seen(strip, @"agentTell"), [NSString stringWithFormat:@"%d", failures]);
   MVCheck([@"agent: all of it stands under the pointer" stringByAppendingString:in], [whole containsString:element] && [whole containsString:why] && [whole hasSuffix:when], whole);
   [window showPane:MVPaneLogs];

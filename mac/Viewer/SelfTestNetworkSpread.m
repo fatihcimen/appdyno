@@ -30,20 +30,31 @@ static NSPoint at(MVNetworkSpread *line, NSUInteger i) {
   return [line convertPoint:NSMakePoint(NSMidX(bar), NSMidY(bar)) toView:nil];
 }
 
-static void drag(MVNetworkSpread *line, NSUInteger from, NSUInteger to) {
+/// What is asked goes on a later pass, which a Mac with its cores taken comes to after a while.
+static void asked(NSMutableArray<NSDictionary *> *finds, dispatch_block_t act) {
+  NSUInteger had = finds.count;
+  act();
+  MVPumpUntil(2, ^BOOL {
+    return finds.count > had;
+  });
+}
+
+static void drag(MVNetworkSpread *line, NSMutableArray<NSDictionary *> *finds, NSUInteger from, NSUInteger to) {
   NSEvent * (^event)(NSEventType, NSPoint) = ^(NSEventType type, NSPoint point) {
     return [NSEvent mouseEventWithType:type location:point modifierFlags:0 timestamp:0 windowNumber:line.window.windowNumber context:nil eventNumber:0 clickCount:1 pressure:1];
   };
-  [line mouseDown:event(NSEventTypeLeftMouseDown, at(line, from))];
-  if (to != from) [line mouseDragged:event(NSEventTypeLeftMouseDragged, at(line, to))];
-  [line mouseUp:event(NSEventTypeLeftMouseUp, at(line, to))];
-  MVPump(0.05);
+  asked(finds, ^{
+    [line mouseDown:event(NSEventTypeLeftMouseDown, at(line, from))];
+    if (to != from) [line mouseDragged:event(NSEventTypeLeftMouseDragged, at(line, to))];
+    [line mouseUp:event(NSEventTypeLeftMouseUp, at(line, to))];
+  });
 }
 
-static void key(MVNetworkSpread *line, unichar c, NSEventModifierFlags flags) {
+static void key(MVNetworkSpread *line, NSMutableArray<NSDictionary *> *finds, unichar c, NSEventModifierFlags flags) {
   NSString *said = [NSString stringWithCharacters:&c length:1];
-  [line keyDown:[NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:flags timestamp:0 windowNumber:line.window.windowNumber context:nil characters:said charactersIgnoringModifiers:said isARepeat:NO keyCode:0]];
-  MVPump(0.05);
+  asked(finds, ^{
+    [line keyDown:[NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:flags timestamp:0 windowNumber:line.window.windowNumber context:nil characters:said charactersIgnoringModifiers:said isARepeat:NO keyCode:0]];
+  });
 }
 
 static NSDictionary *stretch(NSUInteger from, NSUInteger to) {
@@ -59,18 +70,18 @@ static BOOL asks(NSDictionary *_Nullable find, NSDictionary *_Nullable range) {
 static void checkDrawn(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *finds) {
   MVNetworkSpread *line = lineOf(pane);
   MVNetworkWhereBar *bar = [pane valueForKey:@"_conditions"];
-  drag(line, 2, 4);
+  drag(line, finds, 2, 4);
   NSDictionary *first = finds.lastObject;
   NSView *chip = MVFindNamed(bar, @"networkWhereRange");
   BOOL stands = !bar.hidden && chip && !chip.hidden && MVFindNamed(bar, @"networkWhereKeep").hidden && MVFindNamed(bar, @"networkWhereAny").hidden;
   MVCheck(@"density: a stretch drawn on it narrows the whole capture to it, as a chip that takes it away", asks(first, stretch(2, 4)) && stands, [NSString stringWithFormat:@"%@ %d %@", first, stands, [(NSButton *)chip title]]);
-  drag(line, 4, 2);
-  drag(line, 8, 8);
+  drag(line, finds, 4, 2);
+  drag(line, finds, 8, 8);
   NSDictionary *one = finds.lastObject;
-  drag(line, 8, 8);
+  drag(line, finds, 8, 8);
   MVCheck(@"density: a click takes the one stretch under it, and a second click lets it go", asks(one, stretch(8, 8)) && asks(finds.lastObject, nil) && bar.hidden, [NSString stringWithFormat:@"%@ %@", one, finds.lastObject]);
   // a stretch with none in it has no bar to hit: the one right beside it is meant
-  drag(line, 1, 1);
+  drag(line, finds, 1, 1);
   MVCheck(@"density: a click where no request came takes the nearest that has one", asks(finds.lastObject, stretch(0, 0)) || asks(finds.lastObject, stretch(2, 2)), [finds.lastObject description]);
   void (^clear)(void) = ((MVScopeMenu *)chip).onClear;
   if (clear) clear();
@@ -80,14 +91,14 @@ static void checkDrawn(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *find
 
 static void checkKeys(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *finds) {
   MVNetworkSpread *line = lineOf(pane);
-  key(line, NSLeftArrowFunctionKey, 0);
+  key(line, finds, NSLeftArrowFunctionKey, 0);
   NSDictionary *last = finds.lastObject;
-  key(line, NSLeftArrowFunctionKey, 0);
+  key(line, finds, NSLeftArrowFunctionKey, 0);
   NSDictionary *before = finds.lastObject;
-  key(line, NSLeftArrowFunctionKey, NSEventModifierFlagShift);
+  key(line, finds, NSLeftArrowFunctionKey, NSEventModifierFlagShift);
   NSDictionary *both = finds.lastObject;
   NSString *heard = [line accessibilityValue];
-  key(line, 27, 0);
+  key(line, finds, 27, 0);
   MVCheck(@"density: by the keys an arrow takes a stretch and the next one, Shift adds, and Esc lets go", asks(last, stretch(9, 9)) && asks(before, stretch(8, 8)) && asks(both, stretch(7, 8)) && asks(finds.lastObject, nil), [NSString stringWithFormat:@"%@ %@ %@", last, before, both]);
   NSString *whole = [line accessibilityValue];
   BOOL steps = [line.accessibilityRole isEqual:NSAccessibilitySliderRole] && [line accessibilityPerformDecrement];

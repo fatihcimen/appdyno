@@ -204,7 +204,7 @@ static void checkMany(MVWindow *window, MVActivityPane *pane) {
     return listOf(pane).rows.count > 3000;
   });
   double at = kAt - 5;
-  __block NSUInteger came = listOf(pane).rows.count;
+  NSUInteger came = listOf(pane).rows.count;
   double longest = MVLongestPassMs(NULL, ^{}, ^{
     for (int more = 0; more < 5; more++) {
       [line take:@"timeline"
@@ -213,10 +213,14 @@ static void checkMany(MVWindow *window, MVActivityPane *pane) {
                                  @"ms": @1,
                                  @"said": @"You tapped"}]}];
       MVPump(0.25);
+      // a Mac with its cores taken lists it later
+      MVPumpUntil(2, ^BOOL {
+        return listOf(pane).rows.count > came + (NSUInteger)more;
+      });
     }
   });
-  came = listOf(pane).rows.count - came;
-  MVCheck(@"events: each that comes among thousands is listed", came == 5, [NSString stringWithFormat:@"%lu came", (unsigned long)came]);
+  NSUInteger more = listOf(pane).rows.count - came;
+  MVCheck(@"events: each that comes among thousands is listed", more == 5, [NSString stringWithFormat:@"%lu came", (unsigned long)more]);
   MVJudgeTime(@"speed: one that comes to the Events over 3,000 is listed and drawn", longest < 50, [NSString stringWithFormat:@"%.1f ms, the longest pass (budget 50 ms)", longest]);
 }
 
