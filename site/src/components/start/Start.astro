@@ -31,15 +31,17 @@ const LIBRARY = [
 ---
 
 <Page lang={lang} title={s.title} description={withClients(lang, s.description)} path="/start/" crumb={s.crumb}>
-  {/* the three steps on their sheet, on the shop's front: everything a first visit needs is in the first screen */}
+  {/* the three steps on one line, on the counter of the shop's front: everything a first visit needs is in the first screen */}
   <section class="front" id="client">
-    <div class="wrap first">
-      <div class="lead">
-        <h1>{s.heading}</h1>
+    <div class="wrap top">
+      <h1>{s.heading}</h1>
+      <div>
         <p class="sub">{s.sub}</p>
         <p class="works">{withClients(lang, s.client.works)}</p>
       </div>
-      <ol class="sheet">
+    </div>
+    <div class="counter">
+      <ol class="wrap">
         <li>
           <p>{s.client.steps[0]}</p>
           <Install t={t} command={INSTALL} />
@@ -55,55 +57,52 @@ const LIBRARY = [
     </div>
   </section>
 
-  <section class="section" aria-labelledby="each-h">
-    <div class="wrap grid">
-      <div class="lead">
-        <h2 id="each-h">{s.client.each}</h2>
-        <p><a href={doc('/docs/guides/clients/')}>{s.client.guide}</a></p>
-      </div>
-      <div class="each">
+  {/* the clients by name, and the chosen one's own way in: a set of radios, so it works with no script */}
+  <section class="wrap part" aria-labelledby="each-h">
+    <h2 id="each-h">{s.client.each}</h2>
+    <fieldset class="each">
+      <legend class="said">{s.client.each}</legend>
+      <div class="names">
         {
-          EACH.map((client) => (
-            <details>
-              <summary>{client.name}</summary>
-              <div class="inside">
-                {client.add && <Install t={t} command={client.add} />}
-                {client.text && <Code t={t} text={client.text} label={client.file} />}
-                <p class="small">
-                  <code>{client.check}</code> ·{' '}
-                  <a href={`${doc('/docs/guides/clients/')}#${client.anchor}`}>{s.client.guide}</a>
-                </p>
-              </div>
-            </details>
+          [...EACH.map((client) => client.name), s.client.others].map((name, i) => (
+            <label>
+              <input type="radio" name="client" value={i} checked={i === 0} />
+              <span>{name}</span>
+            </label>
           ))
         }
-        <details>
-          <summary>{s.client.any}</summary>
-          <div class="inside"><Code t={t} text={ANY} label="JSON" /></div>
-        </details>
       </div>
-    </div>
+      {
+        EACH.map((client, i) => (
+          <div class="way" data-way={i}>
+            <h3 class="said">{client.name}</h3>
+            {client.add && <Install t={t} command={client.add} />}
+            {client.text && <Code t={t} text={client.text} label={client.file} />}
+            <p class="small">
+              {s.check.title}: <code>{client.check}</code> ·{' '}
+              <a href={`${doc('/docs/guides/clients/')}#${client.anchor}`}>{s.client.guide}</a>
+            </p>
+          </div>
+        ))
+      }
+      <div class="way" data-way={EACH.length}>
+        <p>{s.client.any}</p>
+        <Code t={t} text={ANY} label="JSON" />
+        <p class="small"><a href={doc('/docs/guides/clients/')}>{s.client.guide}</a></p>
+      </div>
+    </fieldset>
   </section>
 
-  <section class="section" aria-labelledby="other-h">
-    <div class="wrap grid">
-      <div class="lead">
-        <h2 id="other-h">{s.other}</h2>
-        <p>{s.otherSub}</p>
-      </div>
+  <section class="without" aria-labelledby="other-h">
+    <div class="wrap part">
+      <h2 id="other-h">{s.other}</h2>
+      <p class="sub">{s.otherSub}</p>
       <div class="others">
         <div id="cli">
           <h3>{s.ways.cli}</h3>
           <p>{s.cli.text}</p>
           <Install t={t} command="npm install -g appdyno" />
           <p><a href={doc('/docs/reference/cli/')}>{s.cli.link}</a></p>
-        </div>
-        <div id="library">
-          <h3>{s.ways.library}</h3>
-          <p>{s.library.text}</p>
-          <Install t={t} command="npm install appdyno" />
-          <Code t={t} text={LIBRARY} label="TypeScript" />
-          <p><a href={doc('/docs/reference/library/')}>{s.library.link}</a></p>
         </div>
         <div id="mac">
           <h3>{s.ways.mac}</h3>
@@ -114,44 +113,45 @@ const LIBRARY = [
             <a href={doc('/mac/')}>{s.mac.link}</a>
           </p>
         </div>
+        <div id="library">
+          <h3>{s.ways.library}</h3>
+          <p>{s.library.text}</p>
+          <Install t={t} command="npm install appdyno" />
+          <Code t={t} text={LIBRARY} label="TypeScript" />
+          <p><a href={doc('/docs/reference/library/')}>{s.library.link}</a></p>
+        </div>
       </div>
     </div>
   </section>
 
-  <section class="section" id="device" aria-labelledby="device-h">
-    <div class="wrap grid">
-      <div class="lead">
-        <h2 id="device-h">{s.device.title}</h2>
-        <p>{s.device.sub}</p>
-      </div>
-      <div class="body">
-        <dl class="lines">
-          {
-            h.devices.kinds.map(([name, needs, guide]) => (
-              <div>
-                <dt>
-                  <a href={doc(guide ?? '/docs/')}>{name}</a>
-                </dt>
-                <dd>{needs}</dd>
-              </div>
-            ))
-          }
-        </dl>
-        <p class="small">{h.devices.versions} {h.devices.linux}</p>
-      </div>
-    </div>
+  <section class="wrap part" id="device" aria-labelledby="device-h">
+    <h2 id="device-h">{s.device.title}</h2>
+    <p class="sub">{s.device.sub}</p>
+    <dl>
+      {
+        h.devices.kinds.map(([name, needs, guide]) => (
+          <div>
+            <dt>
+              <a href={doc(guide ?? '/docs/')}>{name}</a>
+            </dt>
+            <dd>{needs}</dd>
+          </div>
+        ))
+      }
+    </dl>
+    <p class="small">{h.devices.versions} {h.devices.linux}</p>
   </section>
 
-  <section class="section" id="check" aria-labelledby="check-h">
-    <div class="wrap grid">
-      <div class="lead">
+  <section class="check" id="check" aria-labelledby="check-h">
+    <div class="wrap part">
+      <div>
         <h2 id="check-h">{s.check.title}</h2>
-        <p>{s.check.sub}</p>
-      </div>
-      <div class="body">
+        <p class="sub">{s.check.sub}</p>
         <Install t={t} command="npx -y appdyno doctor" />
+      </div>
+      <div>
         <h3>{s.help.title}</h3>
-        <ul class="help">
+        <ul>
           {
             s.help.items.map(([name, path]) => (
               <li>
@@ -167,94 +167,189 @@ const LIBRARY = [
 
 <style>
   .front {
+    --focus: var(--shop-link);
     background: var(--shop);
     color: var(--shop-ink);
-    padding-block: var(--s-8);
   }
-  .first {
+  .top {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-    gap: var(--s-6) var(--s-8);
-    align-items: start;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: var(--s-5) var(--s-7);
+    align-items: end;
+    padding-block: var(--s-7);
   }
-  .front .lead {
-    padding-top: var(--s-5);
+  h1 {
+    font-size: clamp(2.75rem, 7vw, 6rem);
+    line-height: 0.96;
+    letter-spacing: -0.035em;
   }
   .front .sub {
+    margin: 0 0 var(--s-3);
+    color: var(--shop-ink);
     font-size: var(--t-lede);
-    color: var(--shop-ink-2);
   }
-  .front .works {
+  .works {
     color: var(--shop-ink-2);
+    font-size: var(--t-small);
+    line-height: 1.55;
   }
   .flag {
     white-space: nowrap;
   }
-  /* a sheet of paper on the counter, its steps numbered in the shop's own face */
-  .sheet {
-    margin: 0;
-    padding: var(--s-6);
+  .counter {
+    --focus: var(--by-you);
+    background: var(--counter);
+    color: var(--counter-ink);
+  }
+  /* a length of the line to each step, as long as the step is */
+  ol {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.55fr) minmax(0, 1.3fr);
+    margin-block: 0;
+    padding-block: var(--s-6) var(--s-7);
     list-style: none;
     counter-reset: step;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--s-6);
-    background: var(--paper);
-    color: var(--ink);
-    border-radius: var(--r-2);
-    box-shadow: 0 24px 40px -28px rgb(10 12 30 / 60%);
   }
-  .sheet li {
+  li {
+    min-width: 0;
+  }
+  ol li {
     counter-increment: step;
-    position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--s-3);
-    padding-left: 56px;
-    min-height: 40px;
-    align-content: center;
-  }
-  .sheet li::before {
-    content: counter(step);
-    position: absolute;
-    left: 0;
-    top: -4px;
-    width: 40px;
-    font: 800 2.5rem / 1 var(--f-display);
-    color: var(--link);
-  }
-  .grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-    gap: var(--s-5) var(--s-8);
-  }
-  .lead {
-    display: grid;
-    gap: var(--s-3);
-    align-content: start;
-    color: var(--ink-2);
-  }
-  .lead h2 {
-    color: var(--ink);
-  }
-  .front h1 {
-    color: var(--shop-ink);
-  }
-  .body,
-  .others,
-  .others > div {
-    display: grid;
-    /* a code block's long line scrolls in its block, and never widens the column */
     grid-template-columns: minmax(0, 1fr);
     gap: var(--s-4);
     align-content: start;
-    min-width: 0;
+    padding-right: var(--s-6);
   }
+  ol li:last-child {
+    padding-right: 0;
+  }
+  ol li::before {
+    content: counter(step);
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--by-you);
+    box-shadow: 0 0 0 8px var(--counter);
+    color: var(--on-mark);
+    font: 800 1.625rem / 1 var(--f-display);
+  }
+  ol li {
+    background: linear-gradient(var(--rail) 0 0) 0 21px / calc(100% + 1px) 6px no-repeat;
+  }
+  .counter p {
+    color: var(--counter-ink);
+  }
+  .counter a {
+    color: var(--by-you);
+  }
+  .counter :global(.ask) {
+    color: #fff;
+  }
+  .part {
+    padding-block: var(--section);
+  }
+  h2 {
+    max-width: 18ch;
+    font-size: clamp(2rem, 4.6vw, 3.75rem);
+    line-height: 1.02;
+  }
+  .part > .sub {
+    margin-top: var(--s-3);
+    color: var(--ink-2);
+    font-size: var(--t-lede);
+  }
+
+  .each {
+    margin: var(--s-6) 0 0;
+    padding: 0;
+    border: 0;
+  }
+  .names {
+    display: flex;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--line-strong);
+  }
+  label {
+    position: relative;
+    display: grid;
+    align-items: center;
+    min-height: 52px;
+    margin-bottom: -1px;
+    padding-right: var(--s-6);
+    color: var(--ink-2);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  label span {
+    display: grid;
+    align-items: center;
+    height: 100%;
+    border-bottom: 4px solid transparent;
+  }
+  label:hover span {
+    color: var(--ink);
+    border-color: var(--line-strong);
+  }
+  input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  input:checked + span {
+    border-color: var(--link);
+    color: var(--ink);
+  }
+  input:focus-visible + span {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .way {
+    display: none;
+    /* a file's long line scrolls in its block, and never widens the page */
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-4);
+    padding-top: var(--s-5);
+  }
+  .each:has([value='0']:checked) [data-way='0'],
+  .each:has([value='1']:checked) [data-way='1'],
+  .each:has([value='2']:checked) [data-way='2'],
+  .each:has([value='3']:checked) [data-way='3'],
+  .each:has([value='4']:checked) [data-way='4'],
+  .each:has([value='5']:checked) [data-way='5'],
+  .each:has([value='6']:checked) [data-way='6'] {
+    display: grid;
+  }
+  .small {
+    color: var(--ink-2);
+    font-size: var(--t-small);
+  }
+
+  .without {
+    background: var(--sunken);
+  }
+  /* the library's sample is as tall as the two other ways together */
   .others {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    grid-template-rows: auto 1fr;
     gap: var(--s-7);
+    margin-top: var(--s-7);
+  }
+  #library {
+    grid-area: 1 / 2 / span 2;
   }
   .others > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s-3);
+    align-content: start;
+    padding-top: var(--s-4);
+    border-top: 4px solid var(--ink);
   }
   .others p {
     color: var(--ink-2);
@@ -264,74 +359,102 @@ const LIBRARY = [
     flex-wrap: wrap;
     gap: var(--s-2) var(--s-5);
   }
-  .small {
-    color: var(--ink-2);
-    font-size: var(--t-small);
+
+  dl {
+    margin: var(--s-6) 0 var(--s-4);
   }
-  details {
-    border-top: 1px solid var(--line);
-  }
-  details:last-child {
-    border-bottom: 1px solid var(--line);
-  }
-  summary {
-    min-height: 52px;
-    font-weight: 600;
-  }
-  .inside {
+  dl div {
     display: grid;
-    /* a file's long line scrolls in its block, and never widens the page */
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--s-3);
-    padding-bottom: var(--s-4);
-  }
-  .lines {
-    margin: 0;
-  }
-  .lines div {
-    display: grid;
-    grid-template-columns: minmax(0, 13rem) minmax(0, 1fr);
-    gap: var(--s-1) var(--s-4);
-    padding-block: var(--s-3);
-    border-top: 1px solid var(--line);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: var(--s-1) var(--s-6);
+    align-items: baseline;
+    padding-block: var(--s-4);
+    border-top: 1px solid var(--line-strong);
   }
   dt {
-    font-weight: 600;
+    font: 800 clamp(1.5rem, 2.6vw, 2rem) / 1.15 var(--f-display);
+    letter-spacing: -0.02em;
   }
   dd {
     margin: 0;
     color: var(--ink-2);
   }
-  .help {
-    margin: 0;
-    padding-left: 1.1em;
-    display: grid;
-    gap: var(--s-2);
+
+  .check {
+    --focus: var(--by-you);
+    background: var(--night);
+    color: var(--counter-ink);
   }
-  @media (max-width: 900px) {
-    .first,
-    .grid {
+  .check .part {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: var(--s-6) var(--s-8);
+    align-items: end;
+  }
+  .check h2,
+  .check h3 {
+    color: #fff;
+  }
+  .check .sub {
+    margin-block: var(--s-3) var(--s-5);
+    font-size: var(--t-lede);
+  }
+  .check a {
+    color: var(--by-you);
+  }
+  ul {
+    margin: var(--s-4) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  ul li {
+    border-top: 1px solid color-mix(in srgb, var(--counter-ink) 30%, transparent);
+  }
+  ul a {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+  }
+  @media (max-width: 1000px) {
+    .top,
+    .others,
+    .check .part,
+    dl div {
       grid-template-columns: minmax(0, 1fr);
     }
-    .front {
+    .top {
       padding-block: var(--s-6);
     }
-    .front .lead {
-      padding-top: 0;
+    #library {
+      grid-area: auto;
+    }
+    /* the line stands on end, and the steps lie beside it */
+    ol {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    ol li {
+      position: relative;
+      align-content: start;
+      min-height: 72px;
+      padding: 8px 0 var(--s-6) 64px;
+      background: linear-gradient(var(--rail) 0 0) 21px 0 / 6px calc(100% + 1px) no-repeat;
+    }
+    ol li:last-child {
+      padding-bottom: 0;
+      background-size: 6px 40px;
+    }
+    ol li::before {
+      position: absolute;
+      left: 0;
     }
   }
   @media (max-width: 560px) {
-    .sheet {
-      padding: var(--s-5) var(--s-4);
+    label {
+      min-height: 44px;
+      padding-right: var(--s-5);
     }
-    .sheet li {
-      padding-left: 40px;
-    }
-    .sheet li::before {
-      font-size: 2rem;
-    }
-    .lines div {
-      grid-template-columns: minmax(0, 1fr);
+    ol li {
+      padding-left: 56px;
     }
   }
 </style>

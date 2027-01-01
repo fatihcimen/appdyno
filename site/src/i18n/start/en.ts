@@ -24,6 +24,7 @@ export const en = {
     ask: 'List the devices, then open my app and tell me what is on the screen.',
     each: 'Or set your client up by hand',
     works: 'Tested with {every}. {untried} and others should work and were not tried.',
+    others: 'Another client',
     any: 'Any other client: add this to its server list.',
     guide: 'The steps for each client',
   },

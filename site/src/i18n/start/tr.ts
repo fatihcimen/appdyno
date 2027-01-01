@@ -27,6 +27,7 @@ export const tr: StartWords = {
     each: 'Ya da istemcinizi elle ayarlayın',
     works:
       '{every} ile denendi. {untried} ve diğerlerinin de çalışmasını bekliyoruz, ama henüz denemedik.',
+    others: 'Başka bir istemci',
     any: 'Başka bir istemci: bunu sunucu listesine ekleyin.',
     guide: 'Her istemci için adımlar',
   },
