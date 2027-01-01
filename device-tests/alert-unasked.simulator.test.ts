@@ -122,7 +122,7 @@ describe.skipIf(!udid)('a system alert no input was aimed at, on a simulator', (
           const r = await t.call(tool, args);
           expect(r.error, `${tool} ${JSON.stringify(args)}`).toBe(true);
           expect(r.text).toMatch(
-            /would reach a system alert, not the app, so nothing was sent: the system asks: .*\(.*Allow.*\): answer it with answer_alert/,
+            /would reach a system alert, not the app, so nothing was sent: the system asks: .*\(.*Allow.*\): answer it with appdyno answer-alert/,
           );
         }
         await unanswered(`the tools ${String(i + 1)}`, said);

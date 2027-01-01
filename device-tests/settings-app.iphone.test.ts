@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { fakeSecretTool } from '@appdyno/testing/fake-secrets.js';
 import { passcodeTool } from '@appdyno/ops';
-import { Devicectl, inCall, type Approval } from './workspace.js';
+import { Devicectl } from './workspace.js';
 import { IPHONE_FIXTURE, opsOn, runnerPhones, type Answer, type Call } from './helpers.js';
 import { takeAgentsLost } from './one-agent.js';
 
@@ -104,17 +104,10 @@ describe.runIf(IPHONE && IPHONE_FIXTURE)("an iPhone's Settings app, driven by th
     const region = was.includes('_US') ? 'GB' : 'US';
     const ids = [first, ...bases].map((b) => `${String(b)}-${region}`);
     const other = `${String(first)}_${region} (languages ${ids.join(', ')})`;
-    // a language with no words here asks the person first: the test says yes to that one question, in this one call
-    const asked: string[] = [];
-    const yes = (_: string, about: Approval) => {
-      asked.push(about.name);
-      return Promise.resolve(about.name === `putting the whole device in ${other}`);
-    };
-    const set = await inCall({ ask: yes }, () =>
-      call('set_device', { name: 'locale', value: other, app: '' }),
-    );
-    expect(asked).toEqual([`putting the whole device in ${other}`]);
+    const set = await call('set_device', { name: 'locale', value: other, app: '' });
     expect(set.error, set.text).toBe(false);
+    // a language with no words here: nobody is asked, and the answer says what it costs
+    expect(set.text).toContain('it may not stop a touch on them');
     expect(reads(set, 'locale')).toBe(other);
     expect(await front()).toBe(APP);
     const brought = (await keyboards()).split(', ');

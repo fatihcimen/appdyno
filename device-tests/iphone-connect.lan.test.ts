@@ -10,8 +10,8 @@ import { Devicectl, sleep as pause, type IosPhoneDevice } from './workspace.js';
 /**
  * An iPhone connected to appdyno's proxy by an agent's own calls, on the phone APPDYNO_CONNECT_IPHONE names, on this
  * Mac's Wi-Fi, with no passcode and the signed fixture (APPDYNO_IPHONE_FIXTURE_APP). It sets the phone's Wi-Fi proxy and
- * installs and trusts a certificate, so its owner names it for this alone, and no sweep runs it: the suite's answer
- * to the question is that person's yes. While it runs the whole phone goes through this Mac, for a minute or two; only
+ * installs and trusts a certificate, so its owner names it for this alone, and no sweep runs it: its server
+ * asks first, as with `--ask`, and the suite's answer to the question is that person's yes. While it runs the whole phone goes through this Mac, for a minute or two; only
  * the fixture is opened, and one request of its own to example.com is looked at. A no changes nothing; and after `stop`
  * the proxy reads as it did and the certificate is gone.
  */
@@ -21,7 +21,7 @@ const SITE = 'https://example.com/';
 
 describe.runIf(PHONE && IPHONE_FIXTURE)('an iPhone connected to the proxy by an agent', () => {
   const kept = mkdtempSync(join(tmpdir(), 'appdyno-connect-'));
-  const ctx = new ServerContext(SUITE_POLICY, [runnerPhones()], {
+  const ctx = new ServerContext({ ...SUITE_POLICY, asks: 'person' }, [runnerPhones()], {
     device: PHONE,
     app: APP,
     storage: { measurements: kept, perf: kept },

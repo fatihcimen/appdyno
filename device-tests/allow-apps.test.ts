@@ -2,7 +2,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { ServerContext } from '@appdyno/ops';
+import { ServerContext, type Policy } from '@appdyno/ops';
 import { checkedOps } from '@appdyno/testing/calls.js';
 import {
   Adb,
@@ -16,8 +16,8 @@ import { type Call, noAlertLeft, opCaller, SIM_FIXTURE, SUITE_POLICY } from './h
 
 /**
  * `--allow-apps` on a device, the fixture alone allowed: it is driven, over its keyboard and its permission prompt, and
- * nothing lands in a home screen, Settings or a browser, nor opens there by a link. A call's link asks, and with no one to
- * ask opens nothing; its number is no emergency one. APPDYNO_ANDROID_SERIAL, APPDYNO_IOS_UDID.
+ * nothing lands in a home screen, Settings or a browser, nor opens there by a link. A call's link
+ * opens nothing for a locked server, with any app allowed; its number is no emergency one. APPDYNO_ANDROID_SERIAL, APPDYNO_IOS_UDID.
  */
 const ANDROID = process.env.APPDYNO_ANDROID_SERIAL ?? '';
 const SIMULATOR = process.env.APPDYNO_IOS_UDID ?? '';
@@ -25,8 +25,8 @@ const APP = 'dev.appdyno.fixture';
 const LINK = `appdyno-fixture://open`;
 
 /** A server of `apps`, with `app` selected: '' selects none. */
-const on = (provider: DeviceProvider, device: string, apps = [APP], app = APP) => {
-  const ctx = new ServerContext({ ...SUITE_POLICY, apps }, [provider], {
+const on = (provider: DeviceProvider, device: string, more: Partial<Policy> = {}, app = APP) => {
+  const ctx = new ServerContext({ ...SUITE_POLICY, apps: [APP], ...more }, [provider], {
     device,
     ...(app && { app }),
   });
@@ -142,13 +142,13 @@ function suite(
     expect((await (await ctx.session()).device.foreground()) ?? APP).toBe(APP);
   });
 
-  it('opens no call by a link where no one can be asked, with any app allowed', async () => {
-    const any = on(device().provider, device().serial, []);
+  it('opens no call by a link for a locked server, with any app allowed', async () => {
+    const any = on(device().provider, device().serial, { apps: [], locked: true });
     const text = refused(
       await any.call('open_link', { url: 'tel:5551234', read: 'none' }),
-      'PERMISSION_REQUIRED',
+      'POLICY_DENIED',
     );
-    expect(text).toContain('the link tel:5551234, which places a call asks the person first');
+    expect(text).toContain('--locked');
     // under the list it is no link of the fixture's either
     expect((await call('open_link', { url: 'tel:5551234', read: 'none' })).error).toBe(true);
     any.ctx.close();
@@ -177,7 +177,7 @@ describe.skipIf(!ANDROID)('--allow-apps on an Android emulator', () => {
     const { ctx, call } = on(
       androidProvider(new Adb(), {}),
       ANDROID,
-      [APP, 'dev.appdyno.other'],
+      { apps: [APP, 'dev.appdyno.other'] },
       '',
     );
     const text = refused(
