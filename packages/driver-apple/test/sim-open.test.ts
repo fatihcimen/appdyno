@@ -147,6 +147,36 @@ describe("a link in a scheme of the app's own on a simulator", () => {
       expect(send).toHaveBeenCalledExactlyOnceWith({ kind: 'tap', x: 275, y: 474 });
     }),
   );
+
+  const ASKS = {
+    words: ['Allow “Reminders” to access your contacts?', 'Reminders uses Contacts for locations.'],
+    buttons: PROMPT.buttons,
+  };
+
+  it(
+    'ends within moments of another alert that stands, as one the app asks as it starts, and answers none',
+    fakeTimed(async () => {
+      // the app never comes in front under it: the link took all of its 15 s, with the alert read each 20 ms
+      const { d, send, read } = linked([APP, HOME]);
+      read.mockResolvedValue({ refused: 'alert', prompt: ASKS });
+      const began = Date.now();
+      expect(await d.openUrl('appdyno-fixture://open/list', APP)).toBeUndefined();
+      expect(Date.now() - began).toBeLessThan(2_000);
+      expect(send).not.toHaveBeenCalled();
+    }),
+  );
+
+  it(
+    'goes on past another alert that goes away, to its own prompt and the app',
+    fakeTimed(async () => {
+      const { d, send, read } = linked([...Array.from({ length: 40 }, () => HOME), APP]);
+      for (let i = 0; i < 20; i++) read.mockResolvedValueOnce({ refused: 'alert', prompt: ASKS });
+      expect(await d.openUrl('appdyno-fixture://open/list', APP)).toEqual({
+        answered: 'appdyno fixture',
+      });
+      expect(send).toHaveBeenCalledExactlyOnceWith({ kind: 'tap', x: 275, y: 474 });
+    }),
+  );
 });
 
 describe('a link on a simulator with no app named, or one named that does not hold it', () => {

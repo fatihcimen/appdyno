@@ -116,10 +116,14 @@ const PROMPT_AGAIN_MS = 1_500;
  */
 const PROMPT_COMES_MS = 1_000;
 
+/** Another alert that stands this long ends the look: no app comes in front under one, and a link waits behind it. */
+const ALERT_STANDS_MS = 1_000;
+
 /**
  * Until one of the apps a link may open is in front, up to `ms`, its "Open in …?" answered on the way if it names one of
  * them. A prompt read while it goes away is not answered twice: a second touch would land on the home screen. Whether the
- * app stayed in front throughout (undefined: it never came), and the name in the prompt answered.
+ * app stayed in front throughout (undefined: it never came, or another alert stands over it, as one it asks as it
+ * starts), and the name in the prompt answered.
  */
 export async function untilOpened(takers: Taker[], looks: LinkLooks, ms: number) {
   if (takers.length === 0) return { stayed: undefined, answered: undefined };
@@ -128,11 +132,13 @@ export async function untilOpened(takers: Taker[], looks: LinkLooks, ms: number)
   let touched = 0;
   let answered: string | undefined;
   let stayed = true;
+  let other = { words: '', since: 0 };
   while (Date.now() < end) {
     const front = await looks.front();
     const came = takers.some((t) => t.app === front);
     if (came && (!stayed || Date.now() - start >= PROMPT_COMES_MS)) return { stayed, answered };
     if (!came) stayed = false;
+    if (front !== HOME_SCREEN_APP) other = { words: '', since: 0 };
     if (front === HOME_SCREEN_APP && Date.now() - touched > PROMPT_AGAIN_MS) {
       const prompt = await looks.prompt();
       const open = asked(takers, (name) => openButton(prompt, name));
@@ -141,6 +147,9 @@ export async function untilOpened(takers: Taker[], looks: LinkLooks, ms: number)
         // a touch that went nowhere answered nothing
         if (await looks.tap(open.at)) answered = open.name;
       }
+      const words = open ? '' : (prompt?.words.join('\n') ?? '');
+      if (words !== other.words) other = { words, since: Date.now() };
+      else if (words && Date.now() - other.since >= ALERT_STANDS_MS) break;
     }
     await sleep(20);
   }
