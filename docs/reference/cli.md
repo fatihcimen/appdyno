@@ -26,7 +26,7 @@ appdyno help --all
 - **A list** is words with commas between them, `--also surface,battery`, or JSON: `--files '["app.apk","app.dm"]'`.
 - **All arguments at once** go as JSON: `--json '{...}'`.
 - **An image** is written to `--out <file>`.
-- **A device** is chosen with `--device <serial>`. The next commands in the same folder use it too, so two terminals in two folders do not share one.
+- **A device** is chosen with `--device <serial>`, or by its name: a simulator's, an emulator's or a model. The next commands in the same folder use it too, so two terminals in two folders do not share one.
 - **An app** is given with `--app <id>`. A command that gives none is for the app `use-device --app` chose in the same folder. With none chosen, it is for the one `launch-app` opened there last.
 
 The answer is the text an agent gets. What it says to do next is a command here, and a tool's call for an agent: `appdyno run-flow run a.flow --from 8`, and `run_flow run with file: "a.flow", from: 8`. `read-screen` has two more: `--raw` adds the elements, one JSON line each, and `--views` prints the app's [native views](screen.md#a-read-line-by-line).
@@ -190,7 +190,7 @@ What the server may touch:
 
 | flag                 | variable                  | what it does                                                                                                                               |
 | -------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `--device S`         | `APPDYNO_SERIAL`          | the device to use: an adb serial, a simulator's id or an iPhone's UDID                                                                     |
+| `--device S`         | `APPDYNO_SERIAL`          | the device to use: an adb serial, a simulator's id, an iPhone's UDID or its name                                                           |
 | `--app A`            | `APPDYNO_APP`             | the app to use, by its bundle or package id                                                                                                |
 | `--allow-devices RE` | `APPDYNO_ALLOW_DEVICES`   | only devices whose serial, UDID or name matches                                                                                            |
 | `--allow-apps a,b`   | `APPDYNO_ALLOW_APPS`      | only these apps: a touch, a key or a link that would reach another is refused                                                              |

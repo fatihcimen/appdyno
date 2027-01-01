@@ -8,6 +8,7 @@ import {
   type VirtualDevices,
 } from '@appdyno/core';
 import { z } from 'zod';
+import { servicesOf } from './cloud.js';
 import type { ServerContext } from './context.js';
 import { byPerson } from './policy.js';
 import { ToolError } from './tool.js';
@@ -152,10 +153,10 @@ export async function deviceNamed(ctx: ServerContext, said: string): Promise<str
     );
   if (!only) {
     await checkStopped(ctx, said);
-    // one not listed may still be reached by its serial, as a phone that is joining; no serial holds a space, but
-    // the " (2)" that tells a second phone of one name apart
-    const serial = !/\s/.test(said.replace(/ \(\d+\)/, ''));
-    if (devices ? devices.test(said) : serial) return said;
+    // one not listed may still be reached by its serial, as a phone that is joining or one of a device service; no
+    // other serial holds a space, but for the " (2)" that tells a second phone of one name apart
+    const serial = servicesOf(ctx.providers, said) || !/\s/.test(said.replace(/ \(\d+\)/, ''));
+    if (devices ? ctx.allowed(said) : serial) return said;
     throw new ToolError(
       `no device here is named ${said}${offer}`,
       'NOT_FOUND',

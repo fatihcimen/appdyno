@@ -1,7 +1,7 @@
 import { commandsFor } from '@appdyno/cli';
 import { kindOf, must, type ListedDevice } from '@appdyno/core';
 import { iosSerial, isWatch } from '@appdyno/driver-apple';
-import { deviceNamed, opsFor, type ServerContext } from '@appdyno/ops';
+import { deviceNamed, opsFor, ToolError, type ServerContext } from '@appdyno/ops';
 import { parseArgs } from './args.js';
 import { sampleFor, type SampleKind } from './sample.js';
 import { COMMANDS } from './usage.js';
@@ -67,7 +67,12 @@ async function deviceFor(ctx: ServerContext, named: string | undefined, err: Say
   const demoOn = (d: ListedDevice) => `  ${self()} demo --device ${quoted(nameOf(d, all))}`;
   // a phone is a person's own: an app is put on one only where they name it
   const running = ready.filter((d) => kindOf(d) !== 'phone');
-  const found = named === undefined ? undefined : await deviceNamed(ctx, named);
+  // one that is not here is said below, with the devices the shop can go to
+  const notHere = (e: unknown) => {
+    if (e instanceof ToolError && e.code === 'NOT_FOUND') return named;
+    throw e;
+  };
+  const found = named === undefined ? undefined : await deviceNamed(ctx, named).catch(notHere);
   const [only, other] = found === undefined ? running : all.filter((d) => d.serial === found);
   if (only && !other && sampleOn(only)) return { device: only, ready };
   if (other) {

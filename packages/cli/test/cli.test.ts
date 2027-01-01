@@ -319,7 +319,7 @@ describe('commands from the operations', () => {
     // a tool's device is the process's on the command line
     const tap = (await run('tap-screen', '--help')).out.join('\n');
     expect(tap.match(/^ {2}--device .*$/gm)).toEqual([
-      '  --device <serial>  the device, for this command and the next ones',
+      '  --device <serial>  the device, by its serial or name, for this and the next commands',
     ]);
     expect((await run('manage-app', '--help')).out.join('\n')).toContain('--yes  yes to what');
     expect((await run('tap-screen', '--help')).out.join('\n')).not.toContain('--yes');

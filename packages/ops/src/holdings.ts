@@ -144,6 +144,22 @@ export class Holdings {
   }
 
   /**
+   * The serial of the `selected` device: one the server or the command line was started with is found by any name
+   * use_device takes, and goes by its serial from then on. What the last command `saved` is a serial already, and so is
+   * one that is listed; where no driver can list, it is taken for one, as its own driver says what is wrong.
+   */
+  async given(selected: string, saved: string | undefined): Promise<string> {
+    const { options } = this.ctx;
+    if (selected !== options.device || selected === saved || this.sessions.has(selected))
+      return selected;
+    const listed = await this.ctx.devices().catch(() => undefined);
+    if (!listed) return selected;
+    if (this.ctx.policy.devices || !listed.some((d) => d.serial === selected))
+      options.device = await deviceNamed(this.ctx, selected);
+    return options.device;
+  }
+
+  /**
    * The serial a call's `device` names: a held device's, by its serial or the name it was held by, else a connected
    * device's by its serial. Any other is refused, naming those held. Opens nothing.
    */

@@ -33,11 +33,11 @@ const cable: DeviceProvider = {
   open: (serial) => new FakeDevice(serial),
 };
 
-const server = (policy: Partial<Policy> = { allowCloud: true }) => {
+const server = (policy: Partial<Policy> = { allowCloud: true }, device?: string) => {
   const ctx = new ServerContext(
     { ...DEFAULT_POLICY, secrets: secretsOf(CLOUD_ENV), writeDirs: [tmpdir()], ...policy },
     [cable, fakeServices(fake.url)],
-    { claims: { share: false }, tool: 'appdyno mcp' },
+    { claims: { share: false }, tool: 'appdyno mcp', ...(device && { device }) },
   );
   contexts.push(ctx);
   return { ctx, call: opCaller(checkedOps(ctx)) };
@@ -54,6 +54,10 @@ describe('a device service in the tools', () => {
       expect(refused.text).toContain('--allow-cloud');
     }
     expect(fake.requests).toEqual([]);
+  });
+
+  it('is the phone a server was started with, though none is listed before its use', async () => {
+    expect(await server(undefined, PIXEL).ctx.defaultSerial()).toBe(PIXEL);
   });
 
   it('lists what is offered only when asked, and the device in use', async () => {

@@ -41,11 +41,11 @@ const Saved = z.object({
   last: z.object({ app: z.string(), launched: z.boolean() }).optional(),
 });
 
-/** The server's devices: the sessions opened so far and which one tools act on by default. */
 /** What makes a launch start the app itself, a running one stopped first. */
 const FRESH_STARTS = ['restart', 'args', 'env', 'language', 'probe'] as const;
 type FreshStart = (typeof FRESH_STARTS)[number];
 
+/** The server's devices: the sessions opened so far and which one tools act on by default. */
 export class ServerContext {
   private readonly sessions = new Map<string, Session>();
 
@@ -404,7 +404,7 @@ export class ServerContext {
 
   /** The device a call means when it names none. Opens nothing, but for a pool name's lease. */
   async defaultSerial(): Promise<string> {
-    if (this.selected) return this.selected;
+    if (this.selected) return this.holdings.given(this.selected, this.saved?.serial);
     if (isPoolName(this.options.device)) return this.holdings.pooled(this.options.device, false);
     const { listed, failed } = await listAll(this.providers).catch(refused);
     // a phone of a device service is driven only by its name

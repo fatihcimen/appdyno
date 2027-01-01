@@ -100,7 +100,9 @@ function helpOf(op: Op): string {
     ...(op.name === 'manage_simulator' ? SIMULATOR_FLAGS : []),
     `  --json '{...}'  the arguments as JSON`,
     '  --out <file>  where an image goes',
-    ...(own ? [] : ['  --device <serial>  the device, for this command and the next ones']),
+    ...(own
+      ? []
+      : ['  --device <serial>  the device, by its serial or name, for this and the next commands']),
     ...(Object.keys(DATA_LOSS).some((k) => k.startsWith(`${op.name} `))
       ? ['  --yes  yes to what would ask before it loses data, where APPDYNO_ASK=1 has it ask']
       : []),

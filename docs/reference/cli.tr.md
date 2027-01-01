@@ -26,7 +26,7 @@ appdyno help --all
 - **Liste**, araya virgül konan sözcüklerdir, `--also surface,battery`, ya da JSON'dur: `--files '["app.apk","app.dm"]'`.
 - **Bütün argümanlar** tek seferde JSON olarak verilir: `--json '{...}'`.
 - **Görsel** `--out <file>` ile yazılır.
-- **Cihaz** `--device <serial>` ile seçilir. Aynı klasördeki sonraki komutlar da onu kullanır; böylece iki klasördeki iki terminal aynı cihazı paylaşmaz.
+- **Cihaz** `--device <serial>` ile ya da adıyla seçilir: bir simülatörün, bir emülatörün veya modelin adı. Aynı klasördeki sonraki komutlar da onu kullanır; böylece iki klasördeki iki terminal aynı cihazı paylaşmaz.
 - **Uygulama** `--app <id>` ile verilir. Vermeyen bir komut, aynı klasörde `use-device --app`'in seçtiği uygulama içindir. Seçilen yoksa, orada `launch-app`'in son açtığı uygulama içindir.
 
 Yanıt, ajanın aldığı metindir. Sırada ne olduğunu burada bir komutla, ajana bir araç çağrısıyla söyler: `appdyno run-flow run a.flow --from 8` ve `run_flow run with file: "a.flow", from: 8`. `read-screen`'in iki seçeneği daha vardır: `--raw` öğeleri her biri bir JSON satırı olarak ekler, `--views` uygulamanın [yerel görünümlerini](screen.tr.md#bir-okuma-satır-satır) yazar.
@@ -190,7 +190,7 @@ Sunucu neye dokunabilir:
 
 | seçenek              | değişken                  | ne yapar                                                                                                                                  |
 | -------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `--device S`         | `APPDYNO_SERIAL`          | kullanılacak cihaz: adb seri numarası, simulator kimliği ya da iPhone UDID'si                                                             |
+| `--device S`         | `APPDYNO_SERIAL`          | kullanılacak cihaz: adb seri numarası, simulator kimliği, iPhone UDID'si ya da adı                                                        |
 | `--app A`            | `APPDYNO_APP`             | kullanılacak uygulama, bundle ya da paket kimliğiyle                                                                                      |
 | `--allow-devices RE` | `APPDYNO_ALLOW_DEVICES`   | yalnızca seri numarası, UDID'si ya da adı eşleşen cihazlar                                                                                |
 | `--allow-apps a,b`   | `APPDYNO_ALLOW_APPS`      | yalnızca bu uygulamalar: başkasına ulaşacak bir dokunuş, tuş ya da bağlantı reddedilir                                                    |
