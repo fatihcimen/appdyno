@@ -235,7 +235,7 @@ export function windowNetwork(
       wanted = timeline = false;
       capture.quiet();
       har.close();
-      runs.networkRepeatStop();
+      void runs.networkRepeatStop();
       tools.end();
       await phone.end();
       capture.leave();

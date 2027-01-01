@@ -133,7 +133,7 @@ describe('a request sent again several times', () => {
     // another asked for meanwhile is refused, as this one goes on
     await s.networkRepeatMany(many(5, 2, 1));
     expect(s.said.at(-1)).toMatchObject({ ok: false });
-    s.networkRepeatStop();
+    await s.networkRepeatStop();
     on();
     await s.over();
     expect(s.sent()).toBe(1);

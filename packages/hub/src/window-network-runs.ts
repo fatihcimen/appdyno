@@ -69,6 +69,7 @@ export function runControls(o: {
   let now: { stopped?: true } | undefined;
   const stop = () => {
     if (now) now.stopped = true;
+    return Promise.resolve();
   };
 
   const askOnce = (times: number): CallScope['ask'] => {

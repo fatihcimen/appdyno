@@ -433,6 +433,16 @@ describe('the Network pane sending a request again from this Mac', () => {
     close();
   });
 
+  it('lets no more of them go once Stop is pressed in the window', async () => {
+    const { got, control, told, close } = await sending();
+    control({ name: 'networkRepeatMany', id: 0, times: 50, atOnce: 1 });
+    await expect.poll(() => got.length).toBeGreaterThan(0);
+    control({ name: 'networkRepeatStop' });
+    await expect.poll(() => told('runs').runs).toMatchObject({ over: true, stopped: true });
+    expect(got.length).toBeLessThan(50);
+    close();
+  });
+
   it('sends a new one with only what a person wrote, and opens it by its number', async () => {
     const { got, port, asked, control, answered, close } = await sending('person');
     control({
