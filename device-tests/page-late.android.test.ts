@@ -3,6 +3,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { hintSaid } from '../packages/ops/src/listed.js';
 import { FIRST_CONTENT_MS, NOTHING_LISTED } from '../packages/ops/src/noticed.js';
 import { Adb, androidProvider } from './workspace.js';
 import { ok, type Call, opsOn } from './helpers.js';
@@ -16,6 +17,8 @@ const APP = 'dev.appdyno.fixture';
 const ANDROID = process.env.APPDYNO_ANDROID_SERIAL ?? '';
 const STATE = mkdtempSync(join(tmpdir(), 'appdyno-page-late-'));
 const LOADING = 'the web page was still loading';
+/** As a call from outside an MCP client is answered: the hint names commands. */
+const LISTS_NOTHING = hintSaid(NOTHING_LISTED);
 
 const firstContentIn = (ms: number | undefined) =>
   execFileSync('adb', [
@@ -81,7 +84,7 @@ describe.skipIf(!ANDROID)('what comes late after a link or a launch, on Android'
     firstContentIn(3_500);
     const r = ok(await call('launch_app', { restart: true }));
     expect(r.text).toContain('appdyno fixture');
-    expect(r.text).not.toContain(NOTHING_LISTED);
+    expect(r.text).not.toContain(LISTS_NOTHING);
   }, 30_000);
 
   it('says a launch lists nothing once its own watch is over, where nothing has come, and waits no more', async () => {
@@ -89,7 +92,7 @@ describe.skipIf(!ANDROID)('what comes late after a link or a launch, on Android'
     const started = Date.now();
     const r = ok(await call('launch_app', { restart: true }));
     const took = Date.now() - started;
-    expect(r.text).toContain(NOTHING_LISTED);
+    expect(r.text).toContain(LISTS_NOTHING);
     // the launch's own settle, then that watch: nothing near a web page's 10 s
     expect(took).toBeGreaterThan(FIRST_CONTENT_MS);
     expect(took).toBeLessThan(FIRST_CONTENT_MS + 6_000);

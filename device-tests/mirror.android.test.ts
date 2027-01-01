@@ -1,5 +1,5 @@
 import { execFile, spawn, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { afterAll, assert, beforeAll, describe, expect, it, onTestFinished } from 'vitest';
@@ -480,6 +480,8 @@ describe.runIf(serial && existsSync(MAIN))('a parent on the command line', () =>
       .stdout.toString()
       .trim();
     expect(viewer).not.toBe('');
+    const left = stateText();
+    expect(left).toContain(`"pid":${String(child.pid)}`);
     child.kill('SIGKILL');
     await until('the viewer gone', () => !pidsOf('appdyno-viewer').includes(viewer), 20_000);
     const { rpc } = await launcher.connect();
@@ -492,8 +494,9 @@ describe.runIf(serial && existsSync(MAIN))('a parent on the command line', () =>
     expect(active).toBe(0);
     rpc.close();
     await noneLeft(adb, serial);
-    // its file is left, and is no mirror: the next start does not take it for one
-    expect(existsSync(stateFile)).toBe(true);
+    // its file is left, and is no mirror: the next start does not take it for one. Whoever reads it takes it away, as a
+    // hub open on this Mac does every 2 s: it is put back as it was left
+    writeFileSync(stateFile, left);
     const next = parent();
     await until('the next start', () => stateText().includes(`"pid":${String(next.pid)}`), 60_000);
     await until('its picture', () => stateText().includes('"state":"live"'), 120_000);
