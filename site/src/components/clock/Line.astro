@@ -123,9 +123,10 @@ const mark = (t: number, ms: number) => `--t:${Math.round(t)};--d:${Math.round(m
   .lanes {
     --lane: 24px;
     --grip: 20px;
+    --name: 72px;
     position: relative;
     display: grid;
-    grid-template-columns: 72px minmax(0, 1fr);
+    grid-template-columns: var(--name) minmax(0, 1fr);
   }
   .names span {
     display: flex;
@@ -189,7 +190,7 @@ const mark = (t: number, ms: number) => `--t:${Math.round(t)};--d:${Math.round(m
   /* the slider lies over the lanes, half a grip wider on each side, so its grip's middle is on the marks' own scale */
   input {
     position: absolute;
-    inset: -6px calc(var(--grip) / -2) 0 calc(72px - var(--grip) / 2);
+    inset: -6px calc(var(--grip) / -2) 0 calc(var(--name) - var(--grip) / 2);
     width: auto;
     margin: 0;
     background: none;
@@ -227,10 +228,7 @@ const mark = (t: number, ms: number) => `--t:${Math.round(t)};--d:${Math.round(m
     .lanes {
       --lane: 26px;
       --grip: 32px;
-      grid-template-columns: 52px minmax(0, 1fr);
-    }
-    input {
-      left: calc(52px - var(--grip) / 2);
+      --name: 60px;
     }
     .rails :global(i) {
       color: transparent;
