@@ -134,7 +134,7 @@ Duran yakalama, onu kim durdurmuş olursa olsun, yenisi başlayana kadar pencere
 
 Dosya › **Aç…** (⌘O), cihaz gerekmeden bir HAR dosyası açar: CI'dan geleni ya da bir iş arkadaşınızın gönderdiğini. İsteklerini arayabilir, karşılaştırabilir, kopyalayabilir ve kurala çevirebilirsiniz; ondan hiçbir şey gönderilmez.
 
-cURL, fetch, URLSession, Kotlin (OkHttp) ya da Python (requests) olarak kopyalamak, isteğin kartında **İsteği Kopyala**'nın altındadır. **Gerçek Değerleri Göster** açık değilse gizli değerler kopyada da gizli kalır.
+cURL, fetch, URLSession, Kotlin (OkHttp) ya da Python (requests) olarak kopyalamak, isteğin kartında **İsteği Kopyala**'nın altındadır. **Gerçek Değerleri Göster** açık değilse gizli değerler kopyada da gizli kalır. Kotlin ve Python kopyalarında `Accept-Encoding` yer almaz: ikisi de açabileceği sıkıştırmayı kendisi ister.
 
 ## Kısayollar
 

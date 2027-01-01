@@ -96,7 +96,35 @@ static void checkBytes(MVNetworkPane *pane, NSDictionary *parts) {
   choose(body, @"networkText");
 }
 
+/// A path leads where a condition and a column of it lead, and the one a person copies leads back to its value.
+void MVCheckNetworkPaths(void) {
+  MVBodyView *body = [MVBodyView new];
+  NSString *json = @"{\"say \\\"hi\\\"\":1,\"back\\\\slash\":2,\"\u015fehir\":3,\"$ref\":4,\"ref\":5,\"a b\":{\"d.e\":[6,7]}}";
+  [body showParts:@{@"kept": @YES,
+                    @"responseBody": json,
+                    @"responseBodySize": @(json.length)}
+      of:@{@"id": @1}];
+  NSMutableArray<NSString *> *went = [NSMutableArray array];
+  for (NSString *path in @[@"$[\"say \\\"hi\\\"\"]", @"$[\"back\\\\slash\"]", @"$[\"\\u015fehir\"]", @"$.\u015fehir", @"$.$ref", @"$['$ref']", @"$.ref", @"$['a b'][\"d.e\"][1]", @"$[\"no \\x escape\"]"]) {
+    body.words = path;
+    [went addObject:[NSString stringWithFormat:@"%@ %@", body.count, [body.count isEqual:MVWord(@"Not found")] ? @"" : body.path]];
+  }
+  NSString *one = [MVFormat(@"%@ of %@", @[@"1", @"1"]) stringByAppendingString:@" "];
+  NSArray<NSString *> *led = @[@"$[\"say \\\"hi\\\"\"]", @"$[\"back\\\\slash\"]", @"$[\"\u015fehir\"]", @"$[\"\u015fehir\"]", @"$.$ref", @"$.$ref", @"$.ref", @"$[\"a b\"][\"d.e\"][1]"];
+  NSMutableArray<NSString *> *want = [NSMutableArray array];
+  for (NSString *path in led) [want addObject:[one stringByAppendingString:path]];
+  [want addObject:[MVWord(@"Not found") stringByAppendingString:@" "]];
+  MVCheck(@"paths: a key is taken with its escapes, a $ of its own and the letters of any language, and one with no such escape leads nowhere", [went isEqual:want], [went componentsJoinedByString:@" | "]);
+  NSMutableArray<NSString *> *lost = [NSMutableArray array];
+  for (NSString *path in led) {
+    body.words = path;
+    if (![body.path isEqual:path]) [lost addObject:[NSString stringWithFormat:@"%@ went to %@", path, body.path]];
+  }
+  MVCheck(@"paths: the path of a value, as its row copies it, leads back to it", !lost.count, [lost componentsJoinedByString:@" | "]);
+}
+
 void MVCheckNetworkForms(MVNetworkPane *pane, NSDictionary *parts) {
+  MVCheckNetworkPaths();
   checkMarkup(pane, parts);
   checkBytes(pane, parts);
 }

@@ -207,6 +207,56 @@ describe('a request copied from the Network pane', () => {
   });
 });
 
+describe('a copied request, run as it is', () => {
+  const sent = { method: 'POST', url: 'https://a.test/x', headers: [], body: '' };
+  /** A Kotlin string read as its compiler reads one: it knows no `\\f`, and a `$` begins a name. */
+  const kotlinRead = (code: string) => {
+    const written = /"((?:[^"\\]|\\.)*)"\.toRequestBody/s.exec(code)?.[1] ?? '';
+    const ends: Partial<Record<string, string>> = { n: '\n', r: '\r', t: '\t', b: '\b' };
+    expect(written.replaceAll(/\\./gs, '')).not.toContain('$');
+    return written.replaceAll(
+      /\\(?:u([\da-f]{4})|(.))/gs,
+      (_: string, code4?: string, c?: string) => {
+        if (code4) return String.fromCharCode(parseInt(code4, 16));
+        const letter = c ?? '';
+        expect('nrtb"\'\\$').toContain(letter);
+        return ends[letter] ?? letter;
+      },
+    );
+  };
+
+  it.each([
+    'C:\\files',
+    '{"at":"C:\\\\files\\\\new"}',
+    'a form feed \f, and \\\f after a backslash',
+    '$5 \\$five \\\\f',
+  ])('holds %j in Kotlin as it was sent', (body) => {
+    expect(kotlinRead(copyAs('kotlin', { ...sent, body }))).toBe(body);
+  });
+
+  const headers = [
+    { name: ':authority', value: 'a.test' },
+    { name: ':path', value: '/x' },
+    { name: 'accept-encoding', value: 'gzip, br' },
+    { name: 'X-Try', value: '2' },
+  ];
+
+  it('names no header that is none, as a file of a browser has them', () => {
+    for (const form of ['curl', 'fetch', 'urlsession', 'kotlin', 'python'] as const) {
+      const code = copyAs(form, { ...sent, headers });
+      expect(code).toContain('X-Try');
+      expect(code).not.toMatch(/:authority|:path/);
+    }
+  });
+
+  it('asks in Kotlin and in Python for no packing that they would not open', () => {
+    for (const form of ['kotlin', 'python'] as const)
+      expect(copyAs(form, { ...sent, headers })).not.toMatch(/accept-encoding/i);
+    const only = headers.filter((h) => h.name !== 'X-Try');
+    expect(copyAs('python', { ...sent, headers: only })).not.toContain('headers=');
+  });
+});
+
 describe('two requests compared in the Network pane', () => {
   it("finds what an agent's read with diff finds, a hidden value hidden unless the person asked", async () => {
     const p = await pane();

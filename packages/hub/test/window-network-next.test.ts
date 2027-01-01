@@ -282,6 +282,9 @@ describe('a body that was not kept as it was sent', () => {
     };
     expect(await formOf(packed)).not.toHaveProperty('body');
     expect(await formOf({ requestBody: '{}', requestBodySize: 2 })).toHaveProperty('body', '{}');
+    // nor what HTTP/2 writes as names that are no headers: no edit can set one, and none is sent
+    const named = { requestHeaders: { ':path': '/x', 'X-Try': '2' } };
+    expect(await formOf(named)).toMatchObject({ headers: [{ name: 'X-Try', value: '2' }] });
   });
 });
 

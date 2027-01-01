@@ -1,5 +1,13 @@
 import type { CallScope, Device, NetworkEntry, ViewerControl } from '@appdyno/core';
-import { captures, cleanHeaders, redactNetwork, sentBody, wayOf, type Policy } from '@appdyno/ops';
+import {
+  captures,
+  cleanHeaders,
+  isPseudo,
+  redactNetwork,
+  sentBody,
+  wayOf,
+  type Policy,
+} from '@appdyno/ops';
 import { editWords, newWords, type HeldForm } from './window-network-hold.js';
 import { NO_REQUEST } from './window-network-shows.js';
 
@@ -53,7 +61,8 @@ export function repeatControls(
       at: 'request',
       method: e.method ?? 'GET',
       url: show(e.url),
-      headers: cleanHeaders(show, d.requestHeaders),
+      // what is no header is none to edit, and is not sent
+      headers: cleanHeaders(show, d.requestHeaders).filter(({ name }) => !isPseudo(name)),
       ...(body !== undefined && { body: show(body) }),
       size: d.requestBodySize ?? 0,
       until: 0,

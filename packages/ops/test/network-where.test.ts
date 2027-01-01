@@ -148,12 +148,26 @@ describe('a hidden value', () => {
 });
 
 describe('the values at a path', () => {
-  const json = { a: { 'b c': [1, { d: 2 }, [3]] }, list: [{ id: 1 }, { id: 2 }] };
+  const json = {
+    a: { 'b c': [1, { d: 2 }, [3]] },
+    list: [{ id: 1 }, { id: 2 }],
+    'say "hi"': 'quoted',
+    'back\\slash': 'slashed',
+    şehir: 'İzmir',
+    $ref: '#/a',
+  };
   it.each([
     ['$', [json]],
     ['a["b c"][1].d', [2]],
     ["$.a['b c'][2][0]", [3]],
     ['list[*].id', [1, 2]],
+    ['$["say \\"hi\\""]', ['quoted']],
+    ['["back\\\\slash"]', ['slashed']],
+    ['$["\\u015fehir"]', ['İzmir']],
+    ['$.şehir', ['İzmir']],
+    ['$ref', ['#/a']],
+    ['$.$ref', ['#/a']],
+    ['["no \\x escape"]', undefined],
     ['$..id', undefined],
     ['list[', undefined],
     ['', undefined],

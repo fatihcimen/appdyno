@@ -21,6 +21,9 @@ export const HOLD_MS = 600_000;
 export const HOP =
   /^(connection|keep-alive|proxy-connection|proxy-authorization|proxy-authenticate|te|trailer|transfer-encoding|upgrade)$/i;
 
+/** Whether a name is a part of HTTP/2's first line, as `:authority`: a capture may list it, and no header is named so. */
+export const isPseudo = (name: string) => name.startsWith(':');
+
 /**
  * Headers as they came, in their own case, without those of one hop; a name given twice once, its values joined, a
  * cookie's by `; `, as HTTP/2 may send each cookie as a header of its own.

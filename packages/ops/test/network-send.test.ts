@@ -149,6 +149,16 @@ describe('a request sent from this Mac', () => {
     expect(whole.text).not.toContain('real-token');
   });
 
+  it('goes without the names that are no headers, as HTTP/2 writes its first line', async () => {
+    const call = callerOf(context());
+    await call('capture_network', { action: 'start', via: 'probe', bodies: true });
+    captured('GET', undefined, undefined, { ':authority': 'a.test', ':path': '/x', 'X-Try': '2' });
+    const sent = await call('capture_network', { action: 'send', id: 0 });
+    expect(sent.text).toMatch(/^sent again from this Mac/);
+    expect(got.map((g) => g.headers['x-try'])).toEqual(['2']);
+    expect(Object.keys(got[0]?.headers ?? {}).filter((name) => name.startsWith(':'))).toEqual([]);
+  });
+
   it('says of each of several sent at once its own row and its own answer', async () => {
     const call = callerOf(context());
     await call('capture_network', { action: 'start', via: 'probe', bodies: true });

@@ -122,6 +122,7 @@ appdyno 1.8.0'da ajanınız size sormadan çalışır: her adımını görür, i
 - `appdyno launch-app --device B`, klasörün başka bir cihazdan hatırladığı uygulamayı artık başlatmaz.
 - Telefon için appdyno'nun proxy'siyle yapılan yakalama, portunu başka bir program tutarken de başlar. Android'de probe ile konan bir kural ya da throttle, orada neye ulaştığını söyler.
 - Bir cihazda sizden bir şey isteyen iki ajan sırayla sorar; bir istek de ajanın sunucusuyla birlikte kalkar. Yanıtlanan istek pencereden hemen gider.
+- Yakalamada başlıkları arasında `:authority` gibi HTTP/2'nin kendi adları olan bir istek yeniden gönderilir. Yeniden göndermek başarısız oluyordu.
 - **Ben Test Ederken Ölç**, cihazda bir hedef açıkken de cihazı kendi UI testlerinize bırakır. Mac uygulamasının ölçtükleri, penceresinin gösterdiği baseline'lara göre değerlendirilir.
 - **Durdur** bir ölçümü bitirince Android cihazın görüntüsü geri gelir. "Yeniden bağlanıyor" yazısında kalıyordu.
 - Açık görünümde cihazın ekranını çevreleyen halka, kenar çubuğu, kısa mesajlar ve yazı alanları zeminlerinden ayrılır. Yazdığınız alanın kenarı daha koyudur. Kontrastı Artır açıkken seçili satırın ve her düğmenin bir kenarı olur.

@@ -7,9 +7,11 @@ private let step = try? NSRegularExpression(
   pattern: "\\.?(?:\\[(\\d+)\\]|\\[(?:'([^']*)'|(\"(?:[^\"\\\\]|\\\\.)*\"))\\]|(\\[\\*\\]|(?<=\\.)\\*)"
     + "|(?<![\\w$-])([\\w$-]+))")
 
-/// A path's steps, each a key or a place, and nil where it is each of them; none where the words are no path.
+/// A path's steps, each a key or a place, and nil where it is each of them; none where the words are no path. A `$`
+/// that more of a name follows is a letter of it.
 private func stepsOf(_ path: String) -> [String?]? {
-  let words = (path.trimmed.hasPrefix("$") ? String(path.trimmed.dropFirst()) : path.trimmed) as NSString
+  let written = path.trimmed, rooted = written == "$" || ["$.", "$["].contains { written.hasPrefix($0) }
+  let words = (rooted ? String(written.dropFirst()) : written) as NSString
   var steps: [String?] = [], from = 0
   while from < words.length {
     let rest = NSRange(location: from, length: words.length - from)
@@ -19,7 +21,12 @@ private func stepsOf(_ path: String) -> [String?]? {
     let part = { (at: Int) in
       one.range(at: at).location == NSNotFound ? nil : words.substring(with: one.range(at: at))
     }
-    steps.append(part(4) != nil ? nil : part(1) ?? part(2) ?? part(3).flatMap(jsonUnquoted) ?? part(5))
+    if let quoted = part(3) {
+      guard let key = jsonUnquoted(quoted) else { return nil }
+      steps.append(key)
+    } else {
+      steps.append(part(4) != nil ? nil : part(1) ?? part(2) ?? part(5))
+    }
     from = NSMaxRange(one.range)
   }
   return steps.isEmpty ? nil : steps

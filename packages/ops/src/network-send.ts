@@ -9,7 +9,7 @@ import { EDIT_FORMS, edited, editsOf, noneHidden, type Edits } from './network-e
 import { packedBy, sentBody } from './network-kept.js';
 import type { Policy } from './policy.js';
 import { fromMac, guardedLookup, isLoopback, serverName } from './proxy/reach.js';
-import { HOP } from './proxy/wire.js';
+import { HOP, isPseudo } from './proxy/wire.js';
 import type { Session } from './session.js';
 import { reply, ToolError } from './tool.js';
 
@@ -37,7 +37,9 @@ const sentHeaders = (
   body: Buffer | undefined,
 ): Record<string, string> => ({
   ...Object.fromEntries(
-    Object.entries(h).filter(([k]) => !HOP.test(k) && !/^(host|content-length)$/i.test(k)),
+    Object.entries(h).filter(
+      ([k]) => !HOP.test(k) && !isPseudo(k) && !/^(host|content-length)$/i.test(k),
+    ),
   ),
   ...(body && { 'Content-Length': String(body.length) }),
 });

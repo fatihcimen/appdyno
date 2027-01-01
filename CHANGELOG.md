@@ -122,6 +122,7 @@ appdyno 1.8.0 lets your agent work without stopping to ask: you see every step i
 - `appdyno launch-app --device B` no longer starts an app that the folder remembers of another device.
 - A capture by appdyno's proxy for a phone starts where another program has its port. A rule or a throttle set through the probe on Android says what it reaches there.
 - Two agents that ask you for something on one device take turns, and a request goes with the agent's server. An answered one leaves the window at once.
+- A request whose capture lists HTTP/2's own names, such as `:authority`, among its headers is sent again. Repeating it failed.
 - **Measure While I Test** frees the device for your own UI tests while a goal is open on it too, and what the Mac app measures is held to the baselines its window shows.
 - After **Stop** ends a measure, an Android device's picture comes back. It stayed at "Reconnecting".
 - In light, the ring around a device's screen, the sidebar, short messages and the fields to type in stand out from their ground. The field you type in has a darker edge. With Increase Contrast a chosen row and each button have an edge.

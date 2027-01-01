@@ -1,4 +1,5 @@
 import type { ViewerControl } from '@appdyno/core';
+import { isPseudo } from '@appdyno/ops';
 
 /** The forms a person copies a request in, to make it again: for a shell, a web page, an app of either kind, a script. */
 export type CopyForm = 'curl' | 'fetch' | 'urlsession' | 'kotlin' | 'python';
@@ -74,8 +75,12 @@ const urlSession = (r: Sent) =>
     'let (data, response) = try await URLSession.shared.data(for: request)',
   ].join('\n');
 
-/** A string as Kotlin writes it: JSON's, but for a `$`, which begins a name there. */
-const kotlin = (s: string) => JSON.stringify(s).replaceAll('$', '\\$').replaceAll('\\f', '\\u000c');
+/** What JSON writes that Kotlin reads otherwise: a `$`, which begins a name there, and a form feed, which has no letter. */
+const KOTLIN_ESCAPES: Record<string, string> = { $: '\\$', '\\f': '\\u000c' };
+
+/** A string as Kotlin writes it: an escape of JSON's taken whole, as the `f` after an escaped backslash is a letter. */
+const kotlin = (s: string) =>
+  JSON.stringify(s).replaceAll(/\\.|\$/g, (c) => KOTLIN_ESCAPES[c] ?? c);
 
 /** What OkHttp's builder asks a body of, and what it takes none with. */
 const NEEDS_BODY = /^(?:POST|PUT|PATCH|PROPPATCH|REPORT)$/;
@@ -134,5 +139,13 @@ const FORMS: Record<CopyForm, (r: Sent) => string> = {
   python,
 };
 
-/** A request as code that sends it again, in the form asked: the same parts in each. */
-export const copyAs = (form: CopyForm, r: Sent) => FORMS[form](r);
+/** What opens by itself only an answer whose packing it asked for by itself: named here, what came would print as bytes. */
+const ASKS_ITSELF: ReadonlySet<CopyForm> = new Set(['kotlin', 'python']);
+
+/** A request as code that sends it again, in the form asked: the same parts in each, and no name that is no header. */
+export const copyAs = (form: CopyForm, r: Sent) => {
+  const headers = r.headers.filter(
+    ({ name }) => !isPseudo(name) && !(ASKS_ITSELF.has(form) && /^accept-encoding$/i.test(name)),
+  );
+  return FORMS[form]({ ...r, headers });
+};

@@ -6,7 +6,7 @@ import {
   type NetworkEntry,
   type NetworkWhere,
 } from '@appdyno/core';
-import { exactJsonOf, valueText, type PathKey } from '@appdyno/flows';
+import { exactJsonOf, jsonOf, valueText, type PathKey } from '@appdyno/flows';
 import { keyed } from './network-has.js';
 import { cleanHeaders } from './network-har.js';
 import { lacking } from './network-kept.js';
@@ -18,8 +18,13 @@ type Clean = (text: string) => string;
 /** A step of a path: a key, an index, or each of what a list or an object holds. */
 type Step = PathKey | { each: true };
 
+/** A plain key's letters are those of any language, as the window's own reader of a path takes them. */
 const STEP =
-  /\.?(?:\[(\d+)\]|\[(?:'([^']*)'|"([^"]*)")\]|(\[\*\]|(?<=\.)\*)|(?<![\w$-])([\w$-]+))/y;
+  /\.?(?:\[(\d+)\]|\[(?:'([^']*)'|("(?:[^"\\]|\\.)*"))\]|(\[\*\]|(?<=\.)\*)|(?<![\p{L}\p{M}\p{Nd}_$-])([\p{L}\p{M}\p{Nd}_$-]+))/uy;
+
+/** A key in double quotes as JSON writes it, escapes and all; none where one is no escape. */
+const unquoted = (written: string) =>
+  written.includes('\\') ? (jsonOf(written)?.value as string | undefined) : written.slice(1, -1);
 
 /** A path's steps, `$.items[*]['a b'].id`, with or without its `$`; none where the words are no path. */
 export function pathSteps(path: string): Step[] | undefined {
@@ -31,7 +36,9 @@ export function pathSteps(path: string): Step[] | undefined {
     const m = STEP.exec(words);
     if (!m) return undefined;
     const [, index, single, double, each, key] = m;
-    steps.push(index ? Number(index) : each ? { each: true } : (single ?? double ?? key ?? ''));
+    const named = double === undefined ? (single ?? key ?? '') : unquoted(double);
+    if (named === undefined) return undefined;
+    steps.push(index ? Number(index) : each ? { each: true } : named);
   }
   return steps;
 }
