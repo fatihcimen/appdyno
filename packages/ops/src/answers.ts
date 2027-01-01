@@ -167,7 +167,12 @@ async function afterAction(
     ...(o.apart ? [] : await failedSince(s, o.started, done, clean)),
   ];
   return reply(
-    [`${done}${fg}${moving}`, ...notes, diff ?? headerOf(screen, clean)].join('\n'),
+    // a link's own line says what the system asks already
+    [
+      `${done}${done.includes(fg.trim()) ? '' : fg}${moving}`,
+      ...notes,
+      diff ?? headerOf(screen, clean),
+    ].join('\n'),
     summaryOf(clean, done, screen, {
       diff,
       d,

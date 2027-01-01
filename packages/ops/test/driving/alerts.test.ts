@@ -133,9 +133,12 @@ describe('system alerts', () => {
     Object.assign(d, { openUrl: () => Promise.resolve(void (d.screen = 'form')) });
     expect((await call('open_link', { url: 'app://screen' })).done).toBe('opened app://screen');
     d.add = dialog('android', 3);
-    expect((await call('open_link', { url: 'app://screen' })).done).toBe(
+    const asked = await call('open_link', { url: 'app://screen' });
+    expect(asked.done).toBe(
       'sent app://screen, and the system asks: Pixel keeps stopping (Close app, App info): answer it with answer_alert',
     );
+    // once: a permission's words run to three lines, and they stood in the answer's first line and its second
+    expect(asked.text.split('the system asks')).toHaveLength(2);
     expect((await call('open_link', { url: 'app://screen', read: 'none' })).done).toBe(
       'opened app://screen',
     );

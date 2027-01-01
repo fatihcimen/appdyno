@@ -1,5 +1,12 @@
 import { join } from 'node:path';
-import { nextStep, readState, stateDir, type Startable, type VirtualDevices } from '@appdyno/core';
+import {
+  nextStep,
+  poolDevices,
+  readState,
+  stateDir,
+  type Startable,
+  type VirtualDevices,
+} from '@appdyno/core';
 import { z } from 'zod';
 import type { ServerContext } from './context.js';
 import { byPerson } from './policy.js';
@@ -93,9 +100,13 @@ async function known(ctx: ServerContext): Promise<Known[]> {
   });
 }
 
-/** Refuses the name of a simulator or an emulator that does not run, if the caller may use it: with how it starts. */
+/**
+ * Refuses the name of a simulator or an emulator that does not run, if the caller may use it: with how it starts. One of
+ * the pool named by its serial is started as it is taken (`wakePooled`).
+ */
 async function checkStopped(ctx: ServerContext, said: string) {
   const { devices } = ctx.policy;
+  if (poolDevices().some((d) => d.serial === said)) return;
   const off = (await virtuals(ctx)).find((x) => {
     const names = namesOf(x);
     return (
