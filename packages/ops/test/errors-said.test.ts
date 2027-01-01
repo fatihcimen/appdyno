@@ -87,6 +87,19 @@ it.each([
   },
 );
 
+it.each([
+  ['tap_screen', { selector: { type: 'textField' } }],
+  ['run_steps', { steps: [{ tool: 'tap_screen', selector: { type: 'textField' } }] }],
+] as const)(
+  'says what a selector does take, where %s %j names it another way',
+  async (tool, args) => {
+    const { call } = await connect(new FakeDevice());
+    const r = await call(tool, args);
+    expect(r.text).toMatch(/Unrecognized key: "type"/);
+    expect(r.data.hint).toMatch(/selector takes text, .*\bid\b.*: change that and call again/);
+  },
+);
+
 it('says of an argument that is lacking that it is needed, and what it is', async () => {
   const { call } = await connect(new FakeDevice());
   expect((await call('check_screen', { check: 'design' })).text).toBe(

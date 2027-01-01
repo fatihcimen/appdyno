@@ -261,8 +261,16 @@ export function argumentsHint(
   const strange = issues.flatMap((x) =>
     x.code === 'unrecognized_keys' && x.path.length === 0 ? x.keys : [],
   );
-  const takes =
-    strange.length > 0 ? [takenBy(asked, isRecord(args) ? args : {}, strange, flag)] : [];
+  const within = issues.flatMap((x) => {
+    const named = x.code === 'unrecognized_keys' && objectOf(input.shape[String(x.path[0])]);
+    return named && x.path.length === 1
+      ? [`${flag}${String(x.path[0])} takes ${Object.keys(named.shape).join(', ')}`]
+      : [];
+  });
+  const takes = [
+    ...(strange.length > 0 ? [takenBy(asked, isRecord(args) ? args : {}, strange, flag)] : []),
+    ...within,
+  ];
   const words = [...new Set(wrong)].flatMap((name) => {
     const said = (input.shape[name] as z.ZodType | undefined)?.description;
     return said ? [`${flag}${name}: ${said}; `] : [];
