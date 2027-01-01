@@ -176,4 +176,23 @@ describe('what a place of the window asks its services', () => {
     run({ name: 'measure', stop: true });
     expect(happened).toEqual(['flows', 'free A', 'measure', 'measure']);
   });
+
+  it('begins the measure and gives its asker what went wrong where the device could not be let go of', async () => {
+    const act = vi.fn();
+    const ask = hubPlaces(
+      new ServerContext(DEFAULT_POLICY, []),
+      { act, end: () => Promise.resolve(undefined) },
+      () => undefined,
+      { free: () => Promise.reject(new Error('its goal cannot be read')) },
+    );
+    const asked = {
+      op: 'hub',
+      action: 'clients',
+      do: 'run',
+      name: 'measure',
+      device: 'A',
+    } as const;
+    await expect(ask(asked)).rejects.toThrow('its goal cannot be read');
+    expect(act).toHaveBeenCalledOnce();
+  });
 });

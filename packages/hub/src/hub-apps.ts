@@ -66,7 +66,8 @@ export function hubPlaces(
   const apps = hubApps((serial) => ctx.deviceFor(serial), say);
   return (m: Extract<ViewerSaid<'hub'>, { action: 'clients' }>) => {
     if (m.do === 'apps') return apps(m.device ?? '');
-    if (m.do === 'run' && m.name === 'measure' && !m.stop && m.device) void room.free(m.device);
+    if (m.do === 'run' && m.name === 'measure' && !m.stop && m.device)
+      return Promise.all([room.free(m.device), services?.act(m, say)]);
     return services?.act(m, say);
   };
 }
