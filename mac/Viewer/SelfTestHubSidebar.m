@@ -50,8 +50,8 @@ static BOOL same(NSColor *_Nullable one, NSColor *_Nullable other) {
   return one && [[one colorUsingColorSpace:NSColorSpace.sRGBColorSpace] isEqual:[other colorUsingColorSpace:NSColorSpace.sRGBColorSpace]];
 }
 
-/// What is there to test stands first: what waits for a person, phones, simulators, emulators; then the places, under a
-/// heading of their own. Connecting a phone is no place among them.
+/// What is there to test stands first: what waits for a person, phones, simulators, emulators; then the places, under the
+/// line over them and no heading. Connecting a phone is no place among them.
 static void checkOrder(void) {
   NSMutableArray<NSString *> *wrong = [NSMutableArray array];
   for (NSNumber *turkish in @[@NO, @YES]) {
@@ -60,12 +60,12 @@ static void checkOrder(void) {
     [hub show:@{@"devices": someOfEach(),
                 @"kinds": bothKinds()}];
     NSMutableArray<NSString *> *want = [NSMutableArray array];
-    for (NSString *one in @[@"Needs You", @"iPhone 15", @"Phones", @"Galaxy S25", @"Simulators", @"iPhone 17 Pro", @"iPhone 16e", @"Emulators", @"Pixel 9 Pro XL", @"Workspace", @"Network", @"Tests", @"AI Clients", @"Help"]) [want addObject:MVWord(one)];
+    for (NSString *one in @[@"Needs You", @"iPhone 15", @"Phones", @"Galaxy S25", @"Simulators", @"iPhone 17 Pro", @"iPhone 16e", @"Emulators", @"Pixel 9 Pro XL", @"Network", @"Tests", @"AI Clients", @"Help"]) [want addObject:MVWord(one)];
     if (![hub.rowTitles isEqual:want]) [wrong addObject:[hub.rowTitles componentsJoinedByString:@"|"]];
     [hub.room.window orderOut:nil];
   }
   MVTestTurkish(NO);
-  MVCheck(@"sidebar: devices stand over the workspace, what waits for a person first, and connecting a phone is no place", !wrong.count, [wrong componentsJoinedByString:@" / "]);
+  MVCheck(@"sidebar: devices stand over the places, what waits for a person first, and connecting a phone is no place", !wrong.count, [wrong componentsJoinedByString:@" / "]);
 }
 
 /// One plain mark a row: the window's accent for a place and a device that runs, quiet ink for one shut down, and no

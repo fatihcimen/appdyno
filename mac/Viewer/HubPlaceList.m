@@ -29,7 +29,7 @@ static const NSUInteger kMostOff = 4;
 }
 
 - (void)listPlaces {
-  NSMutableArray<MVRow *> *rows = [NSMutableArray arrayWithObject:[MVRow headerNamed:MVWord(@"Workspace")]];
+  NSMutableArray<MVRow *> *rows = [NSMutableArray array];
   [_places enumerateObjectsUsingBlock:^(MVPlace *place, NSUInteger at, __unused BOOL *stop) {
     MVRow *row = [MVRow new];
     row.title = place.title;

@@ -400,7 +400,7 @@ static void checkOpensWhole(void) {
   }
   [window layoutIfNeeded];
   NSString *after = partsAt(hub, window);
-  MVCheck(@"hub: its window comes in once its sidebar holds its search and the places' rows, and nothing in it moves as its pages are made after", outFirst && hub.opened && rows >= 5 && ![cameIn containsString:@"none"] && [after isEqual:cameIn], [NSString stringWithFormat:@"out at first %d, %lu rows as it came in at %@; then %@", outFirst, (unsigned long)rows, cameIn, after]);
+  MVCheck(@"hub: its window comes in once its sidebar holds its search and the places' rows, and nothing in it moves as its pages are made after", outFirst && hub.opened && rows >= 4 && ![cameIn containsString:@"none"] && [after isEqual:cameIn], [NSString stringWithFormat:@"out at first %d, %lu rows as it came in at %@; then %@", outFirst, (unsigned long)rows, cameIn, after]);
   [window orderOut:nil];
 }
 

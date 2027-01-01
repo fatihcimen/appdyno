@@ -134,7 +134,7 @@ Kenar çubuğunda önce sizi bekleyenler, sonra telefonlar, simulator'lar ve emu
 - Başkasına geçtiğinizde bıraktığınız cihaz bağlı kalır. Bir süre görüntüsü de sürer, dönünce anında gelir: en çok altı simulator 30 dakika, üç emulator 10 dakika, iki telefon 2 dakika. Sonrasında yalnızca görüntü durur, geri döndüğünüzde yeniden başlar.
 - Bir cihazın adının altında cihazda kimin olduğu yazar: bir ajan sizi istiyorsa turuncu bir elle **Acme Agent sizi bekliyor**, cihazı devraldıysanız **Sizde · Acme Agent bekliyor**, değilse ajanı cihazı yöneten istemcinin adı ve mor bir parıltı. Adını vermeyen bir istemci için **Bir ajan kullanıyor** yazar. Pencere › **Yan Yana** böyle en çok 4 cihazı hub'ın yanında pencerelerde açar.
 - Uygulamanın menü çubuğundaki simgesi cihazları aynı durumlarla listeler: önce sizi bekleyenler, sizden ne istendiğiyle birlikte. Bir cihaz sizdeyken **Geri Ver** de oradadır. Bir ajan sizi isterken simgenin yanında bir el durur.
-- Cihazların altındaki **Çalışma Alanı**'nda Ağ, Testler, Yapay Zekâ İstemcileri ve Yardım vardır; liste ne kadar uzun olursa olsun görünür.
+- Ağ, Testler, Yapay Zekâ İstemcileri ve Yardım cihazların altında durur; liste ne kadar uzun olursa olsun görünürler.
 
 İlk seferde, çalışan bir şey yoksa hub üç adımlı bir karşılama gösterir; her adım o sayfada yapılır ve siz yaptıkça işaretlenir: bir cihaz çalıştırın, appdyno'yu yapay zekâ istemcinize ekleyin, bir istek kopyalayın. Yardım → Hoş geldiniz onu yeniden gösterir.
 
