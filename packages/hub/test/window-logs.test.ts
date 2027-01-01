@@ -83,6 +83,30 @@ describe("a window's Logs pane", () => {
     expect(t.device.calls.filter((c) => /clear|logcat/.test(c.name))).toEqual([]);
   });
 
+  it('reads on for the lanes of the timeline once the pane is gone, and for its line alone never', async () => {
+    const t = on();
+    const asked = growing(t);
+    const logs = windowLogs(t.ctx, t.device, t.session);
+    const timeline = (on: boolean, level: string) =>
+      logs.onWindow({ op: 'paneWatch', pane: 'timeline', on, level });
+    // the timeline is another's too: none of these is taken from it
+    expect(timeline(true, 'line')).toBe(false);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(asked).toEqual([]);
+    timeline(true, 'lanes');
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(asked.length).toBe(2);
+    logs.onWindow({ op: 'paneWatch', pane: 'logs', on: true, level: 'warn' });
+    logs.onWindow({ op: 'paneWatch', pane: 'logs', on: false });
+    await vi.advanceTimersByTimeAsync(4_000);
+    expect(asked.length).toBeGreaterThan(3);
+    timeline(true, 'line');
+    await vi.advanceTimersByTimeAsync(2_500);
+    const reads = asked.length;
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(asked.length).toBe(reads);
+  });
+
   it('keeps up with a busy app: every line between two reads shows, though there are hundreds', async () => {
     const t = on();
     let read = 0;
@@ -299,6 +323,7 @@ describe("a window's Logs pane", () => {
         reports: [
           {
             at: '2026-11-09 12:00',
+            time: new Date('2026-11-09T12:00').getTime(),
             reason: 'SIGABRT',
             detail: 'password=••• at main',
             file: '/x.ips',

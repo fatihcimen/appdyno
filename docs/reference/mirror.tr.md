@@ -33,6 +33,25 @@ Oradaki hız, görüntünün Mac'inize ulaşma hızıdır. Uygulamanızın çizd
 
 Uygulama Mac'inizin diline göre Türkçe ya da İngilizce konuşur. Yalnızca bu uygulamanın dilini değiştirmek için Sistem Ayarları › Genel › Dil ve Bölge › Uygulamalar'ı kullanın. Hareketi Azalt, Kontrastı Artır, Saydamlığı Azalt ve Renk Olmadan Ayırt Et ayarlarına uyar; her durumun renginin yanında bir simgesi ve sözü de vardır.
 
+## Zaman çizgisi
+
+Cihazın altındaki çizgi, cihazda olanları oldukları sırayla gösterir: bir ajanın her adımını, sizin yaptığınız her şeyi, [ağ yakalaması](network-window.tr.md) sürerken her isteği ve her çökmeyi. Cihazın zaten bıraktığı boşlukta durur, bu yüzden cihaz küçülmez.
+
+| işaret              | ne olduğu                                          |
+| ------------------- | -------------------------------------------------- |
+| mor nokta           | bir ajanın adımı                                   |
+| halka               | kendi dokunuşunuz, kaydırmanız, tuşunuz, yazınız   |
+| mavi çubuk          | bir istek, sürdüğü kadar uzun                      |
+| eşkenar dörtgen     | uygulamanın logundaki bir uyarı ya da hata         |
+| uzun kırmızı işaret | başarısız olan: bir adım, bir istek ya da uygulama |
+
+- **Bir işarete tıklayın ya da çizgi boyunca sürükleyin**: cihaz o anki ekranını gösterir, dokunulan yerde bir halka durur. Bu sırada kapsül **Geçmiş Ekran** der. **Canlıya Dön**, görüntüye bir tıklama ya da herhangi bir tuş cihazı geri getirir; o tıklama ya da tuş cihaza gitmez.
+- **Sayının yanındaki oklar** bir sorundan ötekine gider: pencerenin her yerinden ⌥⌘← ve ⌥⌘→.
+- Sol ucundaki okla ya da ⇧⌘Y ile **açın**: adımlar, ağ, loglar, işlemci ve bellek tek saatte birer şeritte durur. Daha çok yer için üst kenarını sürükleyin. Kıstırarak daha kısa ya da daha uzun süreyi görün, yana kaydırarak geriye gidin. **İsteği Aç** seçilen isteği bütünüyle gösterir.
+- **Klavye ondayken** ← ve → bir işaretten ötekine, ⇧ ile bir sorundan ötekine gider; Return bir isteği açar, Esc canlıya döner.
+
+Geçmiş ekranlar pencere açık kaldıkça bu Mac'in belleğinde tutulur. Hiçbir dosyaya yazılmaz ve hiçbir ajana verilmez.
+
 ## Görüntü yokken
 
 Pencere neyi beklediğini söyler ve engel kalkınca kendiliğinden sürer.
@@ -97,6 +116,8 @@ Yazdığınız yalnızca cihaza gider: hiçbir log, oturum kaydı ya da çağrı
 | Sığacak Kadar Büyüt, Gerçek Boyut, Yakınlaştır, Uzaklaştır                     | ⌘9, ⌘0, ⌘=, ⌘-  | Gerçek Boyut'ta cihazın bir noktası Mac'in bir noktasıdır                    |
 | Yeniden Bağlan                                                                 | ⇧⌘R             | yeni bir yayın ister                                                         |
 | Denetçiyi Göster, Performansı Göster                                           | ⌥⌘I, ⌥⌘P        |                                                                              |
+| Zaman Çizgisini Göster                                                         | ⇧⌘Y             | bkz. [Zaman çizgisi](#zaman-çizgisi)                                         |
+| Önceki Sorun, Sonraki Sorun                                                    | ⌥⌘←, ⌥⌘→        | zaman çizgisinde                                                             |
 | Performans, Ağ, Loglar, Veri, Ekran, Cihaz, Flow                               | ⌥⌘1 ile ⌥⌘7     | Denetçi'nin sekmeleri                                                        |
 | kenar çubuğundaki Ağ, Testler, Yapay Zekâ İstemcileri, Yardım                  | ⌃⌘1 ile ⌃⌘4     | hub                                                                          |
 | Paneli Yenile                                                                  | ⌘R              | açık paneli yeniden okur                                                     |

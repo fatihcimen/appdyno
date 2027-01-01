@@ -143,6 +143,32 @@ describe('what each request of the list came after', () => {
     expect(m.acts?.every((a) => a.you === true && a.client === undefined)).toBe(true);
   });
 
+  it("gives back a person's own act, as it goes on and where it touched, and none of an agent's", () => {
+    const acts = actsBeside('emulator-1');
+    expect(acts.input(touch(0, 0.5, 0.25), T)).toBeUndefined();
+    expect(acts.input(touch(2, 0.5, 0.25), T + 80)).toEqual({
+      id: 1,
+      at: T + 80,
+      ms: 0,
+      said: 'You tapped',
+      you: true,
+      touched: { x: 0.5, y: 0.25 },
+    });
+    const first = acts.input({ kind: 'text', s: 'a' }, T + 4_000);
+    const goesOn = acts.input({ kind: 'text', s: 'b' }, T + 4_300);
+    expect(first).toMatchObject({ id: 2, at: T + 4_000, said: 'You typed' });
+    expect(goesOn).toMatchObject({ id: 2, at: T + 4_000, ms: 300 });
+    expect(acts.input({ kind: 'text', s: 'c' }, T + 9_000)).toMatchObject({ id: 3, ms: 0 });
+    expect(acts.heard(call(9_500, 'tap_screen', { client: 'Acme Agent' }))).toBeUndefined();
+    expect(
+      acts.heard(call(9_600, 'open_link', { done: 'opened shop://cart', client: WINDOW })),
+    ).toMatchObject({ id: 5, ms: 300, said: 'Opened shop://cart' });
+    // a run a person started from the hub is theirs too
+    expect(
+      acts.heard(call(9_700, 'tap_screen', { done: 'tapped @a "Pay"', byPerson: true })),
+    ).toMatchObject({ id: 6, said: 'Tapped Pay' });
+  });
+
   it("says how often a request that repeats comes, and tells only the acts the list's requests came after", () => {
     const acts = actsBeside('emulator-1');
     acts.heard(call(0, 'tap_screen', { done: 'tapped @a "Pay"' }));

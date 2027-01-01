@@ -125,8 +125,48 @@ describe('the Network pane as requests come', () => {
     });
     const p = opened(t);
     const urls = () => ((p.list().entries ?? []) as { url?: string }[]).map((e) => e.url);
-    return { ...p, ended, asked, urls };
+    return { ...p, serial: t.device.serial, ended, asked, urls };
   }
+
+  it('reads a capture that runs for the timeline too, and looks for no way to capture for it', async () => {
+    const p = live();
+    const timeline = (on: boolean) =>
+      p.network.onWindow({ op: 'paneWatch', pane: 'timeline', on, level: 'line' });
+    expect(timeline(true)).toBe(false);
+    await until(() => p.urls().length === 1);
+    p.ended(1);
+    await vi.advanceTimersByTimeAsync(250);
+    await until(() => p.urls().length === 2);
+    expect(p.urls()).toHaveLength(2);
+    // the pane came and went: the timeline still has what comes
+    p.network.onWindow({ op: 'paneWatch', pane: 'network', on: true });
+    await until(() => p.asked.device === 2);
+    p.network.onWindow({ op: 'paneWatch', pane: 'network', on: false });
+    await new Promise((r) => setTimeout(r, 50));
+    p.ended(2);
+    await vi.advanceTimersByTimeAsync(3_000);
+    await until(() => p.urls().length === 3);
+    expect(p.urls()).toHaveLength(3);
+    timeline(false);
+    p.ended(3);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(p.urls()).toHaveLength(3);
+  });
+
+  it('has the timeline hear of a capture an agent starts later, and says nothing while none runs', async () => {
+    const p = live();
+    const running = captures.read(p.serial);
+    captures.remove(p.serial);
+    p.network.onWindow({ op: 'paneWatch', pane: 'timeline', on: true, level: 'line' });
+    await vi.advanceTimersByTimeAsync(4_000);
+    expect(p.last()).toEqual({});
+    if (running) captures.write(p.serial, running);
+    const line = { at: Date.now(), ms: 5, ok: true, args: {}, client: 'Acme Agent' };
+    p.network.heard({ ...line, tool: 'capture_network' });
+    await vi.advanceTimersByTimeAsync(250);
+    await until(() => p.urls().length === 1);
+    expect(p.urls()).toEqual(['https://a.test/0']);
+  });
 
   it('lists a request within a quarter of a second of its end, and asks its device nothing for it', async () => {
     const p = live();

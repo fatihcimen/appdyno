@@ -54,6 +54,7 @@ private struct Asked: Equatable {
 @objc @implementation extension MVAgentStrip {
   var onMove: (() -> Void)?
   var onOpen: (() -> Void)?
+  var floor = 0.0
   var taken: Bool { isTaken }
   var room: Double { isHidden ? 0 : fitted() + foot }
   var title: String { words.who }
@@ -260,7 +261,7 @@ private struct Asked: Equatable {
     let wide = wide
     let middle = device.isEmpty ? stage.bounds.midX : device.midX
     let left = max(foot, min(stage.bounds.width - foot - wide, (middle - wide / 2).rounded()))
-    frame = NSRect(x: left, y: foot, width: wide, height: fitted())
+    frame = NSRect(x: left, y: max(foot, floor), width: wide, height: fitted())
   }
 
   // MARK: - What a person does
@@ -275,7 +276,7 @@ private struct Asked: Equatable {
 
   func tell(_: Any?) {
     guard let stage = superview else { return }
-    note.ask(at: say.isHidden ? sayMark : say, in: stage, foot: foot)
+    note.ask(at: say.isHidden ? sayMark : say, in: stage, foot: max(foot, floor))
   }
 
   // MARK: - What the agent asks of the person
@@ -303,7 +304,7 @@ private struct Asked: Equatable {
     if MVNowMs() - swapped < settles { return }
     switch button {
     case done: finish()
-    case cannot: why.ask(at: cannot, in: superview ?? self, foot: foot)
+    case cannot: why.ask(at: cannot, in: superview ?? self, foot: max(foot, floor))
     default: turn(button)
     }
   }

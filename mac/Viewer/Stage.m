@@ -7,6 +7,7 @@
 #import "Place.h"
 #import "StageParts.h"
 #import "Viewer.h"
+#import "WindowParts.h"
 #import <os/lock.h>
 #import <stdatomic.h>
 
@@ -95,6 +96,8 @@
 }
 
 - (void)handle:(NSString *)op message:(NSDictionary *)m {
+  // what happened on the device is the timeline's too, whoever else shows it
+  if (_window && [@[@"activity", @"timeline", @"network", @"logs", @"crashes", @"apps", @"perf"] containsObject:op]) [_window.timeline take:op message:m];
   if ([op isEqual:@"attach"]) return [self attach:m];
   if ([op isEqual:@"detach"]) {
     // a tick kept for a source to come was the stream's that ends here
@@ -130,6 +133,7 @@
   if ([op isEqual:@"audit"]) return [_window.inspector.audit show:m];
   if ([op isEqual:@"answer"]) return [[_window.inspector answering:m[@"name"] ?: @""] show:m];
   if ([op isEqual:@"note"]) return [_window sayNote:m[@"text"] ?: @""];
+  if ([op isEqual:@"timeline"]) return;
   if ([op isEqual:@"toast"]) return [_window sayResult:m];
   if ([op isEqual:@"recording"]) return [_window setRecording:[m[@"on"] boolValue]];
   if ([op isEqual:@"pair"]) return [_window setPair:m];
@@ -244,9 +248,14 @@
 - (void)makeWindow {
   _window = [[MVWindow alloc] initInRoom:_room];
   if (_kept) [_window leave];
+  _moments = [MVMoments new];
+  _window.moments = _moments;
   _window.behind = self.behind;
   _window.poses = self.poses;
   __weak MVStage *weak = self;
+  _moments.latest = ^id {
+    return [weak latest];
+  };
   // a window kept behind the rest is covered by design: it still shows what it gets
   if (!self.behind) {
     _window.onHidden = ^(BOOL hidden) {
@@ -303,6 +312,7 @@
   _lastSized = sized;
   MV_PROBE(MVProbeAction(@"picture", MVNowMs()));
   _stats.size = size;
+  _moments.turns = _turns;
   [_window setTurns:_turns];
   [_window setPicture:size];
   [self say:@{@"op": @"first", @"w": @(size.width), @"h": @(size.height), @"codec": _codec}];
@@ -367,8 +377,10 @@
     if (window) _stats.layer = [window takeImage:image] ? @"ok" : @"failed";
   }
   os_unfair_lock_unlock(&_taking);
-  if (latest) [_stats shown];
-  else [_stats dropped:1];
+  if (latest) {
+    [_stats shown];
+    [_moments came];
+  } else [_stats dropped:1];
   return latest;
 }
 

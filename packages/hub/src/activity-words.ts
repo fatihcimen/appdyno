@@ -210,10 +210,11 @@ function did(tool: string, args: unknown, done: string | undefined): Said {
  * One call as the Activity pane reads it: what it did or could not do, at what (`on`), and why it failed (`failure`) by
  * its code alone. No args, which hold what was typed.
  */
-export const callOf = ({ at, tool, ms, ok, args, done, client, code }: ActivityLine) => ({
+export const callOf = ({ at, tool, ms, ok, args, done, client, code, touched }: ActivityLine) => ({
   at,
   ms,
   ok,
   ...(ok ? did(tool, args, done) : couldNot(tool, args, code)),
   ...(client && { client }),
+  ...(touched && { touched }),
 });

@@ -5,6 +5,7 @@
 #import "InspectorParts.h"
 #import "Place.h"
 #import "SlotGround.h"
+#import "Timeline.h"
 #import "Toast.h"
 #import "WindowParts.h"
 
@@ -205,13 +206,19 @@ static NSSplitView *_Nullable splitOf(NSView *view) {
   // nothing is read for a window no one can see, hidden, minimized or covered: a reading costs the device and this Mac.
   // One kept behind for a test is seen by its test
   BOOL seen = self.behind || (_window.occlusionState & NSWindowOcclusionStateVisible);
-  BOOL wanted = seen && (_hudding || (self.inspecting && _inspector.readings));
+  BOOL wanted = seen && (_hudding || _timeline.open || (self.inspecting && _inspector.readings));
   // the network's figure is the numbers' beside the device alone, and on a simulator its reader costs this Mac most
   BOOL network = wanted && _hudding;
   // and the panes' readers are told, which keep what they show: a window not on a screen yet is no covered one
   BOOL unseen = _window && !seen;
   if (unseen != _unseen) MVEmitFrom(_view, @{@"op": @"sight", @"on": @(!unseen)});
   _unseen = unseen;
+  _timeline.seen = seen;
+  // its requests are read for the line too, where a capture runs; the log's warnings for its lanes alone
+  BOOL lanes = _timeline.open && !_timeline.hidden;
+  NSString *read = seen && _timeline && !self.outOfRoom ? (lanes ? @"lanes" : @"line") : nil;
+  if (read != _timelineRead && ![read isEqual:_timelineRead]) MVEmitFrom(_view, @{@"op": @"paneWatch", @"pane": @"timeline", @"on": @(read != nil), @"level": read ?: @"line"});
+  _timelineRead = read;
   if (wanted == _reading && network == _readsNetwork) return;
   _reading = wanted;
   _readsNetwork = network;

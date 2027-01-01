@@ -48,6 +48,7 @@
 #import "Settings.h"
 #import "SettingsParts.h"
 #import "Tests.h"
+#import "Timeline.h"
 #import "Toast.h"
 #import "ToolRows.h"
 #import "Undo.h"

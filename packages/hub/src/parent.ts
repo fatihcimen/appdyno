@@ -18,6 +18,7 @@ import { pairWindows, type PairSide, type WindowPair } from './pair.js';
 import type { PathWindow } from './path-run.js';
 import { goalSends } from './window-goals.js';
 import { windowLogs } from './window-logs.js';
+import { windowTimeline } from './window-timeline.js';
 import { windowNaming } from './window-naming.js';
 import { windowData } from './window-data.js';
 import { windowDesign } from './window-design.js';
@@ -200,6 +201,7 @@ export class Parent {
       ...(this.ctx.person.clientNamed && { named: this.ctx.person.clientNamed }),
       ask: askInApp(this.ctx),
     });
+    const timeline = windowTimeline(() => session, network);
     const naming = windowNaming(this.ctx, device, () => session, flow.inOrder, flow.rowsOf);
     const views = windowViews(device, () => session, sends.call, {
       recording: flow.recording,
@@ -237,7 +239,7 @@ export class Parent {
     const settings = windowSettings(() => session);
     const undo = windowUndo(() => session);
     const taken = windowTakeover(serial, () => session, this.ctx.person.clientNamed);
-    const panes = [flow, sends, logs, network, naming, views, data, design, sweep];
+    const panes = [flow, sends, logs, network, timeline, naming, views, data, design, sweep];
     const parts = [...panes, power, settings, undo, taken];
     const session: MirrorSession = new MirrorSession({
       mirror: device.mirror,
@@ -257,7 +259,7 @@ export class Parent {
         this.untaken.add(m.name);
         this.o.log(`${serial}: the window sent "${m.name}", which nothing here takes`);
       },
-      onInput: both(flow.input, network.input),
+      onInput: both(flow.input, timeline.input),
       options: this.o.options,
       title: serial,
       noInput: this.o.noInput,
@@ -298,7 +300,7 @@ export class Parent {
         flow.follow();
         for (const watch of watches) watch();
       },
-      heard: both(network.heard, controls.heard),
+      heard: both(timeline.heard, controls.heard),
       appOf: this.ctx.person.clientApp,
     });
     this.done.set(
@@ -307,7 +309,7 @@ export class Parent {
         unfollow();
         if (taken.end() && !this.stopping) this.onHandedBack?.(serial);
         await flow.end();
-        for (const part of [logs, views, data]) part.end();
+        for (const part of [logs, timeline, views, data]) part.end();
         await design.end();
         const unstopped = await network.end();
         if (unstopped) this.o.log(`${serial}: the network capture did not stop: ${unstopped}`);

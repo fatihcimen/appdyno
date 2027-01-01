@@ -76,9 +76,15 @@ static NSString *shortNote(NSString *note) {
   return MVCapitalized(self.waitsFor);
 }
 
+/// What is looked at is no live picture, which comes after what a person is to know or do now.
+- (BOOL)looksBack {
+  return self.past && !self.failing && !self.waitsFor;
+}
+
 - (NSString *)stringValue {
   if (self.over) return self.over;
   if (_note) return shortNote(_note);
+  if (self.looksBack) return @"Past Screen";
   NSString *main = self.mainWords;
   if (self.failing) return main;
   NSString *beside = self.pairing ?: (self.live ? self.input : nil);
@@ -86,7 +92,7 @@ static NSString *shortNote(NSString *note) {
 }
 
 - (NSString *)briefValue {
-  if (self.over || _note || self.failing || self.waitsFor || !self.live || self.measuring) return self.stringValue;
+  if (self.over || _note || self.looksBack || self.failing || self.waitsFor || !self.live || self.measuring) return self.stringValue;
   if (self.recording || self.flow) return @"Recording";
   return self.pairing ?: self.input      ?
                      : self.state.length ? self.state
@@ -101,6 +107,7 @@ static NSString *shortNote(NSString *note) {
   if (self.over) return MVToneDrop;
   if (self.failing) return MVToneFailed;
   if (self.waitsFor) return MVToneYou;
+  if (self.looksBack) return MVTonePast;
   if (self.recording || self.flow) return MVToneBad;
   if (self.stuck) return MVToneNeedsYou;
   return !self.live || self.measuring ? MVToneBusy : MVToneLive;
@@ -127,6 +134,8 @@ NSString *MVToneSymbol(MVTone tone) {
       return @"person.fill";
     case MVToneDrop:
       return @"arrow.down.circle.fill";
+    case MVTonePast:
+      return @"clock.arrow.circlepath";
   }
 }
 
@@ -147,6 +156,7 @@ NSColor *MVToneColor(MVTone tone) {
       return MVOrange();
     case MVToneYours:
     case MVToneDrop:
+    case MVTonePast:
       return MVAccent();
   }
 }

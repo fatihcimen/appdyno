@@ -287,6 +287,7 @@ Aldıkları:
 | `snapshot`   | Pencereyi bu dosyaya yaz; dosya yoksa yalnızca sözlerini söyle.                                                  |
 | `status`     | Gösterilecek durum.                                                                                              |
 | `taken`      | Bir kişinin bu pencerede cihazı devralıp devralmadığı.                                                           |
+| `timeline`   | Kişinin bu pencerede yaptıkları, zaman çizgisi için: süren bir hareket numarasıyla yeniden bildirilir.           |
 | `tick`       | Paylaşılan dosyada yeni bir kare.                                                                                |
 | `toast`      | Bir basışın ya da hub'ın kendiliğinden yaptığının sonucu, görüntünün alt kenarında, yazılan dosyayla, varsa.     |
 | `touchAt`    | Bir dokunuşun nereye indiğini göster.                                                                            |

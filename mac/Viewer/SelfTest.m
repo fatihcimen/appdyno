@@ -9,6 +9,7 @@
 #import "SelfTestNetworkRules.h"
 #import "SelfTestParts.h"
 #import "SelfTestTestsPage.h"
+#import "SelfTestTimeline.h"
 #import "SelfTestWalk.h"
 #import "Words.h"
 
@@ -154,6 +155,7 @@ int MVSelfTest(NSString *fixtures) {
   group(^{ MVCheckPush(); });
   group(^{ MVCheckPushLines(); });
   group(^{ MVCheckDevice(); });
+  group(^{ MVCheckTimeline(); });
   MVPartBegins(2);
   group(^{ MVCheckPanes(); });
   group(^{ MVCheckNetworkRuleForms(fixtures); });

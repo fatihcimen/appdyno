@@ -7,6 +7,7 @@
 #import "Open.h"
 #import "Peers.h"
 #import "SendPanel.h"
+#import "Timeline.h"
 #import "WindowParts.h"
 #import "Words.h"
 #import <Carbon/Carbon.h>
@@ -250,6 +251,9 @@ static NSArray<NSString *> *singlesOf(BOOL hosted) {
     return;
   }
   if ([name isEqual:@"hud"]) return [self toggleHud];
+  if ([name isEqual:@"timeline"]) return [self.timeline toggle];
+  if ([name isEqual:@"live"]) return (void)[self backToLive];
+  if ([name hasPrefix:@"problem"]) return [self.timeline stepBy:[name isEqual:@"problemAfter"] ? 1 : -1 problems:YES];
   // ⌘S saves, as on every Mac: to the folder chosen in Settings, else the Desktop, and copied as well where chosen there
   if ([name isEqual:@"screenshot"]) {
     NSMutableDictionary *save = [@{@"op": @"control", @"name": name} mutableCopy];
@@ -345,6 +349,7 @@ static void entitle(id item, NSString *title) {
   // a menu's item says what is on; a button on the bar alone does not
   NSMenuItem *menu = [(id)item isKindOfClass:NSMenuItem.class] ? (NSMenuItem *)item : nil;
   BOOL on = [object isEqual:@"frame"] ? _frame.showsFrame : [object isEqual:@"inspector"]   ? self.inspecting
+                                                        : [object isEqual:@"timeline"]      ? _timeline.open
                                                         : [object isEqual:@"both"]          ? _line.both
                                                         : [object isEqual:@"selectElement"] ? _selecting
                                                         : [object hasPrefix:@"pane:"]       ? self.inspecting && [_inspector shows:[object substringFromIndex:5]]
@@ -374,6 +379,9 @@ static void entitle(id item, NSString *title) {
   // no picture to select on, as under a page of the app's, nor a screen read over a measure's numbers
   if ([name isEqual:@"selectElement"]) return _line.live && !perf.measuring && !self.screenView.isHiddenOrHasHiddenAncestor;
   if ([name isEqual:@"beside"]) return _room.besideMenu && _room.besideMenu();
+  if ([name isEqual:@"timeline"]) return _picture.width > 0;
+  if ([name isEqual:@"live"]) return _timeline && _timeline.moment != MVLiveMoment;
+  if ([name hasPrefix:@"problem"]) return _timeline.problems > 0;
   return YES;
 }
 

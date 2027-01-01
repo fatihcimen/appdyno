@@ -5,7 +5,7 @@ import {
   type ViewerTold,
   type WindowControl,
 } from '@appdyno/core';
-import { checkApp, redact, redactLog, type ServerContext } from '@appdyno/ops';
+import { checkApp, redact, redactLog, type Policy, type ServerContext } from '@appdyno/ops';
 import { testRunner, type WindowSession } from './controls.js';
 
 /** Between one read of the log and the next, once the first has answered: `log show` may take seconds. */
@@ -45,6 +45,11 @@ export function shapedLine(text: string): { text: string; level?: LogLevel } {
   const level = m?.[1] ? RANKS[m[1]] : undefined;
   return level && m?.[2] !== undefined ? { text: m[2], level } : { text };
 }
+/** When a crash was, in ms, where its platform's words for it read as a time: where it stands on the timeline. */
+const timed = (at: string) => {
+  const time = Date.parse(at);
+  return Number.isNaN(time) ? {} : { time };
+};
 const CRASHES = 5;
 const LEVELS: readonly LogLevel[] = ['verbose', 'debug', 'info', 'warn', 'error'];
 export const OPEN_AN_APP = 'Open an app of yours to read its log';
@@ -61,6 +66,22 @@ export const logNoteSaid = (said: string) =>
 
 type Front = { id?: string; name?: string; why?: string };
 
+/** The app in front, where it is a person's own and the server may read it; else why not. */
+async function frontOf(device: Device, policy: Policy): Promise<Front | undefined> {
+  const id = await (device.frontApp?.() ?? device.foreground()).catch(() => null);
+  // a device that cannot say now says later: what was followed stays
+  if (id === null) return undefined;
+  const known = id ? await device.apps.listApps(false).catch(() => []) : [];
+  const own = known.find((a) => a.id === id && !testRunner(a));
+  if (!own) return { why: OPEN_AN_APP };
+  try {
+    checkApp(policy, own.id);
+  } catch (e) {
+    return { name: own.name, why: (e as Error).message };
+  }
+  return { id: own.id, name: own.name };
+}
+
 /**
  * A window's Logs pane: the log of the app in front, read as `read_logs` reads it, redacted as it redacts, and its crash
  * reports as its `source: crashes` gives them. Nothing is read while the pane does not show, and nothing is cleared on the device.
@@ -73,7 +94,9 @@ export function windowLogs(
   let shown = false;
   /** Whether a person can see the window: covered or minimised, the pane stands as it is and nothing is read for it. */
   let inSight = true;
-  const wanted = () => shown && inSight;
+  /** The timeline's lanes stand open under the device: its warnings and errors are read for them, the pane shown or not. */
+  let lanes = false;
+  const wanted = () => (shown || lanes) && inSight;
   let level: LogLevel = 'info';
   let running: Promise<void> | undefined;
   let app: Front | undefined;
@@ -105,22 +128,6 @@ export function windowLogs(
     return { aside: text };
   };
 
-  /** The app in front, where it is a person's own and the server may read it; else why not. */
-  const front = async (): Promise<Front | undefined> => {
-    const id = await (device.frontApp?.() ?? device.foreground()).catch(() => null);
-    // a device that cannot say now says later: what was followed stays
-    if (id === null) return undefined;
-    const known = id ? await device.apps.listApps(false).catch(() => []) : [];
-    const own = known.find((a) => a.id === id && !testRunner(a));
-    if (!own) return { why: OPEN_AN_APP };
-    try {
-      checkApp(ctx.policy, own.id);
-    } catch (e) {
-      return { name: own.name, why: (e as Error).message };
-    }
-    return { id: own.id, name: own.name };
-  };
-
   const startOver = () => {
     turn++;
     since = undefined;
@@ -137,7 +144,7 @@ export function windowLogs(
   const follow = async () => {
     if (app && Date.now() - looked < APP_LOOK_MS) return;
     looked = Date.now();
-    const now = await front();
+    const now = await frontOf(device, ctx.policy);
     if (!now || (app && now.id === app.id && now.why === app.why)) return;
     app = now;
     crashesDue = true;
@@ -159,6 +166,7 @@ export function windowLogs(
       op: 'crashes',
       reports: r.reports.map((c) => ({
         at: c.at,
+        ...timed(c.at),
         reason: redact(ctx.policy, c.reason),
         ...(c.detail && { detail: redactLog(ctx.policy, c.detail).slice(0, 1_000) }),
         ...(c.file && { file: c.file }),
@@ -239,6 +247,13 @@ export function windowLogs(
         if (wanted()) running ??= loop();
         return false;
       }
+      if (m.op === 'paneWatch' && m.pane === 'timeline') {
+        const open = m.on && m.level === 'lanes';
+        if (open && !lanes) crashesDue = true;
+        lanes = open;
+        if (wanted()) running ??= loop();
+        return false;
+      }
       if (m.op !== 'paneWatch' || m.pane !== 'logs') return false;
       const asked = LEVELS.find((l) => l === m.level) ?? level;
       if (asked !== level) {
@@ -255,7 +270,7 @@ export function windowLogs(
 
     /** The window closed. */
     end() {
-      shown = false;
+      shown = lanes = false;
     },
   };
 }

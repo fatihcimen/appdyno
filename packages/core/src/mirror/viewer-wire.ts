@@ -59,6 +59,7 @@ export const VIEWER_OPS = {
     'status',
     'taken',
     'tick',
+    'timeline',
     'toast',
     'touchAt',
     'turns',
@@ -179,6 +180,8 @@ export type ViewerOrder = Staged &
           on?: string;
           failure?: string;
           client?: string;
+          /** Where it touched, as fractions of the screen. */
+          touched?: { x: number; y: number };
         }[];
       }
     /** `app`: where the client's app is on this Mac, for its icon. */
@@ -398,6 +401,18 @@ export type ViewerOrder = Staged &
     /** What a press came to, said once at the picture's foot: `file`, what it wrote, which Show in Finder shows. */
     /** A person has the device: an agent's touches wait until it is handed back. */
     | { op: 'taken'; on: boolean }
+    /** What a person did on the device themself, each by its `id`: one told again went on. */
+    | {
+        op: 'timeline';
+        mine: {
+          id: number;
+          at: number;
+          ms: number;
+          said: string;
+          on?: string;
+          touched?: { x: number; y: number };
+        }[];
+      }
     | { op: 'toast'; text: string; file?: string }
     | { op: 'touchAt'; x: number; y: number; agent?: boolean }
     | { op: 'turns'; turns: number; w?: number; h?: number }

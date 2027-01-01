@@ -37,6 +37,12 @@ static const MVControlRow kControls[] = {
     // the Inspector's pane shown, read again as its own Refresh reads it: no key of the Mac's own meaning
     {"refresh", "Refresh Pane", "arrow.clockwise", 'r', kCmd, "View"},
     {"hud", "Show Performance", "gauge.with.dots.needle.67percent", 'p', kCmd | kOpt, "View"},
+    // what happened on the device, at its foot, by the key that shows the foot of a developer's window elsewhere on a Mac;
+    // and gone through by what failed
+    {"timeline", "Show Timeline", "timeline.selection", 'y', kCmd | kShift, "View"},
+    {"problemBefore", "Previous Problem", "chevron.backward.circle", NSLeftArrowFunctionKey, kCmd | kOpt, "View"},
+    {"problemAfter", "Next Problem", "chevron.forward.circle", NSRightArrowFunctionKey, kCmd | kOpt, "View"},
+    {"live", "Back to Live", "play.circle", 0, 0, "View"},
     // what the Performance pane measures, in a menu of their own
     {"measureLaunch", "Measure Launch", "timer", 0, 0, "Measure"},
     {"measureScroll", "Measure Scroll", "scroll", 0, 0, "Measure"},

@@ -13,6 +13,9 @@ extern const size_t MVWordCount, MVWordCountClients, MVWordCountHelp, MVWordCoun
 /// The Network window's rules, and their form.
 extern const MVWordRow MVWordTableRules[];
 extern const size_t MVWordCountRules;
+/// The timeline at a device's foot.
+extern const MVWordRow MVWordTableTimeline[];
+extern const size_t MVWordCountTimeline;
 /// What a call could not do.
 extern const MVWordRow MVWordTableCalls[];
 extern const size_t MVWordCountCalls;

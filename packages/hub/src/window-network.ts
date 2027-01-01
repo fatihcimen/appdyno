@@ -6,7 +6,7 @@ import type {
   ViewerTold,
   WindowControl,
 } from '@appdyno/core';
-import { captures, leftCapture, redactNetwork, type Policy } from '@appdyno/ops';
+import { captures, leftCapture, redactNetwork, type ActivityLine, type Policy } from '@appdyno/ops';
 import { actsBeside } from './window-network-acts.js';
 import { paneFind } from './window-network-find.js';
 import { paneCapture } from './window-network-capture.js';
@@ -67,6 +67,8 @@ export function windowNetwork(
 ) {
   const { serial } = device;
   let wanted = false;
+  /** The timeline under the device shows: a capture that runs is read for it, the pane shown or not. */
+  let timeline = false;
   const acts = actsBeside(serial);
   const tell = (m: ViewerTold<'network'>) => session().tell({ op: 'network', ...acts.beside(m) });
   const answer = (m: Record<string, unknown>) =>
@@ -98,7 +100,7 @@ export function windowNetwork(
   const clean = (text: string) => redactNetwork(policy, text);
   const finds = paneFind(device, clean);
   const capture = paneCapture(device, held, finds, keeps, list.live, answer, op, {
-    wanted: () => wanted,
+    wanted: () => wanted || timeline,
     heard: acts.mark,
     recording: () => o.recording(),
     measuring: () => o.measuring(),
@@ -115,6 +117,13 @@ export function windowNetwork(
   const phone = phoneCard(device, tell, ({ on, bodies }) =>
     on && !captures.read(serial) ? capture.start('proxy', bodies) : capture.look(),
   );
+
+  /** For the timeline alone: what runs is read on, and where nothing does, no way to capture is asked the device for. */
+  const forTimeline = () => {
+    if (wanted || har.isOpen()) return;
+    if (timeline && captures.read(serial)) void capture.look().catch(broke);
+    else capture.quiet();
+  };
 
   /** What the window shows told again: the capture as it stands, or while none runs its list and what is kept. */
   const again = async () => {
@@ -181,7 +190,11 @@ export function windowNetwork(
   return {
     /** A person's input on the device, and a call on it: what the requests after it came after. */
     input: acts.input,
-    heard: acts.heard,
+    heard: (line: ActivityLine) => {
+      // an agent's capture that began or ended while only the timeline shows
+      if (line.tool === 'capture_network') forTimeline();
+      return acts.heard(line);
+    },
 
     /** The pane shows or hides, or a person pressed one of its buttons; false: the message is another's. */
     onWindow(m: WindowControl): boolean {
@@ -194,17 +207,24 @@ export function windowNetwork(
         void pressed(m).catch((e: unknown) => broke(e, turnOf(m)));
         return true;
       }
+      if (m.op === 'paneWatch' && m.pane === 'timeline') {
+        if (timeline !== m.on) {
+          timeline = m.on;
+          forTimeline();
+        }
+        return false;
+      }
       if (m.op !== 'paneWatch' || m.pane !== 'network') return false;
       wanted = m.on;
       if (wanted) void phone.show();
       if (wanted && !har.isOpen()) void capture.look().catch(broke);
-      else capture.quiet();
+      else if (!timeline || har.isOpen() || !captures.read(serial)) capture.quiet();
       return true;
     },
 
     /** The window closed: a capture it started ends with it, and why it did not stop is the hub's to log. */
     async end(): Promise<string | undefined> {
-      wanted = false;
+      wanted = timeline = false;
       capture.quiet();
       har.close();
       tools.end();

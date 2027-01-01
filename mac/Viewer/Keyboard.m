@@ -1,7 +1,7 @@
 // Typing, through the system's own text input: a dead key, an accent held down and an input method all end in
 // `insertText:`, and what does not type goes as a key. What is typed reaches the device and nothing else.
 #import "Toast.h"
-#import "Window.h"
+#import "WindowParts.h"
 #import "Words.h"
 #import <Carbon/Carbon.h>
 
@@ -11,6 +11,8 @@ static const NSUInteger kPasteLimit = 4096;
 @implementation MVView (Typing)
 
 - (void)keyDown:(NSEvent *)event {
+  // over a past screen no key is the device's: the first one has the device back
+  if ([self.menuTarget respondsToSelector:@selector(backToLive)] && [(MVWindow *)self.menuTarget backToLive]) return;
   // Esc ends Select Element, and is the device's again after it
   if (event.keyCode == kVK_Escape && [self.menuTarget respondsToSelector:@selector(endSelecting)] && [(MVWindow *)self.menuTarget endSelecting]) return;
   // ⌃⇥ and ⌃⇧⇥ leave the picture, as they leave any view of a Mac's that takes ⇥, and ⇥ too while the device has not the

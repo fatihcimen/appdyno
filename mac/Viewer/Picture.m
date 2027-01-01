@@ -44,6 +44,8 @@ static const double kStillMs = 500;
     _cutout.autoresizingMask = kCALayerNotSizable;
     _cutout.backgroundColor = NSColor.blackColor.CGColor;
     _cutout.hidden = YES;
+    // over a past screen too, whose picture has none as the live one has none
+    _cutout.zPosition = 5;
     _dim = [self fill:[CALayer layer]];
     _dim.backgroundColor = [NSColor colorWithWhite:0 alpha:0.6].CGColor;
     _dim.hidden = YES;

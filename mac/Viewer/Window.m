@@ -178,7 +178,7 @@ static const double kOpensWide = 780;
   [CATransaction setDisableActions:YES];
   double margin = _frame.showsFrame ? kMargin : 0;
   // a design beside the device takes the stage's other half, and the compare bar and the agent's strip the room under it
-  double half = self.designBeside ? 2 : 1, below = kBottom + self.designRoom + self.agentRoom;
+  double half = self.designBeside ? 2 : 1, below = kBottom + self.designRoom + self.agentRoom + self.timelineRoom;
   CGSize room = CGSizeMake(_stage.frame.size.width / half - 2 * margin, all.size.height - kTop - below);
   CGSize body = [_frame bodyFor:_picture];
   double scale = MVFitScale(body, room);

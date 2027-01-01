@@ -33,6 +33,25 @@ That rate is how fast the picture reaches your Mac. What your app drew is **App 
 
 The app speaks English or Turkish, as your Mac does. To choose for this app alone, use System Settings › General › Language & Region › Applications. It follows Reduce Motion, Increase Contrast, Reduce Transparency and Differentiate Without Color, and every state has words and a symbol besides its colour.
 
+## The timeline
+
+The line under the device shows what happened on it, in the order it happened: each step of an agent, each thing you did yourself, each request while a [network capture](network-window.md) runs, and each crash. It stands in the margin the device leaves anyway, so the device is no smaller for it.
+
+| mark          | what it is                                |
+| ------------- | ----------------------------------------- |
+| purple dot    | an agent's step                           |
+| ring          | your own tap, swipe, key or text          |
+| blue bar      | a request, as long as it took             |
+| diamond       | a warning or an error of the app's log    |
+| tall red mark | what failed: a step, a request or the app |
+
+- **Click a mark, or drag along the line**, and the device shows its screen as it was then, with a ring where the touch landed. The capsule says **Past Screen** meanwhile. **Back to Live**, a click on the picture or any key has the device back, and that click or key does not reach the device.
+- **The arrows beside the count** go from one problem to the next: ⌥⌘← and ⌥⌘→ from anywhere in the window.
+- **Open it** with the arrow at its left end or with ⇧⌘Y: steps, network, logs, CPU and memory each have a lane on one clock. Drag its upper edge for more room. Pinch to see less time or more, and swipe sideways to go back. **Open Request** shows a chosen request whole.
+- **With the keyboard on it**, ← and → go from one mark to the next, with ⇧ from one problem to the next, Return opens a request, and Esc goes back to live.
+
+The past screens are kept in this Mac's memory while the window is open. They are never written to a file and no agent gets them.
+
 ## When there is no picture
 
 The window says what it waits for, and goes on by itself once that clears.
@@ -97,6 +116,8 @@ What you type goes to the device alone: no log, session record or list of calls 
 | Zoom to Fit, Actual Size, Zoom In, Zoom Out                         | ⌘9, ⌘0, ⌘=, ⌘-  | Actual Size is one device point to one Mac point                   |
 | Reconnect                                                           | ⇧⌘R             | asks for a new stream                                              |
 | Show Inspector, Show Performance                                    | ⌥⌘I, ⌥⌘P        |                                                                    |
+| Show Timeline                                                       | ⇧⌘Y             | see [The timeline](#the-timeline)                                  |
+| Previous Problem, Next Problem                                      | ⌥⌘←, ⌥⌘→        | on the timeline                                                    |
 | Performance, Network, Logs, Data, Screen, Device, Flow              | ⌥⌘1 to ⌥⌘7      | the Inspector's tabs                                               |
 | Network, Tests, AI Clients, Help in the sidebar                     | ⌃⌘1 to ⌃⌘4      | the hub                                                            |
 | Refresh Pane                                                        | ⌘R              | reads the pane shown again                                         |

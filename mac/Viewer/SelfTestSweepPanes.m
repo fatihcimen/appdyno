@@ -9,6 +9,7 @@
 #import "Choices.h"
 #import "DataPane.h"
 #import "SelfTestAudit.h"
+#import "SelfTestTimeline.h"
 #import "Toast.h"
 #import "WindowParts.h"
 
@@ -153,5 +154,6 @@ void MVSweepPanes(NSAppearanceName appearance, NSSize size, BOOL large) {
   if (large) largeStates(window, size);
   accessibilityStates(window, size);
   [window.nsWindow orderOut:nil];
+  MVSweepTimeline(appearance, size);
   MVTapEmits(nil);
 }

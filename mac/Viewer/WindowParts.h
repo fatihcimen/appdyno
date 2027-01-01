@@ -5,7 +5,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-@class MVAgentStrip, MVDesignShow;
+@class MVAgentStrip, MVDesignShow, MVMoments, MVPastScreen, MVTimeline;
 
 @interface MVWindow () {
   MVOffscreenWindow *_window;
@@ -53,6 +53,12 @@ NS_ASSUME_NONNULL_BEGIN
   /// The agent at the device's foot, once there was one or a person asked for it; and the device's apps, told before it.
   MVAgentStrip *_agent;
   NSDictionary *_apps;
+  /// What happened on the device, at its foot, with the screens it showed and the one looked at over its picture.
+  MVTimeline *_timeline;
+  MVMoments *_moments;
+  MVPastScreen *_past;
+  /// How much of the device is read for the timeline, as the parent was last told.
+  NSString *_timelineRead;
 }
 - (double)fitZoom;
 - (void)setZoom:(double)zoom;
@@ -68,6 +74,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic) BOOL flow;
 /// What letting go of what is held over the device does, while something it takes is.
 @property(nonatomic, copy, nullable) NSString *over;
+/// A screen it showed earlier stands over the device's picture.
+@property(nonatomic) BOOL past;
 @end
 
 /// The least a bar's title stands at.
@@ -212,6 +220,18 @@ extern NSString *const MVDropInstalls, *const MVDropCompares;
 /// What it takes of the stage's foot.
 @property(nonatomic, readonly) double agentRoom;
 - (void)layOutAgent;
+@end
+
+@interface MVWindow (Timeline)
+@property(nonatomic, readonly) MVTimeline *timeline;
+@property(nonatomic, readonly, nullable) MVPastScreen *pastScreen;
+/// Where its stage keeps the screens the device showed.
+- (void)setMoments:(MVMoments *)moments;
+/// What it takes of the stage's foot past the device's margin, and over which height of it what stands there begins.
+@property(nonatomic, readonly) double timelineRoom, timelineTop;
+- (void)layOutTimeline;
+/// The device as it is again, with the keyboard; NO where no past screen was looked at.
+- (BOOL)backToLive;
 @end
 
 /// How the compare bar shows a design against the screen.

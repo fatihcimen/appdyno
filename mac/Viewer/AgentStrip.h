@@ -32,6 +32,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)turn:(nullable id)sender;
 /// Leave Note…: a field over the strip, or over the stage's foot while it is away.
 - (void)tell:(nullable id)sender;
+/// Where the stage's foot begins for it, over what else stands there.
+@property(nonatomic) double floor;
 /// Under the device, whose frame in the stage this is.
 - (void)sitUnder:(NSRect)device;
 /// What it says now, for a test: who, and what under that.

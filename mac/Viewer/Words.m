@@ -58,6 +58,7 @@ static void eachTable(void (^take)(const MVWordRow *, size_t)) {
   take(MVWordTableDesign, MVWordCountDesign);
   take(MVWordTableInspector, MVWordCountInspector);
   take(MVWordTableTests, MVWordCountTests);
+  take(MVWordTableTimeline, MVWordCountTimeline);
   // last: a name with Remove before it would take the question “Remove …?” too
   take(MVWordTableHeard, MVWordCountHeard);
 }

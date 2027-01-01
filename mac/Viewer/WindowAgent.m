@@ -71,6 +71,8 @@ static const double kComesSeconds = 0.25;
 }
 
 - (void)layOutAgent {
+  [self layOutTimeline];
+  _agent.floor = self.timelineTop;
   [_agent sitUnder:_picture.width > 0 ? _frame.frame : NSZeroRect];
 }
 

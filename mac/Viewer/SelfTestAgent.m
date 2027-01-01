@@ -3,6 +3,7 @@
 #import "SelfTestAgent.h"
 #import "AgentStrip.h"
 #import "SelfTest.h"
+#import "Timeline.h"
 #import "WindowParts.h"
 #import "Words.h"
 
@@ -147,7 +148,7 @@ static void checkBody(MVStage *stage, MVWindow *window, NSString *in) {
   [stage handle:@"taken" message:@{@"on": @NO}];
   MVPump(0.05);
   NSSize size = strip.frame.size;
-  MVCheck([@"agent: the strip is 520 wide and 48 high, 10 from the foot" stringByAppendingString:in], size.width == 520 && size.height == 48 && NSMinY(strip.frame) == 10 && NSWidth(tile.frame) == 28 && NSHeight(tile.frame) == 28, NSStringFromRect(strip.frame));
+  MVCheck([@"agent: the strip is 520 wide and 48 high, just over the timeline's line" stringByAppendingString:in], size.width == 520 && size.height == 48 && NSMinY(strip.frame) == window.timeline.top && window.timeline.top <= 24 && NSWidth(tile.frame) == 28 && NSHeight(tile.frame) == 28, NSStringFromRect(strip.frame));
   NSString *finder = @"/System/Library/CoreServices/Finder.app";
   NSMutableDictionary *app = [driving mutableCopy];
   app[@"app"] = finder;

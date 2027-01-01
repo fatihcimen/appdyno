@@ -348,7 +348,8 @@ static NSString *tagOf(NSDictionary *row) {
 }
 
 - (void)layOutDesign {
-  _design.foot = self.agentRoom;
+  // the strip's own foot is its room's, and the timeline under both takes that
+  _design.foot = self.agentRoom + MAX(self.timelineTop - kBarBelow, 0);
   [_design layOut];
 }
 

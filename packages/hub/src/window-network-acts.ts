@@ -13,6 +13,8 @@ const ONE_ACT_MS = 1_000;
 const TALL = { w: 1, h: 2 };
 
 type Kept = NetworkAct & { ms: number };
+/** A person's own act as their window's timeline is told it: again with the same `id` as it goes on. */
+export type OwnAct = Kept & { touched?: { x: number; y: number } };
 /** The requests told with a list, or alone: its latest, those a search found past them, and those a person keeps. */
 const TOLD = ['entries', 'found', 'past'] as const;
 /** What the pane is told: when the list's capture began, and requests of it, or of a file. */
@@ -44,47 +46,57 @@ export function actsBeside(serial: string) {
   const strokes = new StrokeReader();
 
   const add = (act: Omit<Kept, 'id'>) => {
-    kept = [...kept, { id: ++last, ...act }].slice(-MOST);
+    const one = { id: ++last, ...act };
+    kept = [...kept, one].slice(-MOST);
+    return one;
   };
   /** A call that may have made the app ask for something; each once, however it was read. */
   const take = (line: ActivityLine) => {
     const key = `${String(line.at)} ${line.tool} ${line.done ?? ''}`;
-    if (!moved(line) || calls.has(key)) return false;
+    if (!moved(line) || calls.has(key)) return undefined;
     calls.add(key);
     const { said, on, client, at, ms } = callOf(line);
-    add({
+    return add({
       at,
       ms,
       said,
       ...(on && { on }),
       ...(client === WINDOW ? { you: true } : client && { client }),
     });
-    return true;
   };
   /** A person's own act; one more of the same kind right after is the same act still. */
-  const mine = (said: string, at: number, now: number, goesOn = false) => {
+  const mine = (said: string, at: number, now: number, goesOn = false): Kept => {
     const was = kept.at(-1);
-    if (goesOn && was?.you && was.said === said && at - was.at - was.ms < ONE_ACT_MS)
+    if (goesOn && was?.you && was.said === said && at - was.at - was.ms < ONE_ACT_MS) {
       was.ms = now - was.at;
-    else add({ at, ms: now - at, said, you: true });
+      return { ...was };
+    }
+    return { ...add({ at, ms: now - at, said, you: true }) };
   };
 
   return {
-    heard: (line: ActivityLine) => {
-      if (take(line)) heardOf++;
+    /** A call made on the device; given back where a person made it, by a pane of this window or a run of theirs. */
+    heard: (line: ActivityLine): OwnAct | undefined => {
+      const act = take(line);
+      if (!act) return undefined;
+      heardOf++;
+      if (!act.you && !line.byPerson) return undefined;
+      return { ...act, ...(line.touched && { touched: line.touched }) };
     },
 
-    /** A person's input, as it left for the device. */
-    input: (e: InputEvent, now = Date.now()) => {
-      if (e.kind === 'text') mine(OWN_WORDS.typed, now, now, true);
-      else if (e.kind === 'button' || (e.kind === 'key' && e.state === 1))
-        mine(OWN_WORDS.pressed, now, now);
-      if (e.kind !== 'touch') return;
-      const stroke = strokes.feed(e, now);
-      if (!stroke) return;
+    /** A person's input, as it left for the device: the act it was, or goes on with. */
+    input: (e: InputEvent, now = Date.now()): OwnAct | undefined => {
+      if (e.kind === 'text') return mine(OWN_WORDS.typed, now, now, true);
+      if (e.kind === 'button' || (e.kind === 'key' && e.state === 1))
+        return mine(OWN_WORDS.pressed, now, now);
+      const stroke = e.kind === 'touch' ? strokes.feed(e, now) : undefined;
+      if (!stroke) return undefined;
       // a tap is done as the finger lifts, and what is held or moved as it goes
-      if (gestureOf(stroke, TALL).kind === 'tap') mine(OWN_WORDS.tapped, now, now);
-      else mine(OWN_WORDS.swiped, now - stroke.ms, now, true);
+      const act =
+        gestureOf(stroke, TALL).kind === 'tap'
+          ? mine(OWN_WORDS.tapped, now, now)
+          : mine(OWN_WORDS.swiped, now - stroke.ms, now, true);
+      return { ...act, touched: stroke.from };
     },
 
     /** Another once a call is heard: its line is written as it ends, after the requests it began were listed. */

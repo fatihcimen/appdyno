@@ -1,5 +1,6 @@
 // A stage's parts, for the files it is split across.
 #import "Motion.h"
+#import "Timeline.h"
 #import "Viewer.h"
 #import "Window.h"
 #import <os/lock.h>
@@ -39,6 +40,8 @@
   _Atomic(uint64_t) _handed;
   uint64_t _taken;
   id _latest;
+  /// The screens it showed, kept for its window's timeline.
+  MVMoments *_moments;
   os_unfair_lock _taking;
   /// The main thread hears of a picture only while a watch reads them.
   _Atomic(bool) _watching;
