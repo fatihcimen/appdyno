@@ -11,6 +11,10 @@ const MVWordRow MVWordTableNetworkWhere[] = {
     {"Add Column", "Sütun Ekle"},
     {"Remove Column", "Sütunu Kaldır"},
     {"A list takes 12 columns of your own. Remove one first", "Listeye en çok 12 sütun ekleyebilirsiniz. Önce birini kaldırın"},
+    // a cURL command pasted in a new request
+    {"You can paste a cURL command here", "Buraya bir cURL komutu yapıştırabilirsiniz"},
+    {"Filled in from the cURL command", "cURL komutundan dolduruldu"},
+    {"Filled in from the cURL command, without %@, which cannot be sent from here", "cURL komutundan dolduruldu; buradan gönderilemeyen şunlar dışarıda kaldı: %@"},
     // the line of when the requests came
     {"Requests over time", "Zaman içinde istekler"},
     {"Draw a stretch of time to list only its requests", "Yalnızca o andaki istekleri listelemek için bir zaman aralığı çizin"},

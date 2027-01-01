@@ -52,6 +52,8 @@ void MVCheckNetworkScope(void);
 void MVCheckNetworkWhere(void);
 /// A part of the form that stands open over the window, by its name.
 NSView *_Nullable MVNetworkFormPart(NSString *name);
+/// A cURL command pasted in a new request.
+void MVCheckNetworkCurl(void);
 /// When the requests came, over the list: a stretch of time taken on it.
 void MVCheckNetworkSpread(void);
 /// The columns a person adds: asked, filled, sorted, kept and removed.

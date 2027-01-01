@@ -44,6 +44,15 @@ struct PauseTime {
   return line
 }
 
+extension NSView {
+  /// Whether a person types in it, in a part of it or the window's editor for one: a closed window keeps its field.
+  var isTypedIn: Bool {
+    let first = window?.firstResponder, text = first as? NSTextView
+    let view = text?.isFieldEditor == true ? text?.delegate as? NSView : first as? NSView
+    return window?.isVisible == true && view?.isDescendant(of: self) == true
+  }
+}
+
 extension NSTextField {
   /// The keyboard put in it with its place at a letter: with all of an address chosen one key would take it away, and a
   /// long one stood by its end.

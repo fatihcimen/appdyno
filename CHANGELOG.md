@@ -31,6 +31,7 @@ appdyno 1.8.0 lets your agent work without stopping to ask: you see every step i
 - **The Network window narrows its list by conditions**: a header, a body, a JSON value by its path, a time or a size, all of them or any, over the whole capture. **Add Condition…** (⌥⇧⌘F) is last in **Filter**, a value in a card has **Add as Condition**, and **Save…** keeps them under a name in the sidebar.
 - **A header or a JSON value can be a column of the Network window's list:** **Show as Column** in its menu, or **Add Column…** in the menu of the column names. What the capture hides stays hidden there.
 - **A line over the Network window's list shows when the requests came**, problems in red, across the whole capture. Drag along it to list only that time.
+- **New Request…** in the Network window takes a pasted cURL command, and fills in its method, headers and body.
 - `capture_network` `rule` takes several `rules`, which go where that one rule was.
 - A release attaches the sample app, `appdyno-shop.apk` and `appdyno-shop-simulator.zip`. The Mac app fetches the second when you ask for it, and `APPDYNO_NO_FETCH=1` turns that off.
 

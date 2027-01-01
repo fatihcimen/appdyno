@@ -33,6 +33,14 @@ struct RequestDraft: Equatable {
     return all
   }
 
+  /// What the parent takes of it: of an answer its status, of a request its method and its address.
+  func form(isAnswer: Bool, isText: Bool) -> [AnyHashable: Any] {
+    var form: [AnyHashable: Any] = ["headers": headers]
+    if isText { form["body"] = body }
+    if isAnswer { form["status"] = status } else { (form["method"], form["url"]) = (method, url) }
+    return form
+  }
+
   var isHiding: Bool { [url, headers, body].contains { $0.contains(hiddenMark) } }
 
   /// Its headers a row each: a line that has no colon is a name alone.
@@ -124,5 +132,18 @@ struct AddressQuery {
     let taken = CharacterSet.urlQueryAllowed.subtracting(CharacterSet(charactersIn: "&#;+" + marks))
     return text.components(separatedBy: hiddenMark)
       .map { $0.addingPercentEncoding(withAllowedCharacters: taken) ?? $0 }.joined(separator: hiddenMark)
+  }
+}
+
+extension RuleRows {
+  /// A row a person added and has not written in yet is no change.
+  func put(_ rows: [RuleEntry]) {
+    if entries.filter({ !$0.isBlank }) != rows { entries = rows }
+  }
+
+  /// How many of them say something; none where none does.
+  var written: String? {
+    let all = entries.filter { !$0.isBlank }.count
+    return all > 0 ? MVCount(UInt(all)) : nil
   }
 }

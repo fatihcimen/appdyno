@@ -34,6 +34,8 @@ private let queryTab = "networkFormQuery", headersTab = "networkFormHeaders", bo
   private final let status = MVSendField("networkHeldStatus", "200", "Status", NSNull(), #selector(submitted))
   private final let statusSays = MVContentText("", .callout)
   private final let fieldNote = RuleNote(under: false)
+  /// What a pasted command filled the fields with and what is said of it, while they stand so.
+  @nonobjc private final var pasted: (draft: RequestDraft, says: String)?
   private final let shows = MVCheckbox(MVWord("Show Real Values"), NSNull(), #selector(realChosen))
   private final let tabs = MVCardTabs()
   private final let body = BodyEditor()
@@ -92,6 +94,7 @@ private let queryTab = "networkFormQuery", headersTab = "networkFormHeaders", bo
     (title.words.identifier, shows.identifier) = (.init("networkHeldTitle"), .init("networkHeldReal"))
     longer.toolTip = MVWord("Holds it 30 seconds longer, up to 10 minutes from when it was paused")
     (send.toolTip, same.toolTip) = (MVWord("Send") + " (⌘↩)", MVWord("Sends it as it was, without your changes"))
+    fieldNote.identifier = .init("networkFormNote")
     fail.pullsDown = true
     fail.identifier = .init("networkHeldFail")
     fail.setAccessibilityLabel(MVWord("Fail"))
@@ -162,7 +165,7 @@ private let queryTab = "networkFormQuery", headersTab = "networkFormHeaders", bo
   /// Another request, or the same for something else: nothing of the last stands.
   @nonobjc private final func begin(_ use: EditorUse) {
     self.use = use
-    (given, shown, isWaiting, isTried) = (nil, RequestDraft(), false, false)
+    (given, shown, isWaiting, isTried, pasted) = (nil, RequestDraft(), false, false, nil)
     draft = shown
     line.forget()
     why.say(nil)
@@ -199,14 +202,9 @@ private let queryTab = "networkFormQuery", headersTab = "networkFormHeaders", bo
       if url.stringValue != newValue.url { url.stringValue = newValue.url }
       if status.stringValue != newValue.status { status.stringValue = newValue.status }
       body.string = newValue.body
-      put(newValue.headerRows, in: headers)
-      put(AddressQuery(newValue.url).rows, in: query)
+      headers.put(newValue.headerRows)
+      query.put(AddressQuery(newValue.url).rows)
     }
-  }
-
-  /// A row a person added and has not written in yet is no change.
-  @nonobjc private final func put(_ rows: [RuleEntry], in list: RuleRows) {
-    if list.entries.filter({ !$0.isBlank }) != rows { list.entries = rows }
   }
 
   /// A body that is no text, or past what a pause keeps, goes as it was: it is shown so, and not edited.
@@ -236,12 +234,8 @@ private let queryTab = "networkFormQuery", headersTab = "networkFormHeaders", bo
   /// What stands of it as a person writes.
   private final func lay() {
     for (name, page) in pages { page.isHidden = name != tabs.chosen }
-    let count = { (rows: [RuleEntry]) in
-      let all = rows.filter { !$0.isBlank }.count
-      return all > 0 ? MVCount(UInt(all)) : nil
-    }
-    tabs.setCount(count(query.entries), of: queryTab)
-    tabs.setCount(count(headers.entries), of: headersTab)
+    tabs.setCount(query.written, of: queryTab)
+    tabs.setCount(headers.written, of: headersTab)
     tabsWide.constant = tabs.whole
     let canAct = given != nil && !isWaiting
     for control in [send, same, fail] as [NSControl] { control.isEnabled = canAct }
@@ -262,7 +256,9 @@ private let queryTab = "networkFormQuery", headersTab = "networkFormHeaders", bo
     let found = isTried ? problems : [:]
     if found.isEmpty { isTried = false }
     let field = [DraftField.status, .method, .url].compactMap { found[$0] }.first
+    fieldNote.hint = use == .new && given != nil && draft == shown ? "You can paste a cURL command here" : ""
     fieldNote.say(field.map { .wrong($0) })
+    if field == nil, let pasted, pasted.draft == draft { fieldNote.tell(pasted.says, MVQuietColor()) }
     headers.say { found[.header($0)].map { .wrong($0) } }
     body.say(shows: tabs.chosen == bodyTab, wrong: found[.body].map { MVWord($0) })
   }
@@ -301,8 +297,25 @@ private let queryTab = "networkFormQuery", headersTab = "networkFormHeaders", bo
   // MARK: What a person types
 
   func controlTextDidChange(_ note: Notification) {
-    if note.object as? NSTextField === url { put(AddressQuery(url.stringValue).rows, in: query) }
+    if note.object as? NSTextField === url {
+      if use == .new, let command = curlRequest(in: url.stringValue) {
+        take(command)
+        return
+      }
+      query.put(AddressQuery(url.stringValue).rows)
+    }
     edited()
+  }
+
+  /// A cURL command in the address is the whole request it makes: each of its parts goes to its own field.
+  @nonobjc private final func take(_ command: CurlRequest) {
+    draft = command.draft
+    pasted = (draft, command.says)
+    // the keyboard stays in the address, over what else came with it
+    let more = draft.headers.isEmpty || !query.entries.isEmpty ? queryTab : headersTab
+    tabs.chosen = draft.body.isEmpty ? more : bodyTab
+    edited()
+    MVAnnounce(command.says)
   }
 
   private final func edited() {
@@ -343,16 +356,7 @@ private let queryTab = "networkFormQuery", headersTab = "networkFormHeaders", bo
   private final func sendIt() {
     // Return in a field reaches this even while its button is disabled
     if given == nil || isWaiting || !isReady() { return }
-    let draft = draft
-    var form: [AnyHashable: Any] = ["headers": draft.headers]
-    if isText { form["body"] = draft.body }
-    if isAnswer {
-      form["status"] = draft.status
-    } else {
-      form["method"] = draft.method
-      form["url"] = draft.url
-    }
-    tell(form)
+    tell(draft.form(isAnswer: isAnswer, isText: isText))
   }
 
   private func sendSame(_: Any?) { tell([:]) }
@@ -423,12 +427,7 @@ private let queryTab = "networkFormQuery", headersTab = "networkFormHeaders", bo
 
   // MARK: Its time
 
-  /// Whether a person types in it, in a part of it or the window's editor for one: a closed window keeps its field.
-  private var editing: Bool {
-    let first = window?.firstResponder, text = first as? NSTextView
-    let view = text?.isFieldEditor == true ? text?.delegate as? NSView : first as? NSView
-    return window?.isVisible == true && view?.isDescendant(of: self) == true
-  }
+  private var editing: Bool { isTypedIn }
 
   /// Its holder holds it `ms` longer: the list says its new time as the holder takes it.
   private final func askLonger(_ ms: Double) {
