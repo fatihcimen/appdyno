@@ -28,6 +28,9 @@ extension Device {
         var at = Int(Date().timeIntervalSince1970 * 1000)
         /// How long the look at the app took.
         var lookMs = 0
+        /// The app's elements as XCTest read them, each where its node stands in `nodes`; what the home screen app
+        /// shows over them comes after these and is left out.
+        var read: [XCUIElementSnapshot] = []
         var hash: String { layoutHash(nodes) }
     }
 
@@ -122,8 +125,8 @@ extension Device {
         let (app, id) = pkg.map { (application($0), $0) } ?? front()
         var windows: [[String: Any]] = []
         var nodes: [Node] = []
-        var truncated = false
-        var busy = false
+        var read: [XCUIElementSnapshot] = []
+        var (truncated, busy) = (false, false)
         var screen = CGRect.zero
         var elsewhere = ToldElsewhere()
         func add(_ root: XCUIElementSnapshot, window: Int, inner: InnerDisplay?,
@@ -147,6 +150,7 @@ extension Device {
                 if snap.elementType == .activityIndicator, node.flags & Flag.visible != 0 { busy = true }
                 places[index] = nodes.count
                 nodes.append(node)
+                if window == 0 { read.append(snap) }
             }
         }
         let (snap, lookMs) = try timed { try snapshot(of: app, id: id, job: job, front: pkg == nil) }
@@ -177,7 +181,7 @@ extension Device {
             }
         }
         Device.hideBars(&nodes, on: screen)
-        return Capture(windows: windows, nodes: nodes, truncated: truncated, busy: busy, lookMs: lookMs)
+        return Capture(windows: windows, nodes: nodes, truncated: truncated, busy: busy, lookMs: lookMs, read: read)
     }
 
     /// Where each element of the app in front, `read`, is drawn; `home`: it is the home screen app.

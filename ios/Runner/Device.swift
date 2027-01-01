@@ -9,8 +9,7 @@ import XCTest
     private(set) var targetId: String?
     /// Recent captures by layout digest: what `before` names (compare and hit test).
     var recent: [(hash: String, nodes: [Node])] = []
-    /// What XCUI said of the copies of each control lately asked of, by `copiesId` (each hittability check costs a
-    /// query).
+    /// What XCUI said of the copies of each control lately asked of, by `copiesId`.
     var unreachable: [(id: String, verdict: CopiesVerdict)] = []
     var questions = CopiesQuestions(limitMs: Int(copiesGroupS * 1000))
     /// What is known of the screen to keep moving by itself, and when the last action began.
@@ -40,8 +39,8 @@ import XCTest
     /// The most a read-back waits on a field whose text keeps changing: a loaded Mac's app took keys in for seconds
     /// after they went, and a field that changes by itself would hold it to the request's deadline.
     static let echoMostS = 10.0
-    /// After this much of a read, no other group of a control's copies is asked of XCUI: each query walks the app's
-    /// whole tree, 0.1 to 0.4 s on a real app's home grid.
+    /// After this much of a read, no other group of a control's copies is asked of XCUI: where it cannot check what is
+    /// read already, each query walks the app's whole tree, 0.1 to 0.4 s on a real app's home grid.
     static let copiesAskS = 0.5
     /// The most one group's queries take before they are left unasked: a read's own deadline is 15 s.
     static let copiesGroupS = 3.0
