@@ -206,15 +206,36 @@ function did(tool: string, args: unknown, done: string | undefined): Said {
   return { said, ...(on && { on }) };
 }
 
+/** The same as a replay's step says it. */
+const APP_CLOSED = 'The app closed';
+
+/** A call its app ended under did what it was for: that, and what became of the app. */
+function diedOf(tool: string, args: unknown, done: string | undefined): Said {
+  const spoken = spokenDone(done?.split('\n')[0]);
+  if (spoken && SPOKEN.test(spoken)) return { said: spoken, failure: APP_CLOSED };
+  return { ...couldNot(tool, args), failure: APP_CLOSED };
+}
+
 /**
  * One call as the Activity pane reads it: what it did or could not do, at what (`on`), and why it failed (`failure`) by
  * its code alone. No args, which hold what was typed.
  */
-export const callOf = ({ at, tool, ms, ok, args, done, client, code, touched }: ActivityLine) => ({
+export const callOf = ({
+  at,
+  tool,
+  ms,
+  ok,
+  args,
+  done,
+  client,
+  code,
+  died,
+  touched,
+}: ActivityLine) => ({
   at,
   ms,
   ok,
-  ...(ok ? did(tool, args, done) : couldNot(tool, args, code)),
+  ...(ok ? did(tool, args, done) : died ? diedOf(tool, args, done) : couldNot(tool, args, code)),
   ...(client && { client }),
   ...(touched && { touched }),
 });

@@ -160,7 +160,10 @@ export const diedLine = ({ reason, file }: Died) =>
   `the app died: ${onLine(reason)}${file ? ` (${file})` : ''}`;
 
 /** An action whose app died under it, refused with what it did, why the app died and its last lines. */
-export class AppDied extends ToolError {}
+export class AppDied extends ToolError {
+  /** What the action did before the app ended, as its tool said it. */
+  done?: string;
+}
 
 /**
  * The app's end during an action: its process is gone from the front, or another one has taken over
@@ -310,7 +313,7 @@ export async function diedRefusal(
   const lines = await lastLines(s, app, o.wasPid, o.cleanLog);
   const isSaid = d.file ?? d.unkept;
   const said = isSaid ? d : ((await reportOf(s, app, o.since, o.clean, { tries: 1 })) ?? d);
-  return new AppDied(
+  const refusal = new AppDied(
     [
       `${done ? `${done}; ` : ''}${diedLine(said)}`,
       ...(lines.length ? ['its last log lines:', ...lines.map(barred)] : []),
@@ -319,6 +322,8 @@ export async function diedRefusal(
     diedHint(said, lines.length > 0),
     true,
   );
+  if (done) refusal.done = done;
+  return refusal;
 }
 
 /**

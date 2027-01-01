@@ -53,8 +53,8 @@ struct ActivityCall {
     client = told.words("client") ?? ""
     let said = told.words("said") ?? "", what = told.words("on")
     if isFailed {
-      // a sentence with a place for what it was aimed at, whose words stay as they are
-      title = what.map { MVFormat(said, [$0]) } ?? MVWord(said)
+      // a sentence with a place for what it was aimed at, whose words stay theirs; or what it did as its app closed
+      title = what.map { MVFormat(said, [$0]) } ?? MVSentence(said)
     } else {
       // what it did names what it touched as the app does: `Tapped Settings` keeps its Settings
       title = MVSentence(said) + (what.map { " “\($0)”" } ?? "")

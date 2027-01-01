@@ -43,6 +43,30 @@ describe('a call that failed', () => {
     ]);
   });
 
+  it('says what it did where the app died under it, as the touch itself went through', () => {
+    const died = (done?: string) => {
+      const { ok, said, on, failure } = callOf({
+        at: 1,
+        tool: 'tap_screen',
+        ms: 3,
+        ok: false,
+        args: { selector: { text: 'Place order' } },
+        code: 'APP_NOT_RUNNING',
+        died: true,
+        ...(done && { done }),
+      });
+      return [ok, said, on, failure];
+    };
+    expect(died('tapped @k3f9 "Place order"')).toEqual([
+      false,
+      'Tapped Place order',
+      undefined,
+      'The app closed',
+    ]);
+    // what it did is not known, as where the device's answer was lost with the app
+    expect(died()).toEqual([false, 'Could not tap “%@”', 'Place order', 'The app closed']);
+  });
+
   it('names a tool this version does not have, as another one may drive the device', () => {
     expect(call('fold_device', { app: 'dev.acme.shop' }, 'UNSUPPORTED').slice(0, 2)).toEqual([
       'Could not run “%@”',

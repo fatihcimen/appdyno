@@ -10,6 +10,7 @@ import {
 } from 'node:fs';
 import { dirname } from 'node:path';
 import { callClient, deviceStateFile, writeWhole } from '@appdyno/core';
+import { AppDied } from './app-death.js';
 import type { ServerContext } from './context.js';
 import { redactLog } from './policy.js';
 import { shownArgs } from './report-journal.js';
@@ -34,6 +35,8 @@ export type ActivityLine = {
   /** How a call that failed was refused: its code and hint, never its message, which may quote the screen. */
   code?: string;
   hint?: string;
+  /** Its app ended under it: what it did was done, and is in `done` where the tool said it. */
+  died?: true;
 };
 
 /** A session of hours stays small: past this the older half goes. */
@@ -89,6 +92,7 @@ export function activityFor(ctx: ServerContext) {
                     : ctx.options.byPerson && { byPerson: true }),
                   ...(typeof code === 'string' && { code }),
                   ...(typeof hint === 'string' && { hint: clean(hint) }),
+                  ...(e instanceof AppDied && { died: true }),
                 });
               touched = undefined;
             };
@@ -97,7 +101,7 @@ export function activityFor(ctx: ServerContext) {
               note(true, (out.data as { done?: unknown } | undefined)?.done);
               return out;
             } catch (e) {
-              note(false, undefined, e);
+              note(false, e instanceof AppDied ? e.done : undefined, e);
               throw e;
             }
           },

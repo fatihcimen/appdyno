@@ -12,6 +12,7 @@ import { dirname, join } from 'node:path';
 import type { Device, DeviceProvider } from '@appdyno/core';
 import { noiseOf } from '@appdyno/perf';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { AppDied } from '../src/app-death.js';
 import { activityFollower, activityFor, appendActivity } from '../src/activity.js';
 import { inCall, must, startOf } from '@appdyno/core';
 import { ServerContext } from '../src/context.js';
@@ -98,6 +99,22 @@ describe('the activity of a device', () => {
     expect(JSON.stringify(lines[0]?.args)).toContain('(11 characters)');
     expect(JSON.stringify(lines)).not.toContain('hello there');
     expect(JSON.stringify(lines)).not.toContain('hunter2');
+  });
+
+  it('holds what a call did that its app died under, beside how it was refused', async () => {
+    rmSync(activityFile(), { force: true });
+    const ctx = context();
+    ctx.currentSerial = 'guarded';
+    const died = new AppDied('tapped "Pay"; the app died: gone', 'APP_NOT_RUNNING');
+    died.done = 'tapped "Pay"';
+    const tap = activityFor(ctx)(op('tap_screen', () => Promise.reject(died)));
+    await expect(tap.handler({})).rejects.toBe(died);
+    expect(readActivity()[0]).toMatchObject({
+      ok: false,
+      code: 'APP_NOT_RUNNING',
+      died: true,
+      done: 'tapped "Pay"',
+    });
   });
 
   it('names the client that drives, as a person knows it', async () => {
