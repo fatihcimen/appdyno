@@ -2,9 +2,9 @@
 
 [English](CHANGELOG.md)
 
-## Yayımlanmamış
+## 1.8.0 - 2027-01-02
 
-appdyno 1.8.0'da ajanınız size sormadan çalışır: her adımını görür, istediğiniz an cihazı devralır, işiniz bitince geri verirsiniz. Ajanınız istediğinizi yapar ve geri alınamayanı söyler; gerçek telefonda silme, yeniden başlatma ve arama sizde kalır. Başka cihaza geçtiğinizde telefon bağlı kalır, görüntüsü duran kendiliğinden geri gelir. Ağ penceresi ters giden her şeyi **Sorunlar** altında sayar, yeni **Testler** sayfası da yakaladığınız hatayı bir teste dönüştürür.
+appdyno 1.8.0, bir cihazda olanları altındaki zaman çizgisine koyar: sizin dokunuşlarınız, ajanınızınkiler, her istek ve her crash, o anki ekranla birlikte. Ajanınız size sormadan çalışır: her adımını görür, istediğiniz an cihazı devralır, işiniz bitince geri verirsiniz. Gerçek telefonda silme, yeniden başlatma ve arama sizde kalır. Ağ penceresi kendi koşullarınızı ve sütunlarınızı alır, ters giden her şeyi **Sorunlar** altında sayar. Başka cihaza geçtiğinizde telefon bağlı kalır, yeni **Testler** sayfası da yakaladığınız hatayı bir teste dönüştürür.
 
 ### Uyumluluğu bozan değişiklikler
 
@@ -14,6 +14,9 @@ appdyno 1.8.0'da ajanınız size sormadan çalışır: her adımını görür, i
 
 ### Eklenenler
 
+- **Bir cihazda olanlar, altındaki zaman çizgisinde durur.** Sizin ve ajanınızın her dokunuşu, her istek, uyarı ve crash çizgide bir işarettir, crash uygulamanın neden bittiğini de söyler. Birine tıklayınca ekran o ana döner; bir dokunuş ya da tuş onu canlıya getirir. **Zaman Çizgisini Göster** (⇧⌘Y) çizgiyi, uygulamanın CPU'su ve belleğiyle birlikte şeritlere açar; kapalıyken cihazın yerinden almaz. Geçmiş ekranlar bellekte kalır, diske hiç yazılmaz.
+- **Denetçi'nin yeni ilk sekmesi Olaylar aynı şeyleri listeler**, en yenisi üstte: hepsini ya da yalnızca sorunları, yapay zekâ istemcinizin yaptıklarını, sizinkileri, istekleri veya logu. Birini seçince ekranın o anki hâlini görürsünüz; ⌥⌘← ve ⌥⌘→ ile sorundan soruna geçersiniz.
+- Bir yapay zekâ istemcisinin denemesinin okuyamadığı cihaz bunu kenar çubuğunda, istemcinin adıyla söyler.
 - **Ajanın ne yaptığını görür, istediğinizde cihazı ondan alırsınız.** Cihazın altındaki bir şerit ajanı ve son adımını söyler. **Devral** (⌃⌘T) siz cihazı kullanırken ajanları bekletir, **Geri Ver** sürdürmelerini sağlar; ajan önce ekrana bakar.
 - **Not Bırak…** (⌃⌘M) ajana "Öbür hesabı kullan" gibi bir not bırakır; ajan onu sonraki çağrısının yanıtıyla okur. **Yapamıyorum…** bir ajanın isteğini nedeniyle yanıtlar, ajan da başka bir yoldan devam eder.
 - **`appdyno demo`, bir ajanın bir hatayı bulmasını birkaç dakikada gösterir.** Simulator'ınıza, emulator'ınıza ya da Android telefonunuza içinde bir hata bırakılmış küçük bir mağaza kurar ve yapay zekâ istemcinize yapıştıracağınız metni yazar. Mac uygulamasındaki adı **Örnek uygulamayla deneyin**. [Mağaza](docs/examples/shop/README.tr.md) artık bir Android uygulaması da.
@@ -24,10 +27,6 @@ appdyno 1.8.0'da ajanınız size sormadan çalışır: her adımını görür, i
 - Mac uygulamasının kenar çubuğunda **Ağ, Testler, Yapay Zekâ İstemcileri ve Yardım hep görünür.** **Ağ**, her sayfadan cihazınızın Ağ penceresini açar ya da bir cihaz veya HAR dosyası seçmenizi sağlar. ⌃⌘1 ile ⌃⌘4 bu dördüne gider.
 - **Mac uygulaması faresiz kullanılabilir.** Sistem Ayarları'nda **Klavye ile dolaşma** açıkken Tab ve ⇧Tab, seçili satırın düğmeleri ve bir bildirimin **Geri Al** düğmesi de içinde, pencerenin her bölümünden okuduğunuz sırayla geçer. VoiceOver cihaza bir ajan geldiğini ve bir ölçümün sonucunu söyler, başlıktan başlığa geçer.
 - **Menü çubuğundaki öğe neler olduğunu söyler**: önce sizi bekleyenler, sonra her cihaz adıyla ve kimde olduğuyla; sizde olan için **Geri Ver**. Bir ajan sizi isterken simgesinde bir el durur.
-- **Ağ penceresinde kaydettiğiniz bir kural istekleri herhangi bir host'a gönderebilir**, örneğin staging sunucunuza. Çerezler ve token'lar da oraya gider, form bunu söyler. Ajanın kuralı eskisi gibi sınırlıdır.
-- Başarısız olan bir yeniden oynatmada **Dosyada Göster**, kendi penceresinde kapanan bir simulator'da **Başlat**, Cihaz ve Uygulamalar panellerinde **Yenile** (⌘R) vardır.
-- Google'ın koşulları bu Mac'te bir kez kabul edildiyse ajan, bir Android emulator için gerekenleri indirebilir: Android Studio'da, Mac uygulamasının **Yeni Emulator** penceresinde ya da yeni `appdyno tools accept-license` komutuyla.
-- Sorun raporu her cihaza son zamanlarda ne olduğunu da içerir: ne zaman canlıydı, neden durdu, bu Mac ne zaman uyudu.
 - **Ağ penceresi listesini koşullarla daraltır**: bir başlık, bir gövde, yoluyla bir JSON değeri, bir süre ya da boyut; hepsi ya da biri, yakalamanın tamamında. **Koşul Ekle…** (⌥⇧⌘F) **Filtrele**'nin sonundadır, karttaki bir değerde **Koşul Olarak Ekle** vardır, **Kaydet…** de onları bir adla kenar çubuğunda saklar.
 - **Bir başlık ya da JSON değeri Ağ penceresinin listesinde sütun olabilir:** menüsündeki **Sütun Olarak Göster** ya da sütun adlarının menüsündeki **Sütun Ekle…** ile. Yakalamanın gizlediği orada da gizli kalır.
 - **Ağ penceresinin listesi üstündeki bir şerit isteklerin ne zaman geldiğini gösterir**; sorunlular kırmızıdır, yakalamanın tamamını kapsar. Yalnızca o zamanı listelemek için üstünde sürükleyin.
@@ -39,6 +38,10 @@ appdyno 1.8.0'da ajanınız size sormadan çalışır: her adımını görür, i
 - Bir isteğin kartındaki **Başlıklar** çerezlerini adlarıyla listeler, **Gerçek Değerleri Göster** açıkken bir JSON Web Token'ın bölümlerini de okur.
 - XML ve HTML bir isteğin kartında düzenli durur; JSON olmayan bir gövde bayt bayt okunabilir.
 - **OpenAPI Olarak Kaydet…**, Ağ penceresinde seçtiğiniz isteklerin endpoint'lerini bir OpenAPI dosyası olarak yazar: içinde değerlerin türleri vardır, kendileri yoktur.
+- **Ağ penceresinde kaydettiğiniz bir kural istekleri herhangi bir host'a gönderebilir**, örneğin staging sunucunuza. Çerezler ve token'lar da oraya gider, form bunu söyler. Ajanın kuralı eskisi gibi sınırlıdır.
+- Başarısız olan bir yeniden oynatmada **Dosyada Göster**, kendi penceresinde kapanan bir simulator'da **Başlat**, Cihaz ve Uygulamalar panellerinde **Yenile** (⌘R) vardır.
+- Google'ın koşulları bu Mac'te bir kez kabul edildiyse ajan, bir Android emulator için gerekenleri indirebilir: Android Studio'da, Mac uygulamasının **Yeni Emulator** penceresinde ya da yeni `appdyno tools accept-license` komutuyla.
+- Sorun raporu her cihaza son zamanlarda ne olduğunu da içerir: ne zaman canlıydı, neden durdu, bu Mac ne zaman uyudu.
 - `capture_network` `rule` birden çok `rules` alır; o kuralın yerine geçerler.
 - Bir sürüme örnek uygulama da eklenir: `appdyno-shop.apk` ve `appdyno-shop-simulator.zip`. Mac uygulaması ikincisini siz istediğinizde indirir, `APPDYNO_NO_FETCH=1` bunu kapatır.
 
@@ -84,7 +87,7 @@ appdyno 1.8.0'da ajanınız size sormadan çalışır: her adımını görür, i
 - **Yapay Zekâ İstemcileri her istemci için tek düğme gösterir: o an neye ihtiyacı varsa onu.** Sizi bekleyen istemciler en üsttedir. Ekle, Güncelle ve Kaldır tek basışta çalışır, **Geri Al** ile geri alınır. Ajanınızdan neler isteyebileceğiniz de orada, kopyalanmaya hazır durur.
 - **Karşılama üç adımını kendisi yaptırır**: bir cihaz başlatmak, appdyno'yu yapay zekâ istemcinize eklemek ve ilk isteği kopyalamak. **Telefon Bağla** her adımı baştan listeler, önce kabloyla.
 - **Yardım, tek tek açtığınız başlıklardan oluşur**, dördü çalışmayan şeyler üzerine. **Doktoru Çalıştır**'ın yerini alan **Bağlantıyı Denetle** önce yanlış olanı söyler.
-- **Denetçi'nin her sekmesi adını simgesinin altında söyler**, Denetçi bu yüzden 380 punto genişliğinde açılır. Her panelde parçalar aynı yükseklikte durur. Son sekme **Flow**'dur; altında **Flow Kaydı** ve **İstemcinin Adımları** vardır.
+- **Denetçi'nin her sekmesi adını simgesinin altında söyler**, Denetçi bu yüzden 380 punto genişliğinde açılır. Her panelde parçalar aynı yükseklikte durur. İlk sekme **Olaylar**'dır, ikinci bölümü **Flow Kaydı**'dır; **Performans** son sekmedir.
 - **Performans yalnızca uygulamanızdan söz eder**: CPU'su, belleği ve kendi kare hızı. Satırın sonundaki **Ölç** düğmesi onu ölçer; satıra basmak artık uygulamayı yeniden başlatmaz.
 - **Kaydederken bir tıklamanın ne yapacağı tam sözlerle söylenir**: **Dokun**, **Bulma Yolunu Kopyala** ya da **Göründüğünü Denetle**.
 - **Cihazın ekranındaki kart neyin yanlış olduğunu ve ne yapılacağını söyler**, bir basışın sonucu da bastığınız yerin yanında söylenir.
@@ -106,6 +109,7 @@ appdyno 1.8.0'da ajanınız size sormadan çalışır: her adımını görür, i
 - **Hiç başlatılmamış bir zaman çizelgesini durdurmak bunu söyler.** `record_session` bir rapordan söz ediyordu.
 - Mac uygulamasında başlattığınız ekran kaydı, siz başka bir cihaza bakarken de sürer.
 - **Bir Hatayı Yakala ve uçuş kaydedicisi**, raporu geç gelen ya da macOS'in rapor yazmadığı **bir çökmeyi artık kaybetmez**: macOS aynı çökmeden günde yaklaşık 25 rapor saklar, sonrakilerin zamanı ve nedeni bu Mac'in logundan okunur, bu da `read_logs` için yaklaşık bir saniye sürer.
+- **Bir yanıt, uygulamanızı çökerten dokunuşun adını söyler**, cihazın kendi yanıtı uygulamayla birlikte kaybolduğunda da: `APP_NOT_RUNNING: tapped …; the app died: …`.
 - Beş saniye içinde iki kez çöken bir Android uygulamasında her crash'e kendi yığını verilir.
 - **Bir başlatma, çağrının adını verdiği bir kütüphaneyi yüklemez.** `env` içinde `DYLD_` ya da `__XPC_DYLD_` ile başlayan bir ad `POLICY_DENIED` ile reddedilir: bir simulator'da, `--locked` ile bile, bu Mac'te sizin kullanıcınızla çalışıyordu. `--allow-build` buna izin verir.
 - **Bir uygulama yanıta sahte bir satır ekleyemez**: panosuyla, bir log satırıyla, bir bildirimle, bir dosya adıyla ya da başka bir değeriyle. Bunlardaki satır sonu tırnak içinde `\n` olarak gösterilir.
@@ -122,10 +126,12 @@ appdyno 1.8.0'da ajanınız size sormadan çalışır: her adımını görür, i
 - Simulator'da olmayan bir uygulama için `manage_app` `uninstall` `NOT_FOUND` ile reddedilir. Eskiden kaldırdığını söylerdi.
 - `appdyno launch-app --device B`, klasörün başka bir cihazdan hatırladığı uygulamayı artık başlatmaz.
 - Telefon için appdyno'nun proxy'siyle yapılan yakalama, portunu başka bir program tutarken de başlar. Android'de probe ile konan bir kural ya da throttle, orada neye ulaştığını söyler.
-- Bir cihazda sizden bir şey isteyen iki ajan sırayla sorar; bir istek de ajanın sunucusuyla birlikte kalkar. Yanıtlanan istek pencereden hemen gider.
 - Yakalamada başlıkları arasında `:authority` gibi HTTP/2'nin kendi adları olan bir istek yeniden gönderilir. Yeniden göndermek başarısız oluyordu.
+- **cURL Olarak Kopyala** sunucunun sıkıştırıp gönderdiği yanıtı açar. Komut sıkıştırılmış baytları yazıyordu.
+- Bir cihazda sizden bir şey isteyen iki ajan sırayla sorar; bir istek de ajanın sunucusuyla birlikte kalkar. Yanıtlanan istek pencereden hemen gider.
 - **Ben Test Ederken Ölç**, cihazda bir hedef açıkken de cihazı kendi UI testlerinize bırakır. Mac uygulamasının ölçtükleri, penceresinin gösterdiği baseline'lara göre değerlendirilir.
 - **Durdur** bir ölçümü bitirince Android cihazın görüntüsü geri gelir. "Yeniden bağlanıyor" yazısında kalıyordu.
+- Uygulamayı kapatan bir dokunuş, yapılmış bir dokunuş olarak **Uygulama kapandı** sözüyle listelenir. Başarısız olmuş gibi görünüyordu.
 - Açık görünümde cihazın ekranını çevreleyen halka, kenar çubuğu, kısa mesajlar ve yazı alanları zeminlerinden ayrılır. Yazdığınız alanın kenarı daha koyudur. Kontrastı Artır açıkken seçili satırın ve her düğmenin bir kenarı olur.
 - Bir pencerenin başlığı, önde başka bir pencere varken de okunur; düğme, yeri yetmeyen sözleri kısaltır; kapanan pencere belleğini geri verir.
 - ⇧Tab kenar çubuğundaki listeden geri gider; çok geride kalan bir cihazda bir tıklama ya da tuş artık basılı kalamaz.

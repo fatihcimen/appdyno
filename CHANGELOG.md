@@ -2,9 +2,9 @@
 
 [Türkçe](CHANGELOG.tr.md)
 
-## Unreleased
+## 1.8.0 - 2027-01-02
 
-appdyno 1.8.0 lets your agent work without stopping to ask: you see every step it takes, take the device when you want, and hand it back. Your agent does what you asked and says what cannot be undone, while erasing, restarting or calling on a real phone stays with you. A phone you leave for another stays connected, and one whose picture stopped comes back by itself. The Network window counts everything that went wrong under **Problems**, and a new page, **Tests**, makes a test of the bug you caught.
+appdyno 1.8.0 puts what happened on a device on a timeline under it: your taps, your agent's, each request and each crash, with the screen as it was then. Your agent works without stopping to ask: you see every step it takes, take the device when you want, and hand it back. Erasing, restarting or calling on a real phone stays with you. The Network window takes conditions and columns of your own, and counts everything that went wrong under **Problems**. A phone you leave for another stays connected, and a new page, **Tests**, makes a test of the bug you caught.
 
 ### Breaking
 
@@ -14,6 +14,9 @@ appdyno 1.8.0 lets your agent work without stopping to ask: you see every step i
 
 ### Added
 
+- **What happened on a device stands on a timeline under it.** Each tap, yours and your agent's, each request, warning and crash is a mark on it, a crash with why the app ended. Click one and the screen goes back to that moment; a touch or a key brings it back to live. **Show Timeline** (⇧⌘Y) opens it into lanes with the app's CPU and memory, and folded it takes no room from the device. Past screens stay in memory and are never written to disk.
+- **Events, the Inspector's new first tab, lists the same things**, newest first: all of them, or the problems, your AI client's work, your own, the requests or the log. Choose one to see the screen as it was, and go from problem to problem with ⌥⌘← and ⌥⌘→.
+- A device that an AI client's test could not read says so in the sidebar, with the client's name.
 - **You see what an agent does, and can take the device from it.** A strip under the device names the agent and its last step. **Take Over** (⌃⌘T) has the agents wait while you use the device, and **Hand Back** lets them go on, looking at the screen first.
 - **Leave Note…** (⌃⌘M) leaves the agent a note, such as "Use the other account", which it reads with its next call's answer. **I Can't…** answers an agent's request with why, and the agent goes on another way.
 - **`appdyno demo` shows an agent finding a bug within minutes.** It puts a small shop with a bug left in on your simulator, emulator or Android phone, and prints the prompt to paste into your AI client. In the Mac app it is **Try it on a sample app**. [The shop](docs/examples/shop/README.md) is an Android app too now.
@@ -24,10 +27,6 @@ appdyno 1.8.0 lets your agent work without stopping to ask: you see every step i
 - **Network, Tests, AI Clients and Help are always in sight** in the Mac app's sidebar. **Network** opens the Network window of your device from every page, or lets you choose a device or a HAR file. ⌃⌘1 to ⌃⌘4 go to the four.
 - **The Mac app can be used without a mouse.** With **Keyboard navigation** on in System Settings, Tab and ⇧Tab go through every part of a window in the order you read it, a chosen row's buttons and a message's **Undo** too. VoiceOver says when an agent comes to the device and what a measure came to, and goes from heading to heading.
 - **The menu bar's item says what is happening**: first what needs you, then each device by its name and whose it is now, with **Hand Back** for one you have. Its icon shows a hand while an agent asks for you.
-- **A rule you save in the Network window can send requests to any host**, such as your staging server. Cookies and tokens go there too, and the form says so. An agent's rule is limited as before.
-- A replay that failed has **Show in File**, a simulator shut down in a window of its own has **Start**, and the Device and Apps panes have **Refresh** (⌘R).
-- An agent can download what an Android emulator is made of once Google's terms are accepted on this Mac: in Android Studio, in the Mac app's **New Emulator**, or by the new `appdyno tools accept-license`.
-- A problem report holds what became of each device lately: when it was live, why it stopped, and when this Mac slept.
 - **The Network window narrows its list by conditions**: a header, a body, a JSON value by its path, a time or a size, all of them or any, over the whole capture. **Add Condition…** (⌥⇧⌘F) is last in **Filter**, a value in a card has **Add as Condition**, and **Save…** keeps them under a name in the sidebar.
 - **A header or a JSON value can be a column of the Network window's list:** **Show as Column** in its menu, or **Add Column…** in the menu of the column names. What the capture hides stays hidden there.
 - **A line over the Network window's list shows when the requests came**, problems in red, across the whole capture. Drag along it to list only that time.
@@ -39,6 +38,10 @@ appdyno 1.8.0 lets your agent work without stopping to ask: you see every step i
 - **Headers** in a request's card lists its cookies by their names, and reads a JSON Web Token's parts where **Show Real Values** is on.
 - XML and HTML are laid out in a request's card, and a body that is not JSON can be read as its bytes.
 - **Save as OpenAPI…** writes the endpoints of the requests you chose in the Network window as an OpenAPI file, with the types of their values and none of the values.
+- **A rule you save in the Network window can send requests to any host**, such as your staging server. Cookies and tokens go there too, and the form says so. An agent's rule is limited as before.
+- A replay that failed has **Show in File**, a simulator shut down in a window of its own has **Start**, and the Device and Apps panes have **Refresh** (⌘R).
+- An agent can download what an Android emulator is made of once Google's terms are accepted on this Mac: in Android Studio, in the Mac app's **New Emulator**, or by the new `appdyno tools accept-license`.
+- A problem report holds what became of each device lately: when it was live, why it stopped, and when this Mac slept.
 - `capture_network` `rule` takes several `rules`, which go where that one rule was.
 - A release attaches the sample app, `appdyno-shop.apk` and `appdyno-shop-simulator.zip`. The Mac app fetches the second when you ask for it, and `APPDYNO_NO_FETCH=1` turns that off.
 
@@ -84,7 +87,7 @@ appdyno 1.8.0 lets your agent work without stopping to ask: you see every step i
 - **AI Clients shows one button for each client: what it needs now**, and the clients that need you come first. Add, Update and Remove work at one press, with **Undo**. What to ask your agent stands there too, ready to copy.
 - **The welcome does its three steps itself**: start a device, add appdyno to your AI client and copy a first request. **Connect a Phone** lists every step from the start, the cable first.
 - **Help is a list of topics you open one at a time**, four of them on what fails. **Check the Connection** takes the place of **Run Doctor** and says what is wrong first.
-- **Each tab of the Inspector says its name under its symbol**, so the Inspector opens 380 points wide. Every pane has its parts at the same heights. The last tab is **Flow**, with **Flow Recording** and **AI Client's Steps**.
+- **Each tab of the Inspector says its name under its symbol**, so the Inspector opens 380 points wide. Every pane has its parts at the same heights. **Events** is the first tab, with **Flow Recording** as its second part, and **Performance** is the last.
 - **Performance speaks of your app alone**: its CPU, its memory and its own frame rate. **Measure Now** at the end of a row measures it; a press on the row no longer restarts the app.
 - **What a click does while you record is said in whole words**: **Tap**, **Copy How to Find It** or **Check It Is There**.
 - **The card over a device's screen says what is wrong and what to do about it**, and what a press came to is said beside where you pressed.
@@ -106,6 +109,7 @@ appdyno 1.8.0 lets your agent work without stopping to ask: you see every step i
 - **Stopping a timeline that none began says so.** `record_session` spoke of a report.
 - A recording you start in the Mac app goes on while you look at another device.
 - **Catch a Bug and the flight recorder no longer lose a crash** whose report comes late, or which macOS writes no report of: it keeps about 25 a day of one crash, and the time and the reason are then read from this Mac's log, which takes `read_logs` about a second.
+- **An answer names the tap that crashed your app**, also where the device's own answer was lost with the app: `APP_NOT_RUNNING: tapped …; the app died: …`.
 - Of an Android app that crashed twice within five seconds, each crash is given its own stack.
 - **A launch loads no library that a call names.** A name in `env` that starts with `DYLD_` or `__XPC_DYLD_` is refused with `POLICY_DENIED`: on a simulator it ran on this Mac as your user, under `--locked` too. `--allow-build` lets it.
 - **An app cannot make up a line of an answer** with its clipboard, a log line, a notification, a file's name or any other value of its own. A line break in one is shown as `\n`, in quotes.
@@ -122,10 +126,12 @@ appdyno 1.8.0 lets your agent work without stopping to ask: you see every step i
 - `manage_app` `uninstall` of an app a simulator does not have is refused with `NOT_FOUND`. It said it had uninstalled it.
 - `appdyno launch-app --device B` no longer starts an app that the folder remembers of another device.
 - A capture by appdyno's proxy for a phone starts where another program has its port. A rule or a throttle set through the probe on Android says what it reaches there.
-- Two agents that ask you for something on one device take turns, and a request goes with the agent's server. An answered one leaves the window at once.
 - A request whose capture lists HTTP/2's own names, such as `:authority`, among its headers is sent again. Repeating it failed.
+- **Copy as cURL** opens an answer the server sends packed. The command printed its packed bytes.
+- Two agents that ask you for something on one device take turns, and a request goes with the agent's server. An answered one leaves the window at once.
 - **Measure While I Test** frees the device for your own UI tests while a goal is open on it too, and what the Mac app measures is held to the baselines its window shows.
 - After **Stop** ends a measure, an Android device's picture comes back. It stayed at "Reconnecting".
+- A tap that closed the app is listed as the tap it was, with **The app closed**. It was listed as one that failed.
 - In light, the ring around a device's screen, the sidebar, short messages and the fields to type in stand out from their ground. The field you type in has a darker edge. With Increase Contrast a chosen row and each button have an edge.
 - The title of a window stays readable while another is in front, a button cuts words it has no room for, and a closed window gives back its memory.
 - ⇧Tab goes back from the sidebar's list, and a click or a key can no longer stay held down on a device that fell far behind.

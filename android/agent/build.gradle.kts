@@ -12,7 +12,7 @@ android {
         minSdk = 26
         targetSdk = 37
         versionCode = 7
-        versionName = "1.7.1"
+        versionName = "1.8.0"
     }
     buildFeatures {
         buildConfig = true
