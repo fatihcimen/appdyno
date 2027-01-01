@@ -37,6 +37,7 @@ const MVWordRow MVWordTableHelp[] = {
     {"Test a flow", "Bir flow'u test et"},
     {"%@, try sign-in %@. Stop at the first failure and show me a screenshot.", "%1$@ %2$@ girişi dene. İlk hatada dur ve ekran görüntüsünü göster."},
     {"Changes the device: it taps and types as you would.", "Cihazı değiştirir: sizin gibi dokunur ve yazar."},
+    {"Changes the device: it does those steps once more.", "Cihazı değiştirir: o adımları bir kez daha yapar."},
     {"Measure launch", "Açılışı ölç"},
     {"%@, measure a cold launch %@ and tell me how long it takes.", "%1$@ %2$@ cold launch'unu ölç ve ne kadar sürdüğünü söyle."},
     {"Restarts the app: a cold launch starts from closed.", "Uygulamayı yeniden başlatır: cold launch, uygulama kapalıyken başlar."},

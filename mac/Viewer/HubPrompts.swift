@@ -42,11 +42,11 @@ private let rowTall = 10.0, underGoal = 2.0
   Ask(goal: "Find what breaks", does: "Changes the device: it taps and types as you would.") {
     MVFormat("%@, open %@, go through its main screens and tell me what breaks.", [$0.device, $0.object])
   },
-  Ask(goal: "Ask why a request failed") {
+  Ask(goal: "Ask why a request failed", does: "Changes the device: it taps and types as you would.") {
     MVFormat(
       "%@, sign in and watch the requests %@. If one fails, tell me what the server said.", [$0.device, $0.ofApp])
   },
-  Ask(goal: "Keep it as a test") { _ in
+  Ask(goal: "Keep it as a test", does: "Changes the device: it does those steps once more.") { _ in
     MVWord("Record what you just did as a test, and run it once.")
   }
 ]
