@@ -121,6 +121,9 @@ struct TestsBuildFile {
 
   func build(_ side: TestsSide) -> TestsBuild? { files[side] == nil && side == .old ? now : read[side]?.build }
 
+  /// It was given, and the parent has not said yet what it is.
+  func isReading(_ side: TestsSide) -> Bool { subject.isShown && files[side] != nil && read[side] == nil }
+
   /// What is still missing before the two can be compared, in a word; nothing where all is there.
   var lacks: String? {
     if !subject.isShown { return "Needs a running device" }

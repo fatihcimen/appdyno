@@ -95,7 +95,7 @@ static NSString *_Nullable durationOf(double seconds) {
     _hint = MVParagraph(about[2], inForm ? MVStyleBody : MVStyleNote);
     _mark = [[MVInk alloc] initWithSymbol:@"circle" color:MVQuietColor() size:12];
     [_mark.widthAnchor constraintEqualToConstant:16].active = YES;
-    _result = MVParagraph(@"", MVStyleCallout);
+    _result = MVParagraph(@"", inForm ? MVStyleStrong : MVStyleCallout);
     _wait = MVNewWait(MVStyleCallout, kWaitWide);
     _wait.hidden = YES;
     _resultLine = [NSStackView stackViewWithViews:@[_wait, _mark, _result]];
@@ -112,6 +112,8 @@ static NSString *_Nullable durationOf(double seconds) {
       _hint.textColor = MVQuietColor();
       NSStackView *verdict = [NSStackView stackViewWithViews:@[lines]];
       verdict.spacing = 8;
+      // the lines take all the row leaves them: as wide as the longest under them, what a run is at had no room
+      verdict.distribution = NSStackViewDistributionFill;
       if (runsFlows(name)) [verdict insertArrangedSubview:_dragon = [MVDragon besideVerdict] atIndex:0];
       _told = MVPlaceRow(verdict, @[_details, _open]);
       _told.hidden = YES;

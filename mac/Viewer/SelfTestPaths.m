@@ -202,7 +202,7 @@ static void checkSteps(MVHub *hub) {
   [hub showPath:@{@"serial": @"v", @"view": goal(3)}];
   MVCheck(@"steps: and its own stand there", room.path == pane && [states(pane) isEqual:@"done done done done later now later"], states(pane));
   [(NSButton *)MVFindControl(pane, @"closeGoal") performClick:nil];
-  MVCheck(@"steps: Close Goal asks for it, on the device it stands beside", [asked()[@"do"] isEqual:@"close"] && [asked()[@"serial"] isEqual:@"v"], asked().description);
+  MVCheck(@"steps: Close asks for it, on the device it stands beside", [asked()[@"do"] isEqual:@"close"] && [asked()[@"serial"] isEqual:@"v"], asked().description);
   [hub showPath:@{@"serial": @"v"}];
   MVCheck(@"steps: a device with no goal has no steps beside it", ((MVRoomView *)hub.room).path == nil, nil);
   MVChooseHubRowForSetUp(hub, @"Tests");

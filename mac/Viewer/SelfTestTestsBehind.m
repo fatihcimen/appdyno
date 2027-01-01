@@ -57,6 +57,15 @@ static void results(MVHub *hub, NSDictionary *more) {
   MVPump(0.05);
 }
 
+/// These words stand in sight on one line, in all the room they take: a label with no room for its words holds them still.
+static BOOL onOneLine(NSView *view, NSString *words) {
+  NSTextField *field = [view isKindOfClass:NSTextField.class] ? (NSTextField *)view : nil;
+  if ([field.stringValue isEqual:words] && !field.hiddenOrHasHiddenAncestor) return NSWidth(field.frame) >= [words sizeWithAttributes:@{NSFontAttributeName: field.font}].width && NSHeight(field.frame) < 2 * field.font.pointSize;
+  for (NSView *sub in view.subviews)
+    if (onOneLine(sub, words)) return YES;
+  return NO;
+}
+
 /// With nothing to run there is one thing to do, and with a folder of flows, Run.
 static void checkRun(MVHub *hub, MVTestsHeard *heard) {
   MVTestsPane *tests = hub.testsPane;
@@ -78,6 +87,8 @@ static void checkRun(MVHub *hub, MVTestsHeard *heard) {
   NSDictionary *ask = [heard asked:@"run"];
   MVCheck(@"tests: Run runs the folder on the device chosen", [ask[@"name"] isEqual:@"flows"] && [ask[@"folder"] isEqual:@"/flows"] && [ask[@"device"] isEqual:@"SIM-A"], ask.description);
   [hub showClients:@{@"run": @{@"name": @"flows", @"started": @YES, @"command": @"appdyno test /flows --device SIM-A"}}];
+  MVPump(0.05);
+  BOOL drawn = onOneLine(tests, MVWord(@"Running…"));
   MVPressTests(hub, @"testsBack");
   BOOL goesOn = [MVTestsWords(hub) containsString:MVWord(@"Running…")];
   openRow(hub, @"testsRun");
@@ -89,6 +100,8 @@ static void checkRun(MVHub *hub, MVTestsHeard *heard) {
   [heard forget];
   [hub showClients:@{@"run": @{@"name": @"flows", @"code": @1, @"file": @"/x/run/index.html", @"count": @{@"passed": @3, @"failed": @1, @"all": @4}}}];
   MVPump(0.05);
+  NSString *ended = MVFormat(@"%@ of %@ flows passed.", @[@"3", @"4"]);
+  MVCheck(@"tests: what a run is at, and what it came to, are drawn whole on one line", drawn && onOneLine(tests, ended), [NSString stringWithFormat:@"under way %d, ended %d", drawn, onOneLine(tests, ended)]);
   MVCheck(@"tests: a run that ends says how it came out under what it runs, which stays, on what, and its row is asked for", [MVTestsWords(hub) containsString:MVFormat(@"%@ of %@ flows passed.", @[@"3", @"4"])] && [MVTestsWords(hub) containsString:MVWord(@"Each test runs in turn.")] && [foundAs(hub, @"open:flows") isEqual:@"stands"] && [heard asked:@"results"] && !run.quiet, MVTestsWords(hub));
   [hub pokeClick:@"chooseFolder"];
   MVCheck(@"tests: Choose… asks for a folder in a panel", [MVLastOpened() isEqual:@"folder panel"], MVLastOpened());
@@ -292,7 +305,7 @@ static void checkMeasuring(MVHub *hub, MVTestsHeard *heard) {
   NSDictionary *ask = heard.goals.lastObject;
   MVCheck(@"tests: the new build noticed, the button measures it, and the comparison goes on from there", ready && [ask[@"do"] isEqual:@"begin"] && [ask[@"step"] isEqual:@"measure-after"] && [standing(hub) isEqual:@"ddrl"], [NSString stringWithFormat:@"%d %@ %@", ready, standing(hub), ask]);
   MVTellComparison(hub, @[@"what", @"before", @"measure-before", @"install"], @{@"failed": @{@"step": @"measure-after", @"said": @"This Mac was busy while it measured. Measure again when it is quiet."}});
-  MVCheck(@"tests: a measure that failed says why under its step, and can be pressed again", [MVTestsWords(hub) containsString:MVWord(@"This Mac was busy while it measured. Measure again when it is quiet.")] && act.enabled && [standing(hub) isEqual:@"ddnl"], [NSString stringWithFormat:@"%@ %@", standing(hub), MVTestsWords(hub)]);
+  MVCheck(@"tests: a measure that failed says why under its step, and can be pressed again", [MVTestsWords(hub) containsString:MVWord(@"This Mac was busy while it measured. Measure again when it is quiet.")] && act.enabled && [standing(hub) isEqual:@"ddfl"], [NSString stringWithFormat:@"%@ %@", standing(hub), MVTestsWords(hub)]);
   MVTellComparison(hub, @[@"what", @"before", @"measure-before", @"install", @"measure-after"], @{@"doing": @"verdict"});
   BOOL last = [standing(hub) isEqual:@"dddr"];
   MVTellComparison(hub, @[@"what", @"before", @"measure-before", @"install", @"measure-after", @"verdict"], @{});

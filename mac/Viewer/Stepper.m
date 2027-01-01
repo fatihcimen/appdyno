@@ -3,7 +3,7 @@
 #import "Place.h"
 #import "Words.h"
 
-static const double kRowHigh = 36, kMarkWide = 24, kRadius = 10, kLine = 2, kUnderWords = 8;
+static const double kRowHigh = 36, kMarkWide = 24, kRadius = 10, kLine = 2, kUnderWords = 8, kFailed = 18;
 static const double kPulseSeconds = 1.4, kPulses = 3, kPulseGrows = 1.7, kPassedSeconds = 0.3;
 
 @interface MVStepMark : NSView
@@ -17,6 +17,7 @@ static const double kPulseSeconds = 1.4, kPulses = 3, kPulseGrows = 1.7, kPassed
 @implementation MVStepMark {
   CAShapeLayer *_pulse;
   NSProgressIndicator *_wheel;
+  MVInk *_failed;
 }
 
 /// On the line of its title, at its top: a step with words under its title is a taller row.
@@ -41,9 +42,13 @@ static const double kPulseSeconds = 1.4, kPulses = 3, kPulseGrows = 1.7, kPassed
   [line stroke];
 }
 
-/// A step under way has the system's wheel in its circle's place.
+/// A step under way has the system's wheel in its circle's place, and one that failed the mark every failure has.
 - (void)setState:(NSString *)state {
   _state = [state copy];
+  if ([state isEqual:@"failed"] && !_failed) {
+    _failed = [[MVInk alloc] initWithSymbol:@"xmark.octagon.fill" color:MVRed() size:kFailed];
+    [self addSubview:_failed];
+  }
   if (![state isEqual:@"runs"] || _wheel) return;
   _wheel = [NSProgressIndicator new];
   _wheel.style = NSProgressIndicatorStyleSpinning;
@@ -56,7 +61,7 @@ static const double kPulseSeconds = 1.4, kPulses = 3, kPulseGrows = 1.7, kPassed
 - (void)drawRect:(NSRect)dirty {
   [self drawJoints];
   NSRect circle = self.circle;
-  if (_wheel) return;
+  if (_wheel || _failed) return;
   if ([self.state isEqual:@"done"]) {
     [MVFillFor(MVGreen()) setFill];
     [[NSBezierPath bezierPathWithOvalInRect:circle] fill];
@@ -131,12 +136,14 @@ static const double kPulseSeconds = 1.4, kPulses = 3, kPulseGrows = 1.7, kPassed
 - (id)accessibilityValue {
   if ([self.state isEqual:@"done"]) return MVWord(@"Done");
   if ([self.state isEqual:@"runs"]) return MVWord(@"Under way…");
+  if ([self.state isEqual:@"failed"]) return MVWord(@"Failed");
   return [self.state isEqual:@"now"] ? MVWord(@"Current step") : MVWord(@"Not yet");
 }
 
 - (void)layout {
   [super layout];
   _wheel.frame = NSInsetRect(self.circle, 2, 2);
+  _failed.frame = NSInsetRect(self.circle, -2, -2);
   // a row grows under its title after the first look: the ring stays on its circle
   _pulse.position = CGPointMake(NSMidX(self.circle), NSMidY(self.circle));
   if ([self.state isEqual:@"now"]) [self ring:MVAccent() seconds:kPulseSeconds beats:kPulses];
@@ -171,7 +178,7 @@ static const double kPulseSeconds = 1.4, kPulses = 3, kPulseGrows = 1.7, kPassed
     mark.joinsDown = at + 1 < items.count;
     [mark.widthAnchor constraintEqualToConstant:kMarkWide].active = YES;
     [mark.heightAnchor constraintGreaterThanOrEqualToConstant:kRowHigh].active = YES;
-    BOOL now = [@[@"now", @"runs"] containsObject:item[@"state"]], later = [item[@"state"] isEqual:@"later"];
+    BOOL now = [@[@"now", @"runs", @"failed"] containsObject:item[@"state"]], later = [item[@"state"] isEqual:@"later"];
     NSTextField *words = MVParagraph(item[@"title"], now ? MVStyleStrong : MVStyleBody);
     if (later) words.textColor = MVQuietColor();
     NSStackView *line = [NSStackView stackViewWithViews:@[mark, [self wordsOf:item title:words]]];

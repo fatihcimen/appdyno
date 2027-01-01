@@ -50,6 +50,10 @@ static void checkLines(MVHub *hub) {
   MVCheck(@"tests: a run that failed says each test under its count, why and at which step, and how many more", !missing.count, [missing componentsJoinedByString:@"; "]);
   MVCheck(@"tests: each that failed at a step has the way to it, and one that never ran has none", [foundAs(hub, @"step:flows:0") isEqual:@"stands"] && [foundAs(hub, @"step:flows:1") isEqual:@"stands"] && !control(hub, @"step:flows:2") && [control(hub, @"step:flows:0").title isEqual:MVWord(@"Show the Step")] && [control(hub, @"step:flows:0").accessibilityLabel containsString:@"checkout"], [NSString stringWithFormat:@"%@, %@", foundAs(hub, @"step:flows:0"), foundAs(hub, @"step:flows:1")]);
   MVCheck(@"tests: what opens a run's page says it is the report", [control(hub, @"open:flows").title isEqual:MVWord(@"Open the Report")] && [control(hub, @"open:lanes").title isEqual:MVWord(@"Open the Report")], control(hub, @"open:flows").title);
+  MVTestTurkish(YES);
+  NSString *waited = MVStepWords(@[@"“%@” did not show in %@ s", @"1.5 litre", @"4.5"]);
+  MVTestTurkish(NO);
+  MVCheck(@"tests: how long it waited is written as the Mac's language writes a number, and what it looked for as the app does", [waited isEqual:@"“1.5 litre” 4,5 sn içinde görünmedi"], waited);
   [hub showClients:@{@"run": @{@"name": @"flows", @"started": @YES, @"command": @"appdyno test /flows"}}];
   MVPump(0.05);
   BOOL gone = ![MVTestsWords(hub) containsString:wanted[0]] && !control(hub, @"step:flows:0");

@@ -101,15 +101,15 @@ static void checkChosen(MVHub *hub, MVTestsHeard *heard) {
   told(hub, @{@"now": @{@"version": @"1.4 (3)"}});
   NSString *words = MVTestsWords(hub);
   MVCheck(@"builds: the one on the device is the old build, read as the page comes", [ask[@"device"] isEqual:@"SIM-A"] && [ask[@"app"] isEqual:@"com.acme.shop"] && [words containsString:@"Eski derleme 1.4 (3)|Şu an cihazda olan|"] && [words containsString:@"Yeni derleme|Dosyasını seçin ya da buraya bırakın.|"], [NSString stringWithFormat:@"%@ %@", ask, words]);
-  MVCheck(@"builds: before the press it says what it does to the app, and a dim button why", [words containsString:@"Uygulama yeniden başlar. Verileri de yeni derleme de cihazda kalır."] && !compare.enabled && [compare.toolTip isEqual:@"Önce yeni derlemeyi seçin"], compare.toolTip);
+  MVCheck(@"builds: before the press it says what it does to the app, and a dim button why", [words containsString:@"Birkaç dakika sürer. Uygulama yeniden başlar. Verileri de yeni derleme de cihazda kalır."] && !compare.enabled && [compare.toolTip isEqual:@"Önce yeni derlemeyi seçin"], compare.toolTip);
   [heard forget];
   [tests chooseBuild:kNew for:@"new"];
   ask = [heard asked:@"builds"];
-  BOOL reads = [ask[@"new"] isEqual:kNew] && !ask[@"old"] && !compare.enabled;
+  BOOL reads = [ask[@"new"] isEqual:kNew] && !ask[@"old"] && !compare.enabled && [MVTestsWords(hub) containsString:@"Yeni derleme|Shop.app · Okunuyor…|"];
   told(hub, @{@"now": @{@"version": @"1.4 (3)"},
               @"new": build(kNew, @"com.acme.shop", @"1.5 (4)", @{})});
   words = MVTestsWords(hub);
-  MVCheck(@"builds: a file chosen is read at once, and says its version, its name and its day", reads && [words containsString:@"Yeni derleme 1.5 (4)|Shop.app · 14 Mar|"] && compare.enabled && !compare.toolTip, [NSString stringWithFormat:@"%d %@", reads, words]);
+  MVCheck(@"builds: a file chosen is read at once, which its row says, and then its version, its name and its day", reads && [words containsString:@"Yeni derleme 1.5 (4)|Shop.app · 14 Mar|"] && compare.enabled && !compare.toolTip, [NSString stringWithFormat:@"%d %@", reads, words]);
   told(hub, @{@"now": @{},
               @"new": @{@"file": kNew, @"why": @"This is a build for an iPhone, and this is a simulator.", @"fix": @"Install it on an iPhone or a simulator."}});
   words = MVTestsWords(hub);
@@ -229,7 +229,7 @@ static void checkCompared(MVHub *hub, MVTestsHeard *heard) {
   MVTellComparison(hub, @[@"what", @"before", @"measure-before"], @{@"builds": files,
                                                                     @"failed": @{@"step": @"install", @"said": @"It is signed with another key than the app on the device."}});
   words = MVTestsWords(hub);
-  MVCheck(@"builds: a step that would not be done says why under it, and Compare can be pressed again", [standing(hub) isEqual:@"ddnll"] && [words containsString:MVWord(@"It is signed with another key than the app on the device.")] && pressed(hub, @"testsCompare").enabled, [NSString stringWithFormat:@"%@ %@", standing(hub), words]);
+  MVCheck(@"builds: a step that would not be done says why under it, and Compare can be pressed again", [standing(hub) isEqual:@"ddfll"] && [words containsString:MVWord(@"It is signed with another key than the app on the device.")] && pressed(hub, @"testsCompare").enabled, [NSString stringWithFormat:@"%@ %@", standing(hub), words]);
 }
 
 /// The build just measured is the old one of the next comparison, where it was compared with what the device had.

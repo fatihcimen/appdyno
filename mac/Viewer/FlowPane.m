@@ -41,7 +41,12 @@ NSTimer *MVEverySecond(NSTimer *tick, BOOL on, dispatch_block_t each) {
 
 NSString *MVStepWords(NSArray *says) {
   if (!says.count) return @"";
-  return MVFormat([says.firstObject description], [says subarrayWithRange:NSMakeRange(1, says.count - 1)]);
+  NSString *row = [says.firstObject description];
+  NSMutableArray<NSString *> *values = [[says subarrayWithRange:NSMakeRange(1, says.count - 1)] mutableCopy];
+  // how long it waited is a number, and comes with a point: what it looked for stays as the app has it
+  NSArray<NSString *> *waited = [[values.lastObject description] componentsSeparatedByString:@"."];
+  if ([row hasSuffix:@"%@ s"] && waited.count == 2) values[values.count - 1] = MVFigure([values.lastObject doubleValue], (int)waited[1].length);
+  return MVFormat(row, values);
 }
 
 /// The line of its file the step that failed is on, as the run's own words begin: "/x/a.flow:9: step 5 failed".

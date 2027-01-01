@@ -2,7 +2,7 @@
 // two in one go; in a fold the same step by step, for who installs each build, and in another every other measure.
 import AppKit
 
-private let choiceWide = 360.0, foldsApart = 8.0
+private let choiceWide = 360.0, inset = 4.0
 /// The parent's name for the step that measures the new build, which its comparison with the old one follows.
 private let measuresNew = "measure-after"
 
@@ -16,7 +16,7 @@ private typealias TestsPass = @convention(block) () -> Void
     names: ["measure:launch", "measure:scroll", "measure:flow"], titles: ["Launch Time", "Scrolling", "A Flow…"])
   private let file = MVParagraph("", .sub), answer = MVPlaceColumn([], 0), next = MVText("Two Builds", .title)
   private let builds: TestsBuildsCard
-  private let byHand = MVRowButton(fold: "testsByHand", title: "Install the Builds Yourself", says: "")
+  private let byHand = MVRowButton(fold: "testsByHand", title: "Install the builds yourself", says: "")
   /// The comparison the fold was opened for by itself, and whether a step of it was under way then: put away by its
   /// person, it stays so until another step is.
   private var openedFor: String?, wasStepping = false
@@ -39,7 +39,7 @@ private typealias TestsPass = @convention(block) () -> Void
     column.addArrangedSubview(head)
     choice.stand(in: column, under: head)
     let compares = MVPlaceColumn([next, builds.view], 8)
-    let folds = MVPlaceColumn([byHand.over(comparison()), folded], foldsApart)
+    let folds = MVCard(MVPlaceColumn([byHand.over(comparison()), folded], 0), inset)
     for part in [what(), answer, compares, folds] { column.addArrangedSubview(part) }
     MVPlaceLater(column, 6)
     measures.onChoose = { [weak self] at in self?.measure(at) }
@@ -75,7 +75,7 @@ private typealias TestsPass = @convention(block) () -> Void
       if let self { goals.compare(from: isNext ? measuresNew : nil) }
     }
     let says = quietParagraph("Measures restart the app.")
-    return MVCard(MVPlaceColumn([steps, MVPlaceRow(says, [act.button]), act.note], 12), 12)
+    return MVPlaceColumn([steps, MVPlaceRow(says, [act.button]), act.note], 12)
   }
 
   /// Every other measure, a command a row, two a pass; `then` once they all stand.
@@ -191,7 +191,7 @@ private typealias TestsPass = @convention(block) () -> Void
         "title": MVWord(step.1), "detail": isUnder ? goal?.underWay ?? MVWord("Under way…") : MVWord(step.2),
         "state": at < now ? "done" : at > now ? "later" : isUnder ? "runs" : "now"
       ]
-      if step.0 == failed, doing == nil { item["wrong"] = goal?.why }
+      if step.0 == failed, doing == nil { (item["wrong"], item["state"]) = (goal?.why, "failed") }
       return item
     }
   }

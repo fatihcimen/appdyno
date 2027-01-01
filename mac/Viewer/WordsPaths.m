@@ -20,7 +20,6 @@ const MVWordRow MVWordTablePaths[] = {
     {"Close It and Open This One", "Onu Kapat, Bunu Aç"},
     // a goal beside its device
     {"Show Folder", "Klasörü Göster"},
-    {"Close Goal", "Hedefi Kapat"},
     {"Open Apps", "Uygulamaları Aç"},
     {"Open Recording", "Kaydı Aç"},
     {"Open Performance", "Performansı Aç"},

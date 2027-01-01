@@ -17,7 +17,7 @@ appdyno 1.8.0'da ajanınız size sormadan çalışır: her adımını görür, i
 - **Ajanın ne yaptığını görür, istediğinizde cihazı ondan alırsınız.** Cihazın altındaki bir şerit ajanı ve son adımını söyler. **Devral** (⌃⌘T) siz cihazı kullanırken ajanları bekletir, **Geri Ver** sürdürmelerini sağlar; ajan önce ekrana bakar.
 - **Not Bırak…** (⌃⌘M) ajana "Öbür hesabı kullan" gibi bir not bırakır; ajan onu sonraki çağrısının yanıtıyla okur. **Yapamıyorum…** bir ajanın isteğini nedeniyle yanıtlar, ajan da başka bir yoldan devam eder.
 - **`appdyno demo`, bir ajanın bir hatayı bulmasını birkaç dakikada gösterir.** Simulator'ınıza, emulator'ınıza ya da Android telefonunuza içinde bir hata bırakılmış küçük bir mağaza kurar ve yapay zekâ istemcinize yapıştıracağınız metni yazar. Mac uygulamasındaki adı **Örnek uygulamayla deneyin**. [Mağaza](docs/examples/shop/README.tr.md) artık bir Android uygulaması da.
-- **Mac uygulamasının yeni sayfası Testler** cihazı ve uygulamayı bir kez sorar, onlarla yapılacak dört iş sunar: **Bir Hatayı Yakala**, **Test Kayda Al**, **Testlerimi Çalıştır** ve **Uygulama Yavaşladı mı?** Hedefler ile Araçlar'ın yerini alır. **Son Sonuçlar** en yeni beşini tutar, her birinin sayfası bir tık uzaktadır.
+- **Mac uygulamasının yeni sayfası Testler** cihazı ve uygulamayı bir kez sorar, onlarla yapılacak dört iş sunar: **Bir Hatayı Yakala**, **Test Kaydı**, **Testlerimi Çalıştır** ve **Uygulama Yavaşladı mı?** Hedefler ile Araçlar'ın yerini alır. **Son Sonuçlar** en yeni beşini tutar, her birinin sayfası bir tık uzaktadır.
 - **Uygulama Yavaşladı mı? iki derlemeyi tek basışta karşılaştırır.** Eski ve yeni derlemenizin dosyalarını seçersiniz, **Karşılaştır** her birini kurup üç kez ölçer. Eskisi, şu an cihazda olan derleme de olabilir. Cihaza uymayan bir derleme, hiçbir şey kurulmadan söylenir.
 - **`appdyno install --project`, appdyno'yu uygulamanızın deposuna koyar:** orada çalışan herkes aynı sürümü kullanır. Başka neleri paylaşacağınızı [Ekipte kullanın](docs/guides/team.tr.md) anlatır.
 - `appdyno install` ve Mac uygulaması bir yapay zekâ istemcisi daha ekler: [listede](docs/guides/clients.tr.md) yazılı.
@@ -75,7 +75,7 @@ appdyno 1.8.0'da ajanınız size sormadan çalışır: her adımını görür, i
 - **Yardım, tek tek açtığınız başlıklardan oluşur**, dördü çalışmayan şeyler üzerine. **Doktoru Çalıştır**'ın yerini alan **Bağlantıyı Denetle** önce yanlış olanı söyler.
 - **Denetçi'nin her sekmesi adını simgesinin altında söyler**, Denetçi bu yüzden 380 punto genişliğinde açılır. Her panelde parçalar aynı yükseklikte durur. Son sekme **Flow**'dur; altında **Flow Kaydı** ve **İstemcinin Adımları** vardır.
 - **Performans yalnızca uygulamanızdan söz eder**: CPU'su, belleği ve kendi kare hızı. Satırın sonundaki **Ölç** düğmesi onu ölçer; satıra basmak artık uygulamayı yeniden başlatmaz.
-- **Kaydederken bir tıklamanın ne yapacağı tam sözlerle söylenir**: **Dokun**, **Bulma Yolunu Kopyala** ya da **Var mı Denetle**.
+- **Kaydederken bir tıklamanın ne yapacağı tam sözlerle söylenir**: **Dokun**, **Bulma Yolunu Kopyala** ya da **Göründüğünü Denetle**.
 - **Cihazın ekranındaki kart neyin yanlış olduğunu ve ne yapılacağını söyler**, bir basışın sonucu da bastığınız yerin yanında söylenir.
 - **Ayarlar › Bu Mac**'te **PATH'e Ekle** ile güncellemeler durur, **Metin boyutu** ise Ayarlar › **Pencere**'dedir.
 - **Akışı Ölç…** artık **Bir Flow Ölç…**, Ayarlar'daki **Hub'da** ise **Ana Pencerede**.

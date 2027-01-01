@@ -30,7 +30,7 @@ private enum PageOpening { case notAsked, asked, underWay }
   override init(frame: NSRect) {
     super.init(frame: frame)
     shows.target = self
-    let buttons = NSStackView(views: [shows, MVPlaceButton("Close Goal", "closeGoal", self, #selector(closeGoal))])
+    let buttons = NSStackView(views: [shows, MVPlaceButton("Close", "closeGoal", self, #selector(closeGoal))])
     buttons.spacing = 8
     let column = MVPlaceColumn([title, folder, buttons, MVCard(steps, 6)], 10), scroll = NSScrollView()
     scroll.drawsBackground = false
@@ -112,7 +112,10 @@ private enum PageOpening { case notAsked, asked, underWay }
       "state": isDoing ? "runs" : step.isDone ? "done" : isNow ? "now" : "later",
       "detail": step.lines(isNow: isNow || isDoing, doing: isDoing ? goal.underWay : nil)
     ]
-    if step.id == goal.failed { item["wrong"] = goal.why }
+    if step.id == goal.failed {
+      item["wrong"] = goal.why
+      if !isDoing { item["state"] = "failed" }
+    }
     // a bug's steps go in their order: one still to come has nothing to press
     let has = goal.doing == nil && (!goal.isBug || isNow || step.isDone || step.id == goal.failed)
     let buttons = has ? buttons(of: step, isNow: isNow) : []

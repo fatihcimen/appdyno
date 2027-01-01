@@ -91,7 +91,7 @@ private final class BuildRow: NSView {
     compare = MVPlacePrimary("Compare", "testsCompare", self, #selector(comparePressed))
     stop = MVPlaceButton("Stop", "testsCompareStop", self, #selector(stopPressed))
     MVHoldContent(ended)
-    let says = quietParagraph("The app restarts. Its data stays, and so does the new build.")
+    let says = quietParagraph("Takes a few minutes. The app restarts. Its data stays, and so does the new build.")
     let under = MVPlaceColumn([steps, ended, MVPlaceRow(says, [stop, compare]), goals.bothNote], 12)
     // the rows have room of their own over and under them
     let foot = MVInsetIn(NSView(), under, NSEdgeInsets(top: 0, left: 0, bottom: underAct, right: 0))
@@ -135,7 +135,8 @@ private final class BuildRow: NSView {
       build?.version.map { MVFormat(isOld ? "Old build %@" : "New build %@", [$0]) }
       ?? MVWord(isOld ? "Old build" : "New build")
     let none = isOld ? "The one on the device now" : "Choose its file, or drop it here."
-    let day = build?.made.map { daySaid($0, timed: false) }
+    let isReading = goal == nil && chosen.isReading(row.side)
+    let day = isReading ? MVWord("Reading it…") : build?.made.map { daySaid($0, timed: false) }
     let about = file.map { [($0 as NSString).lastPathComponent, day].compactMap { $0 }.joined(separator: " · ") }
     row.say(title, why ?? about ?? MVWord(none), isWrong: why != nil)
     row.choose.isEnabled = goals.comparing == nil
@@ -159,7 +160,7 @@ private final class BuildRow: NSView {
         "title": step.1, "state": at < now ? "done" : at > now ? "later" : doing == nil ? "now" : "runs"
       ]
       if at == now, doing != nil { item["detail"] = goal?.underWay ?? MVWord("Under way…") }
-      if step.0 == failed { item["wrong"] = goal?.why }
+      if step.0 == failed { (item["wrong"], item["state"]) = (goal?.why, "failed") }
       return item
     }
   }
