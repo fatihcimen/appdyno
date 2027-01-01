@@ -196,6 +196,7 @@ appdyno 1.8.0 lets your agent work without stopping to ask: you see every step i
 - A check for a text that stands in a field with a name of its own says which field holds it. It said only that the text is not on the screen.
 - `--device` takes a device by its name too, as `use_device` does: `appdyno read-screen --device "iPhone 17 Pro"`. A name was looked for as a serial and not found.
 - On Android, `inspect_app` `web_pages` answers within about a second where apps behind hold a web view that Android froze, as Google's own do on most devices. Each was waited for 5 s.
+- `open_link` to a web page no longer warns that an app may have crashed where none was chosen and the one launched last stood behind another, as behind a question of the system's.
 
 ## 1.7.1 - 2026-12-31
 

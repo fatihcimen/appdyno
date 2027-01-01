@@ -251,6 +251,8 @@ export function appOps(ctx: ServerContext, { changing, afterChange }: Answers, {
           result: { result, notIn },
           was,
         } = await changing(s, () => openIn(s, href, app));
+        // one launched last, with none chosen, was behind another already: the browser in front is no crash of it
+        if (!app && !was.ran && /^https?:/i.test(href)) s.leftTheApp();
         const said = typeof result === 'object' ? result : undefined;
         const arrived = {
           // an app that takes the site's links comes in front with no page to show

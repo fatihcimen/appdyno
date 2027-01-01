@@ -155,7 +155,8 @@ export async function deviceNamed(ctx: ServerContext, said: string): Promise<str
     await checkStopped(ctx, said);
     // one not listed may still be reached by its serial, as a phone that is joining or one of a device service; no
     // other serial holds a space, but for the " (2)" that tells a second phone of one name apart
-    const serial = servicesOf(ctx.providers, said) || !/\s/.test(said.replace(/ \(\d+\)/, ''));
+    const serial =
+      servicesOf(ctx.providers, said) !== undefined || !/\s/.test(said.replace(/ \(\d+\)/, ''));
     if (devices ? ctx.allowed(said) : serial) return said;
     throw new ToolError(
       `no device here is named ${said}${offer}`,

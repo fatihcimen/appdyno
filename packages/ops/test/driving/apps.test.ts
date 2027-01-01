@@ -557,6 +557,18 @@ describe('a web link the selected app does not open', () => {
     expect(r.text).not.toContain('no change seen');
   });
 
+  it('speaks of no crash where none was chosen, and the app launched last stood behind another', async () => {
+    const d = new Held();
+    const { call } = await connect(d, { defaults: { app: undefined } });
+    await call('launch_app', { app: 'dev.app' });
+    // a question of the system's over the app, as a permission's
+    d.fixture = tree([{ t: 'Allow notifications', b: [0, 300, 1080, 400] }], 'permissions');
+    await call('read_screen');
+    const r = await call('open_link', { url: 'https://example.com/' });
+    expect(r.text).toContain('foreground: browser');
+    expect(r.text).not.toContain('if it crashed');
+  });
+
   it("answers with an app that takes the site's links, which shows no web page", async () => {
     class Claimed extends Held {
       override openUrl(url: string, pkg?: string) {
