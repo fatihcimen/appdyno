@@ -11,10 +11,9 @@ In the repository, run:
 ```sh
 npx -y appdyno@latest install --project --dry-run  # shows what it would write
 npx -y appdyno@latest install --project            # asks first; --yes takes all of them
-git add .mcp.json && git commit -m "Add appdyno for the team"
 ```
 
-It writes the files your team's clients read, at the root of the repository, with the version you ran in each:
+It ends with the `git add` line for the files it wrote: run that line, and commit. They are the files your team's clients read, at the root of the repository, each with the version you ran:
 
 | file                    | who reads it                                        | when it is offered |
 | ----------------------- | --------------------------------------------------- | ------------------ |

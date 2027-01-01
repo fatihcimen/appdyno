@@ -11,10 +11,9 @@ Deponun içinde çalıştırın:
 ```sh
 npx -y appdyno@latest install --project --dry-run  # ne yazacağını gösterir
 npx -y appdyno@latest install --project            # önce sorar; --yes hepsini alır
-git add .mcp.json && git commit -m "Add appdyno for the team"
 ```
 
-Ekibinizin istemcilerinin okuduğu dosyaları deponun köküne, her birine çalıştırdığınız sürümü yazarak koyar:
+Sonunda, yazdığı dosyalar için `git add` satırını verir: o satırı çalıştırın ve commit edin. Bunlar ekibinizin istemcilerinin okuduğu dosyalardır; deponun kökünde dururlar, her birinde çalıştırdığınız sürüm yazar:
 
 | dosya                   | kim okur                                             | ne zaman sunulur |
 | ----------------------- | ---------------------------------------------------- | ---------------- |
