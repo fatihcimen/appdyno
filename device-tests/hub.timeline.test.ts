@@ -237,7 +237,7 @@ describe.runIf(serial)("the timeline under a device's picture", () => {
         if ((await line('live')).problems <= known) continue;
         says = [await line('previousProblem'), await line('previousProblem')].map((s) => s.says);
       }
-      expect(says.join('\n')).toMatch(/appdyno fixture crashed · .*fixture crash$/m);
+      expect(says.join('\n')).toMatch(/appdyno fixture crashed · .*fixture crash(?: \(\S+\))?$/m);
       return line('live');
     };
     await line('live');

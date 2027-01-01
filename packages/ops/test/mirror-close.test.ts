@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { must, startOf, type MirrorStatus } from '@appdyno/core';
+import { must, onMac, startOf, type MirrorStatus } from '@appdyno/core';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { writeMirrorFile, type MirrorFile } from '../src/mirror-state.js';
 import { connect } from './tools/shared.js';
@@ -25,7 +25,8 @@ function showing(serial: string, more: Partial<MirrorFile> = {}) {
   writeMirrorFile({ pid, started, session: 's', serial, status, ...more });
 }
 
-it("ends the process of a device's own window", async () => {
+// the live window is a Mac's alone: anywhere else its tool says so before it looks for one
+it.runIf(onMac())("ends the process of a device's own window", async () => {
   const t = await connect();
   showing(t.device.serial);
   const r = await t.textOf('show_mirror', { action: 'close' });
@@ -33,13 +34,16 @@ it("ends the process of a device's own window", async () => {
   expect(window.signalCode).toBe('SIGTERM');
 });
 
-it("leaves the hub's window open, whose process has every device in it", async () => {
-  const t = await connect();
-  showing(t.device.serial, { hub: true });
-  const r = await t.textOf('show_mirror', { action: 'close' });
-  expect(r.error).toBe(false);
-  expect(r.text).toBe(
-    `left open: ${t.device.serial} shows in the hub's window, which holds other devices too and is a person's to close`,
-  );
-  expect(window.signalCode).toBeNull();
-});
+it.runIf(onMac())(
+  "leaves the hub's window open, whose process has every device in it",
+  async () => {
+    const t = await connect();
+    showing(t.device.serial, { hub: true });
+    const r = await t.textOf('show_mirror', { action: 'close' });
+    expect(r.error).toBe(false);
+    expect(r.text).toBe(
+      `left open: ${t.device.serial} shows in the hub's window, which holds other devices too and is a person's to close`,
+    );
+    expect(window.signalCode).toBeNull();
+  },
+);

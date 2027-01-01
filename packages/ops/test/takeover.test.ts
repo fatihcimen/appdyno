@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import {
   inCall,
   must,
+  onMac,
   pause,
   startOf,
   thisOwner,
@@ -42,32 +43,35 @@ beforeEach(() => {
 const acts = (device: FakeDevice) => device.calls.filter((c) => c.name === 'act').length;
 
 describe('a device a person took over in its window', () => {
-  it('keeps its window: an agent that closes it would have the device back', async () => {
-    const t = await connect();
-    const { serial } = t.device;
-    const window = spawn('sleep', ['60'], { stdio: 'ignore' });
-    try {
-      const pid = must(window.pid, 'the window');
-      const status = { state: 'live' } as MirrorStatus;
-      writeMirrorFile({
-        pid,
-        started: must(startOf(pid), 'its start'),
-        session: 's',
-        serial,
-        status,
-      });
-      takeOver(serial, APP);
-      const kept = await t.textOf('show_mirror', { action: 'close' });
-      expect(kept.error).toBe(true);
-      expect(kept.text).toContain('a person has the device in this window: it stays open');
-      expect(window.signalCode).toBeNull();
-      handBack(serial);
-      expect((await t.textOf('show_mirror', { action: 'close' })).text).toContain('closed');
-      expect(window.signalCode).toBe('SIGTERM');
-    } finally {
-      window.kill();
-    }
-  });
+  it.runIf(onMac())(
+    'keeps its window: an agent that closes it would have the device back',
+    async () => {
+      const t = await connect();
+      const { serial } = t.device;
+      const window = spawn('sleep', ['60'], { stdio: 'ignore' });
+      try {
+        const pid = must(window.pid, 'the window');
+        const status = { state: 'live' } as MirrorStatus;
+        writeMirrorFile({
+          pid,
+          started: must(startOf(pid), 'its start'),
+          session: 's',
+          serial,
+          status,
+        });
+        takeOver(serial, APP);
+        const kept = await t.textOf('show_mirror', { action: 'close' });
+        expect(kept.error).toBe(true);
+        expect(kept.text).toContain('a person has the device in this window: it stays open');
+        expect(window.signalCode).toBeNull();
+        handBack(serial);
+        expect((await t.textOf('show_mirror', { action: 'close' })).text).toContain('closed');
+        expect(window.signalCode).toBe('SIGTERM');
+      } finally {
+        window.kill();
+      }
+    },
+  );
 
   it(
     'reads go on, and a touch waits, then does nothing once the device is handed back',
