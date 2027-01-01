@@ -3,7 +3,13 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { must, startOf } from '@appdyno/core';
-import { DEFAULT_POLICY, FOCUS_SIGNAL, ServerContext, writeMirrorFile } from '@appdyno/ops';
+import {
+  captures,
+  DEFAULT_POLICY,
+  FOCUS_SIGNAL,
+  ServerContext,
+  writeMirrorFile,
+} from '@appdyno/ops';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HubRoom, type Kept } from '../src/hub-room.js';
 import type { Parent } from '../src/parent.js';
@@ -35,6 +41,7 @@ function room(
       ((serial: string, status: { state: string; need?: string }) => void) | undefined,
     rest: vi.fn((_serial: string) => undefined),
     onAsk: undefined as ((serial: string) => void) | undefined,
+    onGive: undefined as ((serial: string) => boolean) | undefined,
     shown: vi.fn((_serial: string, _on: boolean) => undefined),
     open: vi.fn(async (serial: string) => {
       await opens(serial);
@@ -72,6 +79,7 @@ function room(
   /** Each device put to rest, in turn: its stream ended, and its session kept. */
   const rested = () => parent.rest.mock.calls.map(([serial]) => serial);
   const asked = (serial: string) => parent.onAsk?.(serial);
+  const gives = (serial: string) => parent.onGive?.(serial);
   const noted = (heard: (e: Error) => void) => (note = heard);
   /** A mirror that came to its end by itself: it said so, and its session is gone. */
   const gaveUp = (serial: string, need?: string) => {
@@ -82,7 +90,7 @@ function room(
   const looked = (serial: string) => r.looked(serial);
   return {
     ...{ select, closed, opened, open, pair, shown, said, rested, asked, noted, sessions },
-    ...{ gaveUp, listed, looked },
+    ...{ gaveUp, listed, looked, gives },
     free: (serial: string) => r.free(serial),
   };
 }
@@ -477,5 +485,31 @@ describe("the hub's room, keeping ready the devices it left", () => {
     t.looked('B');
     await new Promise((r) => setTimeout(r, 20));
     expect(t.opened()).toEqual(['A', 'B']);
+  });
+
+  it('opens a device whose open failed once it is looked at again, as another window had it', async () => {
+    let held = true;
+    const t = room(undefined, () =>
+      held ? Promise.reject(new Error('another window has it')) : Promise.resolve(),
+    );
+    const heard = vi.fn();
+    t.noted(heard);
+    await t.select('A');
+    expect(heard).toHaveBeenCalledOnce();
+    held = false;
+    t.looked('A');
+    await vi.waitFor(() => expect(t.sessions.has('A')).toBe(true));
+  });
+
+  it('gives a device it keeps to the hub that asks for it, and keeps one with a capture or that it shows', async () => {
+    const t = room(undefined, undefined, KEEPS);
+    await t.select('A');
+    await t.select('B');
+    expect(t.gives('B')).toBe(false);
+    const running = vi.spyOn(captures, 'read').mockReturnValue({} as never);
+    expect(t.gives('A')).toBe(false);
+    running.mockRestore();
+    expect(t.gives('A')).toBe(true);
+    await vi.waitFor(() => expect(t.closed()).toEqual(['A']));
   });
 });

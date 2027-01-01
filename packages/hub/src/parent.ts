@@ -34,7 +34,9 @@ import {
   askInApp,
   bringForward,
   focusAsked,
+  handedOver,
   liveMirror,
+  type MirrorFile,
   noteDevice,
   removeMirrorFile,
   type ServerContext,
@@ -117,6 +119,8 @@ export class Parent {
   onStatus: ((serial: string, status: MirrorStatus) => void) | undefined;
   /** A device no window shows is wanted: a question for a person, or a window another process asked for. */
   onAsk: ((serial: string) => void) | undefined;
+  /** Another hub's window shows a device kept here: whether the room lets go of it. */
+  onGive: ((serial: string) => boolean) | undefined;
   /** A device a person still had was handed back as its session ended, which no one pressed. */
   onHandedBack: ((serial: string) => void) | undefined;
   /** The devices no window shows, as the room keeps them ready: a session of one reads only its stream, from its open. */
@@ -131,13 +135,16 @@ export class Parent {
     private readonly o: MirrorRun,
   ) {}
 
-  async open(serial: string) {
+  /** `again`: tried by itself and not as a person asked, so no other window comes forward for it. */
+  async open(serial: string, again = false) {
     const running = liveMirror(serial);
-    if (running) {
+    if (running && !(await this.given(running))) {
       // the second window of a device is its first one, brought forward
-      if (running.pid !== process.pid) bringForward(running);
+      if (running.pid !== process.pid && !again) bringForward(running);
       throw new ToolError(
-        `${serial} already has a window: pid ${running.pid}, which was brought forward`,
+        this.o.hub
+          ? `${this.o.nameOf?.(serial) ?? serial} is open in another Appdyno window, which was brought forward`
+          : `${serial} already has a window: pid ${running.pid}, which was brought forward`,
         'DEVICE_CLAIMED',
       );
     }
@@ -376,6 +383,12 @@ export class Parent {
     };
   }
 
+  /** Whether another hub, which only keeps the device ready, let go of it for this one's window. */
+  private async given(running: MirrorFile) {
+    const keeps = this.o.hub && running.kept && running.pid !== process.pid;
+    return keeps ? handedOver(running) : false;
+  }
+
   /** Whether a window shows the device: out of sight, its session reads only its stream. */
   shown(serial: string, on: boolean) {
     if (on) this.unseen.delete(serial);
@@ -398,15 +411,22 @@ export class Parent {
   }
 
   /**
-   * Another process asked for a window that stands here: one kept out of sight is raised only where it was the device
-   * asked for, and the hub's window brings it forward.
+   * Another process asked for a window that stands here: the device it named alone, which the hub's window chooses as it
+   * comes forward, or what is seen where it named none.
    */
   raise = () => {
+    let named = false;
     for (const [serial, s] of this.sessions) {
       const asked = focusAsked(serial);
-      if (asked && this.unseen.has(serial)) this.onAsk?.(serial);
-      if (asked || !this.unseen.has(serial)) s.raise();
+      if (!asked) continue;
+      named = true;
+      const kept = this.unseen.has(serial);
+      if (asked === 'give' && kept && this.onGive?.(serial)) continue;
+      if (kept) this.onAsk?.(serial);
+      s.raise();
     }
+    if (named) return;
+    for (const [serial, s] of this.sessions) if (!this.unseen.has(serial)) s.raise();
   };
 
   async stopAll(why: string) {

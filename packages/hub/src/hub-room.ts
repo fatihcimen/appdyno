@@ -13,7 +13,14 @@ import type { HubDevice } from './hub-list.js';
 import type { Parent } from './parent.js';
 import { pathOn } from './path-state.js';
 import { RoomReturns } from './room-returns.js';
-import { FOCUS_SIGNAL, liveMirror, mirrorLog, type ServerContext, ToolError } from '@appdyno/ops';
+import {
+  bringForward,
+  captures,
+  liveMirror,
+  mirrorLog,
+  type ServerContext,
+  ToolError,
+} from '@appdyno/ops';
 
 const CLOSE_MS = 30_000;
 const OWN_WINDOW_MS = 20_000;
@@ -124,6 +131,12 @@ export class HubRoom {
       if (this.showing.some((s) => pathOn(s)))
         void this.letGo(serial, 'it was wanted while a goal stands');
     };
+    // a capture would end with it: that device comes forward here instead
+    parent.onGive = (serial) => {
+      if (!this.kept.has(serial) || captures.read(serial)) return false;
+      void this.letGo(serial, 'another window shows it');
+      return true;
+    };
   }
 
   /** Its device is opened anew after its mirror gave up; a pair, which begins and ends as one, is not. */
@@ -152,7 +165,7 @@ export class HubRoom {
     await this.parent.done.get(serial);
     if (!this.showing.includes(serial) || this.parent.sessions.has(serial)) return;
     if (this.opening.has(serial)) return;
-    const open = this.parent.open(serial).catch(() => this.returns.gaveUp(serial));
+    const open = this.parent.open(serial, true).catch(() => this.returns.gaveUp(serial));
     this.opening.set(serial, open);
     await open;
     if (this.opening.get(serial) === open) this.opening.delete(serial);
@@ -306,7 +319,10 @@ export class HubRoom {
                 ? this.parent.open(serial)
                 : undefined,
             )
-            .catch(this.note));
+            .catch((e: unknown) => {
+              this.returns.gaveUp(serial);
+              this.note(e as Error);
+            }));
           this.opening.set(serial, open);
           void open.then(() => {
             if (this.opening.get(serial) === open) this.opening.delete(serial);
@@ -349,7 +365,7 @@ export class HubRoom {
     // a device with a window of its own has that one brought forward: a second would do only that, and empty its log
     const own = liveMirror(m.serial);
     if (own && own.pid !== process.pid) {
-      process.kill(own.pid, FOCUS_SIGNAL);
+      bringForward(own);
       return;
     }
     this.ownWindows.set(m.serial, Date.now() + OWN_WINDOW_MS);

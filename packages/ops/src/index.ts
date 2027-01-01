@@ -92,6 +92,7 @@ export {
   bringForward,
   FOCUS_SIGNAL,
   focusAsked,
+  handedOver,
   liveMirror,
   liveMirrors,
   mirrorLog,

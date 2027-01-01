@@ -41,23 +41,46 @@ const focusFileOf = (serial: string) => deviceStateFile('mirror-focus', serial);
 /** An ask that old was another's, whose window never took it. */
 const FOCUS_MS = 5_000;
 
-/** The live window of a device asked to come forward, by its device's name and the signal its parent hears. */
-export function bringForward(window: MirrorFile) {
-  writeWhole(focusFileOf(window.serial), { at: Date.now() });
+/** `show`: to come forward with the device; `give`: to let go of it, for another hub's window to show. */
+type FocusAsk = 'show' | 'give';
+
+function ask(window: MirrorFile, what: FocusAsk) {
+  writeWhole(focusFileOf(window.serial), { at: Date.now(), ...(what === 'give' && { what }) });
   process.kill(window.pid, FOCUS_SIGNAL);
 }
 
-/** Whether a window was asked forward for this device lately: once, as the ask is taken. */
-export function focusAsked(serial: string) {
+/** The live window of a device asked to come forward, by its device's name and the signal its parent hears. */
+export const bringForward = (window: MirrorFile) => ask(window, 'show');
+
+/** What this device's window was asked lately, if anything: once, as the ask is taken. */
+export function focusAsked(serial: string): FocusAsk | undefined {
   const file = focusFileOf(serial);
-  let asked: { at: number };
+  let asked: { at: number; what?: FocusAsk };
   try {
-    asked = JSON.parse(readFileSync(file, 'utf8')) as { at: number };
+    asked = JSON.parse(readFileSync(file, 'utf8')) as { at: number; what?: FocusAsk };
   } catch {
-    return false;
+    return undefined;
   }
   rmSync(file, { force: true });
-  return Date.now() - asked.at < FOCUS_MS;
+  return Date.now() - asked.at < FOCUS_MS ? (asked.what ?? 'show') : undefined;
+}
+
+/** How long a hub has to end the stream of a device it is asked for: an iPhone's takes the longest. */
+const GIVE_MS = 3_000;
+const GIVE_LOOK_MS = 50;
+
+/**
+ * Asks the hub that keeps a device out of sight to let go of it, for the window a person chose it in, and waits until
+ * it has: false where it keeps the device, as one with a capture on it.
+ */
+export async function handedOver(kept: MirrorFile, waitMs = GIVE_MS): Promise<boolean> {
+  const end = Date.now() + waitMs;
+  ask(kept, 'give');
+  while (liveMirror(kept.serial)) {
+    if (Date.now() >= end) return false;
+    await pause(GIVE_LOOK_MS);
+  }
+  return true;
 }
 
 /** Whole or not at all: a reader never sees half. */

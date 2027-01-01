@@ -188,6 +188,8 @@ const MVWordRow MVWordTableMenus[] = {
     {"Appdyno Help", "Appdyno Yardımı"},
     {"Choose a running device first.", "Önce çalışan bir cihaz seçin."},
     {"%@ isn't connected yet.", "%@ henüz bağlanmadı."},
+    {"%@ is open in another Appdyno window, which was brought forward",
+     "%@ başka bir Appdyno penceresinde açık, o pencere öne getirildi"},
     {"Choose a simulator or an emulator first.", "Önce bir simulator ya da emulator seçin."},
     {"Shake", "Salla"},
     {"Shaken", "Sallandı"},

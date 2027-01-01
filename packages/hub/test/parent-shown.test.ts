@@ -2,13 +2,15 @@ import { spawn } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { must, type Device, type Mirror, type ViewerLink } from '@appdyno/core';
+import { must, startOf, type Device, type Mirror, type ViewerLink } from '@appdyno/core';
 import {
   bringForward,
   DEFAULT_POLICY,
+  handedOver,
   liveMirror,
   type MirrorFile,
   ServerContext,
+  writeMirrorFile,
 } from '@appdyno/ops';
 import { afterEach, beforeEach, expect, it, type Mock, vi } from 'vitest';
 import { Parent } from '../src/parent.js';
@@ -74,7 +76,7 @@ function parentOf(shown = vi.fn(), over: Partial<ConstructorParameters<typeof Pa
     [...sent]
       .filter(([, send]) => send.mock.calls.some(([m]) => m.op === 'raise'))
       .map(([serial]) => serial);
-  return { parent, raised, says, log, hardware };
+  return { parent, raised, sent, says, log, hardware };
 }
 
 it('opens a device the room keeps out of sight with its stream told so, and tells it again as it shows', async () => {
@@ -90,7 +92,7 @@ it('opens a device the room keeps out of sight with its stream told so, and tell
 });
 
 it('raises a device kept out of sight only where another process asked for that device, and tells the room', async () => {
-  const { parent, raised } = parentOf();
+  const { parent, raised, sent } = parentOf();
   const asked = vi.fn();
   parent.onAsk = asked;
   await parent.open('S');
@@ -104,10 +106,72 @@ it('raises a device kept out of sight only where another process asked for that 
   const ended = new Promise((done) => child.on('exit', done));
   bringForward({ pid: must(child.pid, 'pid'), serial: 'S' } as MirrorFile);
   await ended;
+  // T, which opened after it, was raised last, and the hub went straight back to T
+  for (const send of sent.values()) send.mockClear();
   parent.raise();
-  expect(raised()).toEqual(['S', 'T']);
+  expect(raised()).toEqual(['S']);
   expect(asked).toHaveBeenCalledWith('S');
   await parent.stopAll('done');
+});
+
+it('gives a device it keeps to the hub that asks for it, and shows one it does not give', async () => {
+  const { parent, raised } = parentOf();
+  const gives = vi.fn(() => true);
+  parent.onGive = gives;
+  await parent.open('S');
+  parent.shown('S', false);
+  const ask = async () => {
+    const child = spawn('/bin/sleep', ['30']);
+    const ended = new Promise((done) => child.on('exit', done));
+    void handedOver({ pid: must(child.pid, 'pid'), serial: 'S' } as MirrorFile, 0);
+    await ended;
+    parent.raise();
+  };
+  await ask();
+  expect(gives).toHaveBeenCalledWith('S');
+  expect(raised()).toEqual([]);
+  // a capture runs on it
+  gives.mockReturnValue(false);
+  await ask();
+  expect(raised()).toEqual(['S']);
+  await parent.stopAll('done');
+});
+
+it('opens in the hub a device another hub keeps out of sight once that one let it go', async () => {
+  const other = spawn('/bin/sleep', ['30']);
+  const pid = must(other.pid, 'pid');
+  const status = { state: 'paused' as const, since: 0, inputDropped: 0, inputFailed: 0 };
+  const file = { pid, started: startOf(pid), session: 'other', serial: 'S', status, hub: true };
+  writeMirrorFile({ ...file, kept: true });
+  const { parent } = parentOf(undefined, { hub: true, nameOf: () => 'Pixel 9' });
+  // the signal ends the one that held it, as its letting go would take its file away
+  await parent.open('S');
+  expect(parent.sessions.has('S')).toBe(true);
+  await parent.stopAll('done');
+});
+
+it('says in the hub, by its name, that another window has a device, and brings that one forward for a person alone', async () => {
+  const heard = vi.fn();
+  const other = spawn(process.execPath, [
+    '-e',
+    "process.on('SIGUSR2', () => process.stdout.write('asked ')); process.stdout.write('up '); setInterval(() => undefined, 1000)",
+  ]);
+  other.stdout.on('data', (d: Buffer) => void heard(String(d)));
+  const words = () => heard.mock.calls.flat().join('');
+  await vi.waitFor(() => expect(words()).toBe('up '), { timeout: 5_000 });
+  const pid = must(other.pid, 'pid');
+  const status = { state: 'live' as const, since: 0, inputDropped: 0, inputFailed: 0 };
+  writeMirrorFile({ pid, started: startOf(pid), session: 'other', serial: 'S', status });
+  const { parent } = parentOf(undefined, { hub: true, nameOf: () => 'Pixel 9' });
+  // tried again by itself
+  await expect(parent.open('S', true)).rejects.toThrow(/another Appdyno window/);
+  await new Promise((r) => setTimeout(r, 100));
+  expect(words()).toBe('up ');
+  await expect(parent.open('S')).rejects.toThrow(
+    'Pixel 9 is open in another Appdyno window, which was brought forward',
+  );
+  await vi.waitFor(() => expect(words()).toBe('up asked '));
+  other.kill();
 });
 
 it('logs a button of the window that no part of it takes, once by its name, and says nothing of one that is taken', async () => {
