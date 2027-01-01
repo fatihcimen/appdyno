@@ -80,6 +80,12 @@ export function nearest(list: ScreenElement[], want: string | undefined, n = 5):
     .map((x) => x.e);
 }
 
+/** The first field that holds just these words, which no selector names it by: what was typed into it. */
+export function holderOf(list: ScreenElement[], want: string): ScreenElement | undefined {
+  const w = words(want);
+  return w ? list.find((e) => e.value && words(e.value) === w) : undefined;
+}
+
 /** What `read_screen` reports of a selector's match and `check_element` checks of an element, beyond its place on the list. */
 export type Attributes = {
   /** The whole text (a list's label is cut short). */

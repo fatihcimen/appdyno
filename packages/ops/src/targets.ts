@@ -5,6 +5,7 @@ import {
   seekOn,
   cutContext,
   drawnIn,
+  holderOf,
   holds,
   inPart,
   KEYBOARD_REF,
@@ -66,6 +67,11 @@ export function wordsOf(clean: (s: string) => string): Words {
           : ''
     }`;
   const offer = (list: ScreenElement[], want?: string) => {
+    // as it is said: a value that is hidden is not told of to one who guesses it
+    const said = list.map((e) => (e.value ? { ...e, value: clean(e.value) } : e));
+    const holder = want && holderOf(said, want);
+    if (holder)
+      return `, but ${line(holder)} holds it: name the field, and check text reads what it holds`;
     const near = nearest(list, want).map((e) => line(e));
     return near.length > 0 ? `; nearest: ${near.join('; ')}` : '';
   };

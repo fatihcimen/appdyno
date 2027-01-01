@@ -237,6 +237,33 @@ describe('targeting', () => {
     }),
   );
 
+  it('says of words no element is named by, which a field holds, which field that is', async () => {
+    withScreen('filled', [
+      { c: 'android.widget.Button', d: 'Add a love note', b: [0, 100, 1000, 200], f: 19 },
+      {
+        c: 'android.widget.EditText',
+        d: 'Your name',
+        t: 'Ada Lovelace',
+        b: [0, 300, 1000, 400],
+        f: 19,
+      },
+    ]);
+    const d = new FakeDevice();
+    d.screen = 'filled';
+    const { call } = await connect(d);
+    // "is not on the screen", with the buttons most like it: an agent that had typed it typed it again
+    const r = await call('check_element', { selector: { text: 'ada lovelace' } });
+    expect(r.data.code).toBe('CHECK_FAILED');
+    expect(r.text).toMatch(
+      /^CHECK_FAILED: text="ada lovelace" is not on the screen, but @\w+ textField "Your name" 500,350 holds it: name the field, and check text reads what it holds$/,
+    );
+    const field = { selector: { text: 'Your name' }, check: 'text', equals: 'Ada Lovelace' };
+    expect((await call('check_element', field)).error).toBe(false);
+    expect((await call('check_element', { selector: { text: 'Bob' } })).text).toMatch(
+      /^CHECK_FAILED: text="Bob" is not on the screen; nearest: /,
+    );
+  });
+
   describe('after a window came in front by itself', () => {
     /** As the agent: a touch aimed at a read whose app windows another has replaced since is refused before it goes. */
     class Windowed extends FakeDevice {
