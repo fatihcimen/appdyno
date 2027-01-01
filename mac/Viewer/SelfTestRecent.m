@@ -106,16 +106,16 @@ static void checkMenus(MVHub *hub) {
     NSMenuItem *recent = [file itemWithTitle:MVWord(@"Open Recent")];
     recents &= recent.submenu.delegate == MVRecentFiles.shared && [file indexOfItem:recent] == [file indexOfItemWithTitle:MVWord(@"Open…")] + 1;
     NSMutableArray *found = [NSMutableArray array];
-    for (NSString *place in @[@"Network", @"Tests", @"AI Clients"]) {
+    for (NSString *place in @[@"Network", @"Tests", @"AI Clients", @"Help"]) {
       NSMenuItem *item = [menuIn(bar, @"View") itemWithTitle:MVWord(place)];
-      [found addObject:!item ? @"none" : item.keyEquivalent.length ? @"keyed"
-                                                                   : @"stands"];
+      BOOL held = item.keyEquivalentModifierMask == (NSEventModifierFlagControl | NSEventModifierFlagCommand);
+      [found addObject:item ? [held ? @"⌃⌘" : @"" stringByAppendingString:item.keyEquivalent] : @"none"];
     }
     [places addObject:[found componentsJoinedByString:@" "]];
   }
   MVCheck(@"recent: File has it under Open…, in the hub and in a device's window", recents, nil);
-  NSArray *hoped = @[@"stands stands stands", @"none none none"];
-  MVCheck(@"menus: View has the hub's places, with no key, and a device's window has none", [places isEqual:hoped], [places componentsJoinedByString:@" | "]);
+  NSArray *hoped = @[@"⌃⌘1 ⌃⌘2 ⌃⌘3 ⌃⌘4", @"none none none none"];
+  MVCheck(@"menus: View has the hub's places, each with its key, and a device's window has none", [places isEqual:hoped], [places componentsJoinedByString:@" | "]);
 
   NSMutableArray<NSString *> *went = [NSMutableArray array];
   NSMenu *view = menuIn(MVHubMenu(hub), @"View");
