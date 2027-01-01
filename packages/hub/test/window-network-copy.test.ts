@@ -82,7 +82,7 @@ async function copied(p: Awaited<ReturnType<typeof pane>>, m: Record<string, unk
 }
 
 describe('a request copied from the Network pane', () => {
-  it('as cURL, fetch and URLSession, each from the same parts, hidden unless the person asked for real values', async () => {
+  it('as cURL, fetch, URLSession, Kotlin and Python, each from the same parts, hidden unless the person asked for real values', async () => {
     const p = await pane();
     expect(await copied(p, { name: 'networkCurl', id: 0 })).toBe(
       'curl -X POST \'https://a.test/login?token=•••&v=1\' -H \'Authorization: •••\' -H \'Accept: */*\' --data-raw \'{"user":"grace","password":"•••"}\'',
@@ -109,7 +109,45 @@ describe('a request copied from the Network pane', () => {
         'let (data, response) = try await URLSession.shared.data(for: request)',
       ].join('\n'),
     );
-    for (const name of ['networkCurl', 'networkFetch', 'networkUrlSession']) {
+    expect(await copied(p, { name: 'networkKotlin', id: 0 })).toBe(
+      [
+        'import okhttp3.OkHttpClient',
+        'import okhttp3.Request',
+        'import okhttp3.RequestBody.Companion.toRequestBody',
+        '',
+        'val request = Request.Builder()',
+        '    .url("https://a.test/login?token=•••&v=1")',
+        '    .addHeader("Authorization", "•••")',
+        '    .addHeader("Accept", "*/*")',
+        '    .method("POST", "{\\"user\\":\\"grace\\",\\"password\\":\\"•••\\"}".toRequestBody())',
+        '    .build()',
+        'OkHttpClient().newCall(request).execute().use { println("${it.code} ${it.body?.string()}") }',
+      ].join('\n'),
+    );
+    expect(await copied(p, { name: 'networkPython', id: 0 })).toBe(
+      [
+        'import requests',
+        '',
+        'response = requests.request(',
+        '    "POST",',
+        '    "https://a.test/login?token=•••&v=1",',
+        '    headers={',
+        '        "Authorization": "•••",',
+        '        "Accept": "*/*",',
+        '    },',
+        '    data="{\\"user\\":\\"grace\\",\\"password\\":\\"•••\\"}".encode(),',
+        ')',
+        'print(response.status_code, response.text)',
+      ].join('\n'),
+    );
+    const names = [
+      'networkCurl',
+      'networkFetch',
+      'networkUrlSession',
+      'networkKotlin',
+      'networkPython',
+    ];
+    for (const name of names) {
       const hidden = await copied(p, { name, id: 0 });
       for (const secret of SECRETS) expect(hidden).not.toContain(secret);
       const real = await copied(p, { name, id: 0, real: true });
@@ -143,6 +181,25 @@ describe('a request copied from the Network pane', () => {
     expect((JSON.parse(init.slice(0, -2)) as { body: string }).body).toBe(body);
     expect(copyAs('urlsession', sent)).toContain(
       'Data("it\'s \\"quoted\\", a \\\\ back\\nand a tab\\t\\u{1}".utf8)',
+    );
+    expect(copyAs('kotlin', { ...sent, body: `${body} $5` })).toContain(
+      '.method("PUT", "it\'s \\"quoted\\", a \\\\ back\\nand a tab\\t\\u0001 \\$5".toRequestBody())',
+    );
+    expect(copyAs('python', sent)).toContain(
+      'data="it\'s \\"quoted\\", a \\\\ back\\nand a tab\\t\\u0001".encode(),',
+    );
+    // a body is asked of some methods there, and others take none
+    expect(copyAs('kotlin', { ...sent, body: undefined })).toContain(
+      '.method("PUT", "".toRequestBody())',
+    );
+    expect(copyAs('kotlin', { ...sent, method: 'GET' })).toContain(
+      '.method("GET", null) // the body is left out: OkHttp sends none with GET',
+    );
+    const plain = copyAs('kotlin', { ...sent, method: 'GET', body: undefined });
+    expect(plain).toContain('.url("https://a.test/x")\n    .build()');
+    expect(plain).not.toContain('toRequestBody');
+    expect(copyAs('python', { ...sent, body: undefined })).toBe(
+      'import requests\n\nresponse = requests.request(\n    "PUT",\n    "https://a.test/x",\n)\nprint(response.status_code, response.text)',
     );
     expect(copyAs('fetch', { ...sent, body: undefined })).toBe(
       'await fetch("https://a.test/x", {\n  "method": "PUT"\n});',

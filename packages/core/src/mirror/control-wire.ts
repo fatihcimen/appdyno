@@ -87,9 +87,15 @@ export type Control =
   | { name: 'copyFlowCI'; file: string }
   | { name: 'links'; app?: string }
   | { name: 'networkStart'; via: NetworkVia; bodies?: boolean }
-  /** One request whole; and as code that makes it again, a shell's, a web page's or an Apple app's, to copy. */
+  /** One request whole; and as code that makes it again, a shell's, a web page's, an app's or a script's, to copy. */
   | {
-      name: 'networkDetail' | 'networkCurl' | 'networkFetch' | 'networkUrlSession';
+      name:
+        | 'networkDetail'
+        | 'networkCurl'
+        | 'networkFetch'
+        | 'networkUrlSession'
+        | 'networkKotlin'
+        | 'networkPython';
       id: number;
       real?: boolean;
     }

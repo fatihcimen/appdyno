@@ -129,7 +129,7 @@ A capture that stopped stays in the window until the next one starts, whoever st
 
 File › **Open…** (⌘O) opens a HAR file, with no device needed: a CI's, or one a colleague sent. You can search, compare and copy its requests and make rules of them, and nothing is sent from it.
 
-Copy as cURL, fetch or URLSession is under **Copy Request** in a request's card. Hidden values stay hidden in the copy unless **Show Real Values** is on.
+Copy as cURL, fetch, URLSession, Kotlin (OkHttp) or Python (requests) is under **Copy Request** in a request's card. Hidden values stay hidden in the copy unless **Show Real Values** is on.
 
 ## Shortcuts
 

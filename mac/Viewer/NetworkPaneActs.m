@@ -242,7 +242,7 @@ static NSString *const kBodiesKept = @"networkBodies";
     if (!_har && !_kept && !MVNetworkLists(_capturing)) return _capturing ? @"Only the host is known" : @"Requires an active capture";
     return saves && [e[@"inFlight"] boolValue] ? @"No response yet" : nil;
   }
-  BOOL mocks = [name isEqual:@"networkMockFrom"], copies = [@[@"networkCurl", @"networkFetch", @"networkUrlSession"] containsObject:name];
+  BOOL mocks = [name isEqual:@"networkMockFrom"], copies = MVNetworkCopies(name);
   // a file holds each request whole, to copy or to make a rule of; one read with no device chosen has no window for it
   if (_har && !copies && (!mocks || _fileAlone)) return mocks ? kHarNoRule : kHarOnly;
   // a host passed unread has no request to copy or answer to make a rule of
@@ -293,7 +293,7 @@ static NSString *const kBodiesKept = @"networkBodies";
   }
   // a rule that holds what is like it: its requests, or their answers; and its parts for the editor, to send it again
   BOOL answers = [name isEqual:@"networkHoldAnswers"], editing = [name isEqual:@"networkEditRepeat"];
-  BOOL copies = [@[@"networkCurl", @"networkFetch", @"networkUrlSession"] containsObject:name];
+  BOOL copies = MVNetworkCopies(name);
   NSMutableDictionary *m = [@{@"op": @"control", @"name": answers ? @"networkHoldFrom" : editing ? @"networkRepeatForm"
                                                                                                  : name,
                               @"id": @(key.integerValue)} mutableCopy];

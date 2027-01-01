@@ -32,6 +32,7 @@ appdyno 1.8.0'da ajanınız size sormadan çalışır: her adımını görür, i
 - **Bir başlık ya da JSON değeri Ağ penceresinin listesinde sütun olabilir:** menüsündeki **Sütun Olarak Göster** ya da sütun adlarının menüsündeki **Sütun Ekle…** ile. Yakalamanın gizlediği orada da gizli kalır.
 - **Ağ penceresinin listesi üstündeki bir şerit isteklerin ne zaman geldiğini gösterir**; sorunlular kırmızıdır, yakalamanın tamamını kapsar. Yalnızca o zamanı listelemek için üstünde sürükleyin.
 - Ağ penceresindeki **Yeni İstek…** yapıştırılan bir cURL komutunu alır; yöntemini, başlıklarını ve gövdesini doldurur.
+- Bir istek cURL, fetch ve URLSession'ın yanında Kotlin (OkHttp) ve Python (requests) olarak da kopyalanır.
 - `capture_network` `rule` birden çok `rules` alır; o kuralın yerine geçerler.
 - Bir sürüme örnek uygulama da eklenir: `appdyno-shop.apk` ve `appdyno-shop-simulator.zip`. Mac uygulaması ikincisini siz istediğinizde indirir, `APPDYNO_NO_FETCH=1` bunu kapatır.
 

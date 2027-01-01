@@ -11,6 +11,10 @@ const MVWordRow MVWordTableNetworkWhere[] = {
     {"Add Column", "Sütun Ekle"},
     {"Remove Column", "Sütunu Kaldır"},
     {"A list takes 12 columns of your own. Remove one first", "Listeye en çok 12 sütun ekleyebilirsiniz. Önce birini kaldırın"},
+    {"Copy as Kotlin", "Kotlin Olarak Kopyala"},
+    {"Copy as Python", "Python Olarak Kopyala"},
+    {"Copy as Kotlin with Real Values", "Gerçek Değerlerle Kotlin Olarak Kopyala"},
+    {"Copy as Python with Real Values", "Gerçek Değerlerle Python Olarak Kopyala"},
     // a cURL command pasted in a new request
     {"You can paste a cURL command here", "Buraya bir cURL komutu yapıştırabilirsiniz"},
     {"Filled in from the cURL command", "cURL komutundan dolduruldu"},

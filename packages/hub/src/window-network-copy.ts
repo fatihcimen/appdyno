@@ -1,7 +1,7 @@
 import type { ViewerControl } from '@appdyno/core';
 
-/** The forms a person copies a request in, to make it again: a shell's command, a web page's, and an Apple app's. */
-export type CopyForm = 'curl' | 'fetch' | 'urlsession';
+/** The forms a person copies a request in, to make it again: for a shell, a web page, an app of either kind, a script. */
+export type CopyForm = 'curl' | 'fetch' | 'urlsession' | 'kotlin' | 'python';
 
 /**
  * A request's parts as a copy writes them, each already as the window shows it: hidden where the person keeps real
@@ -19,6 +19,8 @@ export const copyControls = (copy: (id: number, form: CopyForm, real?: boolean) 
   networkCurl: (m: ViewerControl<'networkCurl'>) => copy(m.id, 'curl', m.real),
   networkFetch: (m: ViewerControl<'networkFetch'>) => copy(m.id, 'fetch', m.real),
   networkUrlSession: (m: ViewerControl<'networkUrlSession'>) => copy(m.id, 'urlsession', m.real),
+  networkKotlin: (m: ViewerControl<'networkKotlin'>) => copy(m.id, 'kotlin', m.real),
+  networkPython: (m: ViewerControl<'networkPython'>) => copy(m.id, 'python', m.real),
 });
 
 /** A word of a shell, whatever it holds. */
@@ -72,10 +74,64 @@ const urlSession = (r: Sent) =>
     'let (data, response) = try await URLSession.shared.data(for: request)',
   ].join('\n');
 
+/** A string as Kotlin writes it: JSON's, but for a `$`, which begins a name there. */
+const kotlin = (s: string) => JSON.stringify(s).replaceAll('$', '\\$').replaceAll('\\f', '\\u000c');
+
+/** What OkHttp's builder asks a body of, and what it takes none with. */
+const NEEDS_BODY = /^(?:POST|PUT|PATCH|PROPPATCH|REPORT)$/;
+const NO_BODY = /^(?:GET|HEAD)$/;
+
+const okhttp = (r: Sent) => {
+  const body = NO_BODY.test(r.method)
+    ? undefined
+    : (r.body ?? (NEEDS_BODY.test(r.method) ? '' : undefined));
+  const left = r.body !== undefined && body === undefined;
+  const takes = body === undefined ? 'null' : `${kotlin(body)}.toRequestBody()`;
+  return [
+    'import okhttp3.OkHttpClient',
+    'import okhttp3.Request',
+    ...(body === undefined ? [] : ['import okhttp3.RequestBody.Companion.toRequestBody']),
+    '',
+    'val request = Request.Builder()',
+    `    .url(${kotlin(r.url)})`,
+    ...r.headers.map((h) => `    .addHeader(${kotlin(h.name)}, ${kotlin(h.value)})`),
+    // a GET is what a builder makes by itself
+    ...(r.method === 'GET' && !left
+      ? []
+      : [
+          `    .method(${kotlin(r.method)}, ${takes})${left ? ` // the body is left out: OkHttp sends none with ${r.method}` : ''}`,
+        ]),
+    '    .build()',
+    'OkHttpClient().newCall(request).execute().use { println("${it.code} ${it.body?.string()}") }',
+  ].join('\n');
+};
+
+/** JSON's strings are Python's too. */
+const python = (r: Sent) =>
+  [
+    'import requests',
+    '',
+    'response = requests.request(',
+    `    ${JSON.stringify(r.method)},`,
+    `    ${JSON.stringify(r.url)},`,
+    ...(r.headers.length === 0
+      ? []
+      : [
+          '    headers={',
+          ...r.headers.map((h) => `        ${JSON.stringify(h.name)}: ${JSON.stringify(h.value)},`),
+          '    },',
+        ]),
+    ...(r.body === undefined ? [] : [`    data=${JSON.stringify(r.body)}.encode(),`]),
+    ')',
+    'print(response.status_code, response.text)',
+  ].join('\n');
+
 const FORMS: Record<CopyForm, (r: Sent) => string> = {
   curl,
   fetch: fetchOf,
   urlsession: urlSession,
+  kotlin: okhttp,
+  python,
 };
 
 /** A request as code that sends it again, in the form asked: the same parts in each. */

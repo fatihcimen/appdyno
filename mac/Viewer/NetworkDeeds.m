@@ -25,6 +25,8 @@ static const MVDeedRow kDeeds[] = {
     {"networkCurl", "Copy as cURL", 'c', kCmd | kOpt | kShift, NULL},
     {"networkFetch", "Copy as fetch", 0, 0, NULL},
     {"networkUrlSession", "Copy as URLSession", 0, 0, NULL},
+    {"networkKotlin", "Copy as Kotlin", 0, 0, NULL},
+    {"networkPython", "Copy as Python", 0, 0, NULL},
     {NULL, NULL, 0, 0, NULL},
     {"networkOnlyHost", "Show Only This Host", 0, 0, "line.3.horizontal.decrease.circle"},
     {"networkHideHost", "Hide This Host", 0, 0, NULL},
@@ -59,13 +61,16 @@ NSArray<NSString *> *MVNetworkDeedNames(void) {
   return names;
 }
 
+BOOL MVNetworkCopies(NSString *name) {
+  return [@[@"networkCurl", @"networkFetch", @"networkUrlSession", @"networkKotlin", @"networkPython"] containsObject:name];
+}
+
 NSString *MVNetworkDeedTitle(NSString *name, BOOL real) {
   const MVDeedRow *row = deedNamed(name);
   if (!row) return name;
   NSString *title = @(row->title);
   // a copy made with real values says so where it is chosen, as what it copies is no longer hidden
-  BOOL copies = [@[@"networkCurl", @"networkFetch", @"networkUrlSession"] containsObject:name];
-  return MVWord(copies && real ? [title stringByAppendingString:@" with Real Values"] : title);
+  return MVWord(MVNetworkCopies(name) && real ? [title stringByAppendingString:@" with Real Values"] : title);
 }
 
 NSMenu *MVNetworkDeedsMenu(NSString *title, id _Nullable target, SEL action) {

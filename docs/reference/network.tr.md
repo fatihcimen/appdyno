@@ -114,7 +114,7 @@ Bir ad bütünüyle ve büyük küçük harfe bakılmadan eşleşir: `x-user`, `
 
 ### Gerçek değerleri görmek
 
-Bunu yalnızca bir kişi, Mac uygulamasında yapabilir: Gerçek Değerleri Göster ya da gerçek değerlerle cURL, fetch veya URLSession olarak kopyalama.
+Bunu yalnızca bir kişi, Mac uygulamasında yapabilir: Gerçek Değerleri Göster ya da gerçek değerlerle cURL, fetch, URLSession, Kotlin veya Python olarak kopyalama.
 
 ### Mock kuralları
 

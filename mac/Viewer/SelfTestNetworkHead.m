@@ -240,7 +240,7 @@ static void checkCopies(void) {
   if (copy.numberOfItems > 2) [copy.menu performActionForItemAtIndex:2];
   head.real = YES;
   NSString *real = titles();
-  MVCheck(@"head: Copy has the address and the other copies there are, each named and off as in More, and a press copies", [plainly isEqual:@"Copy Address|Copy as cURL|Copy as fetch|Copy as URLSession"] && off && [did isEqual:@[@"networkCurl"]] && [real hasPrefix:@"Copy Address|Copy as cURL with Real Values|"] && [copy.accessibilityLabel isEqual:@"Copy Request"], [NSString stringWithFormat:@"%@ | %d | %@ | %@ | %@", plainly, off, did, real, copy.accessibilityLabel]);
+  MVCheck(@"head: Copy has the address and the other copies there are, each named and off as in More, and a press copies", [plainly isEqual:@"Copy Address|Copy as cURL|Copy as fetch|Copy as URLSession|Copy as Kotlin|Copy as Python"] && off && [did isEqual:@[@"networkCurl"]] && [real hasPrefix:@"Copy Address|Copy as cURL with Real Values|"] && [copy.accessibilityLabel isEqual:@"Copy Request"], [NSString stringWithFormat:@"%@ | %d | %@ | %@ | %@", plainly, off, did, real, copy.accessibilityLabel]);
 }
 
 /// How dark a control is drawn at a place clear of its marks, as the pointer comes over it and as it leaves.

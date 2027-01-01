@@ -41,12 +41,12 @@ static void checkKept(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent)
   MVChooseRowForSetUp([pane valueForKey:@"_list"], @"POST /pay");
   MVPump(0.1);
   [sent removeAllObjects];
-  for (NSString *name in @[@"networkCurl", @"networkFetch", @"networkUrlSession"]) [pane act:name on:@"8"];
+  for (NSString *name in @[@"networkCurl", @"networkFetch", @"networkUrlSession", @"networkKotlin", @"networkPython"]) [pane act:name on:@"8"];
   NSString *needs = MVWord(@"Requires an active capture");
   BOOL off = !whyOf(pane, @"networkMockFrom");
   for (NSString *name in @[@"networkRepeat", @"networkEditRepeat", @"networkHoldFrom"]) off = off && [whyOf(pane, name) isEqual:needs];
   NSButton *actions = MVFindControl(pane, @"networkActions");
-  MVCheck(@"source: a capture this window stopped copies its requests as code and fills a rule from one, and what needs one that runs is off, saying so", [[sent valueForKey:@"name"] isEqual:(@[@"networkCurl", @"networkFetch", @"networkUrlSession"])] && off, [NSString stringWithFormat:@"%@ | %@", [sent valueForKey:@"name"], whyOf(pane, @"networkRepeat")]);
+  MVCheck(@"source: a capture this window stopped copies its requests as code and fills a rule from one, and what needs one that runs is off, saying so", [[sent valueForKey:@"name"] isEqual:(@[@"networkCurl", @"networkFetch", @"networkUrlSession", @"networkKotlin", @"networkPython"])] && off, [NSString stringWithFormat:@"%@ | %@", [sent valueForKey:@"name"], whyOf(pane, @"networkRepeat")]);
   MVCheck(@"source: its note and its Actions say what it still does, and claim nothing it does as lost", [((MVNetworkKept *)MVViewNamed(pane, @"networkStopped")).said hasSuffix:MVWord(@"You can still read, compare, copy and save its requests.")] && [actions.toolTip isEqual:MVWord(@"You can copy and answer it. Pausing and repeating need an active capture.")], [NSString stringWithFormat:@"%@ | %@", pane.note, actions.toolTip]);
   // a capture an agent stopped is not kept: nothing of it is copied but its address
   ended(pane, NO);
@@ -72,7 +72,7 @@ static void checkOver(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent)
   NSButton *actions = MVFindControl(pane, @"networkActions");
   MVCheck(@"source: what a file does not take says so in each item, and Copy Address is offered as it says", [actions.toolTip isEqual:readOnly] && [whyOf(pane, @"networkHoldFrom") isEqual:readOnly] && [whyOf(pane, @"networkRepeat") isEqual:readOnly] && !whyOf(pane, @"networkCopyUrl"), [NSString stringWithFormat:@"%@ | %@", actions.toolTip, whyOf(pane, @"networkHoldFrom")]);
   [sent removeAllObjects];
-  NSArray<NSString *> *copies = @[@"networkCurl", @"networkFetch", @"networkUrlSession"];
+  NSArray<NSString *> *copies = @[@"networkCurl", @"networkFetch", @"networkUrlSession", @"networkKotlin", @"networkPython"];
   for (NSString *name in copies) [pane act:name on:@"8"];
   MVCheck(@"source: a file's request copies as code, as a capture's does, and fills a rule", [[sent valueForKey:@"name"] isEqual:copies] && !whyOf(pane, @"networkMockFrom"), [NSString stringWithFormat:@"%@ | %@", [sent valueForKey:@"name"], whyOf(pane, @"networkMockFrom")]);
   NSView *rules = MVFindNamed(MVNetworkTop(pane), @"networkShowRules"), *speed = MVFindNamed(MVNetworkTop(pane), @"networkThrottle");

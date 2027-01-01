@@ -114,7 +114,7 @@ A name is matched whole, in any case: `x-user` is not `x-user-agent`. The file i
 
 ### See the real values
 
-Only a person can, in the Mac app: Show Real Values, or Copy as cURL, fetch or URLSession with Real Values.
+Only a person can, in the Mac app: Show Real Values, or Copy as cURL, fetch, URLSession, Kotlin or Python with Real Values.
 
 ### Mock rules
 

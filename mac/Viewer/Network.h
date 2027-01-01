@@ -182,6 +182,8 @@ NSArray<NSString *> *MVNetworkTypeWords(void);
 NSArray<NSString *> *MVNetworkDeedNames(void);
 NSMenu *MVNetworkDeedsMenu(NSString *title, id _Nullable target, SEL action);
 NSString *MVNetworkDeedTitle(NSString *name, BOOL real);
+/// Whether it copies a request as code that makes it again.
+BOOL MVNetworkCopies(NSString *name);
 BOOL MVNetworkDeedValid(NSMenuItem *item, NSString *_Nullable whyOff, BOOL real);
 /// The Network window's own items in a menu bar while it is key, and out of it as it is not: the Network menu, of each
 /// deed aimed at `target`, which takes `deedChosen:`, `menuChosen:` and `fileChosen:`, then More's and a JSON tree's
