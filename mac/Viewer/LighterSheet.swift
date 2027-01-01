@@ -94,6 +94,8 @@ private let sheetWide = 420.0, sheetInset = 20.0
       }
     }
     list.isHidden = list.rows.isEmpty
+    // Tab goes through the boxes too: AppKit laid its way through the sheet before they were read
+    panel.recalculateKeyViewLoop()
     // with no feature to change, only Cancel is left
     if list.rows.isEmpty { for hidden in [allOn, allOff, saveButton, later] { hidden.isHidden = true } }
     enable()

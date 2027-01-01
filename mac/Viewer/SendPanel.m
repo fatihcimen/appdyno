@@ -152,6 +152,8 @@ BOOL MVSendsFrom(NSInteger pane) {
   if (pane.superview == _root) return;
   pane.translatesAutoresizingMaskIntoConstraints = NO;
   [_root addSubview:pane];
+  // Tab goes through what it shows too: AppKit laid its way through the panel as that first stood, with the other pane
+  [_panel recalculateKeyViewLoop];
   [NSLayoutConstraint activateConstraints:@[
     [pane.topAnchor constraintEqualToAnchor:_segments.bottomAnchor
                                    constant:kInset],
