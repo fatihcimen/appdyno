@@ -233,14 +233,6 @@ static void drawTick(NSPoint at) {
   self.needsDisplay = YES;
 }
 
-- (BOOL)isAccessibilityElement {
-  return YES;
-}
-
-- (NSAccessibilityRole)accessibilityRole {
-  return NSAccessibilityImageRole;
-}
-
 - (void)drawRect:(NSRect)dirty {
   NSRect all = self.bounds;
   NSString *step = _step ?: @"plug";

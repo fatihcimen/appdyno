@@ -12,4 +12,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic) BOOL heads;
 @end
 
+/// A picture beside the words that say what it shows, left out of what is heard: with no name of its own it was heard by
+/// its symbol's, as AppKit calls one, in English.
+void MVUnheard(NSView *picture);
+
 NS_ASSUME_NONNULL_END

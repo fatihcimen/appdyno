@@ -266,6 +266,8 @@ void MVNetworkAddColumns(NSTableView *table) {
     // when each began and how long it took have columns of their own to sort by
     if (![@[@"mark", @"timeline"] containsObject:key]) column.sortDescriptorPrototype = [NSSortDescriptor sortDescriptorWithKey:key ascending:![@[@"size", @"ms"] containsObject:key]];
     if (kColumns[i].right) column.headerCell.alignment = NSTextAlignmentRight;
+    // the mark's has no name to see
+    if (!column.title.length) column.headerCell.accessibilityLabel = MVWord(@"Mark");
     [table addTableColumn:column];
   }
   MVNetworkSizeColumns(table, MVPaneTextScale());

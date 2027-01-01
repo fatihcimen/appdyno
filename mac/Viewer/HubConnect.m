@@ -163,6 +163,7 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
 - (NSView *)path {
   _ticks = MVNewStepper();
   _kinds = [[MVSegments alloc] initWithNames:@[@"connect:ios", @"connect:android"] titles:@[@"iPhone", @"Android"]];
+  _kinds.accessibilityLabel = MVWord(@"Kind of Phone");
   __weak MVConnectPane *weak = self;
   _kinds.onChoose = ^(NSInteger at) {
     [weak choseKind:at ? @"android" : @"ios"];
@@ -234,7 +235,6 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
   BOOL moved = _shownStep && ![_shownStep isEqual:step];
   _shownStep = step;
   _picture.step = _guide[@"needWords"] && ![@[@"locked", @"asleep"] containsObject:step] ? @"plug" : step;
-  _picture.accessibilityLabel = MVWord(words[1]);
   _title.stringValue = MVWord(words[0]);
   _say.stringValue = MVWord(words[1]);
   _where.stringValue = MVWord(words[2]);

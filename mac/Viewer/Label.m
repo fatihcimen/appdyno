@@ -71,3 +71,9 @@
   return self.heads ? nil : super.accessibilityValue;
 }
 @end
+
+void MVUnheard(NSView *picture) {
+  picture.accessibilityElement = NO;
+  // an image view is heard by its cell
+  if ([picture isKindOfClass:NSControl.class]) ((NSControl *)picture).cell.accessibilityElement = NO;
+}

@@ -4,6 +4,7 @@
 // older builds removed, then one signing for each iPhone on a cable. Each takes from a second to minutes, so a step's
 // bar moves by steps, and the time it has taken is said beside it.
 #import "HubPage.h"
+#import "Label.h"
 #import "Place.h"
 #import "Wait.h"
 #import "Words.h"
@@ -52,6 +53,7 @@ static NSUInteger stepsDone(NSString *said) {
     MVHoldContent(_using);
     NSImageView *tick = [NSImageView imageViewWithImage:[NSImage imageWithSystemSymbolName:@"checkmark.circle.fill" accessibilityDescription:nil]];
     tick.contentTintColor = NSColor.systemGreenColor;
+    MVUnheard(tick);
     _usingRow = [NSStackView stackViewWithViews:@[tick, _using]];
     ((NSStackView *)_usingRow).spacing = 4;
     _wait = MVNewWait(MVStyleNote, kWaitWide);

@@ -105,6 +105,7 @@ BOOL MVSendsFrom(NSInteger pane) {
   _root = [[MVSendRoot alloc] initWithFrame:NSMakeRect(0, 0, MVInspectorWidth, kMost)];
   _root.of = _inspector;
   _segments = [[MVSegments alloc] initWithNames:@[@"sendLink", @"sendPush"] titles:@[@"Link", @"Push"]];
+  _segments.accessibilityLabel = MVWord(@"What to Send");
   __weak MVSendPanel *weak = self;
   _segments.onChoose = ^(NSInteger at) {
     [weak show:kSends[at] focus:NO];

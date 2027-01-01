@@ -226,7 +226,7 @@ NS_SWIFT_UI_ACTOR
 - (void)showDoctor:(NSArray<NSDictionary *> *)checks;
 @end
 
-/// A step's picture: a plain phone and what to do on it, drawn here.
+/// A step's picture: a plain phone and what to do on it, drawn here. VoiceOver reads the words beside it, which say it.
 @interface MVStepPicture : NSView
 @property(nonatomic, copy, nullable) NSString *step;
 @end

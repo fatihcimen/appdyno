@@ -2,6 +2,7 @@
 // details and forgotten; the scopes a person gave it; and the frames kept on this Mac. What is typed in the field goes out
 // at the click on Save, and the field is emptied at that click: nothing here keeps it.
 #import "Figma.h"
+#import "Label.h"
 #import "Network.h"
 #import "Place.h"
 #import "SettingsParts.h"
@@ -120,8 +121,10 @@ static NSStackView *beside(NSArray<NSView *> *views) {
     _spinner.controlSize = NSControlSizeSmall;
     _spinner.displayedWhenStopped = NO;
     _spinner.identifier = @"figmaSpinner";
+    _spinner.accessibilityLabel = MVWord(@"Asking Figma…");
     _mark = [NSImageView new];
     _mark.identifier = @"figmaMark";
+    MVUnheard(_mark);
     _answer = MVSettingsNote(@"");
     _answer.identifier = @"figmaAnswer";
     _answer.textColor = NSColor.labelColor;

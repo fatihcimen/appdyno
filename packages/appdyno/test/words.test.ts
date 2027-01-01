@@ -78,6 +78,7 @@ const rows = [
   'WordsDevice.m',
   'WordsPanes.m',
   'WordsMenus.m',
+  'WordsHeard.m',
   'WordsPaths.m',
   'WordsPool.m',
   'WordsNetwork.m',

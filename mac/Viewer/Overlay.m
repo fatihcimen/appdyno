@@ -85,6 +85,8 @@ static NSImageView *symbol(NSString *name, NSColor *tint) {
   NSImage *image = MVSystemSymbol(name, nil);
   NSImageView *view = [NSImageView imageViewWithImage:[image imageWithSymbolConfiguration:[NSImageSymbolConfiguration configurationWithPointSize:24 weight:NSFontWeightRegular]]];
   view.contentTintColor = tint;
+  // the words under it say what it shows
+  MVUnheard(view);
   // its name, which a check reads: a symbol's image keeps none
   view.identifier = name;
   return view;
@@ -307,6 +309,7 @@ void MVTestSlowConnect(double seconds) {
       [self showWheel:spin for:MVWord(title ?: state) in:view];
       return [self showSlowAfter:left];
     }
+    spin.accessibilityLabel = MVWord(title ?: state);
     [parts addObject:spin];
   } else {
     [parts addObject:symbol(symbolOf(state, need), NSColor.whiteColor)];

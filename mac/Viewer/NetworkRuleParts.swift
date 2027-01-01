@@ -315,6 +315,9 @@ private final class RuleRow: NSStackView {
     name.setAccessibilityLabel("\(what) \(MVWord("Name"))".trimmed)
     value.setAccessibilityLabel("\(what) \(name.stringValue) \(MVWord("Value"))".trimmed)
     kind.setAccessibilityLabel(MVWord("Kind"))
+    // one of several alike, heard with no row around it
+    let which = name.stringValue.isEmpty ? "\(MVWord(chosen.title)) \(at + 1)" : name.stringValue
+    remove.setAccessibilityLabel(MVFormat("Remove %@", [which]))
   }
 }
 

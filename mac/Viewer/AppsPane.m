@@ -96,6 +96,7 @@ void MVChoosePackage(NSWindow *window, void (^chosen)(NSString *path)) {
     _filter = MVPaneFilter(@"appFilter", @"Filter apps", self, @selector(filterChanged:));
     _apps = [MVList new];
     _apps.inColumn = YES;
+    _apps.accessibilityLabel = MVWord(@"Apps");
     _apps.rowMenu = [self rowMenu];
     _apps.rowMenu.delegate = self;
     _none = [[MVEmptyState alloc] initWithName:@"appsNone" symbol:kNoApps acts:@[] inPane:YES];

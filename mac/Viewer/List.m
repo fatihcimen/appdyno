@@ -50,6 +50,11 @@ static NSString *identityOf(MVRow *row);
 
 @synthesize rows = _rows;
 
+/// The list a person hears is the table, and not what scrolls it.
+- (void)setAccessibilityLabel:(nullable NSString *)label {
+  _table.accessibilityLabel = label;
+}
+
 - (instancetype)initWithFrame:(NSRect)frame {
   if ((self = [super initWithFrame:frame])) {
     _rows = @[];

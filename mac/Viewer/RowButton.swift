@@ -141,6 +141,10 @@ private let past = 8.0, round = 6.0, pressed = 0.08
 
   override public func accessibilityRole() -> NSAccessibility.Role? { folds ? .disclosureTriangle : .button }
   override public func isAccessibilityExpanded() -> Bool { open }
+  /// Only a fold says it is open or closed: a row that goes to a page was heard as “collapsed”.
+  override public func isAccessibilitySelectorAllowed(_ selector: Selector) -> Bool {
+    (folds || selector != #selector(isAccessibilityExpanded)) && super.isAccessibilitySelectorAllowed(selector)
+  }
 
   func over(_ under: NSView) -> NSStackView {
     let kept = MVInsetIn(NSView(), under, NSEdgeInsets(top: 0, left: foldWords, bottom: underFold, right: 0))

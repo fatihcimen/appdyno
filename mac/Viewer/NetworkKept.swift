@@ -84,6 +84,7 @@ private let margin = 14.0, side = 12.0, tall = 8.0, gap = 8.0, markWide = 16.0
     drop.setContentCompressionResistancePriority(.required, for: .horizontal)
     mark.setContentHuggingPriority(.required, for: .horizontal)
     mark.widthAnchor.constraint(equalToConstant: markWide).isActive = true
+    MVUnheard(mark)
     let row = NSStackView(views: [mark, words, drop])
     row.spacing = gap
     row.setHuggingPriority(.init(1), for: .horizontal)

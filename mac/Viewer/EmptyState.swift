@@ -80,6 +80,7 @@ private let wheelAfter = 0.3, comesIn = 0.18
     wheel.style = .spinning
     wheel.controlSize = .small
     wheel.isHidden = true
+    wheel.setAccessibilityTitleUIElement(title)
     // its words are part of it: a person presses them as they do the mark beside them
     more.title = MVWord("What it captures")
     more.alternateTitle = more.title

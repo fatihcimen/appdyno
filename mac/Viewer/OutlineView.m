@@ -1,6 +1,7 @@
 // The outline's own view, whose rows past the deepest step in no further, and its rows' cell: a symbol, a name and,
 // quieter after it, what the row holds.
 #import "OutlineView.h"
+#import "Label.h"
 #import "List.h"
 #import "Style.h"
 
@@ -110,6 +111,8 @@ MVOutlineCell *MVNewOutlineCell(NSFont *font, NSString *identifier) {
   cell.identifier = identifier;
   NSImageView *mark = [NSImageView new];
   mark.translatesAutoresizingMaskIntoConstraints = NO;
+  // the row's words say what it is: heard, the mark was AppKit's name of its symbol
+  MVUnheard(mark);
   mark.symbolConfiguration = [NSImageSymbolConfiguration configurationWithPointSize:font.pointSize weight:NSFontWeightRegular];
   NSTextField *title = lineField(MVInkColor(), font), *detail = lineField(MVQuietColor(), font);
   for (NSView *view in @[mark, title, detail]) [cell addSubview:view];

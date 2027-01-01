@@ -87,6 +87,7 @@ private final class PerfPage: NSView {
     results.inColumn = true
     results.letRowsArrive()
     results.onHeights = { [weak self] in self?.fitResults() }
+    results.setAccessibilityLabel(MVWord("Results"))
     results.setContentHuggingPriority(.init(1), for: .vertical)
     // as tall as its rows, where the slack under it would take the room as well as it; and shorter, its rows scrolling,
     // before anything over it gives way

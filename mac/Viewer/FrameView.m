@@ -109,8 +109,9 @@ static void fillMetal(CGRect rect, uint32_t color, BOOL across) {
   return NSAccessibilityButtonRole;
 }
 
+/// A key no control stands for is a picture's, and no one can press it.
 - (BOOL)isAccessibilityElement {
-  return YES;
+  return self.name != nil;
 }
 
 - (BOOL)accessibilityPerformPress {

@@ -1,6 +1,7 @@
 // What gives a place its depth: capsules that keep their colour, a tile for each part of a page, the gradient behind a picture
 // and the way a new step arrives. A colour here is drawn, as AppKit greys a bezel in a window behind others, which this
 // window usually is.
+#import "Label.h"
 #import "Place.h"
 #import "Window.h"
 
@@ -193,6 +194,8 @@ NSView *MVPictureTile(NSString *file, NSColor *color, CGFloat side) {
   [read setObject:image forKey:file];
   NSImageView *view = [NSImageView imageViewWithImage:image];
   view.imageScaling = NSImageScaleProportionallyUpOrDown;
+  // the app's name stands beside it
+  MVUnheard(view);
   // an iOS app's icon is square in its bundle: the system rounds it where it stands, as here
   view.wantsLayer = YES;
   view.layer.cornerRadius = side * 0.225;

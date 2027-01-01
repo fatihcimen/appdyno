@@ -29,6 +29,9 @@ extern const size_t MVWordCountInspector;
 /// Tests, its pages and what its results say.
 extern const MVWordRow MVWordTableTests[];
 extern const size_t MVWordCountTests;
+/// What only a person who hears the window is told.
+extern const MVWordRow MVWordTableHeard[];
+extern const size_t MVWordCountHeard;
 
 /// Words in the Mac's language: English comes back as it went in, and so does anything the table does not have, such as a name.
 NSString *MVWord(NSString *english);

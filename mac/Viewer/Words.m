@@ -49,6 +49,7 @@ static void eachTable(void (^take)(const MVWordRow *, size_t)) {
   // after the panes', where its rows stood, so that a general shape of its own is tried after theirs
   take(MVWordTableAccessibility, MVWordCountAccessibility);
   take(MVWordTableMenus, MVWordCountMenus);
+  take(MVWordTableHeard, MVWordCountHeard);
   take(MVWordTablePaths, MVWordCountPaths);
   take(MVWordTablePool, MVWordCountPool);
   take(MVWordTableNetwork, MVWordCountNetwork);
