@@ -2,12 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import {
-  must,
-  viewerTestBinary,
-  ViewerProcess,
-  type ViewerMessage,
-} from '../packages/core/src/index.js';
+import { viewerTestBinary, ViewerProcess, type ViewerMessage } from '../packages/core/src/index.js';
 import { androidProvider, Adb } from '../packages/driver-android/src/index.js';
 import { simulatorProvider } from '../packages/driver-apple/src/index.js';
 import { DEFAULT_POLICY, ServerContext } from '../packages/ops/src/index.js';
@@ -22,8 +17,8 @@ import { untilWithin } from './until.js';
  * emulator (APPDYNO_ANDROID_SERIAL) or simulator (APPDYNO_IOS_UDID) with the fixture in front: each comes to what it
  * shows within its time, not to an empty or waiting state, by the words the window says it shows: its snapshot with no
  * file, which captures nothing of the screen. Each pane is timed the first time it is shown, from the click on its tab,
- * as what a pane shows stays as it was when it is shown again; Performance, which the Inspector opens on, from the
- * fixture's launch. APPDYNO_PANES_WORDS names a folder for the words each pane came to.
+ * as what a pane shows stays as it was when it is shown again. APPDYNO_PANES_WORDS names a folder for the words each
+ * pane came to.
  */
 const serial = process.env.APPDYNO_ANDROID_SERIAL ?? process.env.APPDYNO_IOS_UDID ?? '';
 const android = !!process.env.APPDYNO_ANDROID_SERIAL;
@@ -43,6 +38,8 @@ type Words = string[];
  */
 type Pane = { tab: string; segment?: string; ms: number; shows: (w: Words) => boolean };
 const PANES: readonly Pane[] = [
+  // what happened on the device, counted at its head: the fixture's launch at least
+  { tab: 'tabEvents', ms: 5_000, shows: (w) => w.some((t) => /^\d+ events?( · |$)/.test(t)) },
   // the fixture's readings, as a measure of it is offered
   {
     tab: 'tabPerformance',
@@ -101,8 +98,8 @@ const PANES: readonly Pane[] = [
 ];
 
 type Part = { text: string; kind?: string; x: number; y: number; h: number };
-/** The Inspector's tabs, each a symbol in an equal share of its width, and how far in they begin. */
-const TABS = 7;
+/** The Inspector's tabs, of which the one chosen has its name however narrow it is, and how far in they begin. */
+const TABS = ['Events', 'Network', 'Logs', 'Data', 'Screen', 'Device', 'Performance'];
 const TABS_INSET = 16;
 /**
  * The Inspector's left edge, by its row of tabs: its width is a person's to drag, 320 to 560 points, and a cut at one
@@ -110,11 +107,13 @@ const TABS_INSET = 16;
  */
 const inspectorEdge = (parts: Part[]) => {
   const rows = new Map<string, Part[]>();
-  for (const p of parts.filter((x) => x.kind === 'symbol')) {
+  for (const p of parts) {
     const row = `${String(p.y)} ${String(p.h)}`;
     rows.set(row, [...(rows.get(row) ?? []), p]);
   }
-  const tabs = [...rows.values()].find((row) => row.length === TABS);
+  const tabs = [...rows.values()].find(
+    (row) => row.length === TABS.length && row.some((p) => TABS.includes(p.text)),
+  );
   return tabs ? Math.min(...tabs.map((p) => p.x)) - TABS_INSET : Infinity;
 };
 
@@ -128,7 +127,6 @@ describe.runIf(serial)("the hub's Inspector, pane by pane", () => {
   let done: Promise<number>;
   let ctx: ServerContext;
   let call: Call;
-  let launched = 0;
 
   const ok: Call = async (name, args = {}) => {
     const r = await call(name, args);
@@ -215,7 +213,6 @@ describe.runIf(serial)("the hub's Inspector, pane by pane", () => {
     // the fixture in front, on a screen of views: on a simulator with the view probe in it, which reads them
     await ok('launch_app', { restart: true, read: 'none', ...(!android && { probe: true }) });
     if (!android) await ok('open_link', { url: 'appdyno-fixture://open/uikit' });
-    launched = Date.now();
   }, LIVE_MS + 240_000);
 
   afterAll(async () => {
@@ -226,10 +223,9 @@ describe.runIf(serial)("the hub's Inspector, pane by pane", () => {
   }, 120_000);
 
   it('shows each pane its content within its time, each the first time it is shown', async () => {
-    const [performance, ...others] = PANES;
-    // the Inspector opens on Performance, whose readings of the fixture run from its launch
-    const walked = [await lookFor(must(performance, 'the Performance pane'), launched)];
-    for (const pane of others) walked.push(await walk(pane));
+    // by its tab each, the first too: a window opens its Inspector on the pane its device had last
+    const walked: Awaited<ReturnType<typeof walk>>[] = [];
+    for (const pane of PANES) walked.push(await walk(pane));
     console.log(
       walked
         .map(
