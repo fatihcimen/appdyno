@@ -47,6 +47,8 @@ The list holds the latest 200 requests, and the counts and the search cover all 
 
 The **Timeline** column draws each request as long as it took. Sorted by **Started**, those that ran at once are joined by a line.
 
+**Show as Column**, in the menu of a header or of a value in a body, puts what every request has there in the list, such as `X-Trace` or `$.error.code`, and a click on its name sorts by it. **Add Column…**, in the menu of the column names, adds one by its name.
+
 Colours: red is a problem, amber waits or was slowed, purple came from a rule, blue is a method that writes. What went well has none. A cross after the status says that the answer began and was then cut off: a `200` with one is no good answer.
 
 ## Read a request

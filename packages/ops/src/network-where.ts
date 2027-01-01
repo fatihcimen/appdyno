@@ -1,5 +1,6 @@
 import {
   fold,
+  type NetworkColumn,
   type NetworkCondition,
   type NetworkDetail,
   type NetworkEntry,
@@ -94,9 +95,17 @@ const typesOf = (d: NetworkDetail | undefined, url: string) => {
   return ending ? [ending] : d ? [] : undefined;
 };
 
+const BOTH = ['response', 'request'] as const;
+
 /** The values of a request's JSON bodies at a path, as they are shown: what is hidden there is hidden here. */
-function jsonAt(e: NetworkEntry, d: NetworkDetail, path: string, clean: Clean) {
-  return (['response', 'request'] as const)
+function jsonAt(
+  e: NetworkEntry,
+  d: NetworkDetail,
+  path: string,
+  clean: Clean,
+  sides: readonly (typeof BOTH)[number][] = BOTH,
+) {
+  return sides
     .flatMap((side) => textsOf(e, d, side))
     .flatMap((text) => {
       // read as it is first: a body with nothing there is not cleaned to say so
@@ -104,6 +113,34 @@ function jsonAt(e: NetworkEntry, d: NetworkDetail, path: string, clean: Clean) {
       return valuesAt(exactJsonOf(clean(text))?.value, path) ?? ['•••'];
     })
     .map(valueText);
+}
+
+/** The values of a header by its name, of the answer's and then of the request's, as they are shown. */
+const headerOf = (d: NetworkDetail, name: string, clean: Clean) =>
+  [d.responseHeaders, d.requestHeaders]
+    .flatMap((of) => cleanHeaders(clean, of))
+    .filter((h) => h.name.toLowerCase() === name.trim().toLowerCase())
+    .map((h) => h.value);
+
+/** The most of a value that a list's cell holds. */
+const CELL = 200;
+/**
+ * What a request has in a column a person added to the list, as its card shows it with nothing revealed: of a header or
+ * a path that both sides have, the answer's. None where it has nothing there.
+ */
+export function cellOf(
+  c: NetworkColumn,
+  e: NetworkEntry,
+  d: NetworkDetail | undefined,
+  clean: Clean,
+) {
+  if (!d) return undefined;
+  const said =
+    c.field === 'header'
+      ? headerOf(d, c.name, clean).slice(0, 1)
+      : BOTH.map((side) => jsonAt(e, d, c.name, clean, [side])).find((of) => of.length > 0);
+  const text = said?.join(', ').replace(/\s+/g, ' ');
+  return text && text.length > CELL ? `${text.slice(0, CELL - 1)}…` : text || undefined;
 }
 
 /**
@@ -132,13 +169,7 @@ function saidIn(c: NetworkCondition, e: NetworkEntry, d: NetworkDetail | undefin
     case 'type':
       return typesOf(d, shown.url ?? '');
     case 'header':
-      return (
-        d &&
-        [d.responseHeaders, d.requestHeaders]
-          .flatMap((of) => cleanHeaders(clean, of))
-          .filter((h) => h.name.toLowerCase() === c.name?.trim().toLowerCase())
-          .map((h) => h.value)
-      );
+      return d && headerOf(d, c.name ?? '', clean);
     case 'json':
       return d && jsonAt(e, d, c.name ?? '', clean);
     case 'sent':

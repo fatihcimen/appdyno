@@ -105,6 +105,7 @@ NS_ASSUME_NONNULL_BEGIN
 /// A set of conditions was kept under a name, or is no more.
 - (void)keptChanged;
 /// `networkWhere`, a condition made of the field: a header or a place in a JSON body by its name, with its value.
+/// `networkColumn`, a column of the list made of it.
 - (void)act:(NSString *)name field:(NSDictionary<NSString *, NSString *> *)field;
 @end
 

@@ -1,5 +1,6 @@
 import type { ViewerControl, ViewerMessage, ViewerOrder, ViewerSaid } from '@appdyno/core';
-import type { Policy } from '@appdyno/ops';
+import { redactNetwork, type Policy } from '@appdyno/ops';
+import { cellControls } from './window-network-cells.js';
 import { paneHar } from './window-network-har.js';
 import { copyControls } from './window-network-copy.js';
 import { stampNow } from './window-network-save.js';
@@ -28,6 +29,7 @@ export function harWindow(policy: Policy, send: (m: ViewerOrder) => void) {
     networkCompare: (m: ViewerControl<'networkCompare'>) => har.compare(m),
     ...copyControls((id, form, real) => har.copy(id, form, real)),
     networkFind: (m: ViewerControl<'networkFind'>) => har.find(m),
+    ...cellControls(tell, har.wholes, (text) => redactNetwork(policy, text)),
     networkPin: (m: ViewerControl<'networkPin'>) => {
       har.keep(m.ids, m.on);
     },

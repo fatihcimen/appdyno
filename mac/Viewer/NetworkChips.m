@@ -395,7 +395,7 @@ static NSFont *chipFont(void) {
 }
 
 - (nullable id)accessibilityValue {
-  return nil;
+  return self.onOpen ? self.toolTip ?: _choice : nil;
 }
 
 - (BOOL)accessibilityPerformShowMenu {

@@ -11,6 +11,7 @@ import {
   type Policy,
 } from '@appdyno/ops';
 
+import { wholesOf } from './window-network-cells.js';
 import { capturedApart } from './window-network-apart.js';
 import { type CopyForm } from './window-network-copy.js';
 import { endedMeanwhile } from './window-network-ended.js';
@@ -209,6 +210,8 @@ export function networkTools(
   return {
     /** One request whole, of the capture that runs or of the one kept; none where it is gone. */
     whole,
+    /** Some of them at once, for the columns of the list. */
+    wholes: wholesOf(device, stopped.whole),
     detail: (id: number, real = false) =>
       withRequest(id, (w) => showWhole(id, w, real, w.timings ? { timings: w.timings } : {})),
     /** A request read elsewhere than the capture, a HAR file's, shown as one of the capture's is. */

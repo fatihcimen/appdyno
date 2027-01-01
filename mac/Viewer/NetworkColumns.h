@@ -125,6 +125,8 @@ NSString *MVNetworkColumnName(NSString *key);
 BOOL MVNetworkColumnStays(NSString *key);
 /// The list's columns, each with its name in the window's language, its widths and what it sorts by.
 void MVNetworkAddColumns(NSTableView *table);
+/// Those a person added, by their keys, and no other of them: what is new stands last.
+void MVNetworkSetOwnColumns(NSTableView *table, NSArray<NSString *> *keys);
 /// The columns' names over the rows: small and quiet, the one the list is sorted by in the main ink.
 void MVNetworkNameColumns(NSTableView *table);
 /// Each column's least, most and width at the text size chosen, its width grown by `grown`: a width a person set grows as
@@ -149,7 +151,8 @@ NSString *_Nullable MVNetworkCame(NSDictionary *entry, NSDictionary *_Nullable a
 double MVNetworkOwnMs(MVRow *row);
 /// What a request's type is kept by: its key and its address, as a new capture or a HAR numbers its own from 1.
 NSString *MVNetworkTypeKey(MVRow *row);
-/// What a row sorts by in a column: its figures as numbers, its words as words. `told` is the type its headers named.
+/// What a row sorts by in a column: its figures as numbers, its words as words. `told` is the type its headers named, and
+/// in a column a person added what the parent told of it there.
 id MVNetworkSortValue(MVRow *row, NSString *key, NSString *_Nullable told);
 /// A cell of a column, made once and used again; and filled with a row's words as it stands now.
 MVNetworkCell *MVNetworkMakeCell(NSString *key);

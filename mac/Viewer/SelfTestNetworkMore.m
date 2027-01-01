@@ -1,5 +1,5 @@
 // The Network window's forms and rows as the sweep looks at them, over the requests it has shown: the conditions of the
-// list with the form of one.
+// list with the form of one, and the columns a person added with the form of those.
 #import "NetworkPane.h"
 #import "NetworkWhere.h"
 #import "SelfTest.h"
@@ -8,7 +8,7 @@
 
 /// A form in a popover over what it was opened from: `named`, a part of it. AppKit keeps a popover within a screen's
 /// width, and the window it points from is kept far past one: it stands over it again, as a person has it.
-static void lookOver(NSView *from, NSString *named, NSString *surface) {
+static NSView *_Nullable lookOver(NSView *from, NSString *named, NSString *surface) {
   __block NSView *part = nil;
   BOOL stands = MVPumpUntil(2, ^BOOL {
     for (NSWindow *window in NSApp.windows)
@@ -17,11 +17,14 @@ static void lookOver(NSView *from, NSString *named, NSString *surface) {
   });
   // it grows in as it shows: its picture waits until it stands whole
   MVPump(0.4);
-  if (!stands || !part.window) return MVSweepMissing(surface);
+  if (!stands || !part.window) {
+    MVSweepMissing(surface);
+    return nil;
+  }
   NSRect at = [from.window convertRectToScreen:[from convertRect:from.bounds toView:nil]];
   [part.window setFrameOrigin:NSMakePoint(round(NSMidX(at) - NSWidth(part.window.frame) / 2), NSMinY(part.window.frame))];
   MVSweepLook(part.window, surface);
-  [part.window orderOut:nil];
+  return part;
 }
 
 static void sweepConditions(MVNetworkPane *pane) {
@@ -30,10 +33,33 @@ static void sweepConditions(MVNetworkPane *pane) {
   MVSweepLook(pane.home, @"window: network conditions");
   MVScopeMenu *second = (MVScopeMenu *)MVFindNamed(bar, @"networkWhere.1");
   second.onOpen();
-  lookOver(second, @"networkWhereSet", @"popover: network condition");
+  [(NSButton *)lookOver(second, @"networkWhereSet", @"popover: network condition") performClick:nil];
   [(NSButton *)MVFindNamed(bar, @"networkWhereClear") performClick:nil];
+}
+
+/// An item of the columns' menu pressed.
+static void columnItem(MVNetworkTable *list, NSString *title) {
+  NSMenu *menu = list.columnMenu;
+  [menu.delegate menuNeedsUpdate:menu];
+  NSInteger at = [menu indexOfItemWithTitle:MVWord(title)];
+  if (at >= 0) [menu performActionForItemAtIndex:at];
+}
+
+static void sweepColumns(MVNetworkPane *pane) {
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
+  for (NSDictionary *one in @[@{@"field": @"json", @"name": @"$.error.code"}, @{@"field": @"header", @"name": @"X-Trace"}]) [pane act:@"networkColumn" field:one];
+  MVSweepLook(pane.home, @"window: network columns of a person's own");
+  columnItem(list, @"Add Column…");
+  NSView *add = lookOver(list.tableView.headerView, @"networkColumnAdd", @"popover: network column");
+  // added, as a person leaves it: one put away by its window alone would still stand in the window's tree
+  NSTextField *name = (NSTextField *)MVFindNamed(add.window.contentView, @"networkColumnName");
+  name.stringValue = @"X-Cache";
+  [name.delegate controlTextDidChange:[NSNotification notificationWithName:NSControlTextDidChangeNotification object:name]];
+  [(NSButton *)add performClick:nil];
+  columnItem(list, @"Restore Default Columns");
 }
 
 void MVSweepNetworkMore(MVNetworkPane *pane) {
   sweepConditions(pane);
+  sweepColumns(pane);
 }

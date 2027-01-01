@@ -2,6 +2,7 @@
 // in it, and the words and the mark its cell shows. The table that holds them is NetworkTable.m.
 #import "NetworkColumns.h"
 #import "Choices.h"
+#import "NetworkOwn.h"
 #import "Place.h"
 #import "Window.h"
 #import "Words.h"
@@ -10,12 +11,13 @@
 /// right, and the list's width it comes at; the mark's own is as wide as the list has marks. The mark of how a request stands leads, then what tells it apart at a glance:
 /// its number, how it was answered, and where it went, the path with whatever room the others leave. Beside a request
 /// open its start stands yet, as what came before it is what is looked for there; its number and its host are in its card.
-static const struct {
+typedef struct {
   const char *key, *title;
   double wide, least, most;
   BOOL right;
   double room;
-} kColumns[] = {
+} MVColumn;
+static const MVColumn kColumns[] = {
     {"mark", "", 24, 0, 0, NO, 0},
     {"id", "ID", 52, 36, 90, NO, 900},
     {"status", "Status", 52, 44, 120, NO, 0},
@@ -33,10 +35,13 @@ enum { kColumnCount = sizeof kColumns / sizeof kColumns[0] };
 /// What a column's words begin in from its edge, as the name over them does; and a status's, which its chip stands about.
 static const double kWordsIn = 2, kChipIn = 5, kChipSides = 2 * kChipIn;
 
-static NSUInteger indexOf(NSString *key) {
+/// One a person added, in a list of any width: they asked for it.
+static const MVColumn kOwn = {"", "", 120, 60, 600, NO, 0};
+
+static const MVColumn *columnOf(NSString *key) {
   for (NSUInteger i = 0; i < kColumnCount; i++)
-    if ([key isEqual:@(kColumns[i].key)]) return i;
-  return 0;
+    if ([key isEqual:@(kColumns[i].key)]) return &kColumns[i];
+  return &kOwn;
 }
 
 NSArray<NSString *> *MVNetworkColumnKeys(void) {
@@ -46,20 +51,20 @@ NSArray<NSString *> *MVNetworkColumnKeys(void) {
 }
 
 double MVNetworkColumnRoom(NSString *key) {
-  return kColumns[indexOf(key)].room;
+  return columnOf(key)->room;
 }
 
 NSString *MVNetworkColumnName(NSString *key) {
-  return MVWord(@(kColumns[indexOf(key)].title));
+  return MVNetworkOwnField(key) ? MVNetworkOwnName(key) : MVWord(@(columnOf(key)->title));
 }
 
 double MVNetworkColumnStart(NSString *key) {
-  return kColumns[indexOf(key)].wide;
+  return columnOf(key)->wide;
 }
 
 double MVNetworkWordsIn(NSString *key) {
-  return [key isEqual:@"status"] ? kChipIn : kColumns[indexOf(key)].right ? 0
-                                                                          : kWordsIn;
+  return [key isEqual:@"status"] ? kChipIn : columnOf(key)->right ? 0
+                                                                  : kWordsIn;
 }
 
 BOOL MVNetworkColumnStays(NSString *key) {
@@ -192,11 +197,10 @@ NSString *MVNetworkClock(NSString *at, BOOL brief) {
 
 /// The least a column may be at the text size chosen: a status's and a kind's words whole at it, which a width a person
 /// saved is held to.
-static double leastOf(NSUInteger i) {
-  NSString *key = @(kColumns[i].key);
+static double leastOf(NSString *key) {
   double words = [key isEqual:@"status"] ? roomOf(@[@"000", MVWord(@"Failed"), MVWord(@"Paused")], statusFont(YES)) + kChipSides : [key isEqual:@"type"] ? roomOf(MVNetworkTypeWords(), cellFont(key))
                                                                                                                                                          : 0;
-  return MAX(kColumns[i].least * MVPaneTextScale(), words);
+  return MAX(columnOf(key)->least * MVPaneTextScale(), words);
 }
 
 NSString *MVNetworkTypeKey(MVRow *row) {
@@ -253,24 +257,44 @@ NSString *MVNetworkTypeKey(MVRow *row) {
 }
 @end
 
+static void addColumn(NSTableView *table, NSString *key) {
+  const MVColumn *is = columnOf(key);
+  NSTableColumn *column = [[NSTableColumn alloc] initWithIdentifier:key];
+  column.title = MVNetworkOwnField(key) ? MVNetworkOwnName(key) : is->title[0] ? MVWord(@(is->title))
+                                                                               : @"";
+  // all of a path, whose name over the list may be cut
+  column.headerToolTip = MVNetworkOwnField(key)[@"name"];
+  // the mark's may be of no width, less than the system has a column of be
+  column.minWidth = 0;
+  column.width = is->wide;
+  // the path alone follows the list's width: the others stand as wide as a person left them
+  column.resizingMask = [key isEqual:@"mark"] ? NSTableColumnNoResizing : NSTableColumnUserResizingMask | ([key isEqual:@"path"] ? NSTableColumnAutoresizingMask : 0);
+  // when each began and how long it took have columns of their own to sort by
+  if (![@[@"mark", @"timeline"] containsObject:key]) column.sortDescriptorPrototype = [NSSortDescriptor sortDescriptorWithKey:key ascending:![@[@"size", @"ms"] containsObject:key]];
+  if (is->right) column.headerCell.alignment = NSTextAlignmentRight;
+  // the mark's has no name to see
+  if (!column.title.length) column.headerCell.accessibilityLabel = MVWord(@"Mark");
+  [table addTableColumn:column];
+}
+
 void MVNetworkAddColumns(NSTableView *table) {
-  for (NSUInteger i = 0; i < kColumnCount; i++) {
-    NSString *key = @(kColumns[i].key);
-    NSTableColumn *column = [[NSTableColumn alloc] initWithIdentifier:key];
-    column.title = kColumns[i].title[0] ? MVWord(@(kColumns[i].title)) : @"";
-    // the mark's may be of no width, less than the system has a column of be
-    column.minWidth = 0;
-    column.width = kColumns[i].wide;
-    // the path alone follows the list's width: the others stand as wide as a person left them
-    column.resizingMask = [key isEqual:@"mark"] ? NSTableColumnNoResizing : NSTableColumnUserResizingMask | ([key isEqual:@"path"] ? NSTableColumnAutoresizingMask : 0);
-    // when each began and how long it took have columns of their own to sort by
-    if (![@[@"mark", @"timeline"] containsObject:key]) column.sortDescriptorPrototype = [NSSortDescriptor sortDescriptorWithKey:key ascending:![@[@"size", @"ms"] containsObject:key]];
-    if (kColumns[i].right) column.headerCell.alignment = NSTextAlignmentRight;
-    // the mark's has no name to see
-    if (!column.title.length) column.headerCell.accessibilityLabel = MVWord(@"Mark");
-    [table addTableColumn:column];
-  }
+  for (NSString *key in MVNetworkColumnKeys()) addColumn(table, key);
   MVNetworkSizeColumns(table, MVPaneTextScale());
+}
+
+void MVNetworkSetOwnColumns(NSTableView *table, NSArray<NSString *> *keys) {
+  for (NSTableColumn *column in [table.tableColumns copy])
+    if (MVNetworkOwnField(column.identifier) && ![keys containsObject:column.identifier]) [table removeTableColumn:column];
+  double scale = MVPaneTextScale();
+  for (NSString *key in keys) {
+    if ([table tableColumnWithIdentifier:key]) continue;
+    addColumn(table, key);
+    NSTableColumn *column = table.tableColumns.lastObject;
+    column.maxWidth = kOwn.most * scale;
+    column.minWidth = leastOf(key);
+    column.width = kOwn.wide * scale;
+  }
+  MVNetworkNameColumns(table);
 }
 
 /// The quiet ink of a column's name. The system blends the row of them with what is behind it, which in dark lights the
@@ -311,15 +335,14 @@ static void sizeNames(NSTableView *table) {
 void MVNetworkSizeColumns(NSTableView *table, double grown) {
   double scale = MVPaneTextScale();
   sizeNames(table);
-  for (NSUInteger i = 0; i < kColumnCount; i++) {
-    NSString *key = @(kColumns[i].key);
+  for (NSTableColumn *column in table.tableColumns) {
+    NSString *key = column.identifier;
     // the mark's is as wide as the list has marks
     if ([key isEqual:@"mark"]) continue;
-    NSTableColumn *column = [table tableColumnWithIdentifier:key];
-    double least = leastOf(i);
+    double least = leastOf(key);
     double width = column.width * grown;
     column.minWidth = 0;
-    column.maxWidth = MAX(kColumns[i].most * scale, least);
+    column.maxWidth = MAX(columnOf(key)->most * scale, least);
     column.minWidth = least;
     column.width = MIN(MAX(width, least), column.maxWidth);
   }
@@ -334,6 +357,7 @@ void MVNetworkDrawGroups(NSTableView *table) {
 
 id MVNetworkSortValue(MVRow *row, NSString *key, NSString *_Nullable told) {
   NSDictionary *e = row.entry;
+  if (MVNetworkOwnField(key)) return told ?: @"";
   if ([key isEqual:@"status"]) return @([e[@"status"] integerValue]);
   if ([key isEqual:@"method"]) return row.method ?: @"";
   if ([key isEqual:@"host"]) return MVNetworkHostOf(row);
@@ -348,7 +372,7 @@ MVNetworkCell *MVNetworkMakeCell(NSString *key) {
   NSFont *font = cellFont(key);
   if ([key isEqual:@"timeline"]) return [[MVNetworkSpanCell alloc] initWithKey:key font:font alignment:NSTextAlignmentLeft cut:NSLineBreakByTruncatingTail marked:NO];
   NSLineBreakMode cut = [key isEqual:@"path"] || [key isEqual:@"host"] ? NSLineBreakByTruncatingMiddle : NSLineBreakByTruncatingTail;
-  NSTextAlignment alignment = kColumns[indexOf(key)].right ? NSTextAlignmentRight : NSTextAlignmentLeft;
+  NSTextAlignment alignment = columnOf(key)->right ? NSTextAlignmentRight : NSTextAlignmentLeft;
   return [[MVNetworkCell alloc] initWithKey:key font:font alignment:alignment cut:cut marked:[key isEqual:@"mark"]];
 }
 
@@ -356,6 +380,10 @@ MVNetworkCell *MVNetworkMakeCell(NSString *key) {
 static NSString *wordsOf(NSString *key, MVRow *row, NSString *_Nullable told, BOOL *theirs) {
   NSDictionary *e = row.entry;
   if ([key isEqual:@"mark"] || [key isEqual:@"timeline"]) return @"";
+  if (MVNetworkOwnField(key)) {
+    *theirs = told != nil;
+    return told ?: @"";
+  }
   if ([key isEqual:@"id"]) return row.key.length && !row.header ? [@"#" stringByAppendingString:row.key] : @"";
   if ([key isEqual:@"path"]) return pathOf(row);
   if ([key isEqual:@"method"]) return row.method ?: @"";

@@ -1,5 +1,6 @@
 // What a person asks of the Network window's requests field by field, as the pane has it: where a condition is asked
 // from, why none can be now, and what is made of a header or a value of a body they see.
+#import "NetworkOwn.h"
 #import "NetworkSources.h"
 #import "NetworkWhere.h"
 
@@ -20,6 +21,10 @@
 }
 
 - (void)act:(NSString *)name field:(NSDictionary<NSString *, NSString *> *)field {
+  if ([name isEqual:@"networkColumn"]) {
+    if (![_list addColumn:MVNetworkOwnKey(field)]) [self foot:@{@"ok": @NO, @"text": @"A list takes 12 columns of your own. Remove one first"}];
+    return;
+  }
   if (self.whyNoAsk) return;
   [_conditions take:field];
 }

@@ -5,6 +5,7 @@
 #import "Choices.h"
 #import "Defaults.h"
 #import "NetworkColumns.h"
+#import "NetworkOwn.h"
 #import "NetworkWidths.h"
 #import "Place.h"
 #import "Window.h"
@@ -43,6 +44,7 @@ static const double kHostHigh = 26;
     _requests = _shown = @[];
     _types = [NSMutableDictionary dictionary];
     _groups = [MVNetworkGroups new];
+    _own = [MVNetworkOwnCells new];
     _table = [MVNetworkTableView new];
     // from edge to edge, and with no gap of the system's over a group's row, as its other such style has
     _table.style = NSTableViewStylePlain;
@@ -85,6 +87,7 @@ static const double kHostHigh = 26;
     _widths.onShow = ^{
       [weak leadPaths];
     };
+    _widths.onOwn = ^(NSArray<NSString *> *keys) { [weak ownColumns:keys]; };
     // a person's columns, widths and order of sorting stand for the next window; a test's run keeps none
     if (!MVDefaultsAreATest() && !MVPlaceIsBehind()) {
       NSDictionary *kept = [MVDefaults() dictionaryForKey:kColumnsKept];
@@ -191,6 +194,7 @@ static const double kHostHigh = 26;
   [self redraw:was];
   [self chooseKeys:last ? [chosen arrayByAddingObject:last] : chosen];
   _quiet = NO;
+  [_own need:_requests];
 }
 
 /// The rows that went taken out and those that came put in, where the rest keep their order, and those the table holds
@@ -248,8 +252,8 @@ static const double kHostHigh = 26;
   BOOL up = by ? by.ascending : YES;
   // each row's value read once, not at each comparison: a HAR of thousands sorted by host parsed each address 20 times
   NSMutableArray *values = [NSMutableArray arrayWithCapacity:rows.count];
-  BOOL typed = [key isEqual:@"type"];
-  for (MVRow *row in rows) [values addObject:MVNetworkSortValue(row, key, typed ? _types[MVNetworkTypeKey(row)] : nil)];
+  BOOL told = [key isEqual:@"type"] || MVNetworkOwnField(key);
+  for (MVRow *row in rows) [values addObject:MVNetworkSortValue(row, key, told ? [self toldOf:row in:key] : nil)];
   NSMutableArray<NSNumber *> *order = [NSMutableArray arrayWithCapacity:rows.count];
   for (NSUInteger i = 0; i < rows.count; i++) [order addObject:@(i)];
   [order sortWithOptions:NSSortStable
@@ -263,6 +267,11 @@ static const double kHostHigh = 26;
   NSMutableArray<MVRow *> *out = [NSMutableArray arrayWithCapacity:rows.count];
   for (NSNumber *i in order) [out addObject:rows[i.unsignedIntegerValue]];
   return out;
+}
+
+/// What is known of a row past its entry: in a person's own column what it says there, else the type its headers named.
+- (nullable NSString *)toldOf:(MVRow *)row in:(NSString *)key {
+  return MVNetworkOwnField(key) ? [_own said:row in:key] : _types[MVNetworkTypeKey(row)];
 }
 
 - (NSString *)typeOf:(MVRow *)row {
@@ -332,7 +341,7 @@ static const double kHostHigh = 26;
 
 - (void)fill:(MVNetworkCell *)cell key:(NSString *)key row:(MVRow *)row {
   if ([key isEqual:@"timeline"]) [_timeline fill:(MVNetworkSpanCell *)cell row:row];
-  else MVNetworkFillCell(cell, key, row, _types[MVNetworkTypeKey(row)]);
+  else MVNetworkFillCell(cell, key, row, [self toldOf:row in:key]);
   if ([key isEqual:@"path"]) [self lead:cell of:row];
 }
 
@@ -370,9 +379,7 @@ static const double kHostHigh = 26;
 
 /// A double click on a column's edge: as wide as its widest words.
 - (CGFloat)tableView:(NSTableView *)table sizeToFitWidthOfColumn:(NSInteger)at {
-  return MVNetworkFitWide(table.tableColumns[(NSUInteger)at], _shown, self.hosts, ^NSString *(MVRow *row) {
-    return self->_types[MVNetworkTypeKey(row)];
-  });
+  return MVNetworkFitWide(table.tableColumns[(NSUInteger)at], _shown, self.hosts, ^NSString *(MVRow *row) { return [self toldOf:row in:table.tableColumns[(NSUInteger)at].identifier]; });
 }
 
 - (void)tableViewSelectionDidChange:(NSNotification *)note {

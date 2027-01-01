@@ -8,6 +8,7 @@ import type {
 } from '@appdyno/core';
 import { captures, leftCapture, redactNetwork, type ActivityLine, type Policy } from '@appdyno/ops';
 import { actsBeside } from './window-network-acts.js';
+import { cellControls } from './window-network-cells.js';
 import { paneFind } from './window-network-find.js';
 import { paneCapture } from './window-network-capture.js';
 import { copyControls } from './window-network-copy.js';
@@ -159,6 +160,7 @@ export function windowNetwork(
     networkMessages: (m: ViewerControl<'networkMessages'>) =>
       (har.isOpen() ? har : tools).messages(m.id, m.words),
     ...copyControls((id, form, real) => (har.isOpen() ? har : tools).copy(id, form, real)),
+    ...cellControls(tell, (ids) => (har.isOpen() ? har : tools).wholes(ids), clean),
     networkCompare: (m: ViewerControl<'networkCompare'>) =>
       har.isOpen() ? har.compare(m) : tools.compare(m),
     ...list.controls(capture),

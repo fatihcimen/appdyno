@@ -6,6 +6,7 @@
 #import "NetworkWidths.h"
 #import "Choices.h"
 #import "NetworkColumns.h"
+#import "NetworkOwn.h"
 #import "Words.h"
 
 /// The list's width from which it has room for a column that stands in none until it is asked for, at the pane's own
@@ -15,7 +16,7 @@ static const double kAskedRoom = 900;
 static const double kMarkApart = 5;
 /// What is kept of a person's choice; and how a column shows where they made one: never, in a list that has room for it,
 /// or in any.
-static NSString *const kShown = @"shown", *const kOrder = @"order", *const kWidths = @"widths", *const kSort = @"sort", *const kUp = @"up";
+static NSString *const kShown = @"shown", *const kOrder = @"order", *const kWidths = @"widths", *const kSort = @"sort", *const kUp = @"up", *const kOwn = @"own";
 static NSString *const kMark = @"mark", *const kPath = @"path";
 static NSString *const kNever = @"never", *const kInWide = @"wide", *const kAlways = @"always";
 
@@ -32,6 +33,7 @@ static NSString *const kNever = @"never", *const kInWide = @"wide", *const kAlwa
   NSMutableDictionary<NSString *, NSString *> *_shown;
   /// The widths a person set, at the pane's own text size.
   NSMutableDictionary<NSString *, NSNumber *> *_wide;
+  MVNetworkColumnForm *_form;
 }
 
 - (instancetype)initWithTable:(NSTableView *)table {
@@ -273,9 +275,61 @@ static double roomFor(NSString *key) {
   if (self.onChoose) self.onChoose();
 }
 
+/// Those a person added, in the order they stand.
+- (NSArray<NSString *> *)own {
+  return [[_table.tableColumns valueForKey:@"identifier"] filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSString *key, __unused NSDictionary *bindings) { return MVNetworkOwnField(key) != nil; }]];
+}
+
+- (void)setOwn:(NSArray<NSString *> *)keys {
+  BOOL was = _setting;
+  _setting = YES;
+  MVNetworkSetOwnColumns(_table, keys);
+  // what its rows stood by may have gone
+  if (![_table tableColumnWithIdentifier:_table.sortDescriptors.firstObject.key ?: @"at"]) _table.sortDescriptors = @[[NSSortDescriptor sortDescriptorWithKey:@"at" ascending:YES]];
+  _setting = was;
+  if (self.onOwn) self.onOwn(self.own);
+}
+
+- (BOOL)add:(NSString *)key {
+  NSArray<NSString *> *own = self.own;
+  // a header's name is the same in any case
+  for (NSString *one in own)
+    if ([one caseInsensitiveCompare:key] == NSOrderedSame && ([key hasPrefix:@"header:"] || [one isEqual:key])) {
+      if (![self shows:one]) [self turn:one];
+      return YES;
+    }
+  if (own.count >= MVNetworkOwnMost) return NO;
+  self.own = [own arrayByAddingObject:key];
+  [self fill];
+  [_table scrollColumnToVisible:[_table columnWithIdentifier:key]];
+  if (self.onChoose) self.onChoose();
+  return YES;
+}
+
+- (void)addOwn:(id)sender {
+  if (!_form) _form = [MVNetworkColumnForm new];
+  __weak MVNetworkWidths *weak = self;
+  NSView *names = _table.headerView;
+  // at the end of the names in sight, where the new one comes
+  [_form openAt:names.superview ?: names
+           then:^(NSString *key) {
+             [weak add:key];
+           }];
+}
+
+- (void)removeOwn:(NSMenuItem *)item {
+  NSString *key = item.identifier;
+  _shown[key] = nil;
+  _wide[key] = nil;
+  self.own = [self.own filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"self != %@", key]];
+  [self fill];
+  if (self.onChoose) self.onChoose();
+}
+
 - (NSDictionary<NSString *, id> *)chosen {
   NSSortDescriptor *by = _table.sortDescriptors.firstObject;
   return @{kShown: [_shown copy],
+           kOwn: self.own,
            kOrder: [_table.tableColumns valueForKey:@"identifier"],
            kWidths: [_wide copy],
            kSort: by.key ?: @"at",
@@ -301,7 +355,12 @@ static id of(NSDictionary *kept, NSString *key, Class kind) {
   NSArray *order = of(chosen, kOrder, NSArray.class);
   [_shown removeAllObjects];
   [_wide removeAllObjects];
-  for (NSString *key in MVNetworkColumnKeys()) {
+  NSMutableOrderedSet<NSString *> *own = [NSMutableOrderedSet orderedSet];
+  for (NSString *key in of(chosen, kOwn, NSArray.class))
+    if ([key isKindOfClass:NSString.class] && MVNetworkOwnField(key) && own.count < MVNetworkOwnMost) [own addObject:key];
+  self.own = own.array;
+  NSArray<NSString *> *all = [MVNetworkColumnKeys() arrayByAddingObjectsFromArray:own.array];
+  for (NSString *key in all) {
     NSString *when = shown[key];
     if (when && [@[kNever, kInWide, kAlways] containsObject:when] && !MVNetworkColumnStays(key)) _shown[key] = when;
     if ([widths[key] isKindOfClass:NSNumber.class]) _wide[key] = widths[key];
@@ -310,14 +369,14 @@ static id of(NSDictionary *kept, NSString *key, Class kind) {
   }
   // the mark leads whatever was kept, and a column this version has and that one had not keeps its place
   NSInteger to = 1;
-  for (NSString *key in order.count ? order : MVNetworkColumnKeys()) {
+  for (NSString *key in order.count ? order : all) {
     NSInteger from = [key isKindOfClass:NSString.class] ? [_table columnWithIdentifier:key] : -1;
     if (from < 1) continue;
     if (from != to) [_table moveColumn:from toColumn:to];
     to++;
   }
   NSString *sort = of(chosen, kSort, NSString.class);
-  if (sort && [MVNetworkColumnKeys() containsObject:sort]) _table.sortDescriptors = @[[NSSortDescriptor sortDescriptorWithKey:sort ascending:[of(chosen, kUp, NSNumber.class) ?: @YES boolValue]]];
+  if (sort && [all containsObject:sort]) _table.sortDescriptors = @[[NSSortDescriptor sortDescriptorWithKey:sort ascending:[of(chosen, kUp, NSNumber.class) ?: @YES boolValue]]];
   [self show];
   [self fill];
   _setting = NO;
@@ -336,6 +395,17 @@ static id of(NSDictionary *kept, NSString *key, Class kind) {
     if ([key isEqual:@"host"] && (_grouped || _oneHost)) item.action = NULL;
   }
   [menu addItem:NSMenuItem.separatorItem];
+  NSArray<NSString *> *own = self.own;
+  [menu addItemWithTitle:MVWord(@"Add Column…") action:own.count < MVNetworkOwnMost ? @selector(addOwn:) : NULL keyEquivalent:@""].target = self;
+  if (own.count) {
+    NSMenuItem *remove = [menu addItemWithTitle:MVWord(@"Remove Column") action:NULL keyEquivalent:@""];
+    remove.submenu = [[NSMenu alloc] initWithTitle:remove.title];
+    for (NSString *key in own) {
+      NSMenuItem *one = [remove.submenu addItemWithTitle:MVNetworkOwnName(key) action:@selector(removeOwn:) keyEquivalent:@""];
+      one.target = self;
+      one.identifier = key;
+    }
+  }
   [menu addItemWithTitle:MVWord(@"Restore Default Columns") action:@selector(restore:) keyEquivalent:@""].target = self;
 }
 
@@ -346,7 +416,7 @@ static id of(NSDictionary *kept, NSString *key, Class kind) {
 - (void)restore:(id)sender {
   NSMutableDictionary *first = [self.chosen mutableCopy];
   // the order of its rows is no part of how its columns stand
-  [first removeObjectsForKeys:@[kShown, kOrder, kWidths]];
+  [first removeObjectsForKeys:@[kShown, kOrder, kWidths, kOwn]];
   self.chosen = first;
   if (self.onChoose) self.onChoose();
 }

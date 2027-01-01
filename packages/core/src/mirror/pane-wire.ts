@@ -65,6 +65,8 @@ export type PaneControl =
     }
   /** A request a person wrote, sent from this Mac: its headers a line each, and no more in it than is written. */
   | { name: 'networkNew'; url: string; method: string; headers?: string; body?: string }
+  /** What some requests have in the columns a person added to the list, told as `cells`. */
+  | { name: 'networkCells'; columns: NetworkColumn[]; ids: number[] }
   /** A HAR file a person picked, opened in the Network pane to read; with no file, the one open closed. */
   | { name: 'networkHar'; file?: string }
   /**
@@ -125,6 +127,9 @@ export type NetworkAct = {
   client?: string;
   you?: boolean;
 };
+
+/** A column a person added to the list: what a header by its name says, or a JSON body at a path. */
+export type NetworkColumn = { field: 'header' | 'json'; name: string };
 
 /**
  * One thing a person asks of a request: a field of it, by `name` where that is one of many, a header's or a path in a
@@ -213,6 +218,8 @@ export type NetworkToldMore = {
    */
   fits?: number[];
   safe?: NetworkCondition[];
+  /** What requests have in the columns `networkCells` asked of, by their ids: null where one has nothing there. */
+  cells?: { columns: NetworkColumn[]; of: Record<number, (string | null)[]> };
   /**
    * The requests a person keeps, by their ids, and those of them the list has no room for. Told with each list while
    * any is kept, and by itself as one is kept or let go.

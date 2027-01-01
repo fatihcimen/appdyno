@@ -13,6 +13,7 @@ import {
   type Policy,
 } from '@appdyno/ops';
 import { toldApart } from './window-network-apart.js';
+import { wholesOfFile } from './window-network-cells.js';
 import type { CopyForm } from './window-network-copy.js';
 import { fitsIn, type Sought, soughtOf } from './window-network-find.js';
 import { type Comparing, NO_REQUEST, type networkShows } from './window-network-shows.js';
@@ -68,11 +69,6 @@ export function paneHar(
   let asking: object | undefined;
   /** The search asked last, which any later one, and the file's close, puts an end to. */
   let search: object | undefined;
-  /** What says a file is as it was: its size and when it changed; none where it is gone. */
-  const stampOf = (file: string) => {
-    const s = statSync(file, { throwIfNoEntry: false });
-    return s ? `${s.size} ${s.mtimeMs}` : undefined;
-  };
   const clean = (text: string) => redactNetwork(policy, text);
   const saves = networkSaves(policy, answer);
   /** The file open, as it was opened; none, with why said, where it changed since: its places are other requests'. */
@@ -143,6 +139,12 @@ export function paneHar(
         ...(note && { note }),
       });
     },
+
+    /** Some of them for the columns of the list; none of a file that changed, which is not said again with each. */
+    wholes: wholesOfFile(
+      () => open,
+      (of: { file: string; stamp: string }) => stampOf(of.file) === of.stamp,
+    ),
 
     /** One of its requests whole, its headers, bodies and phases as the file has them. */
     async detail(id: number, real = false) {

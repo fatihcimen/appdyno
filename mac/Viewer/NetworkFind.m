@@ -1,8 +1,8 @@
 // What a person looks for in the Network pane past what its rows say: their words and the scope of what failed are asked
 // of the parent once they stop typing, which looks in every request's address, headers and bodies. What it finds stands
 // in the list beside what that holds, each request once, with the part that held a word, narrowed by the same words.
-#import "NetworkWhere.h"
 #import "NetworkPane.h"
+#import "NetworkWhere.h"
 #import "Place.h"
 #import "Words.h"
 

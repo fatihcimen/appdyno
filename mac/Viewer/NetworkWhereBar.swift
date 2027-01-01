@@ -100,10 +100,11 @@ private let mostLetters = 36
       chips.append(chip)
       addSubview(chip, positioned: .below, relativeTo: more)
     }
-    for (chip, condition) in zip(chips, now) {
-      chip.choice = condition.says(most: mostLetters)
-      chip.toolTip = condition.says()
-      chip.setAccessibilityLabel(condition.says())
+    for (at, condition) in now.enumerated() {
+      chips[at].choice = condition.says(most: mostLetters)
+      // whole for the eye under the pointer, and as the value of a control that a screen reader has by its place
+      chips[at].toolTip = condition.says()
+      chips[at].setAccessibilityLabel(MVFormat("Condition %@", [MVCount(UInt(at + 1))]))
     }
   }
 

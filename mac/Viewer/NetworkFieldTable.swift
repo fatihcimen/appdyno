@@ -176,7 +176,9 @@ extension FieldTable {
     if onOnly != nil {
       items.append(("line.3.horizontal.decrease.circle", "Show Only Requests With This Value", #selector(showOnly)))
     }
-    if onField != nil { items.append(("", "Add as Condition", #selector(addCondition))) }
+    if onField != nil {
+      items += [("", "Add as Condition", #selector(addCondition)), ("", "Show as Column", #selector(showAsColumn))]
+    }
     for (symbol, words, act) in items {
       if act == #selector(showOnly) { menu.addItem(.separator()) }
       let key = act == #selector(copy(_:)) ? "c" : ""
@@ -188,7 +190,7 @@ extension FieldTable {
   }
 
   func validateMenuItem(_ item: NSMenuItem) -> Bool {
-    let named = item.action == #selector(copy(_:)) || item.action == #selector(addCondition)
+    let named = [#selector(copy(_:)), #selector(addCondition), #selector(showAsColumn)].contains(item.action)
     let hidden = !named && acted.contains { $0.isHidden }
     item.toolTip = hidden ? MVWord("Its value is hidden") : nil
     return !acted.isEmpty && !hidden
@@ -211,6 +213,10 @@ extension FieldTable {
     guard let row = acted.first, let field = row.field else { return }
     let asks = row.isHidden ? ["is": "there"] : ["is": "is", "value": field.written ?? field.value]
     onField?("networkWhere", asks.merging(["field": "header", "name": field.name]) { $1 })
+  }
+
+  @objc private func showAsColumn() {
+    if let field = acted.first?.field { onField?("networkColumn", ["field": "header", "name": field.name]) }
   }
 
   @objc private func showOnly() { if let field = acted.first?.field { onOnly?(field.written ?? field.value) } }

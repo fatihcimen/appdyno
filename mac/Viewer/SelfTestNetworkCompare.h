@@ -50,6 +50,10 @@ void MVCheckNetworkCame(void);
 void MVCheckNetworkScope(void);
 /// The conditions of the list: their form, their row, what the parent answers, and those kept under a name.
 void MVCheckNetworkWhere(void);
+/// A part of the form that stands open over the window, by its name.
+NSView *_Nullable MVNetworkFormPart(NSString *name);
+/// The columns a person adds: asked, filled, sorted, kept and removed.
+void MVCheckNetworkOwn(void);
 /// The sidebar: its rows and what each chooses; and where it stands, with the bar over the list as it is beside it.
 void MVCheckNetworkSources(void);
 void MVCheckNetworkSourcesRoom(void);

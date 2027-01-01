@@ -7,6 +7,7 @@
 #import "Choices.h"
 #import "Defaults.h"
 #import "NetworkColumns.h"
+#import "NetworkOwn.h"
 #import "NetworkSources.h"
 #import "NetworkWhere.h"
 #import "Passes.h"
@@ -101,6 +102,9 @@ static NSArray<NSString *> *namesOf(id said) {
                      [weak fitSources];
                    }]);
     };
+    _list.own.onAsk = ^(NSArray<NSDictionary *> *columns, NSArray<NSNumber *> *ids) {
+      MVPaneSend(weak, @{@"op": @"control", @"name": @"networkCells", @"columns": columns, @"ids": ids});
+    };
     _list.onKey = ^(NSString *key) {
       if ([key isEqual:@"escape"]) [weak leave];
       if ([key isEqual:@"open"]) [weak detailAct:@"networkRequestWindow"];
@@ -119,10 +123,10 @@ static NSArray<NSString *> *namesOf(id said) {
       [weak choose:name];
     };
     _conditions = [[MVNetworkWhereBar alloc] initWithFilter:_filter];
-    _conditions.onAsk = ^NSView *{
+    _conditions.onAsk = ^NSView * {
       return [weak placeToAsk];
     };
-    _conditions.whyOff = ^NSString *{
+    _conditions.whyOff = ^NSString * {
       return [weak whyNoAsk];
     };
     _conditions.onKept = ^{
@@ -272,6 +276,7 @@ static NSArray<NSString *> *namesOf(id said) {
   // what is told of one request goes to the cards that show it, beside the list and in windows of their own: nothing
   // else of the pane changes
   if ([m[@"detail"] isKindOfClass:NSDictionary.class] || [m[@"messages"] isKindOfClass:NSDictionary.class] || [m[@"held"] isKindOfClass:NSDictionary.class] || [m[@"repeat"] isKindOfClass:NSDictionary.class] || [m[@"compare"] isKindOfClass:NSDictionary.class]) return [self tellRequests:m];
+  if ([m[@"cells"] isKindOfClass:NSDictionary.class]) return [_list showCells:m[@"cells"]];
   if (m[@"phone"]) return [self showPhone:m[@"phone"]];
   if ([m[@"copy"] isKindOfClass:NSString.class]) {
     MVCopyText(m[@"copy"], MVPlaceBoard());

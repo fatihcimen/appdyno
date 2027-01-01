@@ -1,4 +1,5 @@
 import type {
+  NetworkColumn,
   NetworkDetail,
   NetworkEntry,
   NetworkHandle,
@@ -23,6 +24,7 @@ type Told = {
   unread?: boolean;
   sought?: { words?: string; failed?: boolean; where?: NetworkWhere };
   fits?: number[];
+  cells?: { columns: NetworkColumn[]; of: Record<number, (string | null)[]> };
   safe?: unknown[];
   pins?: number[];
   past?: { id: number; url?: string }[];

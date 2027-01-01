@@ -31,7 +31,7 @@ static MVNetworkWhereBar *barOf(MVNetworkPane *pane) {
 }
 
 /// The window of a form that is open, by a part of it.
-static NSView *formPart(NSString *name) {
+NSView *MVNetworkFormPart(NSString *name) {
   for (NSWindow *window in NSApp.windows) {
     NSView *part = window.isVisible ? MVFindNamed(window.contentView, name) : nil;
     if (part && !part.isHiddenOrHasHiddenAncestor) return part;
@@ -40,19 +40,19 @@ static NSView *formPart(NSString *name) {
 }
 
 static void type(NSString *name, NSString *words) {
-  NSTextField *field = (NSTextField *)formPart(name);
+  NSTextField *field = (NSTextField *)MVNetworkFormPart(name);
   field.stringValue = words;
   [(id<NSTextFieldDelegate>)field.delegate controlTextDidChange:[NSNotification notificationWithName:NSControlTextDidChangeNotification object:field]];
 }
 
 static void pick(NSString *name, NSString *value) {
-  NSPopUpButton *choice = (NSPopUpButton *)formPart(name);
+  NSPopUpButton *choice = (NSPopUpButton *)MVNetworkFormPart(name);
   [choice selectItemAtIndex:[choice indexOfItemWithRepresentedObject:value]];
   [choice sendAction:choice.action to:choice.target];
 }
 
 static void press(NSString *name) {
-  [(NSButton *)formPart(name) performClick:nil];
+  [(NSButton *)MVNetworkFormPart(name) performClick:nil];
   MVPump(0.05);
 }
 
@@ -82,11 +82,11 @@ static void checkAsked(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *find
   NSMenuItem *general = last(filter, @"networkCondition"), *ofStatus = last(status, @"networkCondition");
   MVCheck(@"conditions: the bar's menus end in one more, and with none asked there is no row of them", bar.hidden && [general.title isEqual:@"Add Condition…"] && !general.representedObject && [ofStatus.representedObject isEqual:@"status"], [NSString stringWithFormat:@"%d, %@, %@", bar.hidden, general.title, ofStatus.representedObject]);
   [NSApp sendAction:ofStatus.action to:ofStatus.target from:ofStatus];
-  NSButton *set = (NSButton *)formPart(@"networkWhereSet");
-  NSPopUpButton *field = (NSPopUpButton *)formPart(@"networkWhereField");
+  NSButton *set = (NSButton *)MVNetworkFormPart(@"networkWhereSet");
+  NSPopUpButton *field = (NSPopUpButton *)MVNetworkFormPart(@"networkWhereField");
   BOOL waits = set && !set.enabled && [field.titleOfSelectedItem isEqual:@"Status"];
   type(@"networkWhereValue", @"wrong");
-  NSString *why = ((NSTextField *)formPart(@"networkWhereWrong")).stringValue;
+  NSString *why = ((NSTextField *)MVNetworkFormPart(@"networkWhereWrong")).stringValue;
   BOOL off = !set.enabled;
   type(@"networkWhereValue", @"5xx");
   MVCheck(@"conditions: the form opens on its menu's own field, and says what it takes where what is written is not it", waits && off && [why isEqual:@"Write a status, such as 404 or 5xx"] && set.enabled, [NSString stringWithFormat:@"%d %d %@", waits, off, why]);
@@ -99,10 +99,10 @@ static void checkAsked(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *find
   [(NSButton *)MVFindNamed(bar, @"networkWhereAdd") performClick:nil];
   MVPump(0.05);
   pick(@"networkWhereField", @"header");
-  BOOL named = formPart(@"networkWhereName") != nil;
+  BOOL named = MVNetworkFormPart(@"networkWhereName") != nil;
   type(@"networkWhereName", @"Content-Type");
   pick(@"networkWhereHow", @"there");
-  BOOL none = !formPart(@"networkWhereValue");
+  BOOL none = !MVNetworkFormPart(@"networkWhereValue");
   press(@"networkWhereSet");
   MVPumpUntil(2, ^BOOL { return finds.count == 2; });
   // what stood stands till the parent has judged by both
@@ -121,14 +121,14 @@ static void checkChips(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *find
   MVScopeMenu *first = (MVScopeMenu *)MVFindNamed(bar, @"networkWhere.0");
   first.onOpen();
   MVPump(0.05);
-  NSString *stands = ((NSTextField *)formPart(@"networkWhereValue")).stringValue;
+  NSString *stands = ((NSTextField *)MVNetworkFormPart(@"networkWhereValue")).stringValue;
   type(@"networkWhereValue", @"404");
   press(@"networkWhereSet");
   NSArray<NSString *> *changed = bar.said;
   NSEvent *gone = [NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:pane.home.windowNumber context:nil characters:@"\x7f" charactersIgnoringModifiers:@"\x7f" isARepeat:NO keyCode:51];
   [first keyDown:gone];
   NSArray<NSString *> *left = bar.said;
-  BOOL named = [first.accessibilityLabel isEqual:@"Content-Type is there"] && first.accessibilityCustomActions.count == 1;
+  BOOL named = [first.accessibilityLabel isEqual:@"Condition 1"] && [first.accessibilityValue isEqual:@"Content-Type is there"] && first.accessibilityCustomActions.count == 1;
   MVCheck(@"conditions: a chip opens its own in the form, and Delete on it takes it away", [stands isEqual:@"5xx"] && [changed isEqual:(@[@"Status is 404", @"Content-Type is there"])] && [left isEqual:@[@"Content-Type is there"]] && named, [NSString stringWithFormat:@"%@, %@, %@, %@", stands, changed, left, first.accessibilityLabel]);
   [(NSButton *)MVFindNamed(bar, @"networkWhereClear") performClick:nil];
   MVPumpUntil(2, ^BOOL { return finds.lastObject && !finds.lastObject[@"where"]; });
@@ -150,7 +150,9 @@ static void checkFields(MVNetworkPane *pane) {
   headers.onField = ^(__unused NSString *name, NSDictionary<NSString *, NSString *> *field) {
     [made addObject:field];
   };
-  [headers showParts:@{@"responseHeaders": @[@{@"name": @"Server", @"value": @"edge"}, @{@"name": @"Set-Cookie", @"value": @"•••"}], @"requestHeaders": @[]} of:@{@"id": @"2"}];
+  [headers showParts:@{@"responseHeaders": @[@{@"name": @"Server", @"value": @"edge"}, @{@"name": @"Set-Cookie", @"value": @"•••"}],
+                       @"requestHeaders": @[]}
+                  of:@{@"id": @"2"}];
   NSTableView *table = (NSTableView *)MVFindNamed(headers, @"networkHeaderRows");
   for (NSInteger row = 1; row <= 2; row++) {
     [table selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)row] byExtendingSelection:NO];

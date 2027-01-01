@@ -22,7 +22,8 @@ import AppKit
       (#selector(copyKeyAndValue), "Copy Key and Value")
     ]),
     ("line.3.horizontal.decrease.circle", [
-      (#selector(showOnlyValue), "Show Only Requests With This Value"), (#selector(addCondition), "Add as Condition")
+      (#selector(showOnlyValue), "Show Only Requests With This Value"), (#selector(addCondition), "Add as Condition"),
+      (#selector(showAsColumn), "Show as Column")
     ]),
     ("arrow.triangle.turn.up.right.diamond", [(#selector(answerWithValue), "Answer With Another Value…")])
   ]
@@ -57,7 +58,7 @@ import AppKit
       return body.path(at) == nil ? "A key on its way cannot stand in a path" : at == 0 ? "This is the whole body" : nil
     case #selector(showOnlyValue):
       return hidden ? "Its value is hidden" : one.kind == .object || one.kind == .list ? "It holds other values" : nil
-    case #selector(addCondition):
+    case #selector(addCondition), #selector(showAsColumn):
       if at == 0 { return "This is the whole body" }
       return pathReads(body.shownPath(at)) ? nil : "A key on its way cannot stand in a path"
     case #selector(answerWithValue):
@@ -106,6 +107,13 @@ import AppKit
       let plain = [.text, .number, .word].contains(body.values[at].kind)
       let asks = plain ? ["is": "is", "value": body.copied(at)] : ["is": "there"]
       onField?("networkWhere", asks.merging(["field": "json", "name": body.shownPath(at)]) { $1 })
+    }
+  }
+
+  /// What stands at its path in every request, as a column of the list.
+  @objc func showAsColumn(_: Any?) {
+    act(#selector(showAsColumn)) { body, at in
+      onField?("networkColumn", ["field": "json", "name": body.shownPath(at)])
     }
   }
 

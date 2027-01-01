@@ -21,6 +21,10 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, copy, nullable) void (^onChoose)(void);
 /// The menu of the columns' names: each shown or hidden, and all of them as they were at first.
 @property(nonatomic, readonly) NSMenu *menu;
+/// The columns a person added are these now, by their keys.
+@property(nonatomic, copy, nullable) void (^onOwn)(NSArray<NSString *> *keys);
+/// One more of them, or the one there shown again; NO where the list has as many as it takes.
+- (BOOL)add:(NSString *)key;
 - (instancetype)initWithTable:(NSTableView *)table;
 /// A list that wide once `set` ran: a column shows or goes only as the list passes the width it comes at.
 - (void)wide:(double)wide set:(void (^)(void))set;

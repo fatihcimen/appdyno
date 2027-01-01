@@ -46,7 +46,7 @@ private let formWide = 300.0, formInset = 14.0, formGap = 8.0
 }
 
 /// A button of such a form: the one Return presses stands out.
-@MainActor private func formButton(_ words: String, _ name: String, _ target: AnyObject, _ act: Selector) -> NSButton {
+@MainActor func formButton(_ words: String, _ name: String, _ target: AnyObject, _ act: Selector) -> NSButton {
   let button = MVPlacePrimary(words, name, target, act)
   button.keyEquivalent = "\r"
   return button
