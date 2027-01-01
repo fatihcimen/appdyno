@@ -158,6 +158,56 @@ static void checkRowClick(MVHub *hub) {
   MVTapEmits(nil);
 }
 
+/// The app a request names is the one in front of the device as its page is shown, asked then: a window that stands on any
+/// pane but Performance had read none, and each request said "my app". An iPhone is not asked, as that would start the
+/// helper on it; and an app the device has not is named for it no longer.
+static void checkFront(void) {
+  NSString *kept = MVFrontApp(), *keptId = MVFrontAppId();
+  MVNoteFrontApp(nil, nil);
+  NSMutableArray<NSDictionary *> *asked = [NSMutableArray array];
+  MVTapAsks(^(NSDictionary *message) {
+    if ([message[@"do"] isEqual:@"apps"]) [asked addObject:message];
+  });
+  MVHub *hub = MVOpenHub(NO);
+  NSDictionary *simulator = MVHubDevice(@"SIM-A", @"simulator", @"running");
+  NSMutableDictionary *phone = [MVHubDevice(@"PHONE-A", @"phone", @"running") mutableCopy];
+  phone[@"platform"] = @"ios";
+  [hub show:@{@"devices": @[simulator, phone]}];
+  NSArray *own = @[@{@"id": @"com.acme.shop", @"name": @"Acme Shop"}];
+  BOOL (^names)(NSString *) = ^BOOL(NSString *app) {
+    MVPump(0.1);
+    return [MVPlaceSays(hub) containsString:MVFormat(@"%@, open %@, go through its main screens and tell me what breaks.", @[MVFormat(@"On %@", @[simulator[@"name"]]), app])];
+  };
+  NSString *shop = MVFormat(@"the app %@", @[@"Acme Shop"]), *mine = MVWord(@"my app");
+  [hub showDevice:simulator];
+  [hub goTo:@"AI Clients"];
+  [hub showClients:MVTestClients()];
+  BOOL first = names(mine) && asked.count == 1 && [asked.lastObject[@"device"] isEqual:@"SIM-A"];
+  [hub showClients:@{@"apps": @{@"of": @"SIM-B", @"front": @"com.acme.shop", @"own": own, @"listed": @[]}}];
+  BOOL others = names(mine);
+  [hub showClients:@{@"apps": @{@"of": @"SIM-A", @"front": @"com.acme.shop", @"own": own, @"more": @YES}}];
+  BOOL named = names(shop);
+  // the home screen in front: the app last there stands
+  [hub showClients:@{@"apps": @{@"of": @"SIM-A", @"own": own, @"listed": @[]}}];
+  BOOL home = names(shop);
+  [hub showClients:@{@"apps": @{@"of": @"SIM-A", @"unread": @YES}}];
+  BOOL unread = names(shop);
+  [hub showClients:@{@"apps": @{@"of": @"SIM-A", @"own": @[], @"listed": @[]}}];
+  BOOL gone = names(mine);
+  MVCheck(@"clients: its requests name the app in front of the device, asked as the page is shown, and none the device has not", first && others && named && home && unread && gone, [NSString stringWithFormat:@"asked %@; my app first %d, by another device's %d; named %d, from the home screen %d, unread %d; gone %d", asked, first, others, named, home, unread, gone]);
+  [asked removeAllObjects];
+  [hub goTo:@"Help"];
+  MVPump(0.1);
+  NSUInteger help = asked.count;
+  [hub showDevice:phone];
+  [hub goTo:@"AI Clients"];
+  MVPump(0.1);
+  MVCheck(@"help: it asks for the app in front too, and an iPhone is asked nothing by either", help == 1 && asked.count == 1, asked.description);
+  [hub.room.window orderOut:nil];
+  MVTapAsks(nil);
+  MVNoteFrontApp(kept, keptId);
+}
+
 void MVCheckPlaces(void) {
   MVPlaceBehind(YES);
   gAsked = [NSMutableArray array];
@@ -176,6 +226,7 @@ void MVCheckPlaces(void) {
   checkSidebar(hub);
   checkRowClick(hub);
   MVTapAsks(nil);
+  checkFront();
   MVCheckOneAct();
   MVCheckHubPages();
   MVCheckSample();

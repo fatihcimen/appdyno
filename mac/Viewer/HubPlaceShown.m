@@ -65,6 +65,7 @@ static const double kPlaceSeconds = 0.18;
   if (place.view == _help) [_help fillOpen:open];
   [_clients fillDevice:_lastDevice app:MVFrontApp()];
   [_tests fillDevice:_lastDevice];
+  if (place.view == _help || place.view == _clients) [self askFront];
 }
 
 - (void)leavePlaceFor:(nullable NSDictionary *)device {

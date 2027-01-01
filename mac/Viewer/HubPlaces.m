@@ -203,11 +203,36 @@ static const double kRowClickSeconds = 3;
   [self.clientsPane fillDevice:device app:MVFrontApp()];
 }
 
+/// The app in front of the device its requests name, asked as AI Clients or Help is shown: the window may have read none,
+/// and a person may have opened another since. An iPhone is not asked, as that starts the helper on it, nor a device that
+/// another window has or that is measured.
+- (void)askFront {
+  NSString *serial = _lastDevice[@"serial"] ?: _lastDevice[@"id"];
+  BOOL phone = [_lastDevice[@"kind"] isEqual:@"phone"] && [_lastDevice[@"platform"] isEqual:@"ios"];
+  if (!serial || phone || ![_lastDevice[@"state"] isEqual:@"running"] || [_lastDevice[@"mirrored"] boolValue] || [_tests measures:serial]) return;
+  MVAskClients(@"apps", @{@"device": serial});
+}
+
+/// The one in front is named from now on. With none, the one last there stands, as long as the device has it.
+- (void)heardFront:(NSDictionary *)apps {
+  NSArray<NSDictionary *> *own = apps[@"own"];
+  if (![own isKindOfClass:NSArray.class] || ![apps[@"of"] isEqual:_lastDevice[@"serial"] ?: _lastDevice[@"id"]]) return;
+  NSString *front = apps[@"front"] ?: MVFrontAppId(), *name = nil;
+  for (NSDictionary *app in own)
+    if ([app[@"id"] isEqual:front]) name = app[@"name"] ?: front;
+  MVNoteFrontApp(name, name ? front : nil);
+  [_help fillDevice:_lastDevice app:name];
+  [_clients fillDevice:_lastDevice app:name];
+}
+
 /// All a place's parent says comes by one word: each part has its own key.
 - (void)showClients:(NSDictionary *)message {
   if (message[@"connect"]) return [self.connectPane show:message[@"connect"]];
   if ([message[@"update"] isKindOfClass:NSString.class]) return [self heardUpdate:message[@"update"]];
-  if (message[@"apps"]) return [_tests showApps:message];
+  if ([message[@"apps"] isKindOfClass:NSDictionary.class]) {
+    [self heardFront:message[@"apps"]];
+    return [_tests showApps:message];
+  }
   if ([message[@"builds"] isKindOfClass:NSDictionary.class]) return [_tests showBuilds:message[@"builds"]];
   if ([message[@"pool"] isKindOfClass:NSDictionary.class]) return [_tests showPool:message[@"pool"]];
   if ([message[@"results"] isKindOfClass:NSDictionary.class]) return [_tests showResults:message[@"results"]];

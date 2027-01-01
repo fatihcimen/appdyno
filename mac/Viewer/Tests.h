@@ -32,6 +32,8 @@ NS_SWIFT_UI_ACTOR
 - (void)showBuilds:(NSDictionary *)builds;
 - (void)showPool:(NSDictionary *)pool;
 - (void)showResults:(NSDictionary *)results;
+/// Whether that device is measured now, which it has to be alone for.
+- (BOOL)measures:(NSString *)serial;
 /// The page that stands, `front`, `run` or `slower`, and another in its place.
 @property(nonatomic, readonly, copy) NSString *page;
 - (void)openPage:(NSString *)name;

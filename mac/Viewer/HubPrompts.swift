@@ -1,4 +1,4 @@
-// What a person can ask their AI client, on AI Clients. A request is filled with the device and the app last in front,
+// What a person can ask their AI client, on AI Clients. A request is filled with the device last shown and the app in front of it,
 // and copied as it is read; a client's own notes on it are the parent's, as a client's name is written nowhere here.
 import AppKit
 

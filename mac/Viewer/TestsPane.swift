@@ -39,6 +39,8 @@ private let slides = 12.0
   @available(*, unavailable)
   public required init?(coder _: NSCoder) { nil }
 
+  func measures(_ serial: String) -> Bool { runs.measured == serial || goals.measures(serial) }
+
   @nonobjc private final func wire() {
     subject.onChange = { [weak self] in
       self?.refresh()
@@ -48,7 +50,7 @@ private let slides = 12.0
     subject.onDevice = { [weak self] in self?.onDevice?($0) }
     subject.isMeasured = { [weak self] in
       guard let self, let serial = subject.serial else { return false }
-      return runs.measured == serial || goals.measures(serial)
+      return measures(serial)
     }
     subject.onOpen = { [weak self] in self?.show($0) }
     subject.onRecord = { [weak self] in

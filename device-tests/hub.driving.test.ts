@@ -50,7 +50,6 @@ describe.runIf(serial)('a client driving a device in the hub', () => {
   let link: ViewerProcess;
   let done: Promise<number>;
   let agent: Client;
-  let front: string;
   /** As the sidebar and Help name it: a simulator's own name, which need not be its model's. */
   let shown: string;
 
@@ -96,7 +95,6 @@ describe.runIf(serial)('a client driving a device in the hub', () => {
     mkdirSync(dirname(file), { recursive: true });
     const entry = { command: process.execPath, args: [join(dist, 'main.js'), 'mcp'] };
     writeFileSync(file, JSON.stringify({ [client.key]: { appdyno: entry } }));
-    // before the window: what is in front is read as a stream opens
     const open = ['simctl', 'launch', '--terminate-running-process', serial];
     execFileSync('xcrun', [...open, 'dev.appdyno.fixture']);
     const binary = await viewerBinary();
@@ -132,14 +130,6 @@ describe.runIf(serial)('a client driving a device in the hub', () => {
       },
     });
     await until('the device live', () => heard.some((m) => m.op === 'first' && m.stage === serial));
-    await until(
-      'the app in front named',
-      () => sent.some((m) => m.op === 'results' && m.app),
-      170_000,
-    );
-    const results = sent.find((m) => m.op === 'results' && m.app);
-    assert(results);
-    front = String(results.app);
     const { devices } = sent.find((m) => m.devices) as {
       devices: { serial: string; name: string }[];
     };
@@ -240,7 +230,14 @@ describe.runIf(serial)('a client driving a device in the hub', () => {
     await looked('connected');
   });
 
-  it('fills what to ask with the device and the app last in front', async () => {
+  it('fills what to ask with the device and the app in front of it', async () => {
+    type Apps = { of: string; front?: string; own?: { id: string; name?: string }[] };
+    const told = () => (sent.map((m) => m.apps) as (Apps | undefined)[]).find((a) => a?.front);
+    await until('the app in front read, as the page asks', () => told() !== undefined);
+    const apps = told();
+    expect(apps).toMatchObject({ of: serial, front: 'dev.appdyno.fixture' });
+    const front = apps?.own?.find((a) => a.id === apps.front)?.name;
+    assert(front);
     const words = await looked('asks-filled');
     expect(words).toContain(
       language === 'tr'
