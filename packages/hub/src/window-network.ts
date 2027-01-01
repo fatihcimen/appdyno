@@ -191,8 +191,11 @@ export function windowNetwork(
     /** A person's input on the device, and a call on it: what the requests after it came after. */
     input: acts.input,
     heard: (line: ActivityLine) => {
-      // an agent's capture that began or ended while only the timeline shows
-      if (line.tool === 'capture_network') forTimeline();
+      // a capture begun or ended while only the timeline shows, and no other act on one: this window's own reads are
+      // heard here too, and each would begin the next
+      const { action } = (line.args ?? {}) as { action?: unknown };
+      if (line.tool === 'capture_network' && (action === 'start' || action === 'stop'))
+        forTimeline();
       return acts.heard(line);
     },
 

@@ -77,7 +77,7 @@ static void tell(MVStage *stage) {
                                                                        @"time": @(kNow - 50000),
                                                                        @"reason": @"index out of range"}]}];
   [stage handle:@"perf"
-        message:@{@"sample": @{@"cpu": @42, @"memory": @180},
+        message:@{@"sample": @{@"cpuPercent": @42, @"memoryMb": @180},
                   @"noise": @{}}];
 }
 

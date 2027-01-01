@@ -89,7 +89,7 @@ void MVTellTimeline(MVWindow *window) {
     };
     double wave = sin(second / 7.0), busy = second > 48 && second < 56 ? 46 : 0;
     [line take:@"perf"
-        message:@{@"sample": @{@"cpu": @(24 + 11 * wave + busy), @"memory": @(178 + (170 - second) * 0.22)},
+        message:@{@"sample": @{@"cpuPercent": @(24 + 11 * wave + busy), @"memoryMb": @(178 + (170 - second) * 0.22)},
                   @"noise": @{}}];
   }
   line.clock = ^{

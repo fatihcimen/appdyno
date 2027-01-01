@@ -35,6 +35,7 @@ private let openKey = "timeline.open", highKey = "timeline.high"
   }
   var problems: UInt { UInt(store.problems) }
   var events: UInt { UInt(store.events.count) }
+  var readings: UInt { UInt(store.readings.count) }
 
   @nonobjc private final let store = TimelineStore()
   @nonobjc private lazy final var track = TimelineTrack(store)

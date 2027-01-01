@@ -50,8 +50,8 @@ static const double MVLiveMoment = -1;
 @property(nonatomic, readonly) NSString *says, *title, *detail;
 /// Over the device stands that moment's screen with a way back to live: the timeline needs none of its own.
 @property(nonatomic) BOOL past;
-/// How many things on it failed, and how many there are.
-@property(nonatomic, readonly) NSUInteger problems, events;
+/// How many things on it failed, how many there are, and how many readings of the app's CPU and memory.
+@property(nonatomic, readonly) NSUInteger problems, events, readings;
 /// The parent's `activity`, `timeline`, `network`, `logs`, `crashes`, `apps` and `perf`.
 - (void)take:(NSString *)op message:(NSDictionary *)message;
 /// To the event after the one looked at, or before it; `problems`: to the next that failed.

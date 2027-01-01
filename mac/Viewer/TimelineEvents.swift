@@ -172,9 +172,9 @@ struct TimelineReading {
 
   private func read(_ sample: NSDictionary, now: Double) -> Bool {
     guard let sample = sample as? [AnyHashable: Any] else { return false }
-    let cpu = MVReadingOf(sample, "cpu", nil)?.doubleValue, memory = MVReadingOf(sample, "memory", nil)?.doubleValue
+    let told = Told(sample), cpu = told.number("cpuPercent"), memory = told.number("memoryMb")
     if cpu == nil, memory == nil { return false }
-    readings.append(TimelineReading(at: now, cpu: cpu, memory: memory))
+    readings.append(TimelineReading(at: told.number("at") ?? now, cpu: cpu, memory: memory))
     if readings.count > Self.mostReadings { readings.removeFirst(readings.count - Self.mostReadings) }
     return true
   }

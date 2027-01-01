@@ -41,6 +41,8 @@ function clientFrames(socket: Socket, each: (opcode: number, payload: Buffer) =>
 
 /** A payment the server below refuses, by a code only its body has. */
 export const DECLINED = { path: '/v1/declined', code: 'CARD_DECLINED_DEMO' };
+/** A path the server fails, which the status says by itself. */
+export const REFUSED = { path: '/v1/refused', status: 500 };
 
 /**
  * A server on this Mac for the fixture's Network screen: JSON on any path, 200 kB on `/big`, a stream of events on
@@ -70,6 +72,10 @@ export async function talkServer() {
     if (req.url?.startsWith(DECLINED.path)) {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify({ ok: false, code: DECLINED.code }));
+    }
+    if (req.url?.startsWith(REFUSED.path)) {
+      res.writeHead(REFUSED.status, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ ok: false }));
     }
     // a request that names a state in its query is answered with it, so that two of one path differ by a value
     const state = new URL(req.url ?? '/', 'http://here').searchParams.get('state');

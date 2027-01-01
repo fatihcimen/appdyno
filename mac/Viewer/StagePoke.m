@@ -5,6 +5,7 @@
 #import "NetworkPane.h"
 #import "SendPanel.h"
 #import "StageParts.h"
+#import "Timeline.h"
 #import "ViewsPane.h"
 #import "WindowParts.h"
 
@@ -27,6 +28,7 @@
 #ifdef MV_SELFTEST
   // the Send panel as it stands beside its window, which a snapshot of the window leaves out: the README pictures both
   if (m[@"sendPanel"]) return [self pictureSendPanel:[m[@"sendPanel"] description]];
+  if (m[@"timeline"]) return [self pokeTimeline:[m[@"timeline"] description]];
 #endif
   if ([m[@"pushPick"] isKindOfClass:NSDictionary.class]) return [self say:[_window.inspector.push pick:m[@"pushPick"]]];
   if (m[@"condition"]) return [_window.inspector.device set:m[@"condition"] to:m[@"value"] ?: @""];
@@ -50,6 +52,20 @@
 }
 
 #ifdef MV_SELFTEST
+/// The timeline a step on or back, to a problem, opened, or live again; and what it says after, whose marks are drawn and
+/// stand in no label a snapshot reads.
+- (void)pokeTimeline:(NSString *)act {
+  MVTimeline *line = _window.timeline;
+  NSDictionary<NSString *, NSArray<NSNumber *> *> *steps = @{@"next": @[@1, @NO], @"previous": @[@-1, @NO], @"nextProblem": @[@1, @YES], @"previousProblem": @[@-1, @YES]};
+  NSArray<NSNumber *> *step = steps[act];
+  if (step) [line stepBy:step[0].integerValue problems:step[1].boolValue];
+  if ([act isEqual:@"toggle"]) [line toggle];
+  if ([act isEqual:@"live"]) [line goLive];
+  MVPastScreen *past = _window.pastScreen;
+  BOOL stands = past && !past.hidden;
+  [self say:@{@"op": @"clicked", @"name": act, @"found": @YES, @"line": @{@"says": line.says, @"events": @(line.events), @"problems": @(line.problems), @"readings": @(line.readings), @"open": @(line.open), @"past": stands ? past.says : @""}}];
+}
+
 - (void)pictureSendPanel:(NSString *)file {
   NSPanel *panel = _window.inspector.send.shown ? _window.inspector.send.panel : nil;
   void (^said)(BOOL) = ^(BOOL ok) {

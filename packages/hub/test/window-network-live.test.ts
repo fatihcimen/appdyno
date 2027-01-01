@@ -2,7 +2,7 @@ import { appendFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { captureFolder, readCaptured, writeControl, type NetworkSource } from '@appdyno/core';
-import { captures } from '@appdyno/ops';
+import { captures, WINDOW } from '@appdyno/ops';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { logMark, pace } from '../src/window-network-pace.js';
@@ -161,11 +161,30 @@ describe('the Network pane as requests come', () => {
     await vi.advanceTimersByTimeAsync(4_000);
     expect(p.last()).toEqual({});
     if (running) captures.write(p.serial, running);
-    const line = { at: Date.now(), ms: 5, ok: true, args: {}, client: 'Acme Agent' };
-    p.network.heard({ ...line, tool: 'capture_network' });
+    const line = { at: Date.now(), ms: 5, ok: true, client: 'Acme Agent' };
+    p.network.heard({ ...line, tool: 'capture_network', args: { action: 'start' } });
     await vi.advanceTimersByTimeAsync(250);
     await until(() => p.urls().length === 1);
     expect(p.urls()).toEqual(['https://a.test/0']);
+  });
+
+  it('reads nothing anew for a read of the capture, which its own reads are heard as', async () => {
+    const p = live();
+    p.network.onWindow({ op: 'paneWatch', pane: 'timeline', on: true, level: 'line' });
+    await until(() => p.urls().length === 1);
+    const read = p.asked.device + p.asked.bare;
+    for (const client of [WINDOW, 'Acme Agent'])
+      p.network.heard({
+        at: Date.now(),
+        ms: 5,
+        ok: true,
+        client,
+        tool: 'capture_network',
+        args: { action: 'read' },
+      });
+    await vi.advanceTimersByTimeAsync(500);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(p.asked.device + p.asked.bare).toBe(read);
   });
 
   it('lists a request within a quarter of a second of its end, and asks its device nothing for it', async () => {

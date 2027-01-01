@@ -106,6 +106,19 @@ export const VIEWER_OPS = {
 type Staged = { stage?: string };
 
 /**
+ * A timeline as it stands, for a test: its marks are drawn, and stand in no label a snapshot reads. `past`: the words over
+ * the device while a screen it showed earlier stands there.
+ */
+export type TimelineSays = {
+  says: string;
+  events: number;
+  problems: number;
+  readings: number;
+  open: boolean;
+  past: string;
+};
+
+/**
  * What a viewer says, one member for each name with the fields the viewer's sources give it, held to them by a test.
  * `stats` alone is open, as the viewer adds its source's own counters to it.
  */
@@ -117,7 +130,7 @@ export type ViewerMessage = Staged &
     | { op: 'button'; name: string }
     /**
      * `refused`: why macOS posted no click of the viewer's, where it found the control; `chosen`: a row's, whether the
-     * row is the one chosen once its click came through.
+     * row is the one chosen once its click came through; `line`: the timeline after a test's step on it.
      */
     | {
         op: 'clicked';
@@ -127,6 +140,7 @@ export type ViewerMessage = Staged &
         isIt?: boolean;
         refused?: string;
         chosen?: boolean;
+        line?: TimelineSays;
       }
     | { op: 'closed' }
     | ({ op: 'control' } & Control)

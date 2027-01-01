@@ -31,6 +31,7 @@ export {
   type ViewerHubAsk,
   type ViewerSaid,
   type ViewerTold,
+  type TimelineSays,
 } from './viewer-wire.js';
 export type { PathAsk, PathTold, PathView } from './path-wire.js';
 export type { FigmaOutcome, FigmaTold, SettingsAsk, SettingsTold } from './settings-wire.js';

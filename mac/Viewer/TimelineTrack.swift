@@ -2,7 +2,9 @@
 // looks at each moment passed; scrolled, it goes back in time; pinched, it holds more of it or less.
 import AppKit
 
-private let least = 10_000.0, longest = 3_600_000.0, atFirst = 180_000.0
+private let least = 10_000.0, longest = 3_600_000.0
+/// It holds what there is as it begins, and no more than the last minutes of a long one, until a person says how much.
+private let first = 60_000.0...180_000.0
 /// How near a mark the pointer takes it, in points.
 private let near = 6.0
 
@@ -19,9 +21,12 @@ private let near = 6.0
   var onRequest: ((Int) -> Void)?
   /// The words that stand where no request can, clicked.
   var onNetwork: (() -> Void)?
-  /// How much time it holds, and where it ends: now, or where a person left it.
-  private(set) var span = atFirst
-  private var until: Double?
+  /// How much time it holds: as much as a person said, else as it did when they began to look back, else what there is.
+  var span: Double { zoomed ?? halted ?? min(max((clock() - began) * 1.05, first.lowerBound), first.upperBound) }
+  private var zoomed: Double?, halted: Double?
+  private var began: Double { store.events.first?.at ?? clock() }
+  /// Where it ends: now, or where a person left it.
+  private var until: Double? { didSet { halted = until == nil ? nil : halted ?? span } }
 
   init(_ store: TimelineStore) {
     self.store = store
@@ -127,23 +132,22 @@ private let near = 6.0
     guard held != span else { return }
     let x = x ?? (isLive ? labelWide + wide : self.x(moment))
     let at = time(x)
-    span = held
+    zoomed = held
     if until != nil { until = at + (1 - (x - labelWide) / wide) * held }
     needsDisplay = true
   }
 
   /// All there is, or its first span where there is nothing.
   func fit() {
-    let first = store.events.first?.at ?? 0
-    span = min(max((clock() - first) * 1.05, 60_000), longest)
+    zoomed = min(max((clock() - began) * 1.05, first.lowerBound), longest)
     until = isLive ? nil : clock()
     needsDisplay = true
   }
 
   private func pan(_ points: Double) {
     let moved = end - points / wide * span, now = clock()
-    let first = min(store.events.first?.at ?? now, now - span)
-    until = moved >= now && isLive ? nil : min(max(moved, first + span * 0.1), now)
+    let oldest = min(began, now - span)
+    until = moved >= now && isLive ? nil : min(max(moved, oldest + span * 0.1), now)
     needsDisplay = true
   }
 

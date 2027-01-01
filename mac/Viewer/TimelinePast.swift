@@ -62,6 +62,8 @@ private let leastWords = 96.0
   private func goLive() { onLive?() }
 
   // a click where no device is touches none: it has the device back, as the button does
+  // and a window behind another takes the first one, as the device's own picture does
+  override open func acceptsFirstMouse(for _: NSEvent?) -> Bool { true }
   override open func mouseDown(with _: NSEvent) { goLive() }
   override open func rightMouseDown(with _: NSEvent) { goLive() }
   override open func scrollWheel(with _: NSEvent) {}
