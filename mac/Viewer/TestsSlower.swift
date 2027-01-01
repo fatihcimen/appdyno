@@ -66,7 +66,7 @@ private typealias TestsPass = @convention(block) () -> Void
       if let self { goals.compare(from: isNext ? measuresNew : nil) }
     }
     let says = quietParagraph("Measures restart the app.")
-    let card = MVCardInset(MVPlaceColumn([steps, MVPlaceRow(says, [act.button]), act.note], 12), 12, 16)
+    let card = MVCard(MVPlaceColumn([steps, MVPlaceRow(says, [act.button]), act.note], 12), 12)
     return MVPlaceColumn([next, card], 8)
   }
 

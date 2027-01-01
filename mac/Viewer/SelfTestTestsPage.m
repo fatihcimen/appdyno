@@ -68,6 +68,8 @@ static void checkEmpty(MVHub *hub, MVTestsHeard *heard) {
   MVCheck(@"tests: with nothing done yet there are no results, and no heading of any", ![words containsString:MVWord(@"Recent Results")] && !shows(hub, @"resultsAll"), words);
   MVCheck(@"tests: as it comes it asks for what was done before, and for no device's apps with none chosen", ![heard asked:@"apps"] && [[heard asked:@"results"][@"by"] isEqual:@"launch"], heard.asks.description);
   MVCheck(@"tests: three jobs, the one that acts with a button, the others each one button", shows(hub, @"testsRecord") && shows(hub, @"testsRun") && shows(hub, @"testsSlower"), nil);
+  double leads = NSMaxX([lead convertRect:lead.bounds toView:nil]), records = NSMaxX([record convertRect:record.bounds toView:nil]);
+  MVCheck(@"tests: the buttons of its cards end on one line", lead && fabs(leads - records) < 0.5, [NSString stringWithFormat:@"%.1f and %.1f", leads, records]);
   // a page a person cannot act on yet asks nothing
   [heard forget];
   MVPressTests(hub, @"goal:reproduce_bug");

@@ -71,7 +71,7 @@ private final class TestsBar: NSView {
     let column = MVPlaceColumn(parts, 12)
     // its sentence stands under it as a title's does; the bars are a part of their own
     if parts.count > 1, parts[1] is NSTextField { column.setCustomSpacing(4, after: head) }
-    view = MVCardInset(column, 16, 16)
+    view = MVCard(column, 14)
     view.identifier = .init("testsAnswer")
   }
 

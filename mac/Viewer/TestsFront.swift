@@ -2,7 +2,7 @@
 // of it last.
 import AppKit
 
-private let tileSide = 44.0, leadInset = 16.0
+private let tileSide = 40.0, leadTall = 14.0
 
 @MainActor final class TestsFront: NSObject {
   let page: NSScrollView, choice: TestsChoice
@@ -44,7 +44,7 @@ private let tileSide = 44.0, leadInset = 16.0
     let words = MVPlaceColumn([MVParagraph("Catch a Bug", .title), quietParagraph(about, .body)], 4)
     let named = NSStackView(views: [MVTile("ladybug.fill", MVFill(), tileSide), words])
     named.spacing = 12
-    return MVCardInset(MVPlaceColumn([MVPlaceRow(named, [act.button]), act.note], 12), leadInset, leadInset)
+    return MVCard(MVPlaceColumn([MVPlaceRow(named, [act.button]), act.note], 12), leadTall)
   }
 
   private func jobs() -> NSView {
