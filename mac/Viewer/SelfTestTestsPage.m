@@ -3,6 +3,7 @@
 #import "SelfTestTestsPage.h"
 #import "HubParts.h"
 #import "SelfTest.h"
+#import "SelfTestSweepRules.h"
 #import "Words.h"
 
 @implementation MVTestsHeard
@@ -373,22 +374,53 @@ static void checkApp(MVHub *hub, MVTestsHeard *heard) {
   [tests chooseApp:@"com.acme.news" folder:@""];
 }
 
+/// A page in a window of its own, held as wide as it is told: a window left to itself takes the page's whole width.
+static NSLayoutConstraint *standAlone(NSView *page, CGFloat wide) {
+  NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, wide, 900) styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:YES];
+  window.releasedWhenClosed = NO;
+  window.contentView = page;
+  NSLayoutConstraint *held = [page.widthAnchor constraintEqualToConstant:wide];
+  held.active = YES;
+  return held;
+}
+
 void MVCheckTestsFits(NSString *name, NSView * (^make)(void)) {
   for (NSNumber *turkish in @[@NO, @YES]) {
     MVTestTurkish(turkish.boolValue);
     for (NSNumber *wide in @[@520, @708]) {
       NSView *view = make();
-      NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, wide.doubleValue, 900) styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:YES];
-      window.releasedWhenClosed = NO;
-      window.contentView = view;
+      standAlone(view, wide.doubleValue);
       MVPumpUntil(5, ^BOOL { return !MVPassesDue(); });
-      [window layoutIfNeeded];
+      [view.window layoutIfNeeded];
       NSMutableArray<NSString *> *found = [NSMutableArray array];
       MVCutWords(view, view, found);
-      MVCheck([NSString stringWithFormat:@"tests: %@ cuts no word at %@ wide, in %@", name, wide, turkish.boolValue ? @"Turkish" : @"English"], found.count == 0, [found componentsJoinedByString:@" | "]);
+      MVSweepHints(view, found);
+      MVCheck([NSString stringWithFormat:@"tests: %@ cuts no word at %@ wide, in %@", name, wide, turkish.boolValue ? @"Turkish" : @"English"], found.count == 0 && NSWidth(view.frame) == wide.doubleValue, [found componentsJoinedByString:@" | "]);
     }
   }
   MVTestTurkish(NO);
+}
+
+/// The device's choice and the app's in a page's card: in a line where both have room, one under the other where not.
+static void checkChoices(void) {
+  MVTestsPane *pane = [MVTestsPane new];
+  pane.devices = @[MVTestsDevice(@"SIM-A", @"iPhone 17 Pro Max", @"running"), MVTestsDevice(@"SIM-B", @"Samsung Galaxy S25 Ultra", @"running")];
+  [pane fillDevice:pane.devices.firstObject];
+  NSLayoutConstraint *held = standAlone(pane, 708);
+  NSMutableArray<NSString *> *stood = [NSMutableArray array], *cut = [NSMutableArray array];
+  // narrow, and wide again: a window is dragged both ways
+  for (NSNumber *wide in @[@708, @520, @708]) {
+    held.constant = wide.doubleValue;
+    MVPumpUntil(5, ^BOOL { return !MVPassesDue(); });
+    [pane.window layoutIfNeeded];
+    NSView *device = MVFindControl(pane, @"deviceChoice"), *app = MVViewNamed(pane, @"app").superview;
+    NSRect first = [device convertRect:device.bounds toView:pane], second = [app convertRect:app.bounds toView:pane];
+    BOOL under = !NSIntersectsRect(NSInsetRect(first, -1000, 0), second), level = fabs(NSMidY(first) - NSMidY(second)) < 2;
+    [stood addObject:under && NSMinX(second) < NSMidX(first) ? @"under" : level && NSMinX(second) > NSMaxX(first) ? @"beside"
+                                                                                                                  : NSStringFromRect(second)];
+    MVSweepHints(pane, cut);
+  }
+  MVCheck(@"tests: the app's choice stands beside the device's where both have room, and under it in a narrow window, its hint whole", [stood isEqual:@[@"beside", @"under", @"beside"]] && !cut.count, [NSString stringWithFormat:@"%@; cut: %@; %@", [stood componentsJoinedByString:@" "], [cut componentsJoinedByString:@", "], NSStringFromRect(pane.frame)]);
 }
 
 void MVCheckTestsPage(void) {
@@ -412,6 +444,7 @@ void MVCheckTestsPage(void) {
                         @"compared": @{@"app": @"com.acme.shop", @"stands": @"measured"}}];
     return pane;
   });
+  checkChoices();
   MVTapEmits(nil);
   MVTapAsks(nil);
 }

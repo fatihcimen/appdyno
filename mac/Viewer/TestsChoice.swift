@@ -4,6 +4,48 @@ import AppKit
 
 private let appLeast = 120.0
 
+/// The two choices, each by its name: in a line, or in a narrow window one under the other, both as wide as the card.
+private final class ChoiceRow: NSView {
+  /// What a device's name and the hint of an app's field take in a line.
+  private static let line = 580.0
+  private var beside: [NSLayoutConstraint] = [], under: [NSLayoutConstraint] = []
+
+  init(_ device: [NSView], _ app: [NSView]) {
+    super.init(frame: .zero)
+    let first = NSStackView(views: device), second = NSStackView(views: app)
+    for pair in [first, second] {
+      pair.spacing = 8
+      pair.translatesAutoresizingMaskIntoConstraints = false
+      addSubview(pair)
+    }
+    NSLayoutConstraint.activate([
+      first.topAnchor.constraint(equalTo: topAnchor), first.leadingAnchor.constraint(equalTo: leadingAnchor),
+      second.bottomAnchor.constraint(equalTo: bottomAnchor), second.trailingAnchor.constraint(equalTo: trailingAnchor)
+    ])
+    beside = [
+      second.leadingAnchor.constraint(equalTo: first.trailingAnchor, constant: MVPageApart),
+      second.topAnchor.constraint(equalTo: topAnchor), first.bottomAnchor.constraint(equalTo: bottomAnchor)
+    ]
+    under = [
+      second.leadingAnchor.constraint(equalTo: leadingAnchor), first.trailingAnchor.constraint(equalTo: trailingAnchor),
+      second.topAnchor.constraint(equalTo: first.bottomAnchor, constant: 8),
+      device[0].widthAnchor.constraint(equalTo: app[0].widthAnchor)
+    ]
+    NSLayoutConstraint.activate(beside)
+  }
+
+  @available(*, unavailable)
+  required init?(coder _: NSCoder) { nil }
+
+  override func setFrameSize(_ size: NSSize) {
+    super.setFrameSize(size)
+    let isUnder = size.width > 0 && size.width < Self.line
+    if isUnder == under[0].isActive { return }
+    NSLayoutConstraint.deactivate(isUnder ? beside : under)
+    NSLayoutConstraint.activate(isUnder ? under : beside)
+  }
+}
+
 @MainActor final class TestsChoice: NSObject, NSTextFieldDelegate {
   private(set) var card = NSView()
   /// The line under it.
@@ -42,16 +84,16 @@ private let appLeast = 120.0
     plate = appPlate(app, "appList", self, #selector(listApps))
     plate.setContentHuggingPriority(.init(1), for: .horizontal)
     plate.widthAnchor.constraint(greaterThanOrEqualToConstant: appLeast).isActive = true
-    let row = NSStackView(views: [quietLabel("Device"), device, quietLabel("App"), plate])
-    row.spacing = 8
-    row.setCustomSpacing(MVPageApart, after: device)
+    let row = ChoiceRow([quietLabel("Device"), device], [quietLabel("App"), plate])
     return MVCard(row, 10)
   }
 
   private func quietLabel(_ word: String) -> NSTextField {
     let label = MVText(word, .body)
     label.textColor = MVQuietColor()
-    label.setContentHuggingPriority(.required, for: .horizontal)
+    // whole, and no wider but where the other name under it is
+    label.setContentCompressionResistancePriority(.required, for: .horizontal)
+    label.setContentHuggingPriority(.defaultHigh, for: .horizontal)
     return label
   }
 
