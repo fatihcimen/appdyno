@@ -117,7 +117,8 @@ describe.runIf(serials.length > 0)('the hub as one window', () => {
       await picture('first');
       const shown = serials.find(live);
       assert(shown);
-      // it stands open, reading: a real click closes it, and what it read stops with it
+      // it stands open, and Performance reads: a real click closes it, and what it read stops with it
+      link.send({ op: 'poke', stage: shown, clickOn: 'tabPerformance' });
       await until('readings', () => told.some((m) => m.op === 'perfWatch' && m.on), 10_000);
       told.length = 0;
       link.send({ op: 'poke', stage: shown, clickOn: 'inspector' });

@@ -112,6 +112,23 @@ static void checkPressed(void) {
   [window leave];
 }
 
+/// An Inspector that slides shut takes its tabs under its own switch on their way out: pressed again there, as a person who
+/// closed it by mistake does, the switch is pressed, and no tab.
+static void checkSwitchOver(void) {
+  MVWindow *window = windowNamed(@"switch", NSMakeSize(1200, 700));
+  [window showPane:MVPaneLogs];
+  MVPump(0.05);
+  [window.nsWindow layoutIfNeeded];
+  MVPaneTabs *row = window.inspector.tabs;
+  NSRect button = placeOf([window.bar buttonNamed:@"inspector"]), data = placeOf(row.tabs[(NSUInteger)MVTabOf(MVPaneData)]);
+  NSPoint middle = NSMakePoint(NSMidX(button), NSMidY(button));
+  row.frameOrigin = NSMakePoint(NSMinX(row.frame) + middle.x - NSMidX(data), NSMinY(row.frame));
+  BOOL over = NSPointInRect(middle, placeOf(row.tabs[(NSUInteger)MVTabOf(MVPaneData)]));
+  BOOL left = [(MVSlotGround *)row.superview handOn:pressAt(window, middle)] != nil;
+  MVCheck(@"inspector: a press on its switch is the switch's while a tab slides by under it", over && left && window.inspector.chosen == MVPaneLogs, [NSString stringWithFormat:@"a tab under the switch %d, the press left to it %d, on %@", over, left, MVPaneTitle(window.inspector.chosen)]);
+  [window leave];
+}
+
 /// Where a tab's pane begins, under the Inspector's top.
 static double startsAt(MVWindow *window, NSInteger pane) {
   [window showPane:pane];
@@ -176,6 +193,7 @@ static void checkBarless(void) {
 void MVCheckPaneTabs(void) {
   checkNames();
   checkPressed();
+  checkSwitchOver();
   checkUnder();
   checkBarless();
 }

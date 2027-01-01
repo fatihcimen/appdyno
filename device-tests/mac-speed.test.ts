@@ -616,7 +616,7 @@ describe.runIf(PAIR.length === 2)("the Mac app's memory", () => {
           await pause(1_000);
         }
       }
-      // and back to the Performance pane a room opens on
+      // and back to the Performance pane, whose readings a person leaves on
       poke({ stage, pane: 0 });
     };
     try {

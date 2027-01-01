@@ -49,6 +49,8 @@ static void *const kBarStands = (void *)&kBarStands;
 - (nullable NSEvent *)handOn:(NSEvent *)event {
   MVPaneTabs *tabs = _held.tabs;
   if (!_inBar || !tabs || event.window != self.window || self.window.attachedSheet || tabs.isHiddenOrHasHiddenAncestor) return event;
+  // the Inspector sliding shut or open takes its tabs under its switch: what stands over them there has the press
+  if ([[self.window.contentView.superview hitTest:event.locationInWindow] isKindOfClass:NSControl.class]) return event;
   for (MVPaneTab *tab in tabs.tabs) {
     if (!NSPointInRect([tab convertPoint:event.locationInWindow fromView:nil], tab.bounds)) continue;
     // the window comes forward as it would for a press on anything of its bar
