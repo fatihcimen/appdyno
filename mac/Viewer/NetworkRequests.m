@@ -6,6 +6,7 @@
 #import "NetworkColumns.h"
 #import "NetworkEditor.h"
 #import "NetworkPane.h"
+#import "NetworkRuns.h"
 #import "Place.h"
 #import "Present.h"
 #import "Words.h"
@@ -172,6 +173,20 @@ static const double kWide = 640, kTall = 720, kLeastWide = 480, kLeastTall = 420
 @end
 
 @implementation MVNetworkPane (Requests)
+
+- (void)repeatSome:(NSDictionary *)entry at:(NSView *)view {
+  if (!_runs) {
+    _runs = [[MVNetworkRuns alloc] init];
+    __weak MVNetworkPane *weak = self;
+    _runs.onSend = ^(NSDictionary *control) {
+      MVPaneSend(weak, control);
+    };
+    _runs.onChoose = ^(NSString *key) {
+      if ([weak entryOf:key]) [weak chooseRequest:key];
+    };
+  }
+  [_runs openOn:entry at:view];
+}
 
 - (void)openRequest:(NSString *)key {
   MVNetworkRequestWindow *open = _windows[key];

@@ -412,6 +412,27 @@ describe('the Network pane sending a request again from this Mac', () => {
     close();
   });
 
+  it('sends it several times, asked about once, each a row of its own with what was hidden in it sent', async () => {
+    const { got, asked, control, told, close } = await sending('person');
+    control({ name: 'networkRepeatMany', id: 0, times: 3, atOnce: 1 });
+    await expect.poll(() => told('runs').runs).toMatchObject({ over: true, kinds: 1 });
+    expect(got).toHaveLength(3);
+    expect(new Set(got.map((g) => [g.method, g.auth, g.body].join(' ')))).toEqual(
+      new Set(['POST Bearer real-88 {"n":1}']),
+    );
+    expect(asked).toEqual([expect.stringContaining('It goes 3 times')]);
+    const { done } = told('runs').runs as { done: { id: number; status: number }[] };
+    expect(done.map((d) => [d.id, d.status])).toEqual([
+      [1, 200],
+      [2, 200],
+      [3, 200],
+    ]);
+    const listed = () => told('entries').entries as Record<string, unknown>[] | undefined;
+    await expect.poll(() => listed()?.filter((e) => e.again === 0)).toHaveLength(3);
+    expect(JSON.stringify(told('runs'))).not.toContain('real-88');
+    close();
+  });
+
   it('sends a new one with only what a person wrote, and opens it by its number', async () => {
     const { got, port, asked, control, answered, close } = await sending('person');
     control({

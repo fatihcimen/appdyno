@@ -250,7 +250,7 @@ static NSString *const kBodiesKept = @"networkBodies";
   // a capture kept past its stop holds each request whole too; the rule's form says that it needs a capture to be set,
   // and one sent again needs the capture itself
   if (!self.probing && !((_har || _kept) && (copies || mocks))) return @"Requires an active capture";
-  BOOL repeats = [name isEqual:@"networkRepeat"] || [name isEqual:@"networkEditRepeat"];
+  BOOL repeats = [name isEqual:@"networkRepeat"] || [name isEqual:@"networkEditRepeat"] || [name isEqual:@"networkRepeatSome"];
   if ((repeats || mocks) && [e[@"kind"] isKindOfClass:NSString.class]) return @"WebSockets and streams cannot be repeated or answered by a rule";
   // ⌘↩ is the open form's Save
   if (repeats && _onRules && _rules.editing) return @"Close the open rule first";
@@ -271,6 +271,7 @@ static NSString *const kBodiesKept = @"networkBodies";
   NSURL *url = [NSURL URLWithString:MVNetworkPlain(e[@"url"])];
   if ([name isEqual:@"networkRequestWindow"]) return [self openRequest:key];
   if ([name isEqual:@"networkCompare"]) return [self compareOn:key];
+  if ([name isEqual:@"networkRepeatSome"]) return e ? [self repeatSome:e at:own ? window.contentView : (NSView *)at] : (void)0;
   // every one chosen from the list, and from a window of its own that request alone
   NSArray<NSString *> *all = !own ? [self deedKeys:key] : key ? @[key]
                                                               : @[];

@@ -84,6 +84,7 @@ A line says how the two ended, and each row under it **Added**, **Removed** or *
 
 - **Repeat** (⌘↩) sends the request again as it was. It opens on **Changes** beside the first.
 - **Edit and Repeat…** (⌥⌘↩) lets you change it first.
+- **Repeat Several Times…** sends it up to 50 times, at most 5 at once, and says how long the answers took and where they differed. **Stop** ends it.
 - **New Request…** (⌥⌘C) writes one from scratch. It goes only to an address the app has called in this capture. A cURL command pasted in its address fills in the method, the headers and the body, and what of it cannot be sent from here is named.
 
 A request whose body was not kept whole is not repeated as it was: half of it would go. `•••` is never sent: to edit a hidden value, turn on **Show Real Values** in the editor.

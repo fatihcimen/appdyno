@@ -63,6 +63,9 @@ export type PaneControl =
       headers?: string;
       body?: string;
     }
+  /** The same one sent as it was several times, a few at once, told as `runs`; and no more of them sent. */
+  | { name: 'networkRepeatMany'; id: number; times: number; atOnce: number }
+  | { name: 'networkRepeatStop' }
   /** A request a person wrote, sent from this Mac: its headers a line each, and no more in it than is written. */
   | { name: 'networkNew'; url: string; method: string; headers?: string; body?: string }
   /** What some requests have in the columns a person added to the list, told as `cells`. */
@@ -126,6 +129,16 @@ export type NetworkAct = {
   on?: string;
   client?: string;
   you?: boolean;
+};
+
+/** One of a request's repeats as it came: its row's id, how it ended, and whether its answer was not as the first's. */
+export type NetworkRun = {
+  id?: number;
+  status?: number;
+  ms?: number;
+  bytes?: number;
+  error?: string;
+  unlike?: true;
 };
 
 /** A column a person added to the list: what a header by its name says, or a JSON body at a path. */
@@ -195,6 +208,23 @@ export type NetworkToldMore = {
   /** A held request in its parts, as `networkHeld` asked for it; and one to send again, as `networkRepeatForm` did. */
   held?: unknown;
   repeat?: unknown;
+  /**
+   * A request's repeats, in the order they came; how many kinds of answers came, and where in their bodies they differ,
+   * with no value; `unread`: a body was not kept, so that it is known by its size alone; why no more go, where one
+   * could not.
+   */
+  runs?: {
+    id: number;
+    times: number;
+    atOnce: number;
+    done: NetworkRun[];
+    kinds: number;
+    differ?: string[];
+    unread?: true;
+    why?: string;
+    stopped?: true;
+    over?: true;
+  };
   /** The HAR file the list holds, by its name, in place of a capture's requests. */
   har?: string;
   /**

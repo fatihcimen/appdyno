@@ -1,5 +1,6 @@
 // The Network window's forms and rows as the sweep looks at them, over the requests it has shown: the conditions of the
-// list with the form of one, the time taken on the line over it, and the columns a person added with the form of those.
+// list with the form of one, the time taken on the line over it, the columns a person added with the form of those,
+// and a request sent again several times.
 #import "NetworkPane.h"
 #import "NetworkSpread.h"
 #import "NetworkWhere.h"
@@ -76,8 +77,42 @@ static void sweepColumns(MVNetworkPane *pane) {
   columnItem(list, @"Restore Default Columns");
 }
 
+/// A request sent again several times: asked for over the list, as it goes, and as it ended.
+static void sweepRuns(MVNetworkPane *pane) {
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
+  NSDictionary *entry = nil;
+  for (MVRow *row in list.shown)
+    if (!entry && row.entry && ![pane whyOff:@"networkRepeatSome" on:row.key]) entry = row.entry;
+  if (!entry) return MVSweepMissing(@"popover: network repeats");
+  [pane repeatSome:entry at:list];
+  NSButton *go = (NSButton *)lookOver(list, @"networkRunsGo", @"popover: network repeats asked for");
+  NSMutableArray<NSDictionary *> *done = [NSMutableArray array];
+  for (NSInteger i = 0; i < 6; i++) {
+    NSMutableDictionary *one = [@{@"id": @(900 + i),
+                                  @"status": @(i == 3 ? 503 : 200),
+                                  @"ms": @(90 + i * 31)} mutableCopy];
+    if (i == 3) one[@"unlike"] = @YES;
+    [done addObject:one];
+  }
+  NSMutableDictionary *runs = [@{@"id": @([entry[@"id"] integerValue]),
+                                 @"times": @10,
+                                 @"atOnce": @2,
+                                 @"done": done,
+                                 @"kinds": @2} mutableCopy];
+  [pane show:@{@"op": @"network", @"runs": runs}];
+  lookOver(list, @"networkRunsGo", @"popover: network repeats as they go");
+  runs[@"over"] = runs[@"stopped"] = @YES;
+  runs[@"differ"] = @[@"$.items[0].price", @"$.updatedAt"];
+  [pane show:@{@"op": @"network", @"runs": runs}];
+  lookOver(list, @"networkRunsGo", @"popover: network repeats at their end");
+  // over, it closes as a person presses elsewhere
+  [go.window cancelOperation:nil];
+  MVPump(0.3);
+}
+
 void MVSweepNetworkMore(MVNetworkPane *pane) {
   sweepSpread(pane);
   sweepConditions(pane);
   sweepColumns(pane);
+  sweepRuns(pane);
 }

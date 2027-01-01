@@ -12,30 +12,42 @@ private let formWide = 300.0, formInset = 14.0, formGap = 8.0
   private let holder = NSViewController()
   private let column: NSStackView
 
-  init(_ rows: [NSView], named name: String, label: String) {
+  private let wide: Double
+  /// It stays till it is closed from here, whatever else is pressed.
+  var stays = false {
+    didSet { popover?.behavior = stays ? .applicationDefined : .transient }
+  }
+
+  init(_ rows: [NSView], named name: String, label: String, wide: Double = formWide) {
+    self.wide = wide
     column = ruleColumn(rows, formGap)
     holder.view = MVInsetIn(
       NSView(), column, NSEdgeInsets(top: formInset, left: formInset, bottom: formInset, right: formInset))
     holder.view.identifier = NSUserInterfaceItemIdentifier(name)
     holder.view.setAccessibilityRole(.group)
     holder.view.setAccessibilityLabel(MVWord(label))
-    column.widthAnchor.constraint(equalToConstant: formWide - 2 * formInset).isActive = true
+    column.widthAnchor.constraint(equalToConstant: wide - 2 * formInset).isActive = true
   }
 
   /// As tall as the rows that stand now.
   func fit() {
-    let size = NSSize(width: formWide, height: holder.view.fittingSize.height)
+    let size = NSSize(width: wide, height: holder.view.fittingSize.height)
     if holder.preferredContentSize != size { holder.preferredContentSize = size }
   }
 
-  func open(at view: NSView, first: NSView) {
+  /// At the whole of a view, or at a line of it so high along its top.
+  func open(at view: NSView, first: NSView, top: Double? = nil) {
     close()
     fit()
     let now = NSPopover()
-    now.behavior = .transient
+    now.behavior = stays ? .applicationDefined : .transient
     now.contentViewController = holder
     popover = now
-    now.show(relativeTo: view.bounds, of: view, preferredEdge: view.isFlipped ? .maxY : .minY)
+    var place = view.bounds
+    if let top {
+      place = NSRect(x: 0, y: view.isFlipped ? 0 : place.height - top, width: place.width, height: top)
+    }
+    now.show(relativeTo: place, of: view, preferredEdge: view.isFlipped ? .maxY : .minY)
     first.window?.makeFirstResponder(first)
   }
 

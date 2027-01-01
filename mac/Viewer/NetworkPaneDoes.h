@@ -45,6 +45,8 @@ NS_ASSUME_NONNULL_BEGIN
 /// A request in a window of its own, made as a person opens it, which it follows as the list is told again.
 @interface MVNetworkPane (Requests)
 - (void)openRequest:(NSString *)key;
+/// A request sent again several times, asked for over what it was asked from.
+- (void)repeatSome:(NSDictionary *)entry at:(NSView *)view;
 /// What the parent told of one request, to the windows that show it: whole, its messages, its form to send again.
 - (void)tellRequests:(NSDictionary *)m;
 /// The parent answered: an editor that sent what it held for the request `key` hears whether it went.

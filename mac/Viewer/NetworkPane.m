@@ -8,6 +8,7 @@
 #import "Defaults.h"
 #import "NetworkColumns.h"
 #import "NetworkOwn.h"
+#import "NetworkRuns.h"
 #import "NetworkSources.h"
 #import "NetworkSpread.h"
 #import "NetworkWhere.h"
@@ -282,6 +283,7 @@ static NSArray<NSString *> *namesOf(id said) {
   // what is told of one request goes to the cards that show it, beside the list and in windows of their own: nothing
   // else of the pane changes
   if ([m[@"detail"] isKindOfClass:NSDictionary.class] || [m[@"messages"] isKindOfClass:NSDictionary.class] || [m[@"held"] isKindOfClass:NSDictionary.class] || [m[@"repeat"] isKindOfClass:NSDictionary.class] || [m[@"compare"] isKindOfClass:NSDictionary.class]) return [self tellRequests:m];
+  if ([m[@"runs"] isKindOfClass:NSDictionary.class]) return [_runs show:m[@"runs"]];
   if ([m[@"cells"] isKindOfClass:NSDictionary.class]) return [_list showCells:m[@"cells"]];
   if (m[@"phone"]) return [self showPhone:m[@"phone"]];
   if ([m[@"copy"] isKindOfClass:NSString.class]) {

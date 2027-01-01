@@ -64,7 +64,7 @@ static void checkLists(MVApp *app, NSMutableArray<NSDictionary *> *said) {
   [pane showDetail:@"0"];
   MVPump(0.05);
   NSDictionary *whole = [said filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"name == 'networkDetail'"]].lastObject;
-  NSSet *live = [NSSet setWithArray:@[@"networkMockFrom", @"networkRepeat", @"networkEditRepeat"]];
+  NSSet *live = [NSSet setWithArray:@[@"networkMockFrom", @"networkRepeat", @"networkEditRepeat", @"networkRepeatSome"]];
   NSMutableArray *offered = [NSMutableArray array];
   for (NSString *deed in live)
     if (![pane whyOff:deed on:@"0"]) [offered addObject:deed];

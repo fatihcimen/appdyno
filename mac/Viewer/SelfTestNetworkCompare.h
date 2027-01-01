@@ -78,6 +78,8 @@ double MVNetworkInkAt(NSView *drawn, NSRect box, NSView *over, BOOL ends);
 void MVCheckNetworkTimeline(void);
 /// What a person keeps of the requests, and the requests chosen saved.
 void MVCheckNetworkKeep(void);
+/// A request sent again several times.
+void MVCheckNetworkRuns(void);
 /// What stands in the window with no list in it, and a HAR file dropped on it.
 void MVCheckNetworkRoom(void);
 /// A file held over a view, on a board of its own, which `boards` keeps to be let go: a test never touches the Mac's own.

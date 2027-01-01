@@ -84,6 +84,7 @@ Bir satır ikisinin nasıl bittiğini söyler; altındaki her satır **Eklendi**
 
 - **Yeniden Gönder** (⌘↩) isteği olduğu gibi yeniden gönderir ve ilkinin yanında **Farklar**'da açılır.
 - **Düzenle ve Yeniden Gönder…** (⌥⌘↩) önce değiştirmenizi sağlar.
+- **Birkaç Kez Yeniden Gönder…** onu en çok 50 kez, aynı anda en çok 5 tane gönderir; yanıtların ne kadar sürdüğünü ve nerede ayrıldığını söyler. **Durdur** bitirir.
 - **Yeni İstek…** (⌥⌘C) baştan bir istek yazar. Yalnızca uygulamanın bu yakalamada aradığı bir adrese gider. Adresine yapıştırılan bir cURL komutu yöntemi, başlıkları ve gövdeyi doldurur; komutta buradan gönderilemeyen ne varsa adıyla söylenir.
 
 Gövdesi bütün olarak tutulmamış bir istek olduğu gibi yeniden gönderilmez: yarısı giderdi. `•••` hiçbir zaman gönderilmez: gizli bir değeri düzenlemek için düzenleyicide **Gerçek Değerleri Göster**'i açın.

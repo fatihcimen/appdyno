@@ -3,7 +3,7 @@ import { captures, cleanHeaders, redactNetwork, sentBody, wayOf, type Policy } f
 import { editWords, newWords, type HeldForm } from './window-network-hold.js';
 import { NO_REQUEST } from './window-network-shows.js';
 
-type Called = {
+export type Called = {
   answer: { ok: boolean; text: string };
   data: Record<string, unknown> | undefined;
   code?: string | undefined;

@@ -33,6 +33,7 @@ static const MVDeedRow kDeeds[] = {
     {NULL, NULL, 0, 0, NULL},
     {"networkRepeat", "Repeat", '\r', kCmd, "arrow.clockwise"},
     {"networkEditRepeat", "Edit and Repeat…", '\r', kCmd | kOpt, NULL},
+    {"networkRepeatSome", "Repeat Several Times…", 0, 0, NULL},
     {NULL, NULL, 0, 0, NULL},
     {"networkMockFrom", "Answer It Yourself…", 'm', kCmd | kShift, "arrow.triangle.turn.up.right.diamond"},
     {"networkHoldFrom", "Pause Requests Like This", 0, 0, NULL},

@@ -32,6 +32,7 @@ appdyno 1.8.0 lets your agent work without stopping to ask: you see every step i
 - **A header or a JSON value can be a column of the Network window's list:** **Show as Column** in its menu, or **Add Column…** in the menu of the column names. What the capture hides stays hidden there.
 - **A line over the Network window's list shows when the requests came**, problems in red, across the whole capture. Drag along it to list only that time.
 - **New Request…** in the Network window takes a pasted cURL command, and fills in its method, headers and body.
+- **Repeat Several Times…** on a request sends it up to 50 times from your Mac, and says how long the answers took and where they differed.
 - A request copies as Kotlin (OkHttp) and as Python (requests) too, beside cURL, fetch and URLSession.
 - `capture_network` `rule` takes several `rules`, which go where that one rule was.
 - A release attaches the sample app, `appdyno-shop.apk` and `appdyno-shop-simulator.zip`. The Mac app fetches the second when you ask for it, and `APPDYNO_NO_FETCH=1` turns that off.

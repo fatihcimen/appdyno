@@ -176,6 +176,23 @@ void MVCheckNetworkRepeat(MVWindow *window, MVNetworkPane *pane, NSMutableArray<
                                                                                                      @"id": @20}],
           sent.description);
   [sent removeAllObjects];
+  [pane choose:@"networkRepeatSome"];
+  __block NSButton *go = nil;
+  MVPumpUntil(2, ^BOOL {
+    for (NSWindow *window in NSApp.windows)
+      if (!go && window.isVisible) go = (NSButton *)MVFindNamed(window.contentView, @"networkRunsGo");
+    return go != nil;
+  });
+  MVCheck(@"repeat: Repeat Several Times asks how often before anything is sent", go && !sent.count, sent.description);
+  [go performClick:nil];
+  MVCheck(@"repeat: several times goes by its own control", [sent containsObject:@{@"op": @"control",
+                                                                                   @"name": @"networkRepeatMany",
+                                                                                   @"id": @20,
+                                                                                   @"times": @10,
+                                                                                   @"atOnce": @1}],
+          sent.description);
+  [go.window cancelOperation:nil];
+  [sent removeAllObjects];
   [pane choose:@"networkEditRepeat"];
   MVPump(0.1);
   MVCheck(@"repeat: Edit and Repeat asks for its parts", [sent containsObject:@{@"op": @"control",

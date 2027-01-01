@@ -20,6 +20,7 @@ import { paneList } from './window-network-list.js';
 import { heldBy, keptTold, ruleControls, turnOf, type Named } from './window-network-rules.js';
 import { heldControls } from './window-network-hold.js';
 import { repeatControls } from './window-network-repeat.js';
+import { runControls } from './window-network-runs.js';
 import { listedOf, mockControls } from './window-network-mock.js';
 import { networkTools } from './window-network-tools.js';
 import { phoneCard } from './window-network-phone.js';
@@ -136,6 +137,15 @@ export function windowNetwork(
     moved,
     controls: settings,
   } = settingChanges(serial, policy, kept, held, scenarios, op, answer, again);
+  const send = (args: Record<string, unknown>, ask: CallScope['ask']) =>
+    call('network', 'capture_network', args, undefined, ask);
+  const since = () => captures.read(serial)?.since;
+  const { wholes } = tools;
+  const runs = runControls({
+    ...{ tell, answer, send, wholes, clean, since },
+    refresh: capture.read,
+    ask: o.ask,
+  });
   const controls = {
     // those pinned of the capture before it leave the list with it, and can still be saved
     networkStart: (m: ViewerControl<'networkStart'>) =>
@@ -178,15 +188,8 @@ export function windowNetwork(
     ...mockControls(kept.lines, clean, tell, listedOf(device, har, tools, answer)),
     ...settings,
     ...heldControls(device, policy, tell, answer, op, { refresh: capture.read, rule: change }),
-    ...repeatControls(
-      device,
-      policy,
-      tell,
-      answer,
-      (args, ask) => call('network', 'capture_network', args, undefined, ask),
-      capture.read,
-      o.ask,
-    ),
+    ...repeatControls(device, policy, tell, answer, send, capture.read, o.ask),
+    ...runs,
   };
 
   return {
@@ -232,6 +235,7 @@ export function windowNetwork(
       wanted = timeline = false;
       capture.quiet();
       har.close();
+      runs.networkRepeatStop();
       tools.end();
       await phone.end();
       capture.leave();
