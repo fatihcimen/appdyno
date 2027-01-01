@@ -39,6 +39,7 @@ export type { DesignPlace, DesignRow, DesignTold } from './design-wire.js';
 export type {
   NetworkAct,
   NetworkColumn,
+  NetworkMark,
   NetworkRun,
   NetworkCondition,
   NetworkWhere,

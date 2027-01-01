@@ -13,7 +13,7 @@ NS_ASSUME_NONNULL_BEGIN
 static NSString *const kHarOnly = @"A HAR file is read-only. Repeating and pausing require an active capture.";
 static NSString *const kHarNoRule = @"To answer a request of this file yourself, open it in a device's Network window.";
 
-@class MVNetworkRequestWindow, MVNetworkRuns, MVNetworkSources, MVNetworkSpread;
+@class MVNetworkNote, MVNetworkRequestWindow, MVNetworkRuns, MVNetworkSources, MVNetworkSpread;
 
 @interface MVNetworkPane () <NSMenuItemValidation, NSMenuDelegate, NSSplitViewDelegate, NSToolbarDelegate, NSWindowDelegate> {
   MVNetworkDetailView *_detailView;
@@ -129,6 +129,9 @@ static NSString *const kHarNoRule = @"To answer a request of this file yourself,
   NSArray<NSDictionary *> *_entries, *_told, *_found;
   /// The requests a person keeps, by their keys, and those of them the parent's list has no room for.
   NSSet<NSString *> *_pins;
+  /// What a person marked, by the requests' keys: a colour's name and a note.
+  NSDictionary<NSString *, NSDictionary *> *_marks;
+  MVNetworkNote *_noteForm;
   NSArray<NSDictionary *> *_past;
   /// How many of them the capture started last left behind.
   NSUInteger _pinsLeft;

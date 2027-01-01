@@ -302,6 +302,7 @@ static NSArray<NSString *> *namesOf(id said) {
   if ([m[@"inside"] isKindOfClass:NSArray.class] && !m[@"capturing"]) return [self showInside:m];
   // what is kept, told by itself as it changes: the list and all that is said of its capture stand
   if (m[@"pins"] && !m[@"capturing"]) return [self showPins:m];
+  if (m[@"marks"] && !m[@"capturing"]) return [self showMarks:m];
   BOOL hadHar = _har != nil, hadFile = self.ofFile;
   if (m[@"capturing"]) [self showHar:nil];
   NSString *capturing = [m[@"capturing"] isKindOfClass:NSString.class] ? m[@"capturing"] : nil;

@@ -17,7 +17,8 @@ import { type CopyForm } from './window-network-copy.js';
 import { endedMeanwhile } from './window-network-ended.js';
 import { errorsIn, hitsOf, MOST_FOUND, wordsOf } from './window-network-find.js';
 import type { KeptSearch } from './window-network-har.js';
-import { networkSaves, SAVED, stampNow, type SaveTo } from './window-network-save.js';
+import { marksOf, type Marks } from './window-network-marks.js';
+import { byId, networkSaves, SAVED, stampNow, type SaveTo } from './window-network-save.js';
 import { type Comparing, NO_REQUEST, networkShows, type Whole } from './window-network-shows.js';
 import { undoable } from './window-undo.js';
 
@@ -113,6 +114,7 @@ function keptCapture(serial: string) {
 function pinsAside(
   stopped: ReturnType<typeof keptCapture>,
   saves: ReturnType<typeof networkSaves>,
+  marks: () => Marks,
 ) {
   const aside = `${stopped.keptFile}.before`;
   const endAside = () => {
@@ -127,9 +129,11 @@ function pinsAside(
       const places = ids.length > 0 ? stopped.placesOf(ids) : undefined;
       if (!places?.length || !stopped.kept()) return undefined;
       copyFileSync(stopped.keptFile, aside, constants.COPYFILE_FICLONE);
+      // the next capture numbers its own from the start
+      const has = new Map(marks());
       return () =>
         undoable('networkStart', async ({ file }) => {
-          await saves.someOf(aside, places, { stamp: stampNow(), file }, ids.length);
+          await saves.someOf(aside, places, { stamp: stampNow(), file }, ids.length, byId(has));
           endAside();
         });
     },
@@ -158,8 +162,8 @@ export function networkTools(
     answer,
   );
   const stopped = keptCapture(device.serial);
-  const saves = networkSaves(policy, answer);
-  const { setAside, endAside } = pinsAside(stopped, saves);
+  const saves = networkSaves(policy, answer, () => marksOf(device.serial));
+  const { setAside, endAside } = pinsAside(stopped, saves, () => marksOf(device.serial));
 
   const whole = async (id: number): Promise<Whole | undefined> => {
     const c = captures.read(device.serial);
@@ -198,11 +202,7 @@ export function networkTools(
     const made = saves.madeAt(stamp);
     return {
       made,
-      keep: (data: Record<string, unknown>, said: string) => {
-        if (!data.saved) return false;
-        saves.deliver({ stamp, file }, made, file ? SAVED : said, true);
-        return true;
-      },
+      keep: (said: string) => saves.deliver({ stamp, file }, made, file ? SAVED : said, true),
     };
   };
 
@@ -310,12 +310,12 @@ export function networkTools(
     async save(to: SaveTo, text = 'Saved to the Desktop') {
       const said = to.file ? SAVED : text;
       if (!captures.read(device.serial) && stopped.kept()) {
-        saves.deliver(to, stopped.keptFile, said, false);
+        await saves.deliver(to, stopped.keptFile, said, false);
         return;
       }
       const { made, keep } = har(to.stamp, to.file);
       const { answer: told, data } = await op({ action: 'read', save: made, overwrite: true });
-      if (data?.saved) keep(data, said);
+      if (data?.saved) await keep(said);
       else answer(told);
     },
 

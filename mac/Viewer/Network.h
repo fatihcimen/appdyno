@@ -98,6 +98,8 @@ NSString *MVNetworkDetailText(NSDictionary *detail);
 @property(nonatomic) BOOL chip;
 /// The mark of a request a person keeps, at the end of its path.
 @property(nonatomic) BOOL kept;
+/// The sign of a person's note on it, before that mark.
+@property(nonatomic) BOOL noted;
 @property(nonatomic, readonly) NSColor *ink;
 @end
 
@@ -106,6 +108,10 @@ NSString *MVNetworkDetailText(NSDictionary *detail);
 @interface MVNetworkRowView : NSTableRowView
 /// The rule open would take this request.
 @property(nonatomic) BOOL taken;
+/// The colour a person marked it with, on all of its ground and at its start.
+@property(nonatomic, nullable) NSColor *hue;
+/// What a screen reader has of the row, and how it stands.
+- (void)wear:(MVRow *)row taken:(BOOL)taken;
 /// What a screen reader is offered to do to it, asked for as it asks: made with each row, it was a part of every pass that
 /// listed rows, for the few who hear them.
 @property(nonatomic, copy, nullable) NSArray<NSAccessibilityCustomAction *> * (^offers)(void);

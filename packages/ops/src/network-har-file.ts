@@ -2,6 +2,7 @@ import type { NetworkEntry } from '@appdyno/core';
 import { graphqlSaid } from './network-graphql.js';
 import { detailOf, toEntry, wholeOf } from './network-har.js';
 import { eachEntry, entryAt, fileStamp, type Lies } from './network-har-walk.js';
+import { markIn } from './network-mark.js';
 import { ToolError } from './tool.js';
 
 /** A HAR file read through once, and each of its requests by itself after. */
@@ -14,6 +15,8 @@ export type HarFile = {
   typed: (e: NetworkEntry) => string | undefined;
   /** Each request's `_id`, by its place: a capture's own id, in a HAR appdyno wrote. */
   ids: unknown[];
+  /** What a request says it is marked with, as it came, by its place: none of one that says nothing. */
+  marks: Map<number, NonNullable<ReturnType<typeof markIn>>>;
   /** One request whole, by its place, from where it lies in the file, each body to `cap`; none where it holds none there. */
   whole: (id: number, cap?: number) => Promise<ReturnType<typeof wholeOf> | undefined>;
   /** Refuses where the file is no more the one its list was read of. */
@@ -35,6 +38,7 @@ export async function openHar(file: string): Promise<HarFile> {
   const entries: NetworkEntry[] = [];
   const names = new Map<number, string>();
   const types = new Map<number, string>();
+  const marks: HarFile['marks'] = new Map();
   const ids: unknown[] = [];
   // where each lies: the last of 10,000 is read without the rest, and no body is held meanwhile
   const places: Lies[] = [];
@@ -47,6 +51,8 @@ export async function openHar(file: string): Promise<HarFile> {
     ids.push(e._id);
     places.push([from, to]);
     entries.push({ ...toEntry(e), id });
+    const mark = markIn(e);
+    if (mark) marks.set(id, mark);
     const { request, response } = e;
     const got = () => detailOf({ response: response ?? {} }, Infinity).responseBody;
     const named = graphqlSaid(request?.url, request?.postData?.text, got);
@@ -63,6 +69,7 @@ export async function openHar(file: string): Promise<HarFile> {
     named: (e) => (e.id === undefined ? undefined : names.get(e.id)),
     typed: (e) => (e.id === undefined ? undefined : types.get(e.id)),
     ids,
+    marks,
     whole: async (id, cap) => {
       const place = places[id];
       const e = place && (await entryAt(file, place, stamp));

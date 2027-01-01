@@ -356,8 +356,7 @@ static const double kHostHigh = 26;
 
 /// What a screen reader has of a row, and what it offers to do to it.
 - (void)label:(MVNetworkRowView *)view row:(MVRow *)row {
-  view.accessibilityLabel = row.says ?: row.title;
-  view.taken = row.key && [_taken containsObject:row.key];
+  [view wear:row taken:row.key && [_taken containsObject:row.key]];
   NSArray<NSAccessibilityCustomAction *> * (^offers)(MVRow *) = row.header ? nil : self.rowActions;
   view.offers = offers ? ^{ return offers(row); } : nil;
 }

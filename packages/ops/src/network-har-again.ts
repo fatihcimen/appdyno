@@ -1,4 +1,6 @@
+import type { NetworkMark } from '@appdyno/core';
 import { wholeSize } from './network-kept.js';
+import { markWritten } from './network-mark.js';
 import { messagesAgain } from './network-messages.js';
 import { detailOf, fieldOf, PHASES, queryOf, reasonOf, type HarEntry } from './network-har.js';
 import { eachEntry } from './network-har-walk.js';
@@ -23,7 +25,7 @@ const fieldHidden = (field: Pair, clean: Clean) => ({
  * of it, as of an answer. `left`: its answer's body is no text, of which nothing can be hidden, so its type and size
  * alone are written.
  */
-function again(e: HarEntry, clean: Clean) {
+function again(e: HarEntry, clean: Clean, mark?: NetworkMark) {
   const { request = {}, response = {} } = e;
   const { postData: sent } = request;
   const { content = {} } = response;
@@ -80,22 +82,32 @@ function again(e: HarEntry, clean: Clean) {
       ...(e._made === true && { _made: true }),
       ...(error !== undefined && { _error: clean(error) }),
       ...messagesAgain(e, clean),
+      ...markWritten(mark),
     },
   };
 }
 
-/** The requests of a HAR file at `places`, from 0, as another HAR holds them, and how many lost a body to it. */
-export async function harAgain(file: string, places: ReadonlySet<number>, clean: Clean) {
+/**
+ * The requests of a HAR file at `places`, from 0, or all of them, as another HAR holds them, and how many lost a body to
+ * it. `marked`: what a person marked one with, by its `_id` and its place.
+ */
+export async function harAgain(
+  file: string,
+  places: ReadonlySet<number> | undefined,
+  clean: Clean,
+  marked?: (id: unknown, at: number) => NetworkMark | undefined,
+) {
   const entries: ReturnType<typeof again>['entry'][] = [];
   let at = 0;
   let left = 0;
   await eachEntry(file, (e) => {
-    if (places.has(at++)) {
-      const one = again(e, clean);
+    if (!places || places.has(at)) {
+      const one = again(e, clean, marked?.(e._id, at));
       entries.push(one.entry);
       if (one.left) left++;
     }
-    return entries.length === places.size;
+    at++;
+    return entries.length === places?.size;
   });
   return { entries, left };
 }

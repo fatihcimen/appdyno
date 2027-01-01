@@ -15,6 +15,18 @@ const MVWordRow MVWordTableNetworkWhere[] = {
     {"Copy as Python", "Python Olarak Kopyala"},
     {"Copy as Kotlin with Real Values", "Gerçek Değerlerle Kotlin Olarak Kopyala"},
     {"Copy as Python with Real Values", "Gerçek Değerlerle Python Olarak Kopyala"},
+    // a colour and a note on a request
+    {"Color", "Renk"},
+    {"Red", "Kırmızı"},
+    {"Orange", "Turuncu"},
+    {"Yellow", "Sarı"},
+    {"Green", "Yeşil"},
+    {"Blue", "Mavi"},
+    {"Purple", "Mor"},
+    {"No Color", "Renksiz"},
+    {"Note…", "Not…"},
+    {"Note", "Not"},
+    {"note: %@", "not: %@"},
     // a request sent again several times
     {"Repeat Several Times…", "Birkaç Kez Yeniden Gönder…"},
     {"Repeat Several Times", "Birkaç Kez Yeniden Gönder"},

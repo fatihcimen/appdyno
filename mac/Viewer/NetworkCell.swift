@@ -12,7 +12,7 @@ private let chipHigh = 16.0, chipRound = 4.0, chipAlpha = 0.1
 /// The cross after a status whose answer broke off: how large, and what it takes there.
 private let brokenMark = 8.0, brokenWide = 13.0
 
-/// The mark of a request pinned: how large, and what it takes at the end of its path.
+/// The sign of a request pinned or noted: how large, and what it takes at the end of its path.
 private let keptMark = 10.0, keptWide = 18.0
 
 /// A mark in one ink, its shape kept.
@@ -60,10 +60,21 @@ extension NSTableCellView {
 
 /// The bar at the start of a request the rule open would take.
 private let takenWide = 3.0
+/// How much of the colour a person gave a request its ground is.
+private let hueAlpha = 0.12
 
 @objc @implementation extension MVNetworkRowView {
   var taken = false {
     didSet { if taken != oldValue { needsDisplay = true } }
+  }
+
+  var hue: NSColor? {
+    didSet { if hue != oldValue { needsDisplay = true } }
+  }
+
+  func wear(_ row: MVRow, taken: Bool) {
+    setAccessibilityLabel(row.says ?? row.title)
+    (self.taken, hue) = (taken, MVNetworkMarkColor(row.mark))
   }
 
   var offers: (() -> [NSAccessibilityCustomAction])?
@@ -73,9 +84,21 @@ private let takenWide = 3.0
   /// Over the row's ground and its selection, under its cells, which begin past it.
   override open func draw(_ dirty: NSRect) {
     super.draw(dirty)
+    if let hue, !taken {
+      hue.setFill()
+      NSRect(x: 0, y: 0, width: takenWide, height: bounds.height).fill()
+    }
     if !taken { return }
     (isSelected && isEmphasized ? NSColor.alternateSelectedControlTextColor : MVAgent()).setFill()
     NSRect(x: 0, y: 0, width: takenWide, height: bounds.height).fill()
+  }
+
+  /// A colour a person gave it, so faint that each ink on it reads as on any other row.
+  override open func drawBackground(in dirty: NSRect) {
+    super.drawBackground(in: dirty)
+    guard let hue, !isSelected else { return }
+    hue.withAlphaComponent(hueAlpha).setFill()
+    bounds.fill(using: .sourceOver)
   }
 
   /// AppKit lays each row out as it makes it, to put its cells in the keyboard's order: not in the list yet it has
@@ -110,6 +133,9 @@ private let takenWide = 3.0
   }
   var kept = false {
     didSet { if kept != oldValue { needsDisplay = true } }
+  }
+  var noted = false {
+    didSet { if noted != oldValue { needsDisplay = true } }
   }
   var aside: String? {
     didSet { if aside != oldValue { needsDisplay = true } }
@@ -195,7 +221,7 @@ private let takenWide = 3.0
     }
     if words.isEmpty { return }
     let high = ceil(font.ascender - font.descender + font.leading)
-    let room = bounds.width - before - after - (kept ? drawKept(over) : 0)
+    let room = bounds.width - before - after - drawSigns(over)
     if chip { drawChip(over) }
     if broken { drawBroken(over) }
     var box = NSRect(x: before, y: floor((bounds.height - high) / 2), width: room, height: high)
@@ -214,13 +240,17 @@ private let takenWide = 3.0
     if left > queryLeast { drawAfter(query, from: ends, wide: left, box, over) }
   }
 
-  /// The mark at the cell's end, and what it takes there.
-  private final func drawKept(_ over: NSColor?) -> CGFloat {
+  /// What a person did to it, by its signs at the cell's end, and the room they take there.
+  private final func drawSigns(_ over: NSColor?) -> CGFloat {
     let scale = MVPaneTextScale(), wide = keptWide * scale
-    if let mark = MVSymbol("pin.fill", over ?? MVInkColor(), keptMark * scale, .medium) {
-      drawMark(mark, middle: bounds.width - wide / 2)
+    var taken = 0.0
+    for (stands, name) in [(kept, "pin.fill"), (noted, "text.bubble.fill")] where stands {
+      if let mark = MVSymbol(name, over ?? MVInkColor(), keptMark * scale, .medium) {
+        drawMark(mark, middle: bounds.width - taken - wide / 2)
+      }
+      taken += wide
     }
-    return wide
+    return taken
   }
 
   /// The cross, at the end of what the words and it need.

@@ -159,6 +159,7 @@ void MVCheckNetworkParts(void) {
   MVCheckNetworkSpread();
   MVCheckNetworkCurl();
   MVCheckNetworkRuns();
+  MVCheckNetworkMarks();
   MVCheckNetworkTimeline();
   MVCheckNetworkKeep();
   MVCheckNetworkRoom();

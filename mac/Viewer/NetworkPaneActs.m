@@ -2,6 +2,7 @@
 // capture and on one request, each by the name the parent takes it by.
 #import "Defaults.h"
 #import "NetworkColumns.h"
+#import "NetworkMark.h"
 #import "NetworkSources.h"
 #import "NetworkWhere.h"
 #import "Open.h"
@@ -67,6 +68,11 @@ static NSString *const kBodiesKept = @"networkBodies";
   if (item.action == @selector(toggleBar:)) return MVValidateBarItem(item, _home);
   if (item.action == @selector(toggleSidebar:)) return [self validateSidebar:item];
   NSString *name = item.identifier;
+  if (MVNetworkMarkChosen(name)) {
+    NSString *key = item.menu.supermenu == _list.rowMenu ? _menuKey : _list.selected.key;
+    MVNetworkMarkState(item, [self markOf:key]);
+    return ![self whyOff:name on:key];
+  }
   // a row's menu acts on the row it opened on; the menu bar's on the request chosen
   if ([MVNetworkDeedNames() containsObject:name]) {
     NSString *key = item.menu == _list.rowMenu ? _menuKey : _list.selected.key;
@@ -232,13 +238,14 @@ static NSString *const kBodiesKept = @"networkBodies";
 
 /// The same, of a request already found: a row's are asked as each row is made, of thousands listed.
 - (nullable NSString *)whyOff:(NSString *)name entry:(nullable NSDictionary *)e {
+  BOOL marks = MVNetworkMarkChosen(name) || [name isEqual:@"networkColor"] || [name isEqual:@"networkNote"];
   if (!e) return @"Choose a request first";
   // what is compared is read from the parts a capture or a file keeps
   if ([name isEqual:@"networkCompare"]) return [self whyNotCompared:e key:[e[@"id"] description]];
   if ([@[@"networkRequestWindow", @"networkCopyUrl", @"networkOnlyHost", @"networkHideHost"] containsObject:name]) return nil;
   // kept, and saved of a file's too, and of a capture of any kind that lists requests, or that is held here past its stop
   BOOL saves = [name isEqual:@"networkSaveSome"];
-  if (saves || [name isEqual:@"networkPin"]) {
+  if (saves || marks || [name isEqual:@"networkPin"]) {
     if (!_har && !_kept && !MVNetworkLists(_capturing)) return _capturing ? @"Only the host is known" : @"Requires an active capture";
     return saves && [e[@"inFlight"] boolValue] ? @"No response yet" : nil;
   }
@@ -276,6 +283,8 @@ static NSString *const kBodiesKept = @"networkBodies";
   NSArray<NSString *> *all = !own ? [self deedKeys:key] : key ? @[key]
                                                               : @[];
   if ([name isEqual:@"networkPin"]) return [self turnKept:all];
+  if (MVNetworkMarkChosen(name)) return [self mark:all with:@{@"color": MVNetworkMarkChosen(name)}];
+  if ([name isEqual:@"networkNote"]) return [self noteOn:all at:own ? window.contentView : (NSView *)at];
   if ([name isEqual:@"networkSaveSome"]) return [self saveSome:all on:window];
   if ([name isEqual:@"networkCopyUrl"]) {
     MVCopyText([self addressShown:key], MVPlaceBoard());
@@ -327,11 +336,11 @@ static NSString *const kBodiesKept = @"networkBodies";
   NSString *key = row.key;
   NSDictionary *e = row.entry ?: [self entryOf:key];
   for (NSString *name in MVNetworkDeedNames())
-    if (![self whyOff:name entry:e]) [actions addObject:[[NSAccessibilityCustomAction alloc] initWithName:[self titleOf:name on:key]
-                                                                                                  handler:^BOOL {
-                                                                                                    [weak act:name on:key];
-                                                                                                    return YES;
-                                                                                                  }]];
+    if (![name isEqual:@"networkColor"] && ![self whyOff:name entry:e]) [actions addObject:[[NSAccessibilityCustomAction alloc] initWithName:[self titleOf:name on:key]
+                                                                                                                                     handler:^BOOL {
+                                                                                                                                       [weak act:name on:key];
+                                                                                                                                       return YES;
+                                                                                                                                     }]];
   return actions;
 }
 

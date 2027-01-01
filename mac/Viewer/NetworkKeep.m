@@ -1,7 +1,8 @@
-// What a person pins of the Network window's requests: in the list past the latest it holds and past Clear List, until
+// What a person pins and marks of the Network window's requests: in the list past the latest it holds and past Clear List, until
 // they let it go or another capture begins, whose start still offers to save them. The parent holds them beside the
 // capture, so that a window closed loses none, and tells them with each list. And the requests chosen, saved as a HAR of
 // their own.
+#import "NetworkMark.h"
 #import "NetworkPane.h"
 #import "Place.h"
 #import "Words.h"
@@ -15,6 +16,41 @@
     if ([id isKindOfClass:NSNumber.class]) [keys addObject:id.stringValue];
   _pins = keys;
   _past = past;
+  // told by themselves, pins say nothing of marks
+  if (m[@"entries"] || m[@"marks"] || !m[@"pins"]) [self takeMarks:m];
+}
+
+- (void)takeMarks:(NSDictionary *)m {
+  _marks = [m[@"marks"] isKindOfClass:NSDictionary.class] ? m[@"marks"] : nil;
+}
+
+- (void)showMarks:(NSDictionary *)m {
+  [self takeMarks:m];
+  [self showTold];
+}
+
+- (nullable NSDictionary *)markOf:(nullable NSString *)key {
+  return key ? _marks[key] : nil;
+}
+
+- (void)mark:(NSArray<NSString *> *)keys with:(NSDictionary<NSString *, NSString *> *)mark {
+  NSMutableDictionary *m = [@{@"op": @"control", @"name": @"networkMark", @"ids": [keys valueForKey:@"integerValue"]} mutableCopy];
+  if (mark[@"color"]) m[@"color"] = mark[@"color"];
+  if (mark[@"note"]) m[@"note"] = mark[@"note"];
+  MVPaneSend(self, m);
+}
+
+- (void)noteOn:(NSArray<NSString *> *)keys at:(NSView *)view {
+  __weak MVNetworkPane *weak = self;
+  _noteForm = _noteForm ?: [[MVNetworkNote alloc] init];
+  // of several, the first note there is
+  NSString *note = nil;
+  for (NSString *key in keys) note = note ?: _marks[key][@"note"];
+  [_noteForm openOn:note
+                 at:view
+               then:^(NSString *said) {
+                 [weak mark:keys with:@{@"note": said}];
+               }];
 }
 
 - (void)showPins:(NSDictionary *)m {

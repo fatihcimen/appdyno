@@ -413,6 +413,7 @@ void MVNetworkFillCell(MVNetworkCell *cell, NSString *key, MVRow *row, NSString 
   if (path) {
     cell.aside = row.aside;
     cell.kept = row.kept;
+    cell.noted = [row.mark[@"note"] length] > 0;
     // what it asked, where nothing that tells it apart is said there
     cell.query = row.aside.length ? nil : queryOf(e[@"url"]);
     cell.lead = urlOf(row).host ? leadOf(text, [e[@"endpoint"] isKindOfClass:NSString.class] ? e[@"endpoint"] : nil) : 0;

@@ -32,6 +32,7 @@
 #import "NetworkColumns.h"
 #import "NetworkEditor.h"
 #import "NetworkKept.h"
+#import "NetworkMark.h"
 #import "NetworkOwn.h"
 #import "NetworkPane.h"
 #import "NetworkRuns.h"

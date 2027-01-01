@@ -2,6 +2,7 @@
 #import "Choices.h"
 #import "NetworkColumns.h"
 #import "NetworkEditor.h"
+#import "NetworkMark.h"
 #import "NetworkSources.h"
 #import "Place.h"
 #import "Toast.h"
@@ -11,13 +12,14 @@
 static const NSUInteger kRowsApart = 500;
 
 /// A row to each request, those a person keeps with their mark, which a screen reader says last.
-static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries, NSSet<NSString *> *pins) {
+static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries, NSSet<NSString *> *pins, NSDictionary<NSString *, NSDictionary *> *marks) {
   NSMutableArray<MVRow *> *rows = [NSMutableArray arrayWithCapacity:entries.count];
   [entries enumerateObjectsUsingBlock:^(NSDictionary *e, NSUInteger at, __unused BOOL *stop) {
     if (![e isKindOfClass:NSDictionary.class]) return;
     MVRow *row = MVNetworkRow(e, at);
     row.kept = [pins containsObject:row.key];
     if (row.kept) row.says = [NSString stringWithFormat:@"%@, %@", row.says ?: row.title, MVWord(@"pinned")];
+    if (row.key) MVNetworkMarkRow(row, marks[row.key]);
     [rows addObject:row];
   }];
   return rows;
@@ -68,10 +70,11 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries, NSSet<NSString
   NSUInteger told = ++_toldCount;
   NSArray<NSDictionary *> *entries = _entries;
   NSSet<NSString *> *pins = _pins;
-  if (entries.count < kRowsApart) return [self showRows:rowsOf(entries, pins)];
+  NSDictionary<NSString *, NSDictionary *> *marks = _marks;
+  if (entries.count < kRowsApart) return [self showRows:rowsOf(entries, pins, marks)];
   __weak MVNetworkPane *weak = self;
   dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-    NSArray<MVRow *> *rows = rowsOf(entries, pins);
+    NSArray<MVRow *> *rows = rowsOf(entries, pins, marks);
     dispatch_async(dispatch_get_main_queue(), ^{
       MVNetworkPane *pane = weak;
       if (pane && pane->_toldCount == told) [pane placeRows:rows];
@@ -214,6 +217,7 @@ static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries, NSSet<NSString
   NSMutableDictionary *entry = [e mutableCopy];
   entry[@"id"] = key;
   entry[@"pinned"] = @([self holds:[self deedKeys:key]]);
+  entry[@"mark"] = _marks[key];
   entry[@"came"] = MVNetworkCame(e, _acts);
   [self dress:_detailView];
   _detailView.foundIn = [self partFound:key];

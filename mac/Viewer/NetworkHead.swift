@@ -148,6 +148,8 @@ final class ChipGround: NSView {
   @nonobjc private final let cut = NameCut()
   private final var name = ""
   private final let why = MVContentText("", .callout)
+  /// A person's own note on it.
+  private final let note = MVContentText("", .callout)
   /// What was done on the device right before it.
   private final let came = MVContentText("", .sub)
   private lazy final var deeds = DeedRow(target: self, deed: #selector(deedPressed), chosen: #selector(deedChosen))
@@ -156,8 +158,11 @@ final class ChipGround: NSView {
 
   override init(frame: NSRect) {
     super.init(frame: frame)
-    let names = ["networkStatus", "networkFacts", "networkTitle", "networkHost", "networkWhy", "networkCame", "gauge"]
-    for (field, name) in zip([status, facts, title, host, why, came, gauge], names) {
+    let names = [
+      "networkStatus", "networkFacts", "networkTitle", "networkHost", "networkWhy", "networkNoted", "networkCame",
+      "gauge"
+    ]
+    for (field, name) in zip([status, facts, title, host, why, note, came, gauge], names) {
       field.identifier = NSUserInterfaceItemIdentifier(name)
       field.isSelectable = true
       field.cell?.wraps = true
@@ -169,7 +174,7 @@ final class ChipGround: NSView {
     host.maximumNumberOfLines = 1
     mark.setAccessibilityElement(false)
     ground.identifier = NSUserInterfaceItemIdentifier("networkChip")
-    for part in [ground, mark, status, facts, title, host, why, came, deeds] { addSubview(part) }
+    for part in [ground, mark, status, facts, title, host, why, note, came, deeds] { addSubview(part) }
     MVTakeTextSizes(self)
   }
 
@@ -200,6 +205,7 @@ final class ChipGround: NSView {
     why.font = MVPaneFont(12, .regular)
     why.stringValue = ended.why
     why.isHidden = ended.why.isEmpty
+    showNote()
     let after = entry["came"] as? String ?? ""
     came.font = MVPaneDigits(11, .regular)
     came.stringValue = after
@@ -209,6 +215,24 @@ final class ChipGround: NSView {
     deeds.isKept = entry["pinned"] as? Bool ?? false
     sayDeeds()
     needsLayout = true
+  }
+
+  /// With the sign of a note before it, in the colour the request has.
+  @nonobjc private final func showNote() {
+    let mark = entry["mark"] as? [AnyHashable: Any], words = mark?["note"] as? String ?? ""
+    note.isHidden = words.isEmpty
+    note.setAccessibilityLabel(words.isEmpty ? nil : MVWord("Note"))
+    guard !words.isEmpty else { return }
+    let font = MVPaneFont(12, .regular), sign = NSTextAttachment()
+    let hue = MVNetworkMarkColor(mark) ?? MVQuietColor()
+    sign.image = MVSymbol("text.bubble.fill", hue, 11 * MVPaneTextScale(), .regular)
+    // its middle at the middle of the small letters beside it
+    let size = sign.image?.size ?? .zero
+    sign.bounds = NSRect(x: 0, y: (font.xHeight - size.height) / 2, width: size.width, height: size.height)
+    let said = NSMutableAttributedString(attachment: sign)
+    said.append(NSAttributedString(string: " " + words))
+    said.addAttributes([.font: font, .foregroundColor: MVInkColor()], range: NSRange(location: 0, length: said.length))
+    note.attributedStringValue = said
   }
 
   /// Facts on a line, those with a colour of their own a little stronger.
@@ -276,7 +300,7 @@ final class ChipGround: NSView {
     let named = isLow ? placeLowName(in: wide, under: down + apart) : placeName(in: wide, under: down + titleOver)
     parts += named
     down = named.map(\.box.maxY).max() ?? down
-    for field in [why, came] where !field.isHidden {
+    for field in [why, note, came] where !field.isHidden {
       parts.append((field, NSRect(x: 0, y: down + apart, width: wide, height: fit(field, in: wide).height)))
       down += apart + fit(field, in: wide).height
     }
@@ -366,13 +390,18 @@ final class ChipGround: NSView {
   }
 
   var said: String {
-    [status.stringValue, facts.stringValue, name, host.stringValue, why.stringValue, came.stringValue]
+    let noted = note.isHidden ? "" : note.stringValue
+    return [status.stringValue, facts.stringValue, name, host.stringValue, why.stringValue, noted, came.stringValue]
       .filter { !$0.isEmpty }.joined(separator: " | ")
   }
 }
 
 extension MVNetworkHead: NSMenuItemValidation {
   public func validateMenuItem(_ item: NSMenuItem) -> Bool {
+    if MVNetworkMarkChosen(item.identifier?.rawValue) != nil {
+      MVNetworkMarkState(item, entry["mark"] as? [AnyHashable: Any])
+      return item.identifier.flatMap { whyOff?($0.rawValue) } == nil
+    }
     let why = item.identifier.flatMap { whyOff?($0.rawValue) }, isValid = MVNetworkDeedValid(item, why, real)
     if deeds.isKept, item.identifier?.rawValue == "networkPin" { item.title = deeds.title("networkPin") }
     return isValid

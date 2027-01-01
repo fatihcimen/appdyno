@@ -2,6 +2,7 @@
 // words and its key where it has one, in groups, what a person does most first. The card's More, a row's menu and the menu
 // bar's Network menu are each made from this list, so that an act cannot be in one and missing from another.
 #import "Network.h"
+#import "NetworkMark.h"
 #import "Words.h"
 
 /// The keys beside a deed's letter, as constants a table of them can be made of.
@@ -42,6 +43,8 @@ static const MVDeedRow kDeeds[] = {
     {"networkCompare", "Compare with Earlier", 'd', kCmd | kShift, "arrow.left.arrow.right"},
     {NULL, NULL, 0, 0, NULL},
     {"networkPin", "Pin", 0, 0, "pin"},
+    {"networkColor", "Color", 0, 0, NULL},
+    {"networkNote", "Note…", 0, 0, NULL},
     {"networkSaveSome", "Save as HAR…", 's', kCmd | kShift, NULL},
     {NULL, NULL, 0, 0, NULL},
     {"networkRequestWindow", "Open in Window", 'o', kCmd | kOpt, "macwindow"},
@@ -87,6 +90,7 @@ NSMenu *MVNetworkDeedsMenu(NSString *title, id _Nullable target, SEL action) {
     item.identifier = @(row->name);
     if (row->symbol) item.image = MVSystemSymbol(@(row->symbol), nil);
     item.target = target;
+    if ([item.identifier isEqual:@"networkColor"]) item.submenu = MVNetworkColorMenu(item.title, target, action);
   }
   return menu;
 }

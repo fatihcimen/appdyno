@@ -244,6 +244,8 @@ NSColor *MVMarkAmber(void);
 @property(nonatomic) BOOL buttonWhenPointed;
 /// What it was made of, for a table that sets its parts out in columns; and a request's host, read as its row is made.
 @property(nonatomic, nullable) NSDictionary *entry;
+/// What a person marked its request with: a colour's name and a note.
+@property(nonatomic, copy, nullable) NSDictionary *mark;
 @property(nonatomic, copy, nullable) NSString *host;
 + (instancetype)headerNamed:(NSString *)title;
 @end

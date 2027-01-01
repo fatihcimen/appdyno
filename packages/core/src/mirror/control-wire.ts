@@ -108,6 +108,8 @@ export type Control =
   | { name: 'networkSave'; file?: string; ids?: number[] }
   /** Requests a person keeps in the list, past the latest it holds and past Clear List, or lets go. */
   | { name: 'networkPin'; ids: number[]; on: boolean }
+  /** A colour or a note put on some requests, each without the other; an empty one taken off. */
+  | { name: 'networkMark'; ids: number[]; color?: string; note?: string }
   /**
    * A request as the form of a rule that answers it as its server did, or, by `like`, as that other one was answered;
    * with `path`, of a value in its JSON, that changes that value alone. A form that is open and asks for the other of the

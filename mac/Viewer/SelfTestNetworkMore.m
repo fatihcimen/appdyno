@@ -1,5 +1,5 @@
 // The Network window's forms and rows as the sweep looks at them, over the requests it has shown: the conditions of the
-// list with the form of one, the time taken on the line over it, the columns a person added with the form of those,
+// list with the form of one, the time taken on the line over it, the columns a person added with the form of those, the marks,
 // and a request sent again several times.
 #import "NetworkPane.h"
 #import "NetworkSpread.h"
@@ -77,6 +77,20 @@ static void sweepColumns(MVNetworkPane *pane) {
   columnItem(list, @"Restore Default Columns");
 }
 
+/// Two requests marked, one of them with a note, and the note's form.
+static void sweepMarks(MVNetworkPane *pane) {
+  MVNetworkTable *list = [pane valueForKey:@"_list"];
+  NSArray<NSString *> *keys = [list.rows valueForKey:@"key"];
+  if (keys.count < 2) return MVSweepMissing(@"window: network marks");
+  [pane showMarks:@{@"marks": @{keys[0]: @{@"color": @"green"}, keys[1]: @{@"color": @"red", @"note": @"Asked twice in one second"}}}];
+  [pane chooseRequest:keys[1]];
+  MVPump(0.1);
+  MVSweepLook(pane.home, @"window: network marks");
+  [pane act:@"networkNote" on:keys[1]];
+  [(NSButton *)lookOver(list, @"networkNoteSave", @"popover: network note") performClick:nil];
+  [pane showMarks:@{}];
+}
+
 /// A request sent again several times: asked for over the list, as it goes, and as it ended.
 static void sweepRuns(MVNetworkPane *pane) {
   MVNetworkTable *list = [pane valueForKey:@"_list"];
@@ -114,5 +128,6 @@ void MVSweepNetworkMore(MVNetworkPane *pane) {
   sweepSpread(pane);
   sweepConditions(pane);
   sweepColumns(pane);
+  sweepMarks(pane);
   sweepRuns(pane);
 }

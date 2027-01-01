@@ -3,6 +3,7 @@ import { captures } from '@appdyno/ops';
 import type { paneCapture } from './window-network-capture.js';
 import type { paneHar } from './window-network-har.js';
 import type { keptRequests, Listed } from './window-network-keep.js';
+import { marksBeside, marksOf, putMark } from './window-network-marks.js';
 import { stampNow } from './window-network-save.js';
 import type { networkTools } from './window-network-tools.js';
 
@@ -39,6 +40,7 @@ export function paneList(
   scenarios: { said(): Partial<ViewerTold<'network'>> },
   /** What the window keeps for the next capture of what its person set, told while none runs. */
   settings: () => Partial<ViewerTold<'network'>>,
+  clean: (text: string) => string,
 ) {
   /** The list last told of a capture, told again once it ended as the pane shows again, or as a HAR over it closes. */
   let left: ViewerTold<'network'> = {};
@@ -59,7 +61,9 @@ export function paneList(
       ...(kept && { kept: true, bodies: kept.bodies }),
       ...(m.capturing === false && settings()),
     };
-    const told = list.entries ? { ...list, ...keeps.beside(list.entries as Listed[]) } : list;
+    const told = list.entries
+      ? { ...list, ...keeps.beside(list.entries as Listed[]), ...marksBeside(marksOf(serial)) }
+      : list;
     // the project's scenarios with each list and where none runs, and the one whose rules hold
     const offers = m.entries !== undefined || m.capturing === false;
     if (!har.isOpen()) tell(offers ? { ...told, ...scenarios.said() } : told);
@@ -80,6 +84,11 @@ export function paneList(
         }
         await keeps.set(ids, on);
         tell(keeps.said());
+      },
+      networkMark: (m: ViewerControl<'networkMark'>) => {
+        if (har.isOpen()) har.mark(m);
+        else tell(putMark(marksOf(serial), m, clean));
+        return Promise.resolve();
       },
       // what a person kept stays in the list; a stopped capture that has none goes with its list
       networkClear: async () => {

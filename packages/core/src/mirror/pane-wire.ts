@@ -131,6 +131,9 @@ export type NetworkAct = {
   you?: boolean;
 };
 
+/** What a person marked a request with: a colour by its name, and a note. */
+export type NetworkMark = { color?: string; note?: string };
+
 /** One of a request's repeats as it came: its row's id, how it ended, and whether its answer was not as the first's. */
 export type NetworkRun = {
   id?: number;
@@ -258,6 +261,8 @@ export type NetworkToldMore = {
    */
   pins?: number[];
   past?: unknown[];
+  /** The requests a person marked, by their ids, told as `pins` is. */
+  marks?: Record<number, NetworkMark>;
   /** The scenarios of the project, its `appdyno-network/*.rules` by name, and the one whose rules hold. */
   scenarios?: string[];
   scenario?: string;

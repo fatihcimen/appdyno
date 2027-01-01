@@ -96,6 +96,7 @@
   [self forgetSearch];
   _told = _found = _past = @[];
   _pins = nil;
+  _marks = nil;
   _matched = _others = nil;
   _counts = _acts = nil;
   [_list selectKey:nil];

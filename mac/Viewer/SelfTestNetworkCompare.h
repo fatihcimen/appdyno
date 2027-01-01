@@ -78,6 +78,8 @@ double MVNetworkInkAt(NSView *drawn, NSRect box, NSView *over, BOOL ends);
 void MVCheckNetworkTimeline(void);
 /// What a person keeps of the requests, and the requests chosen saved.
 void MVCheckNetworkKeep(void);
+/// A colour and a note put on requests.
+void MVCheckNetworkMarks(void);
 /// A request sent again several times.
 void MVCheckNetworkRuns(void);
 /// What stands in the window with no list in it, and a HAR file dropped on it.

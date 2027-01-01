@@ -96,10 +96,9 @@ export function windowNetwork(
   // a HAR a person opened holds the list while it is open: the capture goes on, and is told again once it closes
   const har = paneHar(policy, tell, answer, tools);
   const keeps = keptRequests(serial, tools.entries);
-  const list = paneList(serial, tell, tools, har, keeps, scenarios, () =>
-    keptTold(kept.now(), policy, tools.keptEntries() ?? []),
-  );
   const clean = (text: string) => redactNetwork(policy, text);
+  const standing = () => keptTold(kept.now(), policy, tools.keptEntries() ?? []);
+  const list = paneList(serial, tell, tools, har, keeps, scenarios, standing, clean);
   const finds = paneFind(device, clean);
   const capture = paneCapture(device, held, finds, keeps, list.live, answer, op, {
     wanted: () => wanted || timeline,

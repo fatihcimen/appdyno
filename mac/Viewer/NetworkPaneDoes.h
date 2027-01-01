@@ -10,6 +10,13 @@ NS_ASSUME_NONNULL_BEGIN
 /// Those kept, as a list says them, which none of is where it names none; and told by themselves, beside the list that stands.
 - (void)takePins:(NSDictionary *)m;
 - (void)showPins:(NSDictionary *)m;
+/// What a person marked of them, told with a list and by itself; the mark of one; some given a colour or a note, each
+/// without the other; and the note asked for over what it was asked from.
+- (void)takeMarks:(NSDictionary *)m;
+- (void)showMarks:(NSDictionary *)m;
+- (nullable NSDictionary *)markOf:(nullable NSString *)key;
+- (void)mark:(NSArray<NSString *> *)keys with:(NSDictionary<NSString *, NSString *> *)mark;
+- (void)noteOn:(NSArray<NSString *> *)keys at:(NSView *)view;
 /// The requests a deed on one of them is of: every one chosen where it is among them, else it alone. And one of those
 /// that ended, where any did.
 - (NSArray<NSString *> *)deedKeys:(nullable NSString *)key;

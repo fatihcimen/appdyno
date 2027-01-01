@@ -33,6 +33,9 @@ export function harWindow(policy: Policy, send: (m: ViewerOrder) => void) {
     networkPin: (m: ViewerControl<'networkPin'>) => {
       har.keep(m.ids, m.on);
     },
+    networkMark: (m: ViewerControl<'networkMark'>) => {
+      har.mark(m);
+    },
     // the file is saved already: a few of its requests are what there is to save
     networkSave: ({ file, ids }: ViewerControl<'networkSave'>) =>
       ids && har.saveSome({ stamp: stampNow(), file }, ids),

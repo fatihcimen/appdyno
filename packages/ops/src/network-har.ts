@@ -8,6 +8,8 @@ type Posted = { mimeType?: string; text?: string; params?: HarHeader[]; _opened?
 /** What a HAR file holds of a request: each part as a file may lack it. */
 export type HarEntry = {
   _id?: unknown;
+  _color?: unknown;
+  comment?: unknown;
   startedDateTime?: string;
   time?: number;
   serverIPAddress?: string;

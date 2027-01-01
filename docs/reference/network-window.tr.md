@@ -45,6 +45,8 @@ Yakalama yokken telefonun bu Mac üzerinden ağı olmaz. Kenar çubuğu, altınd
 
 Liste son 200 isteği tutar; sayılar ve arama hepsini kapsar. **Sabitle** (Boşluk) bir isteği bu 200'ün ve **Listeyi Temizle**'nin ötesinde listede tutar.
 
+Bir satırın menüsündeki **Renk** ve **Not…** seçtiğiniz istekleri işaretler. Renk bütün satırdadır; not kartta durur, yolun sonunda da bir işareti vardır ve arama notun sözcüklerini bulur. İkisi de kaydettiğiniz HAR dosyasına girer ve onu açtığınızda geri gelir.
+
 **Zaman Çizelgesi** sütunu her isteği sürdüğü kadar uzun çizer. **Başlangıç**'a göre sıralıyken aynı anda çalışanlar bir çizgiyle birleşir.
 
 20 ya da daha çok istekten oluşan bir listenin üstünde alçak bir şerit, yakalamanın tamamında isteklerin ne zaman geldiğini gösterir; sorunlular kırmızıdır. Yalnızca o zamanı listelemek için üstünde sürükleyin, tek bir an için bir çubuğa tıklayın, hepsine dönmek için Esc'e basın. **Ağ** menüsündeki ya da sağ tıklamadaki **İstek Yoğunluğunu Gizle** onu kaldırır.

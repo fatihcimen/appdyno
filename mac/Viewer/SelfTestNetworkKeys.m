@@ -234,7 +234,7 @@ static void checkMenu(MVNetworkPane *pane) {
     if (heads != (item.image != nil)) [odd addObject:item.identifier];
     heads = NO;
   }
-  NSArray *stands = @[@"networkCopyUrl networkCurl networkFetch networkUrlSession networkKotlin networkPython", @"networkOnlyHost networkHideHost", @"networkRepeat networkEditRepeat networkRepeatSome", @"networkMockFrom networkHoldFrom networkHoldAnswers", @"networkCompare", @"networkPin networkSaveSome", @"networkRequestWindow"];
+  NSArray *stands = @[@"networkCopyUrl networkCurl networkFetch networkUrlSession networkKotlin networkPython", @"networkOnlyHost networkHideHost", @"networkRepeat networkEditRepeat networkRepeatSome", @"networkMockFrom networkHoldFrom networkHoldAnswers", @"networkCompare", @"networkPin networkColor networkNote networkSaveSome", @"networkRequestWindow"];
   MVCheck(@"menu: a request's deeds stand in groups, its copies first, each group headed by a symbol", [groups isEqual:stands] && !odd.count, [NSString stringWithFormat:@"%@; symbols off: %@", [groups componentsJoinedByString:@" | "], [odd componentsJoinedByString:@" "]]);
 }
 

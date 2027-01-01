@@ -27,6 +27,7 @@ type Told = {
   cells?: { columns: NetworkColumn[]; of: Record<number, (string | null)[]> };
   safe?: unknown[];
   pins?: number[];
+  marks?: Record<number, { color?: string; note?: string }>;
   past?: { id: number; url?: string }[];
   total?: number;
   counts?: Record<string, unknown>;

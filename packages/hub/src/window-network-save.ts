@@ -1,8 +1,9 @@
 import { copyFileSync, mkdirSync, renameSync, rmSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { stateDir } from '@appdyno/core';
+import { stateDir, type NetworkMark } from '@appdyno/core';
 import { harAgain, openHar, redactNetwork, saveHar, type Policy } from '@appdyno/ops';
+import type { Marks } from './window-network-marks.js';
 
 export const SAVED = 'HAR saved';
 export const NONE_ENDED = 'None of these requests has ended yet';
@@ -34,6 +35,13 @@ const sameFile = (a: string, b: string) => {
   return !!x && !!y && x.ino === y.ino && x.dev === y.dev;
 };
 
+/** What a request of a file is marked with, by its id in the capture and its place there. */
+type MarkAt = (id: unknown, at: number) => NetworkMark | undefined;
+export const byId =
+  (marks: Marks): MarkAt =>
+  (id) =>
+    marks.get(id as number);
+
 /** Where a save goes: the file a person chose, or one on their Desktop by the time it was asked. */
 export type SaveTo = { stamp: string; file?: string | undefined };
 
@@ -44,11 +52,17 @@ export const stampNow = () => new Date().toISOString().slice(0, 19).replace(/[T:
  * HARs for a person, where they chose in a save panel or on their Desktop by its name of that time, each written beside
  * this Mac's own files first and moved there whole, with what the pane then says.
  */
-export function networkSaves(policy: Policy, answer: (m: Record<string, unknown>) => void) {
+export function networkSaves(
+  policy: Policy,
+  answer: (m: Record<string, unknown>) => void,
+  /** What a person marked, by the requests' ids in the capture saved: a HAR holds it with each. */
+  marks: () => Marks = () => new Map(),
+) {
+  const clean = (text: string) => redactNetwork(policy, text);
   /** Where the op writes a HAR for a person before it goes where they chose. */
   const madeAt = (stamp: string) => join(stateDir(), 'exports', `appdyno network ${stamp}.har`);
 
-  const deliver = ({ stamp, file }: SaveTo, from: string, text: string, move: boolean) => {
+  const place = ({ stamp, file }: SaveTo, from: string, text: string, move: boolean) => {
     const desktop = join(homedir(), 'Desktop');
     const to = file ?? join(desktop, `appdyno network ${stamp}.har`);
     if (!file) mkdirSync(desktop, { recursive: true });
@@ -57,11 +71,20 @@ export function networkSaves(policy: Policy, answer: (m: Record<string, unknown>
     answer({ ok: true, text, file: to });
   };
 
+  /** A HAR of the capture with what was marked of its requests, written again where any was. */
+  const marked = async (from: string, stamp: string) => {
+    const has = marks();
+    if (has.size === 0) return from;
+    const { entries, left } = await harAgain(from, undefined, clean, byId(has));
+    saveHar(madeAt(stamp), entries, true, left);
+    return madeAt(stamp);
+  };
+
   /** What was written of `asked` requests, moved to its place with how many it holds; nothing where it holds none. */
   const some = async (to: SaveTo, made: string, asked: number) => {
     const count = (await openHar(made)).entries.length;
     if (count > 0) {
-      deliver(to, made, said(count, asked - count), true);
+      place(to, made, said(count, asked - count), true);
       return;
     }
     rmSync(made, { force: true });
@@ -70,18 +93,28 @@ export function networkSaves(policy: Policy, answer: (m: Record<string, unknown>
 
   return {
     madeAt,
-    deliver,
-    some,
+    /** A HAR of the whole capture, moved or copied where it goes. */
+    deliver: async (to: SaveTo, from: string, text: string, move: boolean) => {
+      const made = await marked(from, to.stamp);
+      place(to, made, text, move || made !== from);
+    },
+    /** A HAR the op wrote of `asked` requests of the capture. */
+    some: async (to: SaveTo, made: string, asked: number) =>
+      some(to, await marked(made, to.stamp), asked),
     /** The requests at some places of a HAR file, in another: all that were asked for, or `asked` where some have none. */
-    someOf: async (from: string, places: readonly number[], to: SaveTo, asked = places.length) => {
+    someOf: async (
+      from: string,
+      places: readonly number[],
+      to: SaveTo,
+      asked = places.length,
+      markAt: MarkAt = byId(marks()),
+    ) => {
       if (to.file !== undefined && sameFile(from, to.file)) {
         answer({ ok: false, text: HAR_IS_OPEN });
         return;
       }
       const made = madeAt(to.stamp);
-      const { entries, left } = await harAgain(from, new Set(places), (text) =>
-        redactNetwork(policy, text),
-      );
+      const { entries, left } = await harAgain(from, new Set(places), clean, markAt);
       saveHar(made, entries, true, left);
       await some(to, made, asked);
     },

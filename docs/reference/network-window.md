@@ -45,6 +45,8 @@ While no capture runs, the phone has no network through this Mac. The sidebar sa
 
 The list holds the latest 200 requests, and the counts and the search cover all of them. **Pin** (Space) holds a request in the list past those 200 and past **Clear List**.
 
+**Color** and **Note…**, in a row's menu, mark the requests you choose. A colour is on the whole row, a note stands in the card and has a sign at the end of the path, and the search finds a note's words. Both go into the HAR file you save and come back when you open it.
+
 The **Timeline** column draws each request as long as it took. Sorted by **Started**, those that ran at once are joined by a line.
 
 Over a list of 20 requests or more, a low line shows when they came, across the whole capture, with problems in red. Drag along it to list only that time, click a bar for its moment, and press Esc to have all of them back. **Hide Request Density**, in the **Network** menu or with a right click on it, puts it away.

@@ -1,6 +1,6 @@
 import { statSync } from 'node:fs';
 import { basename } from 'node:path';
-import type { NetworkEntry, ViewerTold } from '@appdyno/core';
+import type { NetworkEntry, ViewerControl, ViewerTold } from '@appdyno/core';
 import {
   CUT_SHORT,
   harFind,
@@ -19,6 +19,7 @@ import { wholesOfFile } from './window-network-cells.js';
 import type { CopyForm } from './window-network-copy.js';
 import { fitsIn, type Sought, soughtOf } from './window-network-find.js';
 import { type Comparing, NO_REQUEST, type networkShows } from './window-network-shows.js';
+import { marksBeside, marksRead, putMark, type Marks } from './window-network-marks.js';
 import { networkSaves, type SaveTo } from './window-network-save.js';
 
 export const HAR_OPENED = 'The HAR file is open';
@@ -57,6 +58,19 @@ export type KeptSearch = {
   ): { found: unknown[]; matched?: number; others?: number };
 };
 
+/** A file's requests as a list has them: cleaned, each with the type of what came back. */
+const listedIn = ({ entries, typed }: HarFile, clean: (text: string) => string) =>
+  entries.map((e) => {
+    const mime = typed(e);
+    return { ...shownEntry(e, clean), ...(mime && { mime }) };
+  });
+
+/** What a request is known by at its place: a kept capture's go by their own ids, which their places in its file are not. */
+const idIn = (kept: KeptSearch | undefined) => (place: number) => {
+  const id = kept?.ids[place];
+  return typeof id === 'number' ? id : place;
+};
+
 /**
  * A HAR file a person opened in the Network pane, read there in the list and the card a capture's requests have, and
  * nothing more: no rule, no request sent again, nothing made of it. The file is the person's, anywhere on this Mac, and
@@ -74,7 +88,7 @@ export function paneHar(
   >,
 ) {
   let open:
-    | ({ file: string; stamp: string; count: number; kept: Set<number> } & Pick<
+    | ({ file: string; stamp: string; count: number; kept: Set<number>; marks: Marks } & Pick<
         HarFile,
         'whole' | 'entries'
       >)
@@ -126,12 +140,9 @@ export function paneHar(
         answer({ ok: false, text: HAR_UNREAD });
         return;
       }
-      const { named, typed, lacks } = read;
+      const { named, lacks } = read;
       const note = lacks && (NOTES[lacks] ?? HAR_LONG);
-      const entries = read.entries.map((e) => {
-        const mime = typed(e);
-        return { ...shownEntry(e, clean), ...(mime && { mime }) };
-      });
+      const entries = listedIn(read, clean);
       if (entries.length === 0) {
         answer({ ok: false, text: note ?? HAR_EMPTY });
         return;
@@ -143,6 +154,7 @@ export function paneHar(
         entries: read.entries,
         count: entries.length,
         kept: new Set(),
+        marks: marksRead(read.marks, clean),
       };
       search = undefined;
       answer({ ok: true, text: HAR_OPENED });
@@ -151,6 +163,7 @@ export function paneHar(
         har: basename(file),
         entries: told,
         total: entries.length,
+        ...marksBeside(open.marks),
         ...spreadIn(told),
         ...(note && { note }),
       });
@@ -204,11 +217,7 @@ export function paneHar(
       const mine = (search = asked.length > 0 || where || (kept && failed) ? {} : undefined);
       if (!mine) return;
       const of = kept ?? unchanged();
-      // a kept capture's requests go by their own ids, which their places in its file are not
-      const idAt = (place: number) => {
-        const id = kept?.ids[place];
-        return typeof id === 'number' ? id : place;
-      };
+      const idAt = idIn(kept);
       const all = kept?.all() ?? (open?.entries ?? []).map((e, at) => ({ ...e, id: at }));
       const look = where && whereLook(where, clean);
       const byId = new Map(look?.deep ? all.map((e) => [e.id, e]) : []);
@@ -252,10 +261,15 @@ export function paneHar(
       tell({ pins: [...kept].sort((a, b) => a - b) });
     },
 
+    /** Some of them marked, in the list and in what is saved of it: the file itself stays as it is. */
+    mark: (m: ViewerControl<'networkMark'>) => {
+      if (open) tell(putMark(open.marks, m, clean, open.count));
+    },
+
     /** A few of its requests in a HAR of their own, beside it. */
     saveSome: async (to: SaveTo, ids: readonly number[]) => {
       const of = unchanged();
-      if (of) await saves.someOf(of.file, ids, to);
+      if (of) await saves.someOf(of.file, ids, to, ids.length, (_, at) => of.marks.get(at));
     },
 
     close: () => {
