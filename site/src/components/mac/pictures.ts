@@ -53,7 +53,7 @@ export const PICTURES = {
 export const RECORDINGS = {
   checkout: {
     file: '/docs/images/checkout.webp',
-    shownIn: "the home page's run and its call times, the playground's checkout job",
+    shownIn: "the home page's timeline and its slip, the playground's checkout job",
     recorded: 'appdyno 1.7.0, an iPhone 17 Pro simulator on iOS 27.2, 2026-12-27',
     refresh: 're-record at release',
   },
@@ -66,7 +66,7 @@ export const RECORDINGS = {
       [33.5, 8, 28.6, 89.5],
       [74.4, 0.6, 25.2, 98.8],
     ],
-    shownIn: "the home page's Mac band, the Mac page's first picture",
+    shownIn: "the home page beside the agent's words, the Mac page's tour",
     recorded: 'appdyno 1.7.0, an iPhone 17 Pro simulator on iOS 27.2, 2026-12-27',
     refresh: 're-record at release',
   },

@@ -55,11 +55,12 @@ const put = (html, what, by) => {
 const cardOf = (lang, kind) => {
   const { title, said } = words[lang].share[kind];
   const home = readFileSync(join(dist, lang === 'en' ? '' : lang, 'index.html'), 'utf8');
-  const logo = /<svg class="logo"[^]*?<\/svg>/.exec(home)?.[0] ?? '';
+  const logo = /<svg class="logo\b[^]*?<\/svg>/.exec(home)?.[0];
+  if (!logo) throw new Error('The built home page has no logo');
   let html = home.replace(/<script\b[^]*?<\/script>/g, '');
   html = put(html, /(<h1\b[^>]*>)[^]*?(?=<\/h1>)/, `$1${title}`);
-  html = put(html, /(<p class="sub"[^>]*>)[^]*?(?=<\/p>)/, `$1${said}`);
-  html = put(html, /(<div class="copy"[^>]*>)/, `$1${logo}`);
+  html = put(html, /(<p class="sub\b[^>]*>)[^]*?(?=<\/p>)/, `$1${said}`);
+  html = put(html, /(<div class="copy\b[^>]*>)/, `$1${logo}`);
   return put(html, /<\/head>/, `${LOOK}</head>`);
 };
 

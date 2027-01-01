@@ -167,4 +167,10 @@ const { index } = momentAt(run, now);
       max-height: 330px;
     }
   }
+  /* with no script there is nothing to drag */
+  @media (scripting: none) {
+    .tip {
+      display: none;
+    }
+  }
 </style>
