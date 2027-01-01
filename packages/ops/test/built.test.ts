@@ -1,11 +1,11 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { must } from '@appdyno/core';
 import { addToBaseline, latestRuns, runKeys } from '@appdyno/perf';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_POLICY, keepRun, noteInstalledFrom, ServerContext } from '../src/index.js';
+import { DEFAULT_POLICY, keepRun, madeOf, noteInstalledFrom, ServerContext } from '../src/index.js';
 
 let dir: string;
 beforeEach(() => {
@@ -94,4 +94,19 @@ describe('the build a run measured', () => {
     const [run] = must(addToBaseline(key, undefined, made).metrics['launch.ttid_ms'], 'it').runs;
     expect(run?.installed).toEqual({ version: '1.4 (3)', made: MADE.toISOString() });
   });
+});
+
+it('dates an .app by what its last build wrote in it, as the folder keeps the day of its first', () => {
+  const app = join(dir, 'Shop.app');
+  const info = join(app, 'Info.plist');
+  mkdirSync(app);
+  writeFileSync(info, '');
+  const first = new Date('2026-12-01T08:00:00.000Z');
+  utimesSync(info, MADE, MADE);
+  utimesSync(app, first, first);
+  expect(madeOf(app)).toEqual(MADE);
+  const apk = join(dir, 'shop.apk');
+  writeFileSync(apk, '');
+  utimesSync(apk, first, first);
+  expect(madeOf(apk)).toEqual(first);
 });

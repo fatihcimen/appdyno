@@ -35,6 +35,11 @@ export type Policy = {
    * flag gives it, and no server, flow or scenario file has it: those send only to this Mac, its network and `urls`.
    */
   sendsAnywhere?: true;
+  /**
+   * An install may put an older version over a newer one, its data kept, where the device can: a person who compares two
+   * builds in their own window gave both. No flag gives it: a call may have named the wrong file, and is refused one.
+   */
+  installsOlder?: true;
   /** The home key leaves the app: off where nothing may leave it. */
   allowHome: boolean;
   /** Texts never typed, set on the clipboard or shown back (a test account's secrets). */

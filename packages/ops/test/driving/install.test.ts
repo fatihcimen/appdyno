@@ -70,7 +70,8 @@ describe('install keeping data or fresh', () => {
     };
     const { ctx, call } = await connect(d);
     await call('manage_app', { action: 'install', path: `${B}/a.apk` });
-    await installApp(ctx.policy, await ctx.session(), { path: `${B}/a.apk`, older: true });
+    const theirs = { ...ctx.policy, installsOlder: true as const };
+    await installApp(theirs, await ctx.session(), { path: `${B}/a.apk` });
     expect(given).toEqual([undefined, true]);
   });
 

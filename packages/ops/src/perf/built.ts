@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto';
+import { statSync } from 'node:fs';
+import { join } from 'node:path';
 import { deviceState, installedApp, versionSaid, type Device } from '@appdyno/core';
 import type { Installed } from '@appdyno/perf';
 import { z } from 'zod';
@@ -19,6 +21,19 @@ const read = async (device: Pick<Device, 'apps'>, app: string) => {
   const installed = info && 'installed' in info ? info.installed : undefined;
   return { version, mark: installed === undefined ? undefined : markOf(installed) };
 };
+
+/** What a build writes in each package that is a folder: the folder's own day is its first build's. */
+const WRITTEN = ['Info.plist', '_CodeSignature/CodeResources'];
+
+/** When a package was made: a file's own day, and of an `.app` or an `.xcarchive` that of what its last build wrote. */
+export const madeOf = (path: string) =>
+  new Date(
+    Math.max(
+      ...[path, ...WRITTEN.map((f) => join(path, f))].map(
+        (f) => statSync(f, { throwIfNoEntry: false })?.mtimeMs ?? 0,
+      ),
+    ),
+  );
 
 /** An app was just installed from a file made then: what is measured of it is named by that day until the next install. */
 export async function noteInstalledFrom(
