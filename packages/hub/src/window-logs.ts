@@ -35,13 +35,16 @@ const RANKS: Record<string, LogLevel> = {
   A: 'error',
 };
 
+/** A tag of logcat's shorter than eight characters, which it fills up to them. */
+const PADDED = /^(\s*\d+\s+\d+\s+[VDIWEFA]\s+\S+) +: /;
+
 /**
  * A line as a person reads it: its rank, and what the app said. Logcat's process, thread and rank go, as a simulator's
  * rank and the app's own process do; the tag, and the subsystem, stay. A line of another shape is left as it is.
  */
 export function shapedLine(text: string): { text: string; level?: LogLevel } {
   const m =
-    /^\s*\d+\s+\d+\s+([VDIWEFA])\s+([\s\S]*)$/.exec(text) ??
+    /^\s*\d+\s+\d+\s+([VDIWEFA])\s+([\s\S]*)$/.exec(text.replace(PADDED, '$1: ')) ??
     /^(Df|Db|Fa|[IEFA])\s+\S+\[\d+:[0-9a-f]+\]\s+([\s\S]*)$/.exec(text);
   const level = m?.[1] ? RANKS[m[1]] : undefined;
   return level && m?.[2] !== undefined ? { text: m[2], level } : { text };

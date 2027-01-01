@@ -157,6 +157,11 @@ describe("a window's Logs pane", () => {
         level: 'info',
       },
     );
+    // logcat fills a short tag up to eight characters
+    expect(shapedLine(' 6178  6178 W Cart    : the price is missing : 2')).toEqual({
+      text: 'Cart: the price is missing : 2',
+      level: 'warn',
+    });
     expect(shapedLine(' 6178  6178 W Choreographer: Skipped 31 frames!')).toEqual({
       text: 'Choreographer: Skipped 31 frames!',
       level: 'warn',

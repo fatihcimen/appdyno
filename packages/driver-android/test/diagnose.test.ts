@@ -237,6 +237,42 @@ describe('logs', () => {
     expect([timed.lines.length, timed.system]).toEqual([6, r.system]);
   });
 
+  it('tells an app whose tag is its own short id from the runtime, which writes under it too', async () => {
+    const said = [
+      'org.wikipedia: 2 events sent successfully (202)',
+      'org.wikipedia: Link clicked was https://example.test/wiki/A',
+      'org.wikipedia: Explicit concurrent mark compact GC freed 11MB AllocSpace bytes',
+      'org.wikipedia: Using generational CollectorTypeCMC GC.',
+      'org.wikipedia: Invalid resource ID 0x00000000.',
+    ];
+    const r = await androidLogs(
+      printed(said.map((l, i) => `11-14 22:59:5${i}.001  4242  4242 W ${l}`)),
+      'R1',
+      { ...query, app: 'org.wikipedia', since: 1 },
+    );
+    expect(r.system).toEqual([false, false, true, true, true]);
+  });
+
+  it('counts what every app draws and keys with among the libraries, but what ends or is said in the app', async () => {
+    const lines = [
+      'W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"',
+      'E MESA    : Failed to open rendernode: No such file or directory',
+      'W FrameTracker: Missed SF frame:jankTypeLegacy: JANK_COMPOSER',
+      'W cr_media: BLUETOOTH_CONNECT permission is missing.',
+      'W chromium: [WARNING:android_webview/browser/network_service/net_helpers.cc:137] HTTP Cache size is: 20971520',
+      'W RemoteInputConnectionImpl: requestCursorUpdates on inactive InputConnection',
+      'F libc    : Fatal signal 11 (SIGSEGV), code 1, fault addr 0x0 in tid 4242',
+      'E chromium: [ERROR:CONSOLE(12)] "Uncaught TypeError: cart is undefined", source: https://shop.test/a.js',
+      'W RecyclerView: No adapter attached; skipping layout',
+    ];
+    const r = await androidLogs(
+      printed(lines.map((l) => `11-14 22:59:50.001  4242  4242 ${l}`)),
+      'R1',
+      { ...query, since: 1 },
+    );
+    expect(r.system).toEqual([...Array<boolean>(6).fill(true), false, false, false]);
+  });
+
   it('places a message of several lines once, by its first', async () => {
     const epoch = STACK.map((l) => l.replace('11-14 22:59:52.313', '1794685192.313'));
     const r = await androidLogs(printed(epoch), 'R1', { ...query, since: 1, timed: true });
