@@ -93,6 +93,22 @@ static NSImageSymbolConfiguration *markOf(NSFont *font, BOOL heavy) {
   [self shade];
 }
 
+/// A cell keeps a picture of its own: a row that draws its ground took its cells into its one picture, and as AppKit
+/// marks each row in sight to be drawn with every row that comes, all of them were drawn again for one.
+- (void)didAddSubview:(NSView *)view {
+  [super didAddSubview:view];
+  view.wantsLayer = YES;
+}
+
+/// Not chosen it draws nothing, and has no picture to make and keep.
+- (BOOL)wantsUpdateLayer {
+  return !self.selected;
+}
+
+- (void)updateLayer {
+  self.layer.contents = nil;
+}
+
 - (void)shade {
   for (NSView *cell in self.subviews)
     if ([cell isKindOfClass:MVOutlineCell.class]) [(MVOutlineCell *)cell shade];

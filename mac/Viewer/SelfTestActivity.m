@@ -11,6 +11,7 @@
 #import "Window.h"
 #import "Words.h"
 #import <Carbon/Carbon.h>
+#import <objc/runtime.h>
 
 /// A call as the parent tells one.
 static NSDictionary *call(double at, double ms, BOOL ok, NSString *said, NSDictionary *more) {
@@ -255,6 +256,40 @@ static void checkMany(void) {
   [window close];
 }
 
+/// How many of its rows' cells the pane draws in all for `count` calls that come one after another.
+static NSUInteger drawnFor(MVActivityPane *pane, NSWindow *window, double from, int count) {
+  __block NSUInteger drawn = 0;
+  Method draw = class_getInstanceMethod(MVActivityCell.class, @selector(drawRect:));
+  void (*was)(id, SEL, NSRect) = (void (*)(id, SEL, NSRect))method_getImplementation(draw);
+  IMP counts = imp_implementationWithBlock(^(MVActivityCell *cell, NSRect dirty) {
+    drawn++;
+    was(cell, @selector(drawRect:), dirty);
+  });
+  method_setImplementation(draw, counts);
+  (void)arrivals(pane, window, from, count, @{});
+  method_setImplementation(draw, (IMP)was);
+  imp_removeBlock(counts);
+  return drawn;
+}
+
+/// A call that comes draws itself and the run it goes under. The rows in sight were one picture each with their cells,
+/// and every one of them was drawn again with each row that came.
+static void checkDrawnAlone(void) {
+  MVOffscreenWindow *window = nil;
+  MVActivityPane *pane = paneBehind(&window);
+  double at = 1793000000000;
+  NSMutableArray *told = [NSMutableArray array];
+  for (int i = 0; i < 40; i++) [told addObject:call(at + i * 1000, 40, YES, [NSString stringWithFormat:@"Read %d", i], @{})];
+  [pane add:@{@"calls": told}];
+  MVPump(0.1);
+  [window displayIfNeeded];
+  // the run open, as the first call after them leaves it
+  (void)arrivals(pane, window, at + 40000, 1, @{});
+  NSUInteger sight = [outlineOf(pane) rowsInRect:outlineOf(pane).visibleRect].length, drawn = drawnFor(pane, window, at + 50000, 10);
+  MVCheck(@"activity: a call that comes is drawn with its run, and no other row in sight again", sight > 8 && drawn >= 10 && drawn <= 40, [NSString stringWithFormat:@"%lu cells drawn for 10 calls, %lu rows in sight", (unsigned long)drawn, (unsigned long)sight]);
+  [window close];
+}
+
 /// The menu bar's item for an action, wherever it stands.
 static NSMenuItem *_Nullable barItem(NSMenu *menu, SEL action) {
   for (NSMenuItem *item in menu.itemArray) {
@@ -395,6 +430,7 @@ void MVCheckActivitySpeed(void) {
 void MVCheckActivity(void) {
   checkWords();
   checkMany();
+  checkDrawnAlone();
   checkCopy();
   checkRuns();
   MVCheckActivityRecord();
