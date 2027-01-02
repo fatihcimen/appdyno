@@ -45,6 +45,10 @@ static void checkTestsPages(void) {
     NSButton *button = MVFindControl(tests, name);
     [button sendAction:button.action to:button.target];
   };
+  // as a person comes to it: the first page whole, which those behind it are made after
+  MVPumpUntil(5, ^BOOL {
+    return !MVPassesDue();
+  });
   NSArray<NSString *> *acts = @[@"run", @"on:several", @"testsRegression", @"slower", @"testsMeasures"];
   NSMutableArray<NSString *> *said = [NSMutableArray array];
   double longest = 0;

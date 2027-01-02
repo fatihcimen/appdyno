@@ -7,7 +7,7 @@ private let choiceWide = 360.0, inset = 4.0
 private let measuresNew = "measure-after"
 
 /// A step of a page that comes in passes, as `MVInPasses` takes one: plain closures in an array are not blocks.
-private typealias TestsPass = @convention(block) () -> Void
+typealias TestsPass = @convention(block) () -> Void
 
 @MainActor final class TestsSlowerPage: NSObject {
   let page: NSScrollView, choice: TestsChoice

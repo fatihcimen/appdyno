@@ -22,6 +22,9 @@ static NSUInteger parts(void) {
   return scopes().count + 3;
 }
 
+/// Its buttons, beside a box for each scope.
+static const NSUInteger kButtons = 4;
+
 @interface MVFigmaSettings () <NSTextFieldDelegate>
 @end
 
@@ -30,7 +33,6 @@ static NSUInteger parts(void) {
   NSSecureTextField *_token;
   NSTextField *_link, *_saved, *_last, *_answer, *_kept;
   NSButton *_save, *_forget, *_test, *_clear;
-  NSMutableArray<NSButton *> *_boxes;
   NSImageView *_mark;
   NSProgressIndicator *_spinner;
   /// The ask whose answer is waited on, and the scopes ticked while no token's are known.
@@ -38,11 +40,14 @@ static NSUInteger parts(void) {
   NSMutableSet<NSString *> *_ticked;
   /// How many of its parts are made.
   NSUInteger _made;
+  /// Its boxes and buttons, made before the parts they stand in.
+  NSMutableArray<NSButton *> *_pressed;
 }
 
 - (instancetype)init {
   if ((self = [super init])) {
     _ticked = [NSMutableSet setWithArray:@[scopes()[0][0], scopes()[1][0]]];
+    _pressed = [NSMutableArray array];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(heard:) name:MVFigmaChanged object:nil];
   }
   return self;
@@ -77,6 +82,15 @@ static NSStackView *beside(NSArray<NSView *> *views) {
 - (NSArray<dispatch_block_t> *)partsAhead {
   NSMutableArray<dispatch_block_t> *steps = [NSMutableArray array];
   __weak MVFigmaSettings *weak = self;
+  // the system makes what a button draws at its first layout, 2 to 3 ms each, and all seven at once were the most of the
+  // first click. Laid out alone: on the page each asked for the whole page's layout
+  for (NSUInteger i = _pressed.count; i < scopes().count + kButtons; i++)
+    [steps addObject:^{
+      MVFigmaSettings *pane = weak;
+      NSButton *button = [pane makeButton];
+      [button setFrameSize:button.intrinsicContentSize];
+      [button layoutSubtreeIfNeeded];
+    }];
   for (NSUInteger i = _made; i < parts(); i++)
     [steps addObject:^{
       MVFigmaSettings *pane = weak;
@@ -89,33 +103,49 @@ static NSStackView *beside(NSArray<NSView *> *views) {
   return steps;
 }
 
+/// The next of its boxes and buttons; nil once all are made, as its first show made those left.
+- (nullable NSButton *)makeButton {
+  NSUInteger at = _pressed.count;
+  if (at >= scopes().count + kButtons) return nil;
+  NSButton *button;
+  if (at < scopes().count) {
+    NSArray<NSString *> *scope = scopes()[at];
+    button = MVSettingsBox(scope[1], [@"scope:" stringByAppendingString:scope[0]], self, @selector(ticked:));
+    // Figma's own name, as its token's page lists it and the same in every language, in the box's title after its words:
+    // a click on it ticks the box, and the row is one control to lay out, where a stack of two was the pane's dearest
+    NSMutableAttributedString *title = [[NSMutableAttributedString alloc] initWithString:[button.title stringByAppendingString:@" "] attributes:@{NSFontAttributeName: button.font}];
+    [title addAttribute:NSKernAttributeName value:@6 range:NSMakeRange(title.length - 1, 1)];
+    [title appendAttributedString:[[NSAttributedString alloc] initWithString:scope[0] attributes:@{NSFontAttributeName: [NSFont monospacedSystemFontOfSize:NSFont.smallSystemFontSize weight:NSFontWeightRegular], NSForegroundColorAttributeName: MVQuietColor()}]];
+    button.attributedTitle = title;
+  } else {
+    switch (at - scopes().count) {
+      case 0: button = _save = MVSettingsButton(@"Save", @"figmaSave", self, @selector(save:)); break;
+      case 1: button = _forget = MVSettingsButton(@"Forget", @"figmaForget", self, @selector(forget:)); break;
+      case 2: button = _test = MVSettingsButton(@"Test", @"figmaTest", self, @selector(test:)); break;
+      default: button = _clear = MVSettingsButton(@"Clear", @"figmaClear", self, @selector(clear:)); break;
+    }
+    // till there is something to do, which `refresh` says
+    button.enabled = NO;
+  }
+  [_pressed addObject:button];
+  return button;
+}
+
 /// The next of the pane's parts, a few controls each: made all at once at its first show, it held that pass 42 to 44 ms.
 - (void)makePart {
+  while ([self makeButton]) continue;
   NSUInteger part = _made++;
   if (part == 0) {
     _token = (NSSecureTextField *)field([NSSecureTextField new], @"figmaToken", @"Paste a personal access token", self);
     _token.accessibilityLabel = MVWord(@"Figma token");
-    _save = MVSettingsButton(@"Save", @"figmaSave", self, @selector(save:));
-    _forget = MVSettingsButton(@"Forget", @"figmaForget", self, @selector(forget:));
     _saved = MVSettingsNote(@"");
     NSTextField *make = MVSettingsNote(@"Make one in Figma, in Settings › Security. Figma tokens last at most 90 days.");
     _view = MVSettingsPage(@[@[MVSettingsName(@"Token:"), plated(_token)], @[NSNull.null, beside(@[_save, _forget])], @[NSNull.null, _saved], @[NSNull.null, make]]);
-    _boxes = [NSMutableArray array];
   } else if (part <= scopes().count) {
-    NSArray<NSString *> *scope = scopes()[part - 1];
-    NSButton *box = MVSettingsBox(scope[1], [@"scope:" stringByAppendingString:scope[0]], self, @selector(ticked:));
-    // Figma's own name, as its token's page lists it and the same in every language, in the box's title after its words:
-    // a click on it ticks the box, and the row is one control to lay out, where a stack of two was the pane's dearest
-    NSMutableAttributedString *title = [[NSMutableAttributedString alloc] initWithString:[box.title stringByAppendingString:@" "] attributes:@{NSFontAttributeName: box.font}];
-    [title addAttribute:NSKernAttributeName value:@6 range:NSMakeRange(title.length - 1, 1)];
-    [title appendAttributedString:[[NSAttributedString alloc] initWithString:scope[0] attributes:@{NSFontAttributeName: [NSFont monospacedSystemFontOfSize:NSFont.smallSystemFontSize weight:NSFontWeightRegular], NSForegroundColorAttributeName: MVQuietColor()}]];
-    box.attributedTitle = title;
-    [_boxes addObject:box];
-    MVSettingsAddRows(_view, @[@[_boxes.count == 1 ? MVSettingsName(@"Scopes:") : NSNull.null, box]]);
+    MVSettingsAddRows(_view, @[@[part == 1 ? MVSettingsName(@"Scopes:") : NSNull.null, _pressed[part - 1]]]);
   } else if (part == scopes().count + 1) {
     _link = field([NSTextField new], @"figmaLink", @"Paste a link to a Figma file", self);
     _link.accessibilityLabel = MVWord(@"Figma file link");
-    _test = MVSettingsButton(@"Test", @"figmaTest", self, @selector(test:));
     _spinner = [NSProgressIndicator new];
     _spinner.style = NSProgressIndicatorStyleSpinning;
     _spinner.controlSize = NSControlSizeSmall;
@@ -134,7 +164,6 @@ static NSStackView *beside(NSArray<NSView *> *views) {
   } else {
     _kept = [NSTextField labelWithString:@""];
     _kept.identifier = @"figmaKept";
-    _clear = MVSettingsButton(@"Clear", @"figmaClear", self, @selector(clear:));
     MVSettingsAddRows(_view, @[@[MVSettingsName(@"Kept frames:"), beside(@[_kept, _clear])], @[NSNull.null, MVSettingsNote(@"Frames read from Figma are kept on this Mac, so that each is read from Figma once.")]]);
   }
 }
@@ -142,8 +171,8 @@ static NSStackView *beside(NSArray<NSView *> *views) {
 /// The ticks as the saved token's scopes stand where they are known, else as ticked here for the next save.
 - (NSArray<NSString *> *)tickedScopes {
   NSMutableArray<NSString *> *on = [NSMutableArray array];
-  for (NSUInteger i = 0; i < _boxes.count; i++)
-    if (_boxes[i].state == NSControlStateValueOn) [on addObject:scopes()[i][0]];
+  for (NSUInteger i = 0; i < scopes().count; i++)
+    if (_pressed[i].state == NSControlStateValueOn) [on addObject:scopes()[i][0]];
   return on;
 }
 
@@ -153,7 +182,7 @@ static NSStackView *beside(NSArray<NSView *> *views) {
   BOOL known = figma.known, saved = known && figma.saved;
   // the saved token's, where they are known and no change of them is on its way
   if (saved && figma.scopes && !_waiting) _ticked = [NSMutableSet setWithArray:figma.scopes];
-  for (NSUInteger i = 0; i < _boxes.count; i++) MVSettingsTick(_boxes[i], [_ticked containsObject:scopes()[i][0]]);
+  for (NSUInteger i = 0; i < scopes().count; i++) MVSettingsTick(_pressed[i], [_ticked containsObject:scopes()[i][0]]);
   _saved.stringValue = !known ? @"" : MVWord(saved ? @"A token is saved in the login Keychain." : @"No token is saved.");
   _save.enabled = _token.stringValue.length > 0 && !_waiting;
   _forget.enabled = saved && !_waiting;

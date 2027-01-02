@@ -17,7 +17,7 @@ private let slides = 12.0
   @nonobjc private final let goals: TestsGoals
   @nonobjc private final let runs: TestsRuns
   @nonobjc private final let front: TestsFront
-  /// Each made as it is first opened.
+  /// Each made once the first stands, or as it is opened before that.
   @nonobjc private final var flows: TestsRunPage?
   @nonobjc private final var slower: TestsSlowerPage?
   @nonobjc private final var shown = TestsPageName.front
@@ -25,6 +25,8 @@ private let slides = 12.0
   @nonobjc private final var watches = false
   /// A measure of a comparison is under way.
   @nonobjc private final var isUnder = false
+  /// The pages behind the first are made, or asked for.
+  @nonobjc private final var isAhead = false
 
   override init(frame: NSRect) {
     goals = TestsGoals(subject)
@@ -82,6 +84,25 @@ private let slides = 12.0
     addSubview(page, positioned: .below, relativeTo: nil)
   }
 
+  /// The pages behind the first, each made and laid out in passes of its own once that one stands: made at its first
+  /// click, a page held it half as long again.
+  @nonobjc private final func makeAhead() {
+    if isAhead { return }
+    isAhead = true
+    let steps: [TestsPass] = [TestsPageName.run, .slower].flatMap { name -> [TestsPass] in
+      [
+        { [weak self] in _ = self?.view(of: name) },
+        { [weak self] in
+          guard let self, shown != name else { return }
+          let page = view(of: name)
+          page.frame = bounds
+          page.layoutSubtreeIfNeeded()
+        }
+      ]
+    }
+    MVInPasses(steps)
+  }
+
   /// A page left is hidden at once and taken out a pass later: what lays it out takes as long to let go of as the next
   /// takes to come, and both were one pass.
   @nonobjc private final func leave(_ page: NSView) {
@@ -110,6 +131,7 @@ private let slides = 12.0
     super.viewDidMoveToWindow()
     watch()
     if window == nil || isHidden { return }
+    makeAhead()
     slower?.stands()
     subject.askApps()
     ask()
