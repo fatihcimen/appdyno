@@ -152,6 +152,8 @@ describe.skipIf(!serial)("Android against Play's definitions", () => {
 
   it('a touch on a stuck main thread is a user-perceived ANR, and counts', async () => {
     await d.shell(`am force-stop ${APP}`);
+    // the system keeps 16 exits of a package: a full list would not grow
+    await d.shell(`am clear-exit-info ${APP}`);
     await t.call('launch_app');
     // a phone left on its side has the button below its screen; back as the agent is stopped
     await d.setOrientation(0);

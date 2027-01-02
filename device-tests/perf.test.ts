@@ -41,6 +41,16 @@ describe.skipIf(!serial)('android perf accuracy', () => {
     assert(e, id);
     return e;
   };
+  /** 50 MB of Java heap held, as the fixture's own line says once it is: a busy phone takes its time. */
+  const hold50 = async (s: Screen) => {
+    await d.tap(byId(s, 'memory_alloc'), { settle: false });
+    let says: string | undefined;
+    for (let i = 0; i < 100 && !says?.includes('50 MB'); i++) {
+      await pause(200);
+      says = (await d.read(APP)).list.find((e) => e.id === 'memory_status')?.label;
+    }
+    expect(says).toBe('Held: 50 MB');
+  };
 
   beforeAll(async () => {
     d = new AndroidDevice(serial);
@@ -77,7 +87,7 @@ describe.skipIf(!serial)('android perf accuracy', () => {
     await d.tap(byId(s, 'memory_free'), { settle: false });
     await pause(1_500);
     const before = (await d.measure.memory(APP)).value;
-    await d.tap(byId(s, 'memory_alloc'), { settle: false });
+    await hold50(s);
     await pause(1_500);
     const after = (await d.measure.memory(APP)).value;
     assert(after.javaHeapKb !== undefined && before.javaHeapKb !== undefined);
@@ -140,8 +150,7 @@ describe.skipIf(!serial)('android perf accuracy', () => {
 
   it('heap dump: 50 MB held makes a dump over 50 MB', async () => {
     const s = await open('memory');
-    await d.tap(byId(s, 'memory_alloc'), { settle: false });
-    await pause(1_000);
+    await hold50(s);
     const file = join(mkdtempSync(join(tmpdir(), 'appdyno-heap-')), 'heap.hprof');
     const dump = (await d.measure.heapDump(APP, file)).value;
     expect(dump.bytes).toBeGreaterThan(50 * 1024 * 1024);
@@ -437,8 +446,7 @@ describe.skipIf(!serial)('android perf accuracy', () => {
 
   it('heap profile: 50 MB held shows in byte[] of the Java heap; other builds are refused', async () => {
     const s = await open('memory');
-    await d.tap(byId(s, 'memory_alloc'), { settle: false });
-    await pause(1_000);
+    await hold50(s);
     const m = (await d.measure.heapProfile(APP, 'java_hprof', 1)).value;
     await d.tap(byId(s, 'memory_free'), { settle: false });
     console.log('java_hprof:', m.top.slice(0, 3), m.totalBytes, m.tracePath);
