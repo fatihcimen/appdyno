@@ -100,10 +100,10 @@ function connect(device: FlightDevice, flightSeconds?: number) {
  * Fake time on by at most 20 s, and the real event loop a turn between: a save's files are real, and on a loaded Mac they
  * were not written within 400 turns of fake time alone. Bounded by 10 s of real time.
  */
-const until = async (met: () => boolean) => {
+const until = async (met: () => boolean, turns = 400) => {
   const end = performance.now() + 10_000;
   for (let i = 0; !met() && performance.now() < end; i++) {
-    if (i < 400) await vi.advanceTimersByTimeAsync(50);
+    if (i < turns) await vi.advanceTimersByTimeAsync(50);
     await new Promise((r) => setImmediate(r));
   }
   expect(met()).toBe(true);
@@ -399,9 +399,10 @@ describe('the flight recorder', () => {
     await vi.advanceTimersByTimeAsync(2_000);
     if (why !== 'a person asked')
       d.crashReports = [{ at: new Date().toISOString(), reason: 'it crashed' }];
-    await until(() => said !== '');
+    // within 9 s of its clock it waits for nothing but the disk, whose own time is the runner's: the clock stands
+    await vi.advanceTimersByTimeAsync(asked + 8_950 - Date.now());
+    await until(() => said !== '', 0);
     expect(said).toMatch(/^kept: .*-flight-/);
-    expect(Date.now() - asked).toBeLessThan(9_000);
     expect(saved()).toHaveLength(1);
     expect(pageSaved().html).toContain(why);
     d.running = true;
