@@ -175,4 +175,9 @@ void MVCheckDesignSpeed(void) {
   CVBufferRelease(two);
   MVJudgeTime(@"speed: Overlay's 300 outlines over a picture that moves at each frame", moving < kMovingMs, [NSString stringWithFormat:@"%.1f ms, its longest pass (budget %.0f ms): %@", moving, kMovingMs, said]);
   [window.nsWindow orderOut:nil];
+  // its last acts come up to half a second after it is gone: left to come, they stood in what the next check times
+  MVPump(0.6);
+  MVPumpUntil(2, ^BOOL {
+    return !MVPassesDue();
+  });
 }
