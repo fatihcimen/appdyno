@@ -26,6 +26,8 @@ Denetim, kimsenin cihazlarda çalıştırmadığı bir tag'i ve çalıştırmas�
 
 Ancak hepsi sayfaların söylediğini yaparsa sürümleri, süreleri ve günü README'nin tablosuna, [istemciler kılavuzuna](../guides/clients.tr.md#neyle-denendi) ve `docs/reference/clients-tried.json` dosyasına yazar. Sayfaları bu dosyaya bir test bağlı tutar.
 
+Claude eklentisi [fatihcimen/appdyno-claude-plugin](https://github.com/fatihcimen/appdyno-claude-plugin), çalıştırdığı sürümü `.mcp.json`, `.claude-plugin/plugin.json` ve iki README'de yazar. Dördünü de yükseltin, boş bir ev klasörüne kurup deneyin ve `appdyno <version>` diye commit'leyin. Bunu yapan bir iş yok: 1.6.1'den 1.7.0'a kadarki sürümler atlanmıştı.
+
 ## Kanıt
 
 `scripts/ci.sh --release-evidence --all-on <serial>`, bir sürümün tutulduğu şeyi, her çalıştırmada bir cihaz olmak üzere üretir.

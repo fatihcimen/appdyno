@@ -26,6 +26,8 @@ The check stops a tag nobody ran on devices, and one whose run was of other code
 
 Only if all of it does what the pages say does it write the versions, the times and the day into the README's table, the [clients guide](../guides/clients.md#what-this-was-tried-on) and `docs/reference/clients-tried.json`. A test holds the pages to that file.
 
+The plugin for Claude, [fatihcimen/appdyno-claude-plugin](https://github.com/fatihcimen/appdyno-claude-plugin), names the version it runs in `.mcp.json`, `.claude-plugin/plugin.json` and both READMEs. Raise all four, install it into an empty home folder, and commit it as `appdyno <version>`. No job does it: 1.6.1 to 1.7.0 were left out.
+
 ## The evidence
 
 `scripts/ci.sh --release-evidence --all-on <serial>` makes what a release is held to, one device a run.
