@@ -261,6 +261,8 @@ static NSString *_Nullable lineIn(NSString *said) {
   _opens.hidden = !fell || !_file;
   _runs.hidden = _on || _starting || _replaying || fell || !self.isTest;
   _told.hidden = _more.hidden && _opens.hidden && _runs.hidden;
+  // what a button beside the words leaves them is counted as the pane lays itself out, which their change alone is not
+  self.needsLayout = YES;
   NSString *line = lineIn(detail);
   _opens.toolTip = line ? MVFormat(@"Opens the flow's file. The step is on line %@.", @[line]) : MVWord(@"Opens the flow's file");
   NSMutableArray<MVRow *> *rows = [NSMutableArray array];

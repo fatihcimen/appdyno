@@ -48,7 +48,7 @@ static NSString *roleWords(NSString *role) {
     // as wide as the column, whatever its words
     [card setHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
     // named, and each choice in whole words: three segments under two others said neither what they choose nor for what
-    _choice = [NSPopUpButton new];
+    _choice = [MVTitlesPopUp new];
     _choice.identifier = @"clickDoes";
     for (NSString *says in @[@"Tap", @"Copy How to Find It", @"Check It Is There"]) {
       [_choice addItemWithTitle:MVWord(says)];
@@ -61,8 +61,12 @@ static NSString *roleWords(NSString *role) {
     [_choice setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
     NSTextField *named = MVText(MVWord(@"A click will"), MVStyleBody);
     [named setContentCompressionResistancePriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
-    _clicks = [NSStackView stackViewWithViews:@[named, _choice]];
-    _clicks.spacing = 8;
+    NSStackView *row = [NSStackView stackViewWithViews:@[named, _choice]];
+    row.spacing = 8;
+    // a pass after the pane, its room kept: a pop-up is laid out for 3.6 ms, and a recording's pane comes with its steps
+    _clicks = MVPlaceColumn(@[row], 0);
+    [_clicks.heightAnchor constraintGreaterThanOrEqualToConstant:_choice.intrinsicContentSize.height].active = YES;
+    MVPlaceLater(_clicks, 0);
     NSView *plate = MVCardInset(card, 8, 12);
     self.orientation = NSUserInterfaceLayoutOrientationVertical;
     self.alignment = NSLayoutAttributeWidth;

@@ -4,6 +4,7 @@
 #import "FlowPane.h"
 #import "Open.h"
 #import "PaneFrame.h"
+#import "Passes.h"
 #import "Place.h"
 #import "Poke.h"
 #import "SelfTest.h"
@@ -156,12 +157,23 @@ void MVWordsCut(NSView *view, NSView *pane, NSMutableArray<NSString *> *found) {
   for (NSView *child in view.subviews) MVWordsCut(child, pane, found);
 }
 
+/// A window kept behind that holds the pane alone, at the pane's size.
+static NSWindow *paneBehind(MVFlowPane *pane) {
+  NSWindow *window = [[MVOffscreenWindow alloc] initWithContentRect:pane.bounds styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
+  window.releasedWhenClosed = NO;
+  [window.contentView addSubview:pane];
+  return window;
+}
+
 /// The pane `wide` points wide in each of its states: what is cut in each goes in `found`.
 static void fitsAt(double wide, NSMutableArray<NSString *> *found) {
   MVFlowPane *pane = [[MVFlowPane alloc] initWithFrame:NSMakeRect(0, 0, wide, 900) target:NSNull.null];
+  NSWindow *window = paneBehind(pane);
+  MVPumpUntil(2, ^BOOL { return !MVPassesDue(); });
   void (^state)(NSString *, NSDictionary *) = ^(NSString *name, NSDictionary *m) {
     if (m) [pane show:m];
-    [pane layoutSubtreeIfNeeded];
+    // a button that comes beside a line narrows it, and the line wraps in the same turn's second layout
+    MVPump(0.03);
     NSMutableArray<NSString *> *here = [NSMutableArray array];
     MVWordsCut(pane, pane, here);
     if (here.count) [found addObject:[NSString stringWithFormat:@"%.0f %@: %@", wide, name, [here componentsJoinedByString:@", "]]];
@@ -190,12 +202,30 @@ static void fitsAt(double wide, NSMutableArray<NSString *> *found) {
                                                                         @"why": @[@"The device did not answer in time"]}));
   [[pane valueForKey:@"_steps"] selectKey:@"2"];
   state(@"naming", nil);
+  [window close];
+}
+
+/// What chooses a click comes a pass after the pane, and its room is kept: AppKit lays a pop-up out for as long as all of
+/// the pane's words, and a recording's pane comes with its steps.
+static void checkChoiceLater(void) {
+  MVFlowPane *pane = [[MVFlowPane alloc] initWithFrame:NSMakeRect(0, 0, 288, 600) target:NSNull.null];
+  NSWindow *window = paneBehind(pane);
+  [pane layoutSubtreeIfNeeded];
+  NSView *clicks = [pane valueForKeyPath:@"_pointer.clicks"];
+  BOOL before = MVFindControl(pane, @"clickDoes") != nil;
+  NSRect kept = clicks.frame;
+  MVPumpUntil(2, ^BOOL { return !MVPassesDue(); });
+  [pane layoutSubtreeIfNeeded];
+  NSView *choice = MVFindControl(pane, @"clickDoes");
+  MVCheck(@"flow: what a click does is chosen in a row that comes a pass after the pane, its room kept", !before && choice && [choice isDescendantOf:clicks] && NSHeight(kept) > 15 && NSMinY(kept) == NSMinY(clicks.frame) && NSHeight(kept) == NSHeight(clicks.frame), [NSString stringWithFormat:@"there before %d, after %d; %@, then %@", before, choice != nil, NSStringFromRect(kept), NSStringFromRect(clicks.frame)]);
+  [window close];
 }
 
 /// At the Inspector's width, and at what it leaves beside scroll bars that always show, in both of the window's
 /// languages: its column fills the pane from its top, and no word of its own is cut in any state. The column once stood
 /// in the middle of the pane, its card at the right.
 void MVCheckFlowFits(void) {
+  checkChoiceLater();
   for (NSNumber *turkish in @[@NO, @YES]) {
     MVTestTurkish(turkish.boolValue);
     NSMutableArray<NSString *> *found = [NSMutableArray array];
