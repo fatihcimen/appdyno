@@ -171,12 +171,12 @@ static void checkMadeUnsized(void) {
 static void checkCounted(void) {
   NSMutableArray<NSString *> *wrong = [NSMutableArray array];
   for (NSString *title in @[@"a", @"Use other apps", @"Keep the screen's text size", @"Uygulamanın kendi değişkenleri", @"iPhone 17 Pro Max", @"Ölçümü baştan al — şimdi"]) {
-    NSSize box = MVCheckbox(title, nil, nil).intrinsicContentSize, theirBox = [NSButton checkboxWithTitle:title target:nil action:nil].intrinsicContentSize;
+    NSSize box = MVCheckbox(title, NSApp, @selector(unhide:)).intrinsicContentSize, theirBox = [NSButton checkboxWithTitle:title target:nil action:nil].intrinsicContentSize;
     if (fabs(box.width - theirBox.width) > 0.5 || box.height != theirBox.height) [wrong addObject:[NSString stringWithFormat:@"box “%@” %@ for %@", title, NSStringFromSize(box), NSStringFromSize(theirBox)]];
     // a title of two looks, as a scope of Figma's has: its name, and what it is for
     NSMutableAttributedString *looks = [[NSMutableAttributedString alloc] initWithString:title attributes:@{NSFontAttributeName: [NSFont monospacedSystemFontOfSize:12 weight:NSFontWeightRegular]}];
     [looks appendAttributedString:[[NSAttributedString alloc] initWithString:@"  read" attributes:@{NSFontAttributeName: [NSFont systemFontOfSize:10]}]];
-    NSButton *dressed = MVCheckbox(title, nil, nil), *theirsDressed = [NSButton checkboxWithTitle:title target:nil action:nil];
+    NSButton *dressed = MVCheckbox(title, NSApp, @selector(unhide:)), *theirsDressed = [NSButton checkboxWithTitle:title target:nil action:nil];
     for (NSButton *each in @[dressed, theirsDressed]) each.attributedTitle = looks;
     NSSize twoLooks = dressed.intrinsicContentSize, theirTwo = theirsDressed.intrinsicContentSize;
     if (fabs(twoLooks.width - theirTwo.width) > 0.5 || twoLooks.height != theirTwo.height) [wrong addObject:[NSString stringWithFormat:@"box of two looks “%@” %@ for %@", title, NSStringFromSize(twoLooks), NSStringFromSize(theirTwo)]];
