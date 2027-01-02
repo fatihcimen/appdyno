@@ -94,7 +94,7 @@ appdyno 1.8.0 puts what happened on a device on a timeline under it: your taps, 
 - **Settings › This Mac** holds **Add to PATH** and the updates, and **Text size** is in Settings › **Window**.
 - **Measure Journey…** is now **Measure a Flow…**, and **In the Hub** in Settings is **In the Main Window**.
 - **The Mac app reads better**: sentences are 12 points, a chosen row looks alike in every list, a window has one filled button at most, and a symbol means one thing. What appdyno runs on a device is **Appdyno's helper**.
-- **Performance in the Mac app opens a quarter sooner**, in 26 ms where it took 35. The Network list groups by host and takes a new text size sooner too, and a letter typed in the sidebar's search shows before the list goes by it.
+- **Performance in the Mac app opens a quarter sooner**, in 26 ms where it took 35. The Network list groups by host and takes a new text size sooner too, and a letter typed in the sidebar's search shows before the list goes by it. A new text size no longer waits for a log behind another pane.
 
 ### Fixed
 

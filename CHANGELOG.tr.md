@@ -94,7 +94,7 @@ appdyno 1.8.0, bir cihazda olanları altındaki zaman çizgisine koyar: sizin do
 - **Ayarlar › Bu Mac**'te **PATH'e Ekle** ile güncellemeler durur, **Metin boyutu** ise Ayarlar › **Pencere**'dedir.
 - **Akışı Ölç…** artık **Bir Flow Ölç…**, Ayarlar'daki **Hub'da** ise **Ana Pencerede**.
 - **Mac uygulaması daha rahat okunur**: cümleler 12 punto, seçili satır her listede aynı, bir pencerede en fazla bir dolu düğme var ve bir simgenin tek anlamı var. appdyno'nun bir cihazda çalıştırdığı şeyin adı **Cihazdaki yardımcı**.
-- **Mac uygulamasında Performans paneli dörtte bir daha çabuk açılır**, 35 ms yerine 26 ms'de. Ağ listesi de host'a göre daha çabuk gruplanır ve yeni metin boyutunu daha çabuk alır; kenar çubuğundaki aramaya yazılan harf, liste ona göre değişmeden görünür.
+- **Mac uygulamasında Performans paneli dörtte bir daha çabuk açılır**, 35 ms yerine 26 ms'de. Ağ listesi de host'a göre daha çabuk gruplanır ve yeni metin boyutunu daha çabuk alır; kenar çubuğundaki aramaya yazılan harf, liste ona göre değişmeden görünür. Yeni metin boyutu artık başka bir panelin arkasındaki logu beklemez.
 
 ### Düzeltilenler
 
