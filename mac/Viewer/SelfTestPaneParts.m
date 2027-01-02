@@ -321,7 +321,10 @@ static void checkListsInLine(void) {
   NSMutableArray<NSString *> *wrong = [NSMutableArray array];
   for (NSNumber *at in @[@(MVPanePerf), @(MVPaneNetwork), @(MVPaneData), @(MVPaneAccessibility), @(MVPaneViews), @(MVPaneDesign), @(MVPaneApps), @(MVPaneFlow), @(MVPaneActivity)]) {
     [window showPane:at.integerValue];
-    MVPump(0.1);
+    // a pane stands in passes after its tab is clicked
+    MVPumpUntil(5, ^BOOL {
+      return window.inspector.settled;
+    });
     NSView *pane = [window.inspector madePane:at.integerValue];
     NSScrollView *list = listIn(pane);
     // one with nothing to list is hidden, itself or what holds it, and takes the column's width as it comes

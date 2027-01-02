@@ -53,8 +53,12 @@ static void parts(NSView *view, NSMutableDictionary<NSString *, NSNumber *> *wea
 
 void MVChosenLook(NSTableView *table, NSString *name, BOOL pill, NSMutableArray<NSString *> *wrong) {
   [table selectRowIndexes:[NSIndexSet indexSetWithIndex:0] byExtendingSelection:NO];
-  MVPump(0.05);
-  NSTableRowView *row = [table rowViewAtRow:0 makeIfNecessary:YES];
+  // the table's own row once it has laid it out: one made because it was asked for before that is never told it is chosen
+  __block NSTableRowView *row = nil;
+  MVPumpUntil(5, ^BOOL {
+    row = [table rowViewAtRow:0 makeIfNecessary:NO];
+    return row.selected;
+  });
   if (!row) return [wrong addObject:[name stringByAppendingString:@": no row"]];
   for (NSNumber *keyed in @[@NO, @YES]) {
     row.emphasized = keyed.boolValue;
