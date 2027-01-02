@@ -41,11 +41,11 @@ static const CGFloat MVNetworkFigureEnd = 4, MVNetworkEdge = 14, MVNetworkMarkWi
 /// Whether it was closed.
 - (BOOL)open:(NSString *)name;
 - (void)closeAll:(BOOL)closed;
-/// The requests under a row for each group: the hosts by their names, against them where `down`, and the endpoints as
-/// the first of each stands in `rows`; and each one's requests as `rows` has them, or none where it is closed. What is of
-/// no group stands first, under none. A group's row counts the whole capture's of it where `counted` has them, else what
-/// is listed.
-- (NSArray<MVRow *> *)rowsOf:(NSArray<MVRow *> *)rows by:(NSString * (^NS_NOESCAPE)(MVRow *row))nameOf counted:(NSArray<NSNumber *> *_Nullable (^NS_NOESCAPE)(NSString *name))counted down:(BOOL)down;
+/// The requests under a row for each group, as `MVNetworkSplit` told them apart: the hosts by their names, against them
+/// where `down`, and the endpoints in the order of `names`; and each one's requests as it has them, or none where it is
+/// closed. What is of no group stands first, under none. A group's row counts the whole capture's of it where `counted`
+/// has them, else what is listed.
+- (NSArray<MVRow *> *)rowsOf:(NSDictionary<NSString *, NSArray<MVRow *> *> *)split named:(NSArray<NSString *> *)names counted:(NSArray<NSNumber *> *_Nullable (^NS_NOESCAPE)(NSString *name))counted down:(BOOL)down;
 /// Every request of the rows last made, in their order, those under a closed group too.
 @property(nonatomic, readonly) NSArray<MVRow *> *requests;
 @end
@@ -151,9 +151,14 @@ NSString *_Nullable MVNetworkCame(NSDictionary *entry, NSDictionary *_Nullable a
 double MVNetworkOwnMs(MVRow *row);
 /// What a request's type is kept by: its key and its address, as a new capture or a HAR numbers its own from 1.
 NSString *MVNetworkTypeKey(MVRow *row);
-/// What a row sorts by in a column: its figures as numbers, its words as words. `told` is the type its headers named, and
-/// in a column a person added what the parent told of it there.
-id MVNetworkSortValue(MVRow *row, NSString *key, NSString *_Nullable told);
+/// A request's path, or what its row says where its address names none.
+NSString *MVNetworkPathOf(MVRow *row);
+/// The rows by what a column says of them, its figures as numbers and its words as words, those alike as each began.
+/// `told` is the type a row's headers named, and in a column a person added what the parent told of it there.
+NSArray<MVRow *> *MVNetworkSorted(NSArray<MVRow *> *rows, NSString *key, BOOL up, NSString *_Nullable (^told)(MVRow *row));
+/// The rows told apart by a name each has, in their order, none a name of its own: each name as it came first, and under it
+/// its rows.
+NSArray<NSString *> *MVNetworkSplit(NSArray<MVRow *> *rows, NSString * (^nameOf)(MVRow *row), NSDictionary<NSString *, NSArray<MVRow *> *> *_Nonnull *_Nonnull split);
 /// A cell of a column, made once and used again; and filled with a row's words as it stands now.
 MVNetworkCell *MVNetworkMakeCell(NSString *key);
 /// A group's figures stand under the columns they are of, and are drawn again as those move.

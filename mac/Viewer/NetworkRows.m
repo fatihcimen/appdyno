@@ -287,6 +287,13 @@ NSUInteger MVNetworkInsides(NSArray<MVRow *> *rows) {
       .count;
 }
 
+NSUInteger MVNetworkUnderWay(NSArray<MVRow *> *rows) {
+  return [rows indexesOfObjectsPassingTest:^BOOL(MVRow *row, __unused NSUInteger at, __unused BOOL *stop) {
+           return [row.entry[@"inFlight"] boolValue];
+         }]
+      .count;
+}
+
 NSUInteger MVNetworkBad(NSArray<MVRow *> *rows) {
   // by a block, as a predicate's key path read thousands of rows' `bad` by name
   return [rows indexesOfObjectsPassingTest:^BOOL(MVRow *row, __unused NSUInteger at, __unused BOOL *stop) {

@@ -153,7 +153,7 @@ MVNetworkSpan MVNetworkSpanOf(MVRow *row) {
 }
 
 /// Its path, which ends in its file's name, as the pane's list has it, or a count's words where it went to no address.
-static NSString *pathOf(MVRow *row) {
+NSString *MVNetworkPathOf(MVRow *row) {
   NSURL *url = urlOf(row);
   if (!url.host) return row.title ?: @"";
   return url.path.length ? url.path : @"/";
@@ -355,19 +355,6 @@ void MVNetworkDrawGroups(NSTableView *table) {
   }];
 }
 
-id MVNetworkSortValue(MVRow *row, NSString *key, NSString *_Nullable told) {
-  NSDictionary *e = row.entry;
-  if (MVNetworkOwnField(key)) return told ?: @"";
-  if ([key isEqual:@"status"]) return @([e[@"status"] integerValue]);
-  if ([key isEqual:@"method"]) return row.method ?: @"";
-  if ([key isEqual:@"host"]) return MVNetworkHostOf(row);
-  if ([key isEqual:@"path"]) return pathOf(row);
-  if ([key isEqual:@"type"]) return MVNetworkTypeOf(e, told, NULL);
-  if ([key isEqual:@"size"]) return @([e[@"bytes"] doubleValue]);
-  if ([key isEqual:@"ms"]) return @([e[@"ms"] doubleValue]);
-  return @(row.key.integerValue);
-}
-
 MVNetworkCell *MVNetworkMakeCell(NSString *key) {
   NSFont *font = cellFont(key);
   if ([key isEqual:@"timeline"]) return [[MVNetworkSpanCell alloc] initWithKey:key font:font alignment:NSTextAlignmentLeft cut:NSLineBreakByTruncatingTail marked:NO];
@@ -385,7 +372,7 @@ static NSString *wordsOf(NSString *key, MVRow *row, NSString *_Nullable told, BO
     return told ?: @"";
   }
   if ([key isEqual:@"id"]) return row.key.length && !row.header ? [@"#" stringByAppendingString:row.key] : @"";
-  if ([key isEqual:@"path"]) return pathOf(row);
+  if ([key isEqual:@"path"]) return MVNetworkPathOf(row);
   if ([key isEqual:@"method"]) return row.method ?: @"";
   if ([key isEqual:@"host"]) return MVNetworkHostOf(row);
   if ([key isEqual:@"type"]) return MVNetworkTypeOf(e, told, theirs);

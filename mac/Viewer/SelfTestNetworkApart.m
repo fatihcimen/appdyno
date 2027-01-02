@@ -1,5 +1,6 @@
 // Rows of one method and path told apart without opening them: by what of their queries differs, by the GraphQL operation
 // and its errors beside a 200, and by why one never had an answer; each request's type there from the first.
+#import "NetworkColumns.h"
 #import "NetworkPane.h"
 #import "NetworkWidths.h"
 #import "Place.h"
@@ -97,7 +98,50 @@ static void checkNarrow(MVNetworkPane *pane, NSArray *told) {
   MVPump(0.05);
 }
 
+/// The list's order against its plain meaning, each two rows compared: words as a person orders them, those that read the
+/// same as each began, both ways. Of names with figures, accents written either way, none at all and many alike.
+static void checkOrder(void) {
+  NSArray<NSString *> *names = @[@"item2", @"item10", @"Item2", @"\u00e9clair", @"e\u0301clair", @"zebra", @"", @"item02"];
+  NSMutableArray<MVRow *> *rows = [NSMutableArray array];
+  for (NSInteger i = 0; i < 300; i++) {
+    NSInteger mixed = (i * 7919) % 1013;
+    NSDictionary *entry = MVNetworkRequest(mixed % 211, mixed % 3 ? @"GET" : @"post", [NSString stringWithFormat:@"https://h%ld.test/p%ld", (long)(mixed % 12), (long)(mixed % 40)], mixed % 5 ? 200 : 503, (mixed % 17) * 30);
+    [rows addObject:MVNetworkRow(entry, (NSUInteger)i)];
+  }
+  NSString * (^told)(MVRow *) = ^(MVRow *row) { return names[(NSUInteger)(row.key.integerValue % (NSInteger)names.count)]; };
+  NSDictionary<NSString *, id (^)(MVRow *)> *says = @{
+    @"host": ^(MVRow *row){return MVNetworkHostOf(row);
+}
+,
+    @"path" : ^(MVRow *row) { return MVNetworkPathOf(row); },
+              @"method" : ^(MVRow *row) { return row.method ?: @""; },
+                          @"header:X-Name" : told,
+                                             @"status" : ^(MVRow *row) { return @([row.entry[@"status"] integerValue]); },
+                                                         @"ms" : ^(MVRow *row) { return @([row.entry[@"ms"] doubleValue]); },
+                                                                 @"at" : ^(MVRow *row) { return @(row.key.integerValue); },
+}
+;
+NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+for (NSString *key in says)
+  for (NSNumber *up in @[@YES, @NO]) {
+    NSArray<MVRow *> *plain = [rows sortedArrayWithOptions:NSSortStable
+                                           usingComparator:^NSComparisonResult(MVRow *a, MVRow *b) {
+                                             id x = says[key](a), y = says[key](b);
+                                             NSComparisonResult said = [x isKindOfClass:NSString.class] ? [x localizedStandardCompare:y] : [x compare:y];
+                                             if (said == NSOrderedSame) said = [@(a.key.integerValue) compare:@(b.key.integerValue)];
+                                             return up.boolValue ? said : -said;
+                                           }];
+    // the same rows, and not only rows that are equal: two of one number keep the order they came in
+    NSArray<MVRow *> *ours = MVNetworkSorted(rows, key, up.boolValue, told);
+    BOOL same = ours.count == plain.count;
+    for (NSUInteger i = 0; same && i < plain.count; i++) same = ours[i] == plain[i];
+    if (!same) [wrong addObject:[key stringByAppendingString:up.boolValue ? @" up" : @" down"]];
+  }
+MVCheck(@"apart: each column sorts its requests as comparing every two would, those alike as each began, both ways", !wrong.count, [wrong componentsJoinedByString:@", "]);
+}
+
 void MVCheckNetworkApart(MVNetworkPane *pane) {
+  checkOrder();
   NSDictionary *json = @{@"mime": @"application/json; charset=utf-8"};
   NSArray *told = @[
     with(MVNetworkRequest(2, @"GET", @"https://a.test/v1/cart?market=34", 200, 96), @{@"apart": @"market=34", @"mime": @"application/json"}),

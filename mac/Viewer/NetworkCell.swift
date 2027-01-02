@@ -107,6 +107,14 @@ private let hueAlpha = 0.12
     if superview != nil { super.layoutSubtreeIfNeeded() }
   }
 
+  /// A row made wider shows what it did, where it did: what its cells do with the room they say themselves. Drawn again
+  /// whole, a screen of rows was a third of the pass in which the sidebar goes.
+  override open func setFrameSize(_ size: NSSize) {
+    (layerContentsRedrawPolicy, layerContentsPlacement) = (.onSetNeedsDisplay, .topLeft)
+    if size.height != frame.height || size.width != frame.width && (isSelected || hue != nil) { needsDisplay = true }
+    super.setFrameSize(size)
+  }
+
   /// The whole row, as a table's: the window's one look of a row chosen, in its own two colours.
   override open func drawSelection(in _: NSRect) { drawChosen() }
 
@@ -166,6 +174,9 @@ private let hueAlpha = 0.12
     own = ["id", "status", "type", "size", "ms", "at"].contains(key)
     before = MVNetworkWordsIn(key)
     super.init(frame: NSRect(x: 0, y: 0, width: 100, height: 22))
+    // a row made wider has each cell that may draw past itself draw the strip that came, where it has nothing: only the
+    // mark's does, whose column may be of no width
+    clipsToBounds = !marked
     identifier = NSUserInterfaceItemIdentifier(key)
   }
 

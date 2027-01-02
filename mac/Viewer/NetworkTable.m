@@ -181,10 +181,12 @@ static const double kHostHigh = 26;
   if (_groups.grouping != MVNetworkGroupingNone) {
     NSSortDescriptor *by = _table.sortDescriptors.firstObject;
     NSDictionary *counts = _groups.grouping == MVNetworkGroupingAct ? nil : _counts[_groups.grouping == MVNetworkGroupingHost ? @"hosts" : @"endpoints"];
-    _shown = [_groups rowsOf:_requests
-        by:^(MVRow *row) { return [self groupOf:row]; }
-        counted:^NSArray<NSNumber *> *(NSString *name) { return [counts isKindOfClass:NSDictionary.class] ? counts[name] : nil; }
-        down:[by.key isEqual:@"host"] && !by.ascending];
+    NSDictionary<NSString *, NSArray<MVRow *> *> *split;
+    NSArray<NSString *> *names = MVNetworkSplit(_requests, ^(MVRow *row) { return [self groupOf:row]; }, &split);
+    _shown = [_groups rowsOf:split
+                       named:names
+                     counted:^NSArray<NSNumber *> *(NSString *name) { return [counts isKindOfClass:NSDictionary.class] ? counts[name] : nil; }
+                        down:[by.key isEqual:@"host"] && !by.ascending];
     _requests = _groups.requests;
   }
   self.hosts = self.needsHosts;
@@ -248,25 +250,7 @@ static const double kHostHigh = 26;
 
 - (NSArray<MVRow *> *)sorted:(NSArray<MVRow *> *)rows {
   NSSortDescriptor *by = _table.sortDescriptors.firstObject;
-  NSString *key = by.key ?: @"at";
-  BOOL up = by ? by.ascending : YES;
-  // each row's value read once, not at each comparison: a HAR of thousands sorted by host parsed each address 20 times
-  NSMutableArray *values = [NSMutableArray arrayWithCapacity:rows.count];
-  BOOL told = [key isEqual:@"type"] || MVNetworkOwnField(key);
-  for (MVRow *row in rows) [values addObject:MVNetworkSortValue(row, key, told ? [self toldOf:row in:key] : nil)];
-  NSMutableArray<NSNumber *> *order = [NSMutableArray arrayWithCapacity:rows.count];
-  for (NSUInteger i = 0; i < rows.count; i++) [order addObject:@(i)];
-  [order sortWithOptions:NSSortStable
-         usingComparator:^NSComparisonResult(NSNumber *a, NSNumber *b) {
-           id x = values[a.unsignedIntegerValue], y = values[b.unsignedIntegerValue];
-           NSComparisonResult said = [x isKindOfClass:NSString.class] ? [x localizedStandardCompare:y] : [x compare:y];
-           // alike, they stand as each began
-           if (said == NSOrderedSame) said = [@(rows[a.unsignedIntegerValue].key.integerValue) compare:@(rows[b.unsignedIntegerValue].key.integerValue)];
-           return up ? said : -said;
-         }];
-  NSMutableArray<MVRow *> *out = [NSMutableArray arrayWithCapacity:rows.count];
-  for (NSNumber *i in order) [out addObject:rows[i.unsignedIntegerValue]];
-  return out;
+  return MVNetworkSorted(rows, self.sortKey, by ? by.ascending : YES, ^(MVRow *row) { return [self toldOf:row in:self.sortKey]; });
 }
 
 /// What is known of a row past its entry: in a person's own column what it says there, else the type its headers named.

@@ -176,8 +176,13 @@ static double roomFor(NSString *key) {
   [self fitPath];
 }
 
+/// Whether the list has the text size chosen last: one that has yet to is set whole by the pass that takes it.
+- (BOOL)taken {
+  return _scale == MVPaneTextScale();
+}
+
 - (void)roomed {
-  if (!_widening && !_setting && _table.enclosingScrollView.contentSize.width != _fitted) [self fill];
+  if (!_widening && !_setting && self.taken && _table.enclosingScrollView.contentSize.width != _fitted) [self fill];
 }
 
 - (void)setGrouped:(BOOL)grouped {
@@ -207,11 +212,11 @@ static double roomFor(NSString *key) {
   // fewer columns first where the list turns narrow, and more once it is wide: the path never passes under its least
   if (_room < was) [self show];
   set();
-  // a list with another text size to take is given its columns by that one, in the pass that takes it: those that came
-  // before it were made to go again
-  if (_room > was && _scale == MVPaneTextScale()) [self show];
+  // a list with another text size to take is given its columns and their widths by that one, in the pass that takes it:
+  // those that came before it were made to go again, and each cell drawn in a width it had for that while alone
+  if (_room > was && self.taken) [self show];
   _widening = NO;
-  [self fill];
+  if (self.taken) [self fill];
 }
 
 - (void)takeTextSizeAt:(double)wide rowHeight:(CGFloat)rowHeight {

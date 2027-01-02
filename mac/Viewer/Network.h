@@ -34,6 +34,8 @@ NSArray<NSString *> *MVNetworkWords(NSString *typed);
 /// How many of the rows are problems; and how many of those by their GraphQL errors alone.
 NSUInteger MVNetworkBad(NSArray<MVRow *> *rows);
 NSUInteger MVNetworkInsides(NSArray<MVRow *> *rows);
+/// How many of the rows are under way.
+NSUInteger MVNetworkUnderWay(NSArray<MVRow *> *rows);
 /// Whether a request is a problem, as one painted red is: refused by its server, lost on its way, or answered with GraphQL
 /// errors; and not where a rule, a person or the throttle gave it that end. The parent counts a capture by the same rule.
 BOOL MVNetworkProblem(NSDictionary *entry);

@@ -54,18 +54,11 @@ private struct Folds {
   var requests: [MVRow] { listed }
 
   func rows(
-    of rows: [MVRow], by nameOf: (MVRow) -> String, counted: (String) -> [NSNumber]?, down: Bool
+    of own: [String: [MVRow]], named told: [String], counted: (String) -> [NSNumber]?, down: Bool
   ) -> [MVRow] {
-    var own: [String: [MVRow]] = [:], out: [MVRow] = []
-    names = []
-    for row in rows {
-      let name = nameOf(row)
-      if name.isEmpty { out.append(row) } else if own[name]?.append(row) == nil {
-        own[name] = [row]
-        // an endpoint stands where the first of its requests does: sorted by how long, the slowest is on top
-        names.append(name)
-      }
-    }
+    var out = own[""] ?? []
+    // an endpoint stands where the first of its requests does: sorted by how long, the slowest is on top
+    names = told.filter { !$0.isEmpty }
     listed = out
     if grouping == .host {
       names.sort { $0.localizedStandardCompare($1) == (down ? .orderedDescending : .orderedAscending) }
@@ -111,7 +104,7 @@ extension [MVRow] {
   /// what is under way here; and those listed where it counted none.
   func counted(_ whole: [NSNumber]?) -> UInt {
     guard let ended = whole?.first else { return UInt(count) }
-    return ended.uintValue + UInt(filter { ($0.entry?["inFlight"] as? NSNumber)?.boolValue ?? false }.count)
+    return ended.uintValue + MVNetworkUnderWay(self)
   }
 }
 

@@ -24,6 +24,9 @@ static const double kFourWide = 840;
   NSTextField *_few;
   NSLayoutConstraint *_high;
   BOOL _compares;
+  /// The text size it stands at, and how it stands from its turn at one just chosen on.
+  CGFloat _scale;
+  BOOL _lit;
   /// What stands in it, in it only once it first shows.
   NSMutableArray<NSView *> *_parts;
 }
@@ -89,6 +92,8 @@ static const double kFourWide = 840;
 
 /// The text size chosen again: the bar as high as its chips, and each as wide as its words are now.
 - (void)takeTextSize {
+  _scale = MVPaneTextScale();
+  if (_lit != _light) self.light = _lit;
   _high.constant = round(kHigh * MVPaneTextScale());
   _few.font = MVPaneDigits(12, NSFontWeightRegular);
   for (NSView *part in _parts) {
@@ -299,6 +304,10 @@ static NSString *faultNamed(MVNetworkFault fault) {
 }
 
 - (void)setLight:(BOOL)light {
+  _lit = light;
+  // the sidebar that went at a text size just chosen is a pass before its own turn: every chip was laid out and drawn in
+  // both
+  if (_scale != MVPaneTextScale()) return;
   _light = _kinds.hostSaid = light;
   [_kinds showChosen];
   self.needsLayout = YES;
