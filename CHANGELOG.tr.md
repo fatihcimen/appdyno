@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md)
 
-## 1.8.0 - 2027-01-02
+## 1.8.0 - 2027-01-03
 
 appdyno 1.8.0, bir cihazda olanları altındaki zaman çizgisine koyar: sizin dokunuşlarınız, ajanınızınkiler, her istek ve her crash, o anki ekranla birlikte. Ajanınız size sormadan çalışır: her adımını görür, istediğiniz an cihazı devralır, işiniz bitince geri verirsiniz. Gerçek telefonda silme, yeniden başlatma ve arama sizde kalır. Ağ penceresi kendi koşullarınızı ve sütunlarınızı alır, ters giden her şeyi **Sorunlar** altında sayar. Başka cihaza geçtiğinizde telefon bağlı kalır, yeni **Testler** sayfası da yakaladığınız hatayı bir teste dönüştürür.
 
@@ -94,6 +94,7 @@ appdyno 1.8.0, bir cihazda olanları altındaki zaman çizgisine koyar: sizin do
 - **Ayarlar › Bu Mac**'te **PATH'e Ekle** ile güncellemeler durur, **Metin boyutu** ise Ayarlar › **Pencere**'dedir.
 - **Akışı Ölç…** artık **Bir Flow Ölç…**, Ayarlar'daki **Hub'da** ise **Ana Pencerede**.
 - **Mac uygulaması daha rahat okunur**: cümleler 12 punto, seçili satır her listede aynı, bir pencerede en fazla bir dolu düğme var ve bir simgenin tek anlamı var. appdyno'nun bir cihazda çalıştırdığı şeyin adı **Cihazdaki yardımcı**.
+- **Mac uygulamasında Performans paneli dörtte bir daha çabuk açılır**, 35 ms yerine 26 ms'de. Ağ listesi de host'a göre daha çabuk gruplanır ve yeni metin boyutunu daha çabuk alır; kenar çubuğundaki aramaya yazılan harf, liste ona göre değişmeden görünür.
 
 ### Düzeltilenler
 
