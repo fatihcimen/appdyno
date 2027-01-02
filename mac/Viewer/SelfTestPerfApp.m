@@ -69,9 +69,38 @@ static void checkUncounted(void) {
   MVCheck(@"performance: what the app takes stands before its frame rate, which is one row with Measure Scroll until a measure has its frames counted", [fields isEqual:@[@"cpuPercent", @"memoryMb", @"fps"]] && stands && asks && waits && counted, [NSString stringWithFormat:@"%@; stands %d %@, asks %@, waits %d, counted %d", [fields componentsJoinedByString:@", "], stands, NSStringFromRect(at), sent.lastObject, waits, counted]);
 }
 
+/// What the pane shows only at times was made and laid out, hidden, in the pass that first showed it.
+static void checkParts(void) {
+  NSWindow *window;
+  MVPerfPane *pane = paneIn(&window);
+  NSArray *names = @[@"pane:Apps", @"countFrames", @"measureAgain"];
+  NSUInteger (^there)(void) = ^{
+    NSUInteger count = 0;
+    for (NSString *name in names) count += MVFindControl(pane, name) != nil;
+    return count;
+  };
+  NSUInteger first = there();
+  MVPump(0.3);
+  NSUInteger after = there();
+  MVCheck(@"performance: what the pane shows only at times is made in the passes after the one that first shows it", first == 0 && after == names.count, [NSString stringWithFormat:@"%lu of %lu in the first pass, %lu after it", (unsigned long)first, (unsigned long)names.count, (unsigned long)after]);
+  [window close];
+  // one wanted before its pass came is there at once, between the readings and the measures
+  pane = paneIn(&window);
+  [pane show:@{@"sample": @{@"at": @1, @"absent": @{@"fps": @"waiting for the app in front"}}}];
+  [window layoutIfNeeded];
+  NSView *apps = MVFindControl(pane, @"pane:Apps"), *launch = MVFindControl(pane, @"measureLaunch");
+  BOOL over = apps && !apps.hiddenOrHasHiddenAncestor && NSMaxY([apps convertRect:apps.bounds toView:nil]) > NSMaxY([launch convertRect:launch.bounds toView:nil]);
+  MVPump(0.3);
+  NSUInteger apart = 0;
+  for (NSView *room = apps; room; room = room.superview) apart += [room isEqual:[pane valueForKey:@"_away"]];
+  MVCheck(@"performance: with no app in front as the pane opens, what to open stands over the measures at once, and once", over && apart == 1, [NSString stringWithFormat:@"%@, in %lu of its rooms", over ? @"over them" : @"not over them", (unsigned long)apart]);
+  [window close];
+}
+
 void MVCheckPerfApp(void);
 
 void MVCheckPerfApp(void) {
+  checkParts();
   checkHeadline();
   checkUncounted();
 }

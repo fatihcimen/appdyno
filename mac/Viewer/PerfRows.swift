@@ -87,6 +87,37 @@ private func measured(_ name: String) -> String { MVWord(name == "measureScroll"
   return MVCardInset(MVPlaceColumn(Array(lines), 0), 2, 0)
 }
 
+/// A part the pane shows only at times, in its column under another. It is made, hidden, in a pass after the one that
+/// first shows the pane, or at once where it is wanted before that: made with the pane, three of them took a sixth of
+/// the time the pane stood in.
+@MainActor final class PerfPart {
+  private let column: NSStackView, above: NSView?, gap: Double?, make: () -> NSView
+  private var made: NSView?
+
+  init(in column: NSStackView, under above: NSView?, gap: Double?, _ make: @escaping () -> NSView) {
+    self.column = column
+    self.above = above
+    self.gap = gap
+    self.make = make
+  }
+
+  var view: NSView {
+    if let made { return made }
+    let view = make(), place = column.arrangedSubviews.firstIndex { $0 == above } ?? -1
+    made = view
+    view.isHidden = true
+    column.insertArrangedSubview(view, at: place + 1)
+    view.widthAnchor.constraint(equalTo: column.widthAnchor).isActive = true
+    if let gap { column.setCustomSpacing(gap, after: view) }
+    return view
+  }
+
+  var isHidden: Bool {
+    get { made?.isHidden ?? true }
+    set { if made != nil || !newValue { view.isHidden = newValue } }
+  }
+}
+
 /// How a result stands. That it ran is no verdict: only what its tool found in it, or that it did not run, gets a mark
 /// of its own. A journey the gate judged has one of three: slower, fine, or could not decide; a kept run judged by the
 /// ones before it, slower, faster, or could not decide.

@@ -24,10 +24,16 @@ private final class PerfPage: NSView {
   lazy var column = MVPaneFrame(in: self, segments: nil, head: head, narrows: [], shows: [page], adds: [], acts: [])
   @objc(_trends) final let cards = paneTrends()
   /// In the third card's place where the app runs with nothing that counts its frames: what would, in a number's place.
-  @objc(_uncounted) private lazy final var uncounted = uncountedRow(counting)
+  @nonobjc private lazy final var uncounted = PerfPart(in: stack, under: cards.last?.view, gap: between) { [counting] in
+    uncountedRow(counting)
+  }
+  @objc(_uncounted) private final var uncountedView: NSView { uncounted.view }
   private lazy final var counting = MVPlaceButton("Measure Scroll", "countFrames", self, #selector(measureScroll))
   /// Nothing of the person's in front: what to open, and its buttons, where each reading's card said a dash.
-  @objc(_away) final let away: NSView
+  @nonobjc private lazy final var away = PerfPart(in: stack, under: cards.last?.view, gap: between) { [weak owner] in
+    awayRoom(owner ?? NSNull())
+  }
+  @objc(_away) private final var awayView: NSView { away.view }
   @objc(_app) final let app = MVPaneNote("Open an app, then measure it. Measuring restarts the app.")
   @nonobjc private final let measures: [PerfMeasure]
   /// A measure under way, how far it is and how long it has taken, under the measures it greys.
@@ -39,7 +45,14 @@ private final class PerfPage: NSView {
   /// the slack, it was a scroll away from the results it shows.
   private final let dashboard: NSButton
   /// One more go of the journey the gate could not decide, offered only while that could decide it.
-  @objc(_againCard) final let againCard: NSView
+  @nonobjc private lazy final var againCard = PerfPart(in: stack, under: results, gap: nil) { [measures] in
+    perfGrouped(measures.suffix(1).map(\.row))
+  }
+  @objc(_againCard) private final var againView: NSView { againCard.view }
+  /// The pane's parts, one under another, and who hears its buttons.
+  private final let stack = NSStackView()
+  @nonobjc private final weak var owner: AnyObject?
+  private final var hasStood = false
 
   /// This session's results, newest first, and those kept on the Mac.
   @nonobjc private final var kept: [PerfResult] = []
@@ -60,11 +73,9 @@ private final class PerfPage: NSView {
   init(frame: NSRect, target: Any) {
     head = MVPaneHead(line: sentence, refresh: nil, target: nil, action: nil)
     measures = ["measureLaunch", "measureScroll", "journey", "measureAgain"].map { PerfMeasure($0, target) }
-    againCard = perfGrouped(measures.suffix(1).map(\.row))
     dashboard = MVPlaceButton("Open Dashboard", "dashboard", target, #selector(MVWindow.control))
-    away = awayRoom(target)
+    owner = target as AnyObject
     super.init(frame: frame)
-    uncounted.isHidden = true
     // each names an app, whose name is its own in any language
     for words in [sentence, app] { MVHoldContent(words) }
     // at the pane's width, or a wider one left an empty line under what stands on one there
@@ -72,11 +83,11 @@ private final class PerfPage: NSView {
     progress.isHidden = true
     // every measure here runs under the parent's Stop, which ends it at its next call to the device
     progress.stop(with: "Stop", name: "measureStop", target: self, action: #selector(stopMeasure))
-    againCard.isHidden = true
     none.maximumNumberOfLines = 0
     dashboard.toolTip = MVWord("Write one page of what was measured, and open it.")
     setUpResults()
-    stand(parts())
+    fillStack()
+    stand(stack)
     // its figures change in place
     column.head.line.font = .monospacedDigitSystemFont(ofSize: sentence.font?.pointSize ?? 0, weight: .regular)
     listResults()
@@ -97,22 +108,20 @@ private final class PerfPage: NSView {
     fit.isActive = true
   }
 
-  /// The pane's parts, one under another.
-  private final func parts() -> NSStackView {
+  private final func fillStack() {
     let slack = NSView(), rows = perfGrouped(measures.dropLast().map(\.row))
     slack.setContentHuggingPriority(.init(1), for: .vertical)
     // what a measure does to the app is read before one is pressed
     let measure = MVPaneStack([MVPaneHeading("Measure"), app, rows, progress], 8)
     for line in [app, rows, progress] { line.widthAnchor.constraint(equalTo: measure.widthAnchor).isActive = true }
-    let readings = cards.map(\.view) + [uncounted]
-    let came = [MVPlaceRow(MVPaneHeading("Results"), [dashboard]), none, results, againCard, slack]
-    let stack = NSStackView(views: readings + [away, measure] + came)
+    let readings = cards.map(\.view)
+    let came = [MVPlaceRow(MVPaneHeading("Results"), [dashboard]), none, results, slack]
+    for part in readings + [measure] + came { stack.addArrangedSubview(part) }
     stack.orientation = .vertical
     stack.alignment = .leading
     stack.spacing = 8
     for line in stack.arrangedSubviews { line.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true }
-    for part in readings.suffix(2) + [away, measure] { stack.setCustomSpacing(between, after: part) }
-    return stack
+    for part in readings.suffix(1) + [measure] { stack.setCustomSpacing(between, after: part) }
   }
 
   /// The pane scrolls where its parts run past the Inspector, as a short window's did: they gave way before, and the
@@ -226,6 +235,17 @@ private final class PerfPage: NSView {
     ago = window == nil ? nil : .scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in
       MainActor.assumeIsolated { self?.sayAgo() }
     }
+    if window != nil, !hasStood { makePartsAhead() }
+  }
+
+  private final func makePartsAhead() {
+    hasStood = true
+    let steps: [@convention(block) () -> Void] = [
+      { [weak self] in _ = self?.away.view },
+      { [weak self] in _ = self?.uncounted.view },
+      { [weak self] in _ = self?.againCard.view }
+    ]
+    MVInPasses(steps)
   }
 
   /// The rows again, where what one says of when has moved on since it was drawn.
@@ -348,7 +368,6 @@ private final class PerfPage: NSView {
   let under = room.bottomAnchor.constraint(equalTo: open.bottomAnchor, constant: underAway)
   under.priority = .defaultHigh
   NSLayoutConstraint.activate([under, room.heightAnchor.constraint(greaterThanOrEqualToConstant: leastAway)])
-  room.isHidden = true
   return room
 }
 

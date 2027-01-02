@@ -1,6 +1,7 @@
 // The Performance pane's live readings as a person reads them: whose they are, a chart with a scale, how each stands in
 // words, its last minute, why one is not read in a person's words, and the pane whole in a short Inspector.
 #import "List.h"
+#import "Passes.h"
 #import "Poke.h"
 #import "Readings.h"
 #import "SelfTest.h"
@@ -192,10 +193,16 @@ void MVSweepPerf(MVWindow *window) {
 
 void MVCheckPerfSpeed(void) {
   // the measurement and a fifth, rounded up
-  const double resultsMs = 33, secondMs = 8;
+  const double stoodMs = 31, partMs = 11, resultsMs = 14, secondMs = 8;
   MVWindow *window = perfWindow(@"performance speed");
   [window.nsWindow setContentSize:NSMakeSize(1200, 800)];
-  MVPerfPane *pane = window.inspector.perf;
+  // the pane chosen, and then what the parent tells it, each in passes of its own as a person gets them
+  __block MVPerfPane *pane = nil;
+  double stood = MVShownMs(window.nsWindow, ^{
+    pane = window.inspector.perf;
+  });
+  // what it shows only at times comes before the first second's readings, a part a pass
+  double part = MVLongestPassMs(NULL, ^{ MVPumpUntil(5, ^BOOL { return !MVPassesDue(); }); }, ^{ MVPump(0.02); });
   NSMutableArray<NSDictionary *> *results = [NSMutableArray array];
   for (int i = 0; i < 30; i++) [results addObject:@{@"ok": @YES,
                                                     @"title": i % 3 ? @"Cold launch" : @"Improvement -12 ms",
@@ -217,6 +224,8 @@ void MVCheckPerfSpeed(void) {
                                                                     @"memoryMb": @64,
                                                                     @"fps": @60})];
                  }));
+  MVJudgeTime(@"speed: the Performance pane stands the first time", stood < stoodMs, [NSString stringWithFormat:@"%.1f ms (budget %.0f ms)", stood, stoodMs]);
+  MVJudgeTime(@"speed: a part the Performance pane shows only at times is made ahead, in a pass of its own", part < partMs, [NSString stringWithFormat:@"%.1f ms, the longest of its passes (budget %.0f ms)", part, partMs]);
   MVJudgeTime(@"speed: the Performance pane lists 30 kept results", listed < resultsMs, [NSString stringWithFormat:@"%.1f ms (budget %.0f ms)", listed, resultsMs]);
   MVJudgeTime(@"speed: a second's readings drawn, with an app and the home screen in front by turns", second < secondMs, [NSString stringWithFormat:@"%.1f ms, the slowest of 10 (budget %.0f ms)", second, secondMs]);
   [window.nsWindow orderOut:nil];
@@ -249,6 +258,8 @@ static void checkJudged(void) {
   for (MVTrend *trend in [pane valueForKey:@"_trends"]) told = told && trend.view.toolTip.length > 40;
   NSButton *dashboard = MVFindControl(pane, @"dashboard");
   MVCheck(@"performance: each card says what its reading is, and the dashboard what it opens", told && dashboard.toolTip.length, dashboard.toolTip);
+  // the last of the measures is made once the pane stands
+  MVPumpUntil(5, ^BOOL { return !MVPassesDue(); });
   NSMutableArray<NSString *> *tiled = [NSMutableArray array];
   for (NSString *measure in @[@"measureLaunch", @"measureScroll", @"journey", @"measureAgain"]) {
     NSView *row = MVFindControl(pane, measure);
