@@ -134,10 +134,10 @@ static NSString *_Nullable wrongIn(MVDataGrid *grid, NSUInteger *made) {
   for (NSUInteger row = rows.location; row < NSMaxRange(rows); row++) {
     NSUInteger cells = 0;
     for (NSInteger column = 0; column < table.numberOfColumns; column++) {
-      NSTextField *cell = [table viewAtColumn:column row:(NSInteger)row makeIfNecessary:NO];
+      NSView<MVShowsWords> *cell = [table viewAtColumn:column row:(NSInteger)row makeIfNecessary:NO];
       NSString *due = [NSString stringWithFormat:@"%ld of %lu", (long)column, (unsigned long)row];
       if (cell) cells++;
-      if (cell ? ![cell.stringValue isEqual:due] : [columns containsIndex:(NSUInteger)column]) return [NSString stringWithFormat:@"column %@ says %@", due, cell.stringValue ?: @"nothing"];
+      if (cell ? ![cell.shownWords isEqual:due] : [columns containsIndex:(NSUInteger)column]) return [NSString stringWithFormat:@"column %@ says %@", due, cell.shownWords ?: @"nothing"];
     }
     *made = MAX(*made, cells);
   }
@@ -216,11 +216,10 @@ static void checkCsv(MVWindow *window, MVDataPane *pane) {
                @"rows": @[@[@"1", @"milk, \"fresh\"\nand bread"], @[@"2", NSNull.null]]}];
   [window.nsWindow layoutIfNeeded];
   [window.nsWindow displayIfNeeded];
-  NSTextField *first = [grid.tableView viewAtColumn:1 row:0 makeIfNecessary:YES];
-  MVCheck(@"data: 5,000 rows, then two, stand as the two, drawn from the first", was == 5000 && grid.tableView.numberOfRows == 2 && [first.stringValue hasPrefix:@"milk"] && NSMinY(grid.contentView.bounds) <= 0, [NSString stringWithFormat:@"%ld then %ld, %@", (long)was, (long)grid.tableView.numberOfRows, first.stringValue]);
-  // a cell's words are the table's, as read, never the window's own: cut at their end, and whole under the pointer
-  BOOL content = [[first valueForKey:@"content"] boolValue];
-  MVCheck(@"data: a cell's words are the table's, cut at their end, and whole under the pointer", content && first.lineBreakMode == NSLineBreakByTruncatingTail && first.stringValue.length && [first.toolTip isEqual:first.stringValue], [NSString stringWithFormat:@"content %d, cut %lu, tooltip %@", content, (unsigned long)first.lineBreakMode, first.toolTip]);
+  NSView<MVShowsWords> *first = [grid.tableView viewAtColumn:1 row:0 makeIfNecessary:YES];
+  MVCheck(@"data: 5,000 rows, then two, stand as the two, drawn from the first", was == 5000 && grid.tableView.numberOfRows == 2 && [first.shownWords hasPrefix:@"milk"] && NSMinY(grid.contentView.bounds) <= 0, [NSString stringWithFormat:@"%ld then %ld, %@", (long)was, (long)grid.tableView.numberOfRows, first.shownWords]);
+  // a cell's words are the table's, as read: whole under the pointer, and to a screen reader
+  MVCheck(@"data: a cell's words are the table's, whole under the pointer and to a screen reader", first.shownWords.length && [first.toolTip isEqual:first.shownWords] && [first.accessibilityValue isEqual:first.shownWords], first.toolTip);
   [window pokeClick:@"dataCopyCSV"];
   NSString *copied = [MVPlaceBoard() stringForType:NSPasteboardTypeString];
   NSButton *button = MVFindControl(pane, @"dataCopyCSV");
@@ -429,11 +428,14 @@ static void checkAccents(void) {
   MVCheck(@"data: a folder holds its own files alone, though another's name differs but in how its accent is spelt", rows.count == 2 && rows[0].children.count == 1 && rows[1].children.count == 1, [[rows valueForKey:@"children"] description]);
 }
 
+void MVCheckDataCells(MVDataPane *pane);
+
 void MVCheckDataBig(MVWindow *window, MVDataPane *pane) {
   MVCheckDataTrust(window, pane);
   checkAccents();
   checkBigTree(window, pane);
   checkWideTable(pane);
+  MVCheckDataCells(pane);
   checkBigGrid(window, pane);
   checkCsv(window, pane);
   checkWrites(pane);

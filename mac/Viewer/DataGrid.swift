@@ -64,6 +64,48 @@ private func wide(_ text: String, _ look: NSDictionary) -> CGFloat {
   (CFAttributedStringCreate(nil, text as CFString, look) as NSAttributedString?)?.size().width ?? 0
 }
 
+/// A cell that draws its words itself, as a label stands: a field of its own in each took longer to make, to lay out
+/// and to draw than all the rest of a screen scrolled.
+private final class GridCell: NSTableCellView, MVShowsWords {
+  /// Where a label's words begin.
+  private static let edge = 2.0
+  private static let cut: NSParagraphStyle = {
+    let style = NSMutableParagraphStyle()
+    style.lineBreakMode = .byTruncatingTail
+    return style
+  }()
+  var font = ownFont { didSet { if font != oldValue { needsDisplay = true } } }
+  /// Its words, and the whole of them under the pointer.
+  var words = "" {
+    didSet {
+      if words == oldValue { return }
+      toolTip = words.isEmpty ? nil : words
+      needsDisplay = true
+    }
+  }
+
+  var shownWords: String { words }
+
+  override var isFlipped: Bool { true }
+  override var backgroundStyle: NSView.BackgroundStyle {
+    didSet { if backgroundStyle != oldValue { needsDisplay = true } }
+  }
+  override func viewDidChangeEffectiveAppearance() {
+    super.viewDidChangeEffectiveAppearance()
+    needsDisplay = true
+  }
+
+  override func draw(_: NSRect) {
+    if words.isEmpty { return }
+    let look: Look = [.font: font, .foregroundColor: chosenInk ?? MVInkColor(), .paragraphStyle: Self.cut]
+    words.drawOnLine(bounds.insetBy(dx: Self.edge, dy: 0), look)
+  }
+
+  override func isAccessibilityElement() -> Bool { true }
+  override func accessibilityRole() -> NSAccessibility.Role? { .staticText }
+  override func accessibilityValue() -> Any? { words }
+}
+
 /// Each row draws its own lines; the table's are for the room no row takes, where they read as rows that are not there.
 private final class GridTable: NSTableView {
   override func drawGrid(inClipRect _: NSRect) {}
@@ -75,6 +117,8 @@ private final class GridTable: NSTableView {
   /// The columns whose cells are made. The system makes one in each: a table of thirty columns, four of them in sight,
   /// took 28 ms a screen scrolled.
   @nonobjc fileprivate final var made = NSIndexSet()
+  /// Its columns are being sized or put in, each of which tells of a scroll: the cells in sight are made once, after.
+  @nonobjc private final var isSizing = false
 
   override init(frame: NSRect) {
     super.init(frame: frame)
@@ -107,9 +151,15 @@ private final class GridTable: NSTableView {
   var font: NSFont = ownFont {
     didSet {
       if font == oldValue { return }
+      isSizing = true
       tableView.rowHeight = rowHigh + MVLineHeight(font) - MVLineHeight(ownFont)
       for (at, column) in tableView.tableColumns.enumerated() { column.width = width(of: at) }
-      tableView.reloadData()
+      isSizing = false
+      // the cells that stand keep their words: every one of them made again took twice as long
+      tableView.enumerateAvailableRowViews { row, _ in
+        for case let cell as GridCell in row.subviews { cell.font = self.font }
+      }
+      makeNear()
     }
   }
 
@@ -118,9 +168,15 @@ private final class GridTable: NSTableView {
 
   /// The columns in sight and a little beyond at each side are made in every row that stands, or all of them for a
   /// screen reader, which reads a row whole.
+  private final var near: IndexSet {
+    if MVReadsAloud() { return IndexSet(tableView.tableColumns.indices) }
+    let seen = tableView.visibleRect
+    return tableView.columnIndexes(in: seen.insetBy(dx: -seen.width / 4, dy: 0))
+  }
+
   private final func makeNear() {
-    let seen = tableView.visibleRect, all = IndexSet(tableView.tableColumns.indices)
-    let near = MVReadsAloud() ? all : tableView.columnIndexes(in: seen.insetBy(dx: -seen.width / 4, dy: 0))
+    if isSizing { return }
+    let near = near
     let come = near.subtracting(made as IndexSet)
     made = near as NSIndexSet
     if come.isEmpty { return }
@@ -162,6 +218,7 @@ private final class GridTable: NSTableView {
     self.table = table
     made = NSIndexSet()
     tableView.reloadData()
+    isSizing = true
     for (at, name) in table.columns.enumerated() {
       let column = NSTableColumn(identifier: .init("\(at)"))
       column.title = name
@@ -170,17 +227,15 @@ private final class GridTable: NSTableView {
       column.minWidth = narrowest
       tableView.addTableColumn(column)
     }
+    isSizing = false
     tableView.scrollRowToVisible(0)
     makeNear()
   }
 
   /// A table's own words, as they were read: cut at their end, each says itself whole under the pointer.
-  fileprivate final func newCell() -> NSTextField {
-    let cell = MVContentText("", .body)
-    cell.textColor = .labelColor
+  fileprivate final func newCell() -> GridCell {
+    let cell = GridCell()
     cell.identifier = .init("gridCell")
-    cell.lineBreakMode = .byTruncatingTail
-    cell.cell?.truncatesLastVisibleLine = true
     return cell
   }
 
@@ -196,11 +251,8 @@ extension MVDataGrid: NSTableViewDataSource, NSTableViewDelegate, NSMenuItemVali
   public func tableView(_ view: NSTableView, viewFor column: NSTableColumn?, row: Int) -> NSView? {
     let at = (column?.identifier.rawValue).flatMap(Int.init) ?? 0
     if !made.contains(at) { return nil }
-    let cell = view.makeView(withIdentifier: .init("gridCell"), owner: nil) as? NSTextField ?? newCell()
-    let text = table.cell(row, at)
-    cell.font = font
-    cell.stringValue = text
-    cell.toolTip = text.isEmpty ? nil : text
+    let cell = view.makeView(withIdentifier: .init("gridCell"), owner: nil) as? GridCell ?? newCell()
+    (cell.font, cell.words) = (font, table.cell(row, at))
     return cell
   }
 
