@@ -66,7 +66,7 @@ NSButton *MVSettingsButton(NSString *english, NSString *identifier, id target, S
 }
 
 NSPopUpButton *MVSettingsPopUp(NSArray<NSString *> *english, NSString *identifier, id target, SEL action) {
-  NSPopUpButton *popUp = [[NSPopUpButton alloc] initWithFrame:NSZeroRect pullsDown:NO];
+  NSPopUpButton *popUp = [MVTitlesPopUp new];
   for (NSString *one in english) [popUp addItemWithTitle:MVWord(one)];
   popUp.target = target;
   popUp.action = action;
@@ -203,7 +203,6 @@ BOOL MVSettingsHeard(NSDictionary *message) {
 }
 
 - (void)show {
-  if (!_window) [self make];
   // the pane kept may be one that only the hub's process has
   [self showPane:[order() containsObject:_pane] ? _pane : MVSettingsGeneral];
   // what the parent keeps is asked of it each time: a terminal may have changed it meanwhile
@@ -258,7 +257,8 @@ BOOL MVSettingsHeard(NSDictionary *message) {
 
 /// A choice changed here or in another of the app's windows: the pane shown says how it stands now.
 - (void)chosen:(NSNotification *)note {
-  if (!_window) return;
+  // one that is shut says it as it opens again
+  if (!_window.visible) return;
   [_made[_pane] refresh];
   [self fit];
 }

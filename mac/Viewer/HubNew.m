@@ -7,48 +7,6 @@
 /// items, and forty at once held the pass that filled the sheet past a hitch.
 static const NSUInteger kSystemsAtOnce = 8, kSystemsAPass = 8;
 
-/// A pop-up as wide as the widest of the titles it will hold, measured as text, so that it keeps its width as they come.
-@interface MVTitlesPopUp : NSPopUpButton
-@property(nonatomic, copy) NSArray<NSString *> *titles;
-@end
-
-@implementation MVTitlesPopUp {
-  NSSize _size;
-}
-
-- (void)setTitles:(NSArray<NSString *> *)titles {
-  _titles = [titles copy];
-  [self invalidateIntrinsicContentSize];
-}
-
-- (void)invalidateIntrinsicContentSize {
-  _size = NSZeroSize;
-  [super invalidateIntrinsicContentSize];
-}
-
-- (NSSize)intrinsicContentSize {
-  if (_size.width > 0) return _size;
-  // what a pop-up of one title has around it, measured once on one of its own
-  static NSSize chrome;
-  static CGFloat sample;
-  NSDictionary *font = @{NSFontAttributeName: self.font ?: [NSFont systemFontOfSize:NSFont.systemFontSize]};
-  if (chrome.height <= 0) {
-    // a title only measured, never shown
-    NSString *title = @"Android 16";
-    NSPopUpButton *one = [NSPopUpButton new];
-    [one addItemWithTitle:title];
-    sample = ceil([title sizeWithAttributes:font].width);
-    chrome = one.intrinsicContentSize;
-  }
-  CGFloat widest = 0;
-  for (NSString *title in _titles ?: [self.itemArray valueForKey:@"title"]) widest = MAX(widest, ceil([title sizeWithAttributes:font].width));
-  // a point to spare, as a title measured a hair short is cut
-  _size = NSMakeSize(chrome.width - sample + widest + 1, chrome.height);
-  return _size;
-}
-
-@end
-
 @implementation MVNewDevice {
   NSPanel *_sheet;
   NSStackView *_stack;

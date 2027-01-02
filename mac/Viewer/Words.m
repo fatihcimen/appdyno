@@ -268,8 +268,10 @@ NSString *MVFormat(NSString *english, NSArray<NSString *> *values) {
   NSString *row = MVTurkish() ? templates()[english] : english;
   if (!row) row = [english containsString:@"%@"] ? english : MVInTurkish(english);
   NSMutableString *out = [row mutableCopy];
+  // few templates give their values' places by number: the rest are not searched for one, as a long list says hundreds
+  BOOL numbered = [row containsString:@"$@"];
   [values enumerateObjectsUsingBlock:^(NSString *value, NSUInteger at, __unused BOOL *stop) {
-    NSRange place = [out rangeOfString:[NSString stringWithFormat:@"%%%lu$@", (unsigned long)at + 1]];
+    NSRange place = numbered ? [out rangeOfString:[NSString stringWithFormat:@"%%%lu$@", (unsigned long)at + 1]] : NSMakeRange(NSNotFound, 0);
     if (place.location == NSNotFound) place = [out rangeOfString:@"%@"];
     if (place.location != NSNotFound) [out replaceCharactersInRange:place withString:value];
   }];

@@ -2,6 +2,7 @@
 // largest text size. And how long Settings keeps the main thread as it opens and as a pane is switched to.
 #import "Choices.h"
 #import "Figma.h"
+#import "Place.h"
 #import "SelfTest.h"
 #import "SettingsParts.h"
 #import "Window.h"
@@ -165,8 +166,50 @@ static void checkMadeUnsized(void) {
   MVCheck(@"settings: a box and a button are laid out by their page alone, and look as the system's own", NSEqualSizes(boxed, NSZeroSize) && NSEqualSizes(pushed, NSZeroSize) && alike, [NSString stringWithFormat:@"made %@ and %@, alike %d", NSStringFromSize(boxed), NSStringFromSize(pushed), alike]);
 }
 
+/// Every box and pop-up of the app counts its size from its words: to the point the one AppKit lays out to measure, which
+/// keeps a pop-up a point wider, as a title a hair short is cut.
+static void checkCounted(void) {
+  NSMutableArray<NSString *> *wrong = [NSMutableArray array];
+  for (NSString *title in @[@"a", @"Use other apps", @"Keep the screen's text size", @"Uygulamanın kendi değişkenleri", @"iPhone 17 Pro Max", @"Ölçümü baştan al — şimdi"]) {
+    NSSize box = MVCheckbox(title, nil, nil).intrinsicContentSize, theirBox = [NSButton checkboxWithTitle:title target:nil action:nil].intrinsicContentSize;
+    if (fabs(box.width - theirBox.width) > 0.5 || box.height != theirBox.height) [wrong addObject:[NSString stringWithFormat:@"box “%@” %@ for %@", title, NSStringFromSize(box), NSStringFromSize(theirBox)]];
+    // a title of two looks, as a scope of Figma's has: its name, and what it is for
+    NSMutableAttributedString *looks = [[NSMutableAttributedString alloc] initWithString:title attributes:@{NSFontAttributeName: [NSFont monospacedSystemFontOfSize:12 weight:NSFontWeightRegular]}];
+    [looks appendAttributedString:[[NSAttributedString alloc] initWithString:@"  read" attributes:@{NSFontAttributeName: [NSFont systemFontOfSize:10]}]];
+    NSButton *dressed = MVCheckbox(title, nil, nil), *theirsDressed = [NSButton checkboxWithTitle:title target:nil action:nil];
+    for (NSButton *each in @[dressed, theirsDressed]) each.attributedTitle = looks;
+    NSSize twoLooks = dressed.intrinsicContentSize, theirTwo = theirsDressed.intrinsicContentSize;
+    if (fabs(twoLooks.width - theirTwo.width) > 0.5 || twoLooks.height != theirTwo.height) [wrong addObject:[NSString stringWithFormat:@"box of two looks “%@” %@ for %@", title, NSStringFromSize(twoLooks), NSStringFromSize(theirTwo)]];
+    MVTitlesPopUp *popUp = [MVTitlesPopUp new];
+    NSPopUpButton *theirs = [NSPopUpButton new];
+    for (NSPopUpButton *each in @[popUp, theirs]) [each addItemsWithTitles:@[@"b", title]];
+    NSSize counted = popUp.intrinsicContentSize, laid = theirs.intrinsicContentSize;
+    BOOL wide = counted.width >= laid.width - 0.5 && counted.width <= laid.width + 2;
+    if (!wide || counted.height != laid.height || popUp.firstBaselineOffsetFromTop != theirs.firstBaselineOffsetFromTop) [wrong addObject:[NSString stringWithFormat:@"pop-up “%@” %@ at %.1f for %@ at %.1f", title, NSStringFromSize(counted), popUp.firstBaselineOffsetFromTop, NSStringFromSize(laid), theirs.firstBaselineOffsetFromTop]];
+  }
+  MVCheck(@"settings: a box and a pop-up count the size AppKit measures, in either language", !wrong.count, [wrong componentsJoinedByString:@"; "]);
+}
+
+/// Shut, Settings is not laid out again at each choice made elsewhere: it says it as it opens.
+static void checkShutLeft(MVSettings *settings) {
+  [settings show];
+  NSWindow *window = settings.window;
+  NSRect stood = window.frame;
+  [window close];
+  // a size only its own page would take back
+  NSRect left = NSInsetRect(stood, 0, 20);
+  [window setFrame:left display:NO];
+  [NSNotificationCenter.defaultCenter postNotificationName:MVChoicesChanged object:nil];
+  BOOL kept = NSEqualSizes(window.frame.size, left.size);
+  [settings show];
+  MVCheck(@"settings: shut, its window is left alone by a choice made elsewhere, and opens as its page is", kept && NSEqualSizes(window.frame.size, stood.size), [NSString stringWithFormat:@"kept %d, then %@ for %@", kept, NSStringFromSize(window.frame.size), NSStringFromSize(stood.size)]);
+  [window close];
+}
+
 void MVCheckSettingsSpeed(void) {
   checkMadeUnsized();
+  checkCounted();
+  checkShutLeft(MVSettings.shared);
   MVSettings *settings = MVSettings.shared;
   [settings.window close];
   [settings setValue:nil forKey:@"window"];

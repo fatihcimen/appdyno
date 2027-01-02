@@ -101,6 +101,14 @@ void MVPlaceLater(NSStackView *column, NSUInteger shown) {
   ((MVColumn *)column).later = later;
 }
 
+void MVPlaceMadeLater(NSStackView *column, NSView * (^make)(void)) {
+  MVColumn *page = (MVColumn *)column;
+  __weak MVColumn *weak = page;
+  page.later = [page.later ?: @[] arrayByAddingObject:^{
+    [weak addArrangedSubview:make()];
+  }];
+}
+
 NSStackView *MVPlaceColumn(NSArray<NSView *> *views, CGFloat spacing) {
   NSStackView *column = [MVColumn new];
   column.orientation = NSUserInterfaceLayoutOrientationVertical;
@@ -128,18 +136,6 @@ id MVMadeButton(Class kind, NSString *title, id _Nullable target, SEL _Nullable 
   button.action = action;
   [button setFrameSize:button.intrinsicContentSize];
   return button;
-}
-
-NSButton *MVCheckbox(NSString *title, id target, SEL action) {
-  NSButton *box = [NSButton new];
-  [box setButtonType:NSButtonTypeSwitch];
-  // what checkboxWithTitle: sets, but its frame
-  box.bezelStyle = NSBezelStyleRegularSquare;
-  box.lineBreakMode = NSLineBreakByTruncatingTail;
-  box.title = title;
-  box.target = target;
-  box.action = action;
-  return box;
 }
 
 static MVAccentButton *buttonNamed(NSString *title, NSString *name, id target, SEL action) {

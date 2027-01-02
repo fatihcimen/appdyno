@@ -6,16 +6,14 @@
 /// A device pop-up stands as wide as its widest item, as AppKit stands one that holds them all, though closed it holds
 /// one: choosing another moves neither its edge nor its arrows, nor what stands beside it.
 @interface MVDevicePopUp : NSPopUpButton
-/// The width of its widest item standing alone in a pop-up, as AppKit measures it; none while it holds them all.
-@property(nonatomic) CGFloat wide;
+/// How its widest item stands alone in a pop-up, as AppKit measures it; none while it holds them all.
+@property(nonatomic) NSSize alone;
 @end
 
 @implementation MVDevicePopUp
 
 - (NSSize)intrinsicContentSize {
-  NSSize size = [super intrinsicContentSize];
-  size.width = MAX(size.width, self.wide);
-  return size;
+  return self.alone.width > 0 ? self.alone : [super intrinsicContentSize];
 }
 
 @end
@@ -30,9 +28,8 @@
 @property(nonatomic, copy, nullable) BOOL (^may)(NSDictionary *device);
 /// Its menu stands open, and a list told now is listed whole.
 @property(nonatomic) BOOL open;
-/// Each title's words in the pop-up's font, and the widest of each mark as AppKit measures it alone, each once while
-/// it is listed: titles change seldom, lists often.
-@property(nonatomic) NSMutableDictionary<NSString *, NSNumber *> *widths, *alone;
+/// Each title's words in the pop-up's font, each measured once while it is listed: titles change seldom, lists often.
+@property(nonatomic) NSMutableDictionary<NSString *, NSNumber *> *widths;
 - (void)fillWhole:(BOOL)whole;
 @end
 
@@ -50,7 +47,6 @@ NSPopUpButton *MVDeviceChoice(id target, SEL action) {
   list.choice = choice;
   list.devices = @[];
   list.widths = [NSMutableDictionary dictionary];
-  list.alone = [NSMutableDictionary dictionary];
   // the pop-up keeps its list, and its menu asks it: a menu holds its delegate weakly
   objc_setAssociatedObject(choice, kList, list, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
   choice.menu.delegate = list;
@@ -68,13 +64,20 @@ static NSImage *_Nullable markOf(NSDictionary *device) {
   return marks[symbol];
 }
 
-/// How wide a pop-up stands that holds this one item, as AppKit measures it, its rounding with it.
-static CGFloat standsAlone(NSFont *font, NSString *title, NSImage *_Nullable mark) {
+/// How a pop-up stands that holds this one item, as AppKit measures it, its rounding with it: once for every page's, as
+/// AppKit takes 3 ms to say it, and the devices a Mac has are few.
+static NSSize standsAlone(NSFont *font, NSString *title, NSImage *_Nullable mark) {
+  static NSMutableDictionary<NSString *, NSValue *> *known;
+  known = known ?: [NSMutableDictionary dictionary];
+  NSString *key = [NSString stringWithFormat:@"%p %g %@", mark, font.pointSize, title];
+  if (known[key]) return known[key].sizeValue;
   NSPopUpButton *probe = [[NSPopUpButton alloc] initWithFrame:NSZeroRect pullsDown:NO];
   probe.font = font;
   [probe addItemWithTitle:title];
   probe.lastItem.image = mark;
-  return probe.intrinsicContentSize.width;
+  NSSize size = probe.intrinsicContentSize;
+  known[key] = @(size);
+  return size;
 }
 
 /// An item told what differs, and only that: each change is one more for the menu to say and the pop-up to measure.
@@ -91,14 +94,6 @@ static void dress(NSMenuItem *item, NSString *title, NSString *_Nullable tip, NS
 - (CGFloat)widthOf:(NSString *)title {
   NSNumber *known = self.widths[title];
   if (!known) self.widths[title] = known = @([title sizeWithAttributes:@{NSFontAttributeName: self.choice.font}].width);
-  return known.doubleValue;
-}
-
-/// An item's width standing alone in a pop-up, as AppKit measures it: asked of those near the widest alone.
-- (CGFloat)aloneOf:(NSString *)title mark:(nullable NSImage *)mark {
-  NSString *key = [NSString stringWithFormat:@"%p %@", mark, title];
-  NSNumber *known = self.alone[key];
-  if (!known) self.alone[key] = known = @(standsAlone(self.choice.font, title, mark));
   return known.doubleValue;
 }
 
@@ -175,20 +170,19 @@ static void dress(NSMenuItem *item, NSString *title, NSString *_Nullable tip, NS
     NSNumber *best = widestOf[mark];
     if (!best || [self widthOf:all[at]] > [self widthOf:all[best.unsignedIntegerValue]]) widestOf[mark] = @(at);
   }
-  CGFloat wide = 0;
+  NSSize widest = NSZeroSize;
   for (NSNumber *at in widestOf.allValues) {
     id mark = marks[at.unsignedIntegerValue];
-    wide = MAX(wide, [self aloneOf:all[at.unsignedIntegerValue] mark:mark == NSNull.null ? nil : mark]);
+    NSSize alone = standsAlone(choice.font, all[at.unsignedIntegerValue], mark == NSNull.null ? nil : mark);
+    widest = NSMakeSize(MAX(widest.width, alone.width), MAX(widest.height, alone.height));
   }
   // a title no longer listed is let go of
   NSSet<NSString *> *said = [NSSet setWithArray:all];
   for (NSString *title in self.widths.allKeys)
     if (![said containsObject:title]) [self.widths removeObjectForKey:title];
-  for (NSString *key in self.alone.allKeys)
-    if (![said containsObject:[key substringFromIndex:[key rangeOfString:@" "].location + 1]]) [self.alone removeObjectForKey:key];
-  if (choice.numberOfItems > 1) wide = 0;
-  if (wide == choice.wide) return;
-  choice.wide = wide;
+  if (choice.numberOfItems > 1) widest = NSZeroSize;
+  if (NSEqualSizes(widest, choice.alone)) return;
+  choice.alone = widest;
   [choice invalidateIntrinsicContentSize];
 }
 

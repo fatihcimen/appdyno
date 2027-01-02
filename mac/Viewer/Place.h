@@ -126,6 +126,8 @@ NSScrollView *MVPlacePage(NSView *column);
 /// A column's views past its first `shown`, each added in a pass of its own once the column is first in a window: a
 /// place's first pass lays out and draws what stands at its top, where each paragraph that wraps is laid out twice.
 void MVPlaceLater(NSStackView *column, NSUInteger shown);
+/// The column's next view, made as well as added in a pass of its own, after those of `MVPlaceLater`: what few open.
+void MVPlaceMadeLater(NSStackView *column, NSView * (^make)(void));
 /// Words that wrap to the page, to as many lines as they take.
 NSTextField *MVParagraph(NSString *text, MVStyle style);
 /// A client's Test, a line for each of its steps; `act` stands at the end of the one it is of: what puts right the one that
@@ -318,6 +320,12 @@ NS_SWIFT_UI_ACTOR
 NS_SWIFT_UI_ACTOR
 @interface MVRunSheet : NSObject
 - (void)askIn:(NSWindow *)window folder:(NSString *)folder pool:(NSDictionary *)pool done:(void (^)(NSDictionary *asked))done;
+@end
+
+/// A pop-up as wide as the widest of the titles it will hold, or of those it holds while none are told, measured as text.
+/// It stands at the system's own size.
+@interface MVTitlesPopUp : NSPopUpButton
+@property(nonatomic, copy, nullable) NSArray<NSString *> *titles;
 @end
 
 /// What a device is: the name it was given, and beneath it its system and model, as the bar over it says.
