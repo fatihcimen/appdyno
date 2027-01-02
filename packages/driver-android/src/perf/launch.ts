@@ -80,7 +80,7 @@ SELECT 'drawn', NULL, MIN(sl.ts) - s.ts
 
 /**
  * Launch time: `repeats` launches after one warm-up, the median of their TotalTime (TTID) and of their
- * "Fully drawn" (TTFD). Cold: the app is stopped first; warm: from home, its activity made anew in the
+ * "Fully drawn" (TTFD). Cold: from home, the app stopped; warm: from home, its activity made anew in the
  * live process; hot: from home, its activity brought back. Only launches the system reports in the
  * asked state count. `compile` holds for the whole measure and is reset after; `trace` adds one launch
  * inside a Perfetto recording, which is kept and analysed.
@@ -106,10 +106,12 @@ export async function launch(
   const prepare = async () => {
     // measuring takes longer than a phone's screen stays on, and a dark one starts nothing: it reads UNKNOWN (0)
     await d.ensureAwake();
+    // a cold start too: a phone plays the closing of an app stopped in front, and the start waits for it. A Xiaomi read
+    // 1,969 ms so, and 1,535 from home
+    await sh(d, 'input keyevent KEYCODE_HOME');
+    await sleep(800);
     if (mode === 'cold') await sh(d, `am force-stop ${pkg}`);
     else {
-      await sh(d, 'input keyevent KEYCODE_HOME');
-      await sleep(800);
       // a start is timed only from an app the system has stopped: one still paused on its way home is brought back
       // with none timed (LaunchState UNKNOWN), as on an API 36 emulator that took 1 to 2 s to stop it
       const end = Date.now() + STOP_WAIT_MS;

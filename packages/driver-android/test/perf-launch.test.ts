@@ -22,6 +22,36 @@ describe('a launch in a compile state', () => {
   });
 });
 
+describe('a cold launch', () => {
+  it('stops the app from home, as a phone plays its closing where it was in front and the start waits for that', async () => {
+    vi.useFakeTimers();
+    try {
+      let front = true;
+      let closing = false;
+      const d = {
+        readyToMeasure: () => Promise.resolve(),
+        ensureAwake: () => Promise.resolve({ woke: false, unlocked: false, locked: false }),
+        shell: (command: string) => {
+          if (command.includes('resolve-activity')) return Promise.resolve('dev.app/.Main\n');
+          if (command.includes('KEYCODE_HOME')) front = false;
+          if (command.includes('am force-stop dev.app')) closing = front;
+          if (/am start -W .*-n 'dev\.app\/\.Main'$/.test(command)) {
+            front = true;
+            return Promise.resolve(`LaunchState: COLD\nTotalTime: ${closing ? 1969 : 1535}\n`);
+          }
+          return Promise.resolve('');
+        },
+      } as unknown as PerfDevice;
+      const measured = launch(d, 'dev.app', { mode: 'cold', repeats: 3 });
+      await vi.runAllTimersAsync();
+      const { value } = await measured;
+      expect(value.samples.map((s) => s.totalMs)).toEqual([1535, 1535, 1535]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe('a hot launch', () => {
   it('starts the app only once the system has stopped it, as a start of one still paused is timed as none', async () => {
     vi.useFakeTimers();

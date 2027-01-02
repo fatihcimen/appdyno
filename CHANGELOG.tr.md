@@ -130,6 +130,7 @@ appdyno 1.8.0, bir cihazda olanları altındaki zaman çizgisine koyar: sizin do
 - **cURL Olarak Kopyala** sunucunun sıkıştırıp gönderdiği yanıtı açar. Komut sıkıştırılmış baytları yazıyordu.
 - Bir cihazda sizden bir şey isteyen iki ajan sırayla sorar; bir istek de ajanın sunucusuyla birlikte kalkar. Yanıtlanan istek pencereden hemen gider.
 - **Ben Test Ederken Ölç**, cihazda bir hedef açıkken de cihazı kendi UI testlerinize bırakır. Mac uygulamasının ölçtükleri, penceresinin gösterdiği baseline'lara göre değerlendirilir.
+- **Bir Android telefonda soğuk başlatma ana ekrandan ölçülür.** Ön plandayken durdurulan uygulama telefonun kendi animasyonuyla kapanıyor, başlatma da onu bekliyordu: bir telefonda 1.969 ms'nin 430'u. Telefonun `launch-cold` baseline'ını yeniden alın.
 - **Durdur** bir ölçümü bitirince Android cihazın görüntüsü geri gelir. "Yeniden bağlanıyor" yazısında kalıyordu.
 - Uygulamayı kapatan bir dokunuş, yapılmış bir dokunuş olarak **Uygulama kapandı** sözüyle listelenir. Başarısız olmuş gibi görünüyordu.
 - Açık görünümde cihazın ekranını çevreleyen halka, kenar çubuğu, kısa mesajlar ve yazı alanları zeminlerinden ayrılır. Yazdığınız alanın kenarı daha koyudur. Kontrastı Artır açıkken seçili satırın ve her düğmenin bir kenarı olur.

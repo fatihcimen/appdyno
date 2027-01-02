@@ -353,6 +353,7 @@ Every Android suite ran one file at a time on 2026-11-17, on an emulator with a 
 What the runs found, each fixed and run again:
 
 - `measure_performance` `launch` with `mode: hot` or `warm` started the app again 800 ms after it was sent home, while it was still pausing, and the system brought its task back with no start timed: `UNKNOWN` in every run. It now waits, at most 5 s, until the app has stopped; the hot start read 31 to 43 ms against a warm 48 to 81 and a cold 346.
+- `measure_performance` `launch` with `mode: cold` stopped the app while it was in front. A Xiaomi phone plays its closing, and the next start waited for that: 11 starts read 1,867 to 2,024 ms, and 1,508 to 1,785 with the app sent home before it is stopped, which is what it does now. An emulator read the same both ways.
 - A turn the agent let go of wrote its rotation lock again each second for three, over what came next: `set_device` `restore` put auto-rotate back and was locked again 30 ms later, in 4 runs of 4. Only auto-rotate on is written again now.
 - The suites' own: mobile data is turned off with Wi-Fi off, as an emulator's Wi-Fi reaches this Mac by itself; the window's live numbers are turned on as the View menu does, and the bar's fold of Show Performance at 780 pt is a case of its own; an emulator killed under its stream is booted again as the serial it ran as; and a read after lock waits for the display to go off, not only for the system to doze.
 

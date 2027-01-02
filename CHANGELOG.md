@@ -130,6 +130,7 @@ appdyno 1.8.0 puts what happened on a device on a timeline under it: your taps, 
 - **Copy as cURL** opens an answer the server sends packed. The command printed its packed bytes.
 - Two agents that ask you for something on one device take turns, and a request goes with the agent's server. An answered one leaves the window at once.
 - **Measure While I Test** frees the device for your own UI tests while a goal is open on it too, and what the Mac app measures is held to the baselines its window shows.
+- **A cold start on an Android phone is timed from the home screen.** Stopped in front, an app closes with the phone's own animation, and the start waited for it: 430 ms of 1,969 on one phone. Take a `launch-cold` baseline of a phone again.
 - After **Stop** ends a measure, an Android device's picture comes back. It stayed at "Reconnecting".
 - A tap that closed the app is listed as the tap it was, with **The app closed**. It was listed as one that failed.
 - In light, the ring around a device's screen, the sidebar, short messages and the fields to type in stand out from their ground. The field you type in has a darker edge. With Increase Contrast a chosen row and each button have an edge.
