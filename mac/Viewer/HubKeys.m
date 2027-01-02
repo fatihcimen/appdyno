@@ -40,6 +40,7 @@
 
 /// The devices as the sidebar lists them, as a search narrows them.
 - (NSArray<MVRow *> *)deviceRows {
+  [self listSearched];
   NSMutableArray<MVRow *> *rows = [NSMutableArray array];
   for (MVRow *row in _list.rows)
     if (!row.header && row.key && [self deviceKeyed:row.key]) [rows addObject:row];

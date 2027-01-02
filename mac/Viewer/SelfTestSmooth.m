@@ -217,7 +217,7 @@ static void checkSearch(MVHub *hub) {
     keep(after, each, 1);
   }
   BOOL typed = [search.stringValue isEqual:words];
-  NSString *detail = [NSString stringWithFormat:@"typed \"%@\": each letter to the list drawn %@; what moves after %@", search.stringValue, spread(firsts), spread(after)];
+  NSString *detail = [NSString stringWithFormat:@"typed \"%@\": each letter in its field %@; the list by it, and what moves, %@", search.stringValue, spread(firsts), spread(after)];
   MVCheck(@"smooth: a search typed a letter at a time reaches the field and narrows the list", typed && [[hub valueForKey:@"_list"] rows].count < 30, detail);
   MVJudgeTime(@"smooth: a search typed a letter at a time shows most letters within a frame", at(firsts.cpu, 0.5) < kFrame && at(firsts.cpu, 1) < kLetterHeldMs && at(after.cpu, 1) < kFrame, [NSString stringWithFormat:@"%@; the longest letter held above budget (budget %.1f ms) at %.0f ms", detail, kFrame, kLetterHeldMs]);
   search.stringValue = @"";

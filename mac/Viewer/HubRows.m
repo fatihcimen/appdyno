@@ -348,8 +348,20 @@ static MVRow *searchRow(NSString *title, NSString *detail, NSString *symbol) {
   return nil;
 }
 
+/// A letter shows in its field first, and the list goes by it in the pass after: both in one held that letter's frame
+/// twice as long.
+- (void)controlTextDidChange:(NSNotification *)notification {
+  if (_searchDue) return;
+  _searchDue = YES;
+  __weak MVHub *weak = self;
+  MVInPasses(@[^{
+    [weak listSearched];
+  }]);
+}
+
 /// What needs a person first, then phones, and a section for each kind of virtual device.
 - (void)listDevices {
+  _searchDue = NO;
   NSString *words = _search.stringValue;
   NSMutableArray<MVRow *> *rows = [NSMutableArray array];
   NSMutableArray<MVRow *> *phones = [NSMutableArray array], *needs = [NSMutableArray array];
@@ -384,7 +396,12 @@ static MVRow *searchRow(NSString *title, NSString *detail, NSString *symbol) {
   return _sidebarItem.collapsed;
 }
 
+- (void)listSearched {
+  if (_searchDue) [self listDevices];
+}
+
 - (NSArray<NSString *> *)rowTitles {
+  [self listSearched];
   return [[_list.rows valueForKey:@"title"] arrayByAddingObjectsFromArray:[_placeList.rows valueForKey:@"title"] ?: @[]];
 }
 

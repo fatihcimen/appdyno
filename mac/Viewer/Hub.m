@@ -168,10 +168,6 @@ static NSString *const kFoldsKept = @"foldedKinds";
   return _room;
 }
 
-- (void)controlTextDidChange:(NSNotification *)notification {
-  [self listDevices];
-}
-
 - (void)show:(NSDictionary *)message {
   if ([message[@"choices"] isKindOfClass:NSDictionary.class]) return [_asking heard:message[@"choices"]];
   if ([message[@"made"] isKindOfClass:NSDictionary.class]) return [self heardMade:message[@"made"]];

@@ -131,8 +131,8 @@ NSString *MVProblemWords(NSDictionary *problem);
   /// The places, in a list of their own under the devices': however many devices there are, each stays in sight.
   MVList *_placeList;
   NSSearchField *_search;
-  /// The rows were last listed for words in it.
-  BOOL _searches;
+  /// The rows were last listed for words in it; and words typed since have yet to be listed for.
+  BOOL _searches, _searchDue;
   NSDictionary *_shown;
   NSArray<NSDictionary *> *_devices;
   NSArray *_kinds;
@@ -283,6 +283,8 @@ NSString *MVProblemWords(NSDictionary *problem);
 - (void)find;
 /// The devices as the sidebar lists them, as a search narrows them.
 - (NSArray<MVRow *> *)deviceRows;
+/// The list by what stands in the search now, where a letter typed has yet to reach it: before its rows are read.
+- (void)listSearched;
 /// The app's windows in other processes hear what it lists, where that changed.
 - (void)sayDevices;
 - (void)hearPeers;
