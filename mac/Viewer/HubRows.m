@@ -396,10 +396,6 @@ static MVRow *searchRow(NSString *title, NSString *detail, NSString *symbol) {
   return _sidebarItem.collapsed;
 }
 
-- (void)listSearched {
-  if (_searchDue) [self listDevices];
-}
-
 - (NSArray<NSString *> *)rowTitles {
   [self listSearched];
   return [[_list.rows valueForKey:@"title"] arrayByAddingObjectsFromArray:[_placeList.rows valueForKey:@"title"] ?: @[]];

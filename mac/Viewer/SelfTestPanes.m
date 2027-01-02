@@ -182,7 +182,7 @@ static void checkRemoveSheet(MVWindow *window) {
 /// window's own pane comes in the pass after its tab is clicked, and at once for what asks for it.
 static void checkMadeLate(void) {
   MVInspector * (^stood)(void) = ^{
-    MVInspector *one = [[MVInspector alloc] initWithFrame:NSMakeRect(0, 0, 320, 600) target:nil];
+    MVInspector *one = [[MVInspector alloc] initWithFrame:NSMakeRect(0, 0, 320, 600) target:NSApp];
     MVPumpUntil(2, ^BOOL {
       return one.settled;
     });

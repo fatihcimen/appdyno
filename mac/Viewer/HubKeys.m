@@ -38,6 +38,10 @@
   [self searchDevices:nil];
 }
 
+- (void)listSearched {
+  if (_searchDue) [self listDevices];
+}
+
 /// The devices as the sidebar lists them, as a search narrows them.
 - (NSArray<MVRow *> *)deviceRows {
   [self listSearched];
