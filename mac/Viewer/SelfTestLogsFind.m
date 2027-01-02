@@ -40,7 +40,7 @@ static BOOL making(MVLogPane *pane) {
 double MVLogHeld(MVLogPane *pane, void (^act)(void)) {
   double held = MVLongestHold(0.05, act, nil);
   // each pass until the log made off the main thread shows, that one too: at the most five seconds
-  for (int i = 0; i < 100 && making(pane); i++) held = MAX(held, MVLongestHold(0.05, ^{}, nil));
+  for (int i = 0; i < 100 && (making(pane) || MVPassesDue()); i++) held = MAX(held, MVLongestHold(0.05, ^{}, nil));
   return held;
 }
 
@@ -156,6 +156,29 @@ static void checkAnyLocale(void) {
   MVCheck(@"search: a log's and a list's find a word in any case by any language's rules, a list's its marks aside", inLog == 4 && inList, [NSString stringWithFormat:@"%lu in the log, list %d", (unsigned long)inLog, inList]);
 }
 
+/// The text size chosen while another pane stands in its place: the log keeps its lines as they are, and makes them
+/// again as its tab is clicked. Made unseen, they held up the pane a person was reading.
+static void checkSizeKept(MVWindow *window, MVLogPane *pane) {
+  NSTextView *text = [pane valueForKey:@"_text"];
+  void (^rest)(void) = ^{
+    MVPumpUntil(5, ^BOOL {
+      return window.inspector.settled && !MVPassesDue() && !making(pane);
+    });
+  };
+  CGFloat was = lastSize(text);
+  [window showPane:MVPaneDevice];
+  rest();
+  MVSetPaneText(MVPaneTextLarge);
+  rest();
+  CGFloat unseen = lastSize(text);
+  [window showPane:MVPaneLogs];
+  rest();
+  CGFloat seen = lastSize(text);
+  MVSetPaneText(MVPaneTextSmall);
+  rest();
+  MVCheck(@"text size: a log no one sees keeps its lines, and makes them again once its tab is clicked", was == MVLogFontSize && unseen == was && seen == 2 * was && lastSize(text) == was, [NSString stringWithFormat:@"%.0f pt, unseen %.0f, seen %.0f, back %.0f", was, unseen, seen, lastSize(text)]);
+}
+
 void MVCheckLogFind(MVWindow *window) {
   checkAnyLocale();
   checkCopy();
@@ -176,6 +199,7 @@ void MVCheckLogFind(MVWindow *window) {
   CGFloat was = took[@"was"].doubleValue, grown = took[@"grown"].doubleValue, back = took[@"back"].doubleValue;
   MVCheck(@"text size: Large reaches the open log, its lines made again twice as large, and Small takes them back", was == MVLogFontSize && grown == 2 * MVLogFontSize && back == was, [NSString stringWithFormat:@"%.1f, %.1f at Large, %.1f again", was, grown, back]);
   MVJudgeTime(@"speed: the text size changed on a log of 2,500 lines kept of 10,000, and back, each holding the main thread within a hitch", took[@"large"].doubleValue < 100 && took[@"small"].doubleValue < 100, [NSString stringWithFormat:@"Large %.1f ms, Small %.1f ms, each its longest pass", took[@"large"].doubleValue, took[@"small"].doubleValue]);
+  checkSizeKept(window, pane);
   // a person scrolled up to read a line: the search narrows the log, and the line, or the first after it that holds what
   // is sought, stands at the top; the search let go, that line stands there still
   MVLogSearch(pane, @"");

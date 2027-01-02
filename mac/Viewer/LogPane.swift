@@ -88,7 +88,7 @@ private struct LogTold {
     (text.font, report.font) = (look.font, look.font)
     let told = NotificationCenter.default
     told.addObserver(self, selector: #selector(sayCopy), name: NSTextView.didChangeSelectionNotification, object: text)
-    told.addObserver(self, selector: #selector(fontsChanged), name: .MVPaneFontsChanged, object: nil)
+    MVTakeTextSizes(self)
   }
 
   @available(*, unavailable)
@@ -113,13 +113,24 @@ private struct LogTold {
   }
 
   /// The size Settings › Text chose: the log made again at it, off the main thread where it is long, as a search makes
-  /// it; what was read stays at the top. A line made at the size before is made anew.
-  private func fontsChanged() {
+  /// it; what was read stays at the top. A line made at the size before is made anew. A log no one sees keeps its size
+  /// until it is seen: made with the pane a person reads, 2,500 lines held that one up.
+  @objc(takeTextSize) func take() {
     look = LogLook(size: MVLogFontSize * MVPaneTextScale())
     // the log's lines carry their own font, made anew below: the crash report's text is plain
     report.font = look.font
     kept.plain = kept.plain.map { _ in nil }
     render()
+  }
+
+  override open func viewDidMoveToWindow() {
+    super.viewDidMoveToWindow()
+    MVTextSizeMaySee(self)
+  }
+
+  override open func viewDidUnhide() {
+    super.viewDidUnhide()
+    MVTextSizeMaySee(self)
   }
 
   /// What the parent reads: the log while the pane shows and runs, at the level chosen; told once for each change.
