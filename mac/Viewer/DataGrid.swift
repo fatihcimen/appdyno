@@ -85,6 +85,8 @@ private final class GridCell: NSTableCellView, MVShowsWords {
   }
 
   var shownWords: String { words }
+  /// They are the app's own, as an MVContentText's are, and no words of the window's.
+  @objc let content = true
 
   override var isFlipped: Bool { true }
   override var backgroundStyle: NSView.BackgroundStyle {

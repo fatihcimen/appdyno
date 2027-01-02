@@ -33,6 +33,8 @@ void MVCheckDataCells(MVDataPane *pane) {
   NSView<MVShowsWords> *cell = [table viewAtColumn:0 row:0 makeIfNecessary:YES];
   BOOL blank = [drawn([table viewAtColumn:1 row:0 makeIfNecessary:YES]) isEqual:drawn(cell)];
   MVCheck(@"data: a cell too long for its column is cut at its end, which it does not draw", one.length && !blank && [drawn(cell) isEqual:one] && [cell.shownWords hasSuffix:@"...."], cell.shownWords);
+  BOOL marked = [cell respondsToSelector:NSSelectorFromString(@"content")] && [[cell valueForKey:@"content"] boolValue];
+  MVCheck(@"data: a cell's words are marked as the app's own, as a label's are", marked, nil);
   NSData *small = drawn(cell);
   CGFloat high = NSHeight(cell.frame);
   MVSetPaneText(MVPaneTextLarge);

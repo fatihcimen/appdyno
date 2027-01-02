@@ -79,14 +79,14 @@ static BOOL readsEnglish(NSString *words) {
 static void sentences(NSView *view, NSMutableSet<NSString *> *into) {
   if (view.isHiddenOrHasHiddenAncestor || [view isKindOfClass:NSText.class]) return;
   // what was sent, as a row's words, an address or what a run said, is marked as that and is no word of the window's,
-  // nor is its tooltip, which says it whole
+  // nor is its tooltip, which says it whole, nor what VoiceOver reads of it
   BOOL content = [view respondsToSelector:NSSelectorFromString(@"content")] && [[view valueForKey:@"content"] boolValue];
   NSMutableArray<NSString *> *all = content ? [NSMutableArray array] : [NSMutableArray arrayWithObjects:view.toolTip ?: @"", view.accessibilityLabel ?: @"", nil];
   if ([view isKindOfClass:NSTextField.class] && !content) [all addObject:((NSTextField *)view).editable ? ((NSTextField *)view).placeholderAttributedString.string ?: ((NSTextField *)view).placeholderString ?
                                                                                                                                                                                                               : @""
                                                                                                         : ((NSTextField *)view).stringValue];
   if ([view isKindOfClass:NSButton.class] && ![view isKindOfClass:NSPopUpButton.class]) [all addObject:((NSButton *)view).title];
-  if (![view isKindOfClass:NSControl.class] && [view.accessibilityValue isKindOfClass:NSString.class]) [all addObject:view.accessibilityValue];
+  if (![view isKindOfClass:NSControl.class] && !content && [view.accessibilityValue isKindOfClass:NSString.class]) [all addObject:view.accessibilityValue];
   for (NSString *one in all)
     if (readsEnglish(one)) [into addObject:one];
   for (NSView *child in view.subviews) sentences(child, into);
