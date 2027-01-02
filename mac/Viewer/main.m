@@ -375,6 +375,11 @@ int main(__unused int argc, __unused char **argv) {
         CFTypeRef all = copyAll ? copyAll() : NULL;
         if (all) CFRelease(all);
       });
+      // and how its language writes a number: the first ones said read that in a pass of their own list, 14 ms of it
+      dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        MVFigure(1, 1);
+        MVCount(1000);
+      });
     }
     MV_PROBE(MVProbeStart());
     MVEmit(@{@"op": @"ready"});

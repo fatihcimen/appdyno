@@ -178,6 +178,36 @@ static void checkRemoveSheet(MVWindow *window) {
   MVCheck(@"apps: Remove names the app as it is, in a question in Turkish", [words containsObject:@"Watch kaldırılsın mı?"], [words componentsJoinedByString:@"|"]);
 }
 
+/// What a device's room opens with makes no pane a person has not opened: its apps wait for the Apps pane. The Network
+/// window's own pane comes in the pass after its tab is clicked, and at once for what asks for it.
+static void checkMadeLate(void) {
+  MVInspector * (^stood)(void) = ^{
+    MVInspector *one = [[MVInspector alloc] initWithFrame:NSMakeRect(0, 0, 320, 600) target:nil];
+    MVPumpUntil(2, ^BOOL {
+      return one.settled;
+    });
+    return one;
+  };
+  MVInspector *inspector = stood(), *asked = stood();
+  [inspector showApps:@{@"apps": @[@{@"id": @"dev.appdyno.fixture",
+                                     @"name": @"appdyno fixture",
+                                     @"own": @YES}]}];
+  BOOL unmade = ![inspector madePane:MVPaneApps];
+  [inspector showPane:MVPaneApps];
+  NSArray *titles = [[(MVList *)[[inspector madePane:MVPaneApps] valueForKey:@"_apps"] rows] valueForKey:@"title"];
+  MVCheck(@"apps: told as a device's room opens, they are kept with no pane made for them, and listed as its tab is clicked", unmade && [titles containsObject:@"appdyno fixture"], [NSString stringWithFormat:@"no pane %d, then %@", unmade, [titles componentsJoinedByString:@"|"]]);
+  [inspector showPane:MVPaneNetwork];
+  NSView *side = [inspector madePane:MVPaneNetwork];
+  BOOL later = side && ![side valueForKey:@"_pane"];
+  MVPumpUntil(2, ^BOOL {
+    return inspector.settled;
+  });
+  BOOL came = [side valueForKey:@"_pane"] && side.superview == inspector;
+  [asked showPane:MVPaneNetwork];
+  BOOL atOnce = asked.network && asked.settled;
+  MVCheck(@"inspector: the Network window's pane is made in the pass after its tab is clicked, before its place stands, and at once for what asks for it", later && came && atOnce, [NSString stringWithFormat:@"later %d, then there %d; asked for, at once %d", later, came, atOnce]);
+}
+
 /// w-iphone: Launch listed the apps again, and the app just launched was no longer chosen, so Quit took a second click on it.
 static void checkApps(MVWindow *window) {
   [window showPane:MVPaneApps];
@@ -230,6 +260,10 @@ static void checkApps(MVWindow *window) {
   MVPump(0.3);
   [other showPane:MVPaneApps];
   [other.inspector showApps:@{@"apps": apps}];
+  // the pane stands in the pass after its tab is clicked, and what it is told does not hurry it
+  MVPumpUntil(2, ^BOOL {
+    return other.inspector.settled;
+  });
   [other.inspector.window layoutIfNeeded];
   NSView *list = [other.inspector.apps valueForKey:@"_apps"];
   MVCheck(@"apps: its rows stand in sight whichever pane came first", NSHeight(list.frame) > 40 && !list.hasAmbiguousLayout, [NSString stringWithFormat:@"%@ ambiguous %d", NSStringFromRect(list.frame), list.hasAmbiguousLayout]);
@@ -336,6 +370,7 @@ void MVCheckPanes(void) {
   [window showPane:MVPanePerf];
   MVPump(0.3);
   checkApps(window);
+  checkMadeLate();
   MVCheckAppsRead(window);
   checkRemoveSheet(window);
   MVCheckRowFirstClick(window);

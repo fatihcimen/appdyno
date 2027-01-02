@@ -76,8 +76,6 @@ static const NSUInteger kLatest = 6;
 
 - (instancetype)initWithFrame:(NSRect)frame {
   if ((self = [super initWithFrame:frame])) {
-    _pane = [MVNetworkPane new];
-    _pane.side = self;
     __weak MVNetworkSide *weak = self;
     _head = [[MVPaneHead alloc] initSaying:@"" refresh:nil target:nil action:nil];
     _heading = MVPaneHeading(@"Latest Requests");
@@ -112,12 +110,19 @@ static const NSUInteger kLatest = 6;
     _column = [[MVPaneFrame alloc] initIn:self segments:nil head:_head narrows:@[] shows:@[_room, _heading, _latest, MVPaneGap()] adds:@[_adds] acts:@[_acts]];
     // its time ticks in place
     _head.line.font = [NSFont monospacedDigitSystemFontOfSize:_head.line.font.pointSize weight:NSFontWeightRegular];
-    [self showPane];
   }
   return self;
 }
 
+/// Made as it is first asked for, in the pass after its tab is clicked at the latest: its window's table, its tools and its
+/// filters are most of what there is to make here, and with them the click's own pass took twice as long.
 - (MVNetworkPane *)pane {
+  if (!_pane) {
+    _pane = [MVNetworkPane new];
+    _pane.side = self;
+    _pane.summaryShown = _watching;
+    [self showPane];
+  }
   return _pane;
 }
 
@@ -150,18 +155,18 @@ static const NSUInteger kLatest = 6;
 }
 
 - (void)openWindow:(id)sender {
-  [_pane openWindowThen:nil];
+  [self.pane openWindowThen:nil];
 }
 
 - (void)openOn:(NSString *)key {
-  MVNetworkPane *pane = _pane;
+  MVNetworkPane *pane = self.pane;
   [pane openWindowThen:^{
     [pane chooseRequest:key];
   }];
 }
 
 - (void)go:(id)sender {
-  [_pane go:sender];
+  [self.pane go:sender];
 }
 
 - (void)showState {

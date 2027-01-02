@@ -30,6 +30,8 @@
   BOOL _appsShown, _activityAsked;
   /// The recording as the parent last told it, for the AI Client pane whenever it is made.
   NSDictionary *_recording;
+  /// The device's apps as last told, for the Apps pane whenever it is made.
+  NSDictionary *_listed;
   BOOL _open;
 }
 
@@ -84,7 +86,12 @@
       pane = flow;
       break;
     }
-    case MVPaneApps: pane = [MVAppsPane new]; break;
+    case MVPaneApps: {
+      MVAppsPane *apps = [MVAppsPane new];
+      if (_listed) [apps showApps:_listed];
+      pane = apps;
+      break;
+    }
     case MVPaneActivity: {
       MVActivityPane *activity = [MVActivityPane new];
       if (_recording) [activity showRecording:_recording];
@@ -308,9 +315,15 @@
   if (!shown.superview && !made) {
     [self placeUnplaced];
     _unplaced = shown;
-    MVInPasses(@[^{
+    dispatch_block_t stand = ^{
       if (!self.hidden) [self placeUnplaced];
-    }]);
+    };
+    // the Network window's own pane, which its place here speaks for, in a pass between the two
+    MVInPasses(pane == MVPaneNetwork ? @[^{
+                                           [(MVNetworkSide *)shown pane];
+                                         },
+                                         stand]
+                                     : @[stand]);
   } else if (!shown.superview) [self place:shown];
   // the Send panel's are its own to show
   for (int i = 0; i < MVPanes; i++)
@@ -395,7 +408,9 @@ static void holdEnd(NSLayoutConstraint *_Nullable end, BOOL shown) {
 }
 
 - (void)showApps:(NSDictionary *)message {
-  [self.apps showApps:message];
+  // told as a device's room opens, which has no Apps pane to make yet
+  _listed = message;
+  [(MVAppsPane *)_panes[MVPaneApps] showApps:message];
   [self.activity showApps:message];
   // and the Push and Links panes' chevrons, where they are made
   [(MVPushPane *)_panes[MVPanePush] showApps:message];
