@@ -67,6 +67,9 @@ private let tileSide = 40.0, leadTall = 14.0
 
   // MARK: what it shows
 
+  /// The results on its rows, and how long ago each was.
+  private var listed: ([TestsResult], [String]) = ([], [])
+
   func refresh() {
     choice.refresh(subject.asks)
     record?.isEnabled = subject.isShown
@@ -77,8 +80,12 @@ private let tileSide = 40.0, leadTall = 14.0
     listResults()
   }
 
+  /// Made anew only as what its rows say changes: the page is told often, and the row at the keyboard keeps it.
   private func listResults() {
-    let rows = subject.told.rows.compactMap { TestsResult($0, subject.name(of:)) }.enumerated().map { at, one in
+    let came = subject.told.rows.compactMap { TestsResult($0, subject.name(of:)) }, ago = came.map { saidAgo($0.at) }
+    if (came, ago) == listed { return }
+    listed = (came, ago)
+    let rows = came.enumerated().map { at, one in
       TestsResultRow(one, "result:\(at)", self, #selector(resultPressed))
     }
     section.isHidden = rows.isEmpty

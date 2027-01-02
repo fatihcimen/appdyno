@@ -77,7 +77,16 @@ private let slides = 12.0
   @nonobjc private final func stand(_ page: NSView) {
     page.frame = bounds
     page.autoresizingMask = [.width, .height]
-    addSubview(page)
+    page.isHidden = false
+    // before one that is leaving, which is the next to go
+    addSubview(page, positioned: .below, relativeTo: nil)
+  }
+
+  /// A page left is hidden at once and taken out a pass later: what lays it out takes as long to let go of as the next
+  /// takes to come, and both were one pass.
+  @nonobjc private final func leave(_ page: NSView) {
+    page.isHidden = true
+    MVInPasses([{ if page.isHidden { page.removeFromSuperview() } }])
   }
 
   /// Every page made so far, as things now are.
@@ -255,7 +264,7 @@ private let slides = 12.0
   @nonobjc private final func show(_ name: TestsPageName) {
     if name == shown { return }
     let left = shown, page = view(of: name)
-    view(of: left).removeFromSuperview()
+    leave(view(of: left))
     shown = name
     stand(page)
     choice.fillDevices()

@@ -16,15 +16,15 @@ private typealias TestsPass = @convention(block) () -> Void
     names: ["measure:launch", "measure:scroll", "measure:flow"], titles: ["Launch Time", "Scrolling", "A Flow…"])
   private let file = MVParagraph("", .sub), answer = MVPlaceColumn([], 0), next = MVText("Two Builds", .title)
   private let builds: TestsBuildsCard
-  private let byHand = MVRowButton(fold: "testsByHand", title: "Install the builds yourself", says: "")
+  private lazy var byHand = MVRowButton(fold: "testsByHand", title: "Install the builds yourself", says: "")
   /// The comparison the fold was opened for by itself, and whether a step of it was under way then: put away by its
   /// person, it stays so until another step is.
   private var openedFor: String?, wasStepping = false
-  private let steps = MVNewStepper()
+  private lazy var steps = MVNewStepper()
   /// The steps as they stand.
   private(set) var shown: [[AnyHashable: Any]] = []
   private var flow = NSView(), act: TestsGoalAct?, answered: TestsAnswer?
-  private let fold = MVRowButton(fold: "testsMeasures", title: "Other measurements", says: "")
+  private lazy var fold = MVRowButton(fold: "testsMeasures", title: "Other measurements", says: "")
   private let others = MVPlaceColumn([], 0)
 
   init(_ subject: TestsSubject, _ runs: TestsRuns, _ goals: TestsGoals, _ back: (NSObject, Selector)) {
@@ -35,20 +35,14 @@ private typealias TestsPass = @convention(block) () -> Void
     super.init()
     let about = quietParagraph("Measures two builds the same way and says the difference.", .body)
     let head = testsHead("Did the App Get Slower?", about, back.0, back.1)
-    let folded = fold.over(others)
     column.addArrangedSubview(head)
     choice.stand(in: column, under: head)
     let compares = MVPlaceColumn([next, builds.view], 8)
-    let folds = MVCard(MVPlaceColumn([byHand.over(comparison()), folded], 0), inset)
-    for part in [what(), answer, compares, folds] { column.addArrangedSubview(part) }
-    MVPlaceLater(column, 6)
+    for part in [what(), answer, compares] { column.addArrangedSubview(part) }
+    // what was found comes with the page, the builds to measure next a pass after, and the folds are made in one more
+    MVPlaceLater(column, 5)
+    MVPlaceMadeLater(column) { [weak self] in self?.folds() ?? NSView() }
     measures.onChoose = { [weak self] at in self?.measure(at) }
-    // its rows are made as it is first opened: few come for them, and all of them at once are a long pass
-    let turned = fold.onPress
-    fold.onPress = { [weak self] in
-      turned?()
-      self?.fill()
-    }
   }
 
   // MARK: its parts
@@ -63,6 +57,18 @@ private typealias TestsPass = @convention(block) () -> Void
     file.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
     flow = MVPageButtons([choose, file])
     return MVPlaceColumn([MVPageButtons([measures]), flow], 8)
+  }
+
+  private func folds() -> NSView {
+    let folded = fold.over(others), turned = fold.onPress
+    // its rows are made as it is first opened: few come for them, and all of them at once are a long pass
+    fold.onPress = { [weak self] in
+      turned?()
+      self?.fill()
+    }
+    let card = MVCard(MVPlaceColumn([byHand.over(comparison()), folded], 0), inset)
+    refresh()
+    return card
   }
 
   private func comparison() -> NSView {
@@ -134,8 +140,8 @@ private typealias TestsPass = @convention(block) () -> Void
     builds.refresh(isAnswered: isAnswered)
     openByHand()
     shown = items()
-    steps.showItems(shown)
     guard let button = act?.button else { return }
+    steps.showItems(shown)
     let isReady = !isNext || isInstalled
     button.title = MVWord(isNext ? "Measure the New Build" : measure.begins)
     button.isEnabled = subject.isShown && goals.comparing == nil && isReady

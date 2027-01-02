@@ -1,6 +1,7 @@
 // The card of Tests with its device and its app, on the pages behind the first one: that it stands on each, what its line
 // says there, and that what is chosen on one page is chosen on them all.
 #import "HubParts.h"
+#import "Passes.h"
 #import "SelfTest.h"
 #import "SelfTestTestsPage.h"
 #import "Words.h"
@@ -117,7 +118,30 @@ static void checkChosen(MVHub *hub, MVTestsHeard *heard) {
   MVCheck(@"tests: a device chosen on a page behind is the hub's choice, and the page stays", [stands isEqual:@[@"SIM-B run 1 stays", @"SIM-A slower 1 stays"]], [stands componentsJoinedByString:@", "]);
 }
 
+/// A page left is out of sight as the next comes, and let go of a pass later; gone back to before that, it stays. The
+/// folds at a page's foot, which few open, are made once the page stands.
+static void checkLeft(void) {
+  MVTestsPane *pane = [MVTestsPane new];
+  NSWindow *window = [[MVOffscreenWindow alloc] initWithContentRect:NSMakeRect(0, 0, 760, 700) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
+  window.releasedWhenClosed = NO;
+  pane.frame = window.contentView.bounds;
+  [window.contentView addSubview:pane];
+  NSView *front = pane.subviews.firstObject;
+  [pane openPage:@"slower"];
+  NSView *slower = pane.subviews.firstObject;
+  BOOL hidden = front != slower && front.hidden && front.superview && !slower.hidden, folded = MVFindControl(pane, @"testsByHand") != nil;
+  MVPumpUntil(2, ^BOOL { return !MVPassesDue(); });
+  BOOL gone = !front.superview && pane.subviews.count == 1, made = MVFindControl(pane, @"testsByHand") != nil;
+  MVCheck(@"tests: a page left is hidden as the next comes and taken out a pass later, and the next's folds are made then", hidden && gone && !folded && made, [NSString stringWithFormat:@"hidden %d, gone %d; folds %d, then %d", hidden, gone, folded, made]);
+  [pane openPage:@"front"];
+  [pane openPage:@"slower"];
+  MVPumpUntil(2, ^BOOL { return !MVPassesDue(); });
+  MVCheck(@"tests: a page gone back to before it was taken out stays", slower.superview == pane && !slower.hidden && pane.subviews.count == 1, [NSString stringWithFormat:@"%lu pages stand", (unsigned long)pane.subviews.count]);
+  [window close];
+}
+
 void MVCheckTestsChoice(void) {
+  checkLeft();
   MVTestsHeard *heard = MVHearTests();
   MVHub *hub = MVOpenHub(NO);
   [hub show:@{@"devices": @[MVTestsDevice(@"SIM-A", @"iPhone 17", @"running"), MVTestsDevice(@"SIM-B", @"iPad Air", @"running")]}];

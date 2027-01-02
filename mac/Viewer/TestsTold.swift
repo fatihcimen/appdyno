@@ -145,7 +145,7 @@ private struct Outcome {
 }
 
 /// One of the newest results, as its row says it.
-struct TestsResult {
+struct TestsResult: Equatable {
   let mark: TestsMark, verdict: String
   /// What it is of, the builds it is the answer of, and the device it was on; and the same as it is heard.
   let about: [String], heard: [String]

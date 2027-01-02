@@ -16,10 +16,10 @@ private let controlWide = 320.0, inset = 4.0
   private let missing = quietParagraph("", .body), file = MVParagraph("", .sub)
   private var record: NSButton?
   private var none = NSView(), one = NSView(), several = NSView(), pool = NSView()
-  private let poolFold = MVRowButton(fold: "testsPool", title: "Pool: devices made for tests", says: "")
+  private lazy var poolFold = MVRowButton(fold: "testsPool", title: "Pool: devices made for tests", says: "")
   /// A run waited for one of the pool's devices when it was last told, and the fold was opened for it.
   private var isAwaited = false, isOpened = false
-  private let fold = MVRowButton(fold: "testsRegression", title: "Turn a flow into a regression test", says: "")
+  private lazy var fold = MVRowButton(fold: "testsRegression", title: "Turn a flow into a regression test", says: "")
 
   init(_ subject: TestsSubject, _ runs: TestsRuns, _ goals: TestsGoals, _ back: (NSObject, Selector)) {
     (self.subject, self.runs, self.goals, choice) = (subject, runs, goals, TestsChoice(subject))
@@ -33,9 +33,9 @@ private let controlWide = 320.0, inset = 4.0
     let head = testsHead("Run My Tests", about, back.0, back.1)
     column.addArrangedSubview(head)
     choice.stand(in: column, under: head)
-    for part in [choices(), none, folds()] { column.addArrangedSubview(part) }
-    // its head, what it runs and Run come with the page, and the folds a pass after
-    MVPlaceLater(column, 5)
+    for part in [choices(), none] { column.addArrangedSubview(part) }
+    // its head, what it runs and Run come with the page, and the folds are made a pass after
+    MVPlaceMadeLater(column) { [weak self] in self?.folds() ?? NSView() }
     places.onChoose = { [weak self] at in self?.choose(several: at == 1) }
   }
 
@@ -77,7 +77,11 @@ private let controlWide = 320.0, inset = 4.0
     }
     pool.isHidden = !isSeveral
     poolTold()
-    return MVCard(MVPlaceColumn([pool, regression()], 0), inset)
+    let card = MVCard(MVPlaceColumn([pool, regression()], 0), inset)
+    // what each of them lacks first
+    runs.refresh()
+    goals.refresh()
+    return card
   }
 
   /// The pool, whose devices a run on several may have: how many are ready, and under that what it holds and its rows.
